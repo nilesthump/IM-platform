@@ -56,6 +56,7 @@ LOOP1-S3-GATE-001 done；LOOP1-S4-ARCH-001 done，已同步到实际 main `3c4a2
 - backend/java/core/registry/RegistryPackage.java
 - backend/java/core/registry/RegistryVolume.java
 - backend/java/gateway/auth/Gateway.java
+- backend/java/shared/transport/EncodedSlashSegment.java
 - backend/java/Dockerfile
 - deploy/compose.yaml
 - deploy/README.md
@@ -72,6 +73,8 @@ LOOP1-S3-GATE-001 done；LOOP1-S4-ARCH-001 done，已同步到实际 main `3c4a2
 PR116 主线 21b9e363b005f48d5a8c61abca8dd144fb1715f8 已验收并同步。以上新增路径仅供现行 Registry 产品切片实现 Go/Java Core 校验、登记与获取，Java Gateway 路由，受控卷部署、恢复核验以及双端 TLS 同行为验收和 CI 选路。禁止改写已接受的 Registry 契约和迁移。
 
 产品 allowed_paths 按 spec/architecture/README.md 解析的 canonical §§3、10、11 和 SRC-01 至 SRC-07 收窄。Core 独占 Registry 业务 SQL、内容校验与文件卷写入；Gateway 只转发上述公开操作。双端 Profile 独立装配，检查实际源码归属、imports 和正常入口行为。
+
+产品常规审查修复允许在上述 shared/transport 文件配置既有 Java HTTP 连接器并检查末段编码边界（SRC-03）。Gateway/Core 分别提供其允许的精确 GET 路径；使用者的授权及数据访问仍由 Core 判定。
 
 # Technology Authorization
 

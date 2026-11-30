@@ -83,8 +83,8 @@ func (s *authService) registryRequest(r *http.Request, id *string) (any, int, er
 		}
 	} else {
 		q, err = url.ParseQuery(r.URL.RawQuery)
-		if groupID.MatchString(q.Get("requestId")) {
-			*id = q.Get("requestId")
+		if ids := q["requestId"]; len(ids) == 1 && groupID.MatchString(ids[0]) {
+			*id = ids[0]
 		}
 		if err != nil {
 			return nil, 0, regInvalid()

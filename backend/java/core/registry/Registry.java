@@ -103,16 +103,19 @@ public final class Registry {
                             });
         } else {
             Map<String, String> q = new HashMap<>();
+            boolean validQuery = true;
+            int requestIds = 0;
             for (String field : Objects.requireNonNullElse(r.getQueryString(), "").split("&", -1)) {
                 String[] kv = field.split("=", 2);
-                if (kv.length != 2) throw invalid();
-                String k = decode(kv[0], true), v = decode(kv[1], true);
-                if (k.equals("requestId")) correlate(r, v);
-                require(
-                        q.putIfAbsent(k, v) == null
-                                && !v.isEmpty()
-                                && Set.of("requestId", "purpose", "expectedHash").contains(k));
+                String k = decode(kv[0], true), v = kv.length == 2 ? decode(kv[1], true) : "";
+                if (k.equals("requestId")) requestIds++;
+                if (q.putIfAbsent(k, v) != null || v.isEmpty()
+                        || !Set.of("requestId", "purpose", "expectedHash").contains(k)) {
+                    validQuery = false;
+                }
             }
+            if (requestIds == 1) correlate(r, q.get("requestId"));
+            require(validQuery);
             String[] parts = r.getRequestURI().split("/", -1);
             require(parts.length == 7 && r.getInputStream().read() == -1);
             String conv = decode(parts[3], false),

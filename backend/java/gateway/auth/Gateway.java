@@ -1,5 +1,6 @@
 package im.platform.gateway.auth;
 import im.platform.shared.authsupport.*;
+import im.platform.shared.transport.EncodedSlashSegment;
 import com.fasterxml.jackson.databind.*;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.boot.SpringBootConfiguration;
@@ -93,6 +94,10 @@ public class Gateway implements WebSocketConfigurer,DisposableBean {
         if(first instanceof IOException io)throw io;
         if(first instanceof RuntimeException runtime)throw runtime;
         if(first instanceof Error error)throw error;
+    }
+    @org.springframework.context.annotation.Bean
+    static EncodedSlashSegment registryReadTransport(){
+        return new EncodedSlashSegment("/v1/conversations/[^/]+/registry/[^/]+/[^/]+");
     }
     @RequestMapping("/__infra/health") public String health(){return "profile=java role=gateway";}
     @RequestMapping({"/v1/auth/**","/v1/users/**","/v1/friends","/v1/friends/*","/v1/groups","/v1/groups/*/members","/v1/conversations","/v1/sync/user","/v1/sync/conversation","/v1/registry/artifacts","/v1/conversations/*/registry/*/*"})

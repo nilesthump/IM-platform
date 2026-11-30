@@ -4,14 +4,16 @@ import base64
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import http.client
+import io
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import time
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 import uuid
+import zipfile
 
 HERE = Path(__file__).resolve().parent
 FIXTURE = json.loads(
@@ -88,7 +90,27 @@ def read_path(conv, plugin, version, rid, purpose, expected=None):
     query = {"requestId": rid, "purpose": purpose}
     if expected is not None:
         query["expectedHash"] = expected
-    return f"/v1/conversations/{conv}/registry/{plugin}/{version}?" + urlencode(query)
+    return f"/v1/conversations/{conv}/registry/{plugin}/{quote(version, safe='')}?" + urlencode(query)
+
+
+def legacy_versions():
+    base = FIXTURE["legacyFetch"]
+    yield dict(base)
+    for version in ("release/2025", "release%2F2025", "registry/registry"):
+        manifest = dict(base["manifest"], version=version)
+        # Preserve both historical components and put the exact version in the ZIP itself.
+        output = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(base["packageBase64"]))) as source:
+            with zipfile.ZipFile(output, "w") as target:
+                for item in source.infolist():
+                    data = source.read(item)
+                    if item.filename == "manifest.json":
+                        data = json.dumps(manifest, separators=(",", ":")).encode()
+                    target.writestr(item, data)
+        package = output.getvalue()
+        yield dict(base, version=version, manifest=manifest,
+                   packageHash=hashlib.sha256(package).hexdigest(),
+                   packageBase64=base64.b64encode(package).decode())
 
 
 def install_legacy(sql, write, user, reviewer, conv, old):
@@ -254,6 +276,17 @@ def exercise(
     )
 
     rid = str(uuid.uuid4())
+    path, query = read_path(conv, plugin, ver, rid, "PUBLIC").split("?")
+    for invalid_query in ("unexpected=1&" + query, query + "&unexpected=1",
+                          "purpose=TEST&" + query, query + "&expectedHash="):
+        error(call("GET", path + "?" + invalid_query), 400, "VALIDATION_FAILED", rid)
+    second = str(uuid.uuid4())
+    for invalid_query in (query + "&requestId=" + second, query + "&requestId=" + rid,
+                          query.replace(rid, "invalid")):
+        status, obj = call("GET", path + "?" + invalid_query)
+        fresh = obj["requestId"]
+        check(str(uuid.UUID(fresh)) == fresh and fresh not in (rid, second), "fresh request ID")
+        error((status, obj), 400, "VALIDATION_FAILED", fresh)
     good = read_blob(h)
     signer = f"public_key=decode('{seed['package']['manifest']['signerKey']}','base64')"
     user, reviewer, other = users
@@ -360,20 +393,28 @@ def exercise(
                 f"UPDATE conversation_members SET left_at=NULL WHERE conversation_id='{conv}' AND user_id='{user}'"
             )
     provision()
-    old = dict(FIXTURE["legacyFetch"])
-    if profile == "java":
-        old["packageHash"] = old["packageHash"].upper()
-    install_legacy(sql, put_blob, user, reviewer, conv, old)
     change_core(False)
-    check(
-        call(
-            "GET",
-            read_path(conv, old["pluginId"], old["version"], rid, "PUBLIC"),
-            tokens[0],
-        )
-        == (200, dict(old, requestId=rid)),
-        "legacy bytes",
-    )
+    for old in legacy_versions():
+        if profile == "java":
+            old["packageHash"] = old["packageHash"].upper()
+        install_legacy(sql, put_blob, user, reviewer, conv, old)
+        legacy_path = read_path(conv, old["pluginId"], old["version"], rid, "PUBLIC")
+        check(call("GET", legacy_path, tokens[0]) == (200, dict(old, requestId=rid)),
+              "legacy bytes for " + old["version"])
+        error(call("GET", legacy_path, tokens[1]), 403, "AUTHORIZATION_DENIED", rid)
+    if profile == "java":
+        # Tomcat still rejects encoded slashes outside the GET version segment.
+        for method, target in (("POST", legacy_path), ("GET", "/v1/users%2Fme"),
+                               ("GET", legacy_path.replace(conv, conv + "%2Fother")),
+                               ("GET", legacy_path.replace(old["pluginId"], old["pluginId"] + "%2fother"))):
+            connection = http.client.HTTPSConnection("localhost", port, context=context, timeout=20)
+            try:
+                connection.request(method, target)
+                with connection.getresponse() as response:
+                    check(response.status == 400, "encoded slash route boundary")
+                    response.read()
+            finally:
+                connection.close()
     check(
         call("POST", POST, tokens[0], seed) == (201, VECTORS["declarative"]["receipt"]),
         "stopped-writes replay",
@@ -512,13 +553,10 @@ def recover(
         ),
         "restored 2.0",
     )
-    old = FIXTURE["legacyFetch"]
-    legacy_path = read_path(conv, old["pluginId"], old["version"], rid, "PUBLIC")
-    check(
-        exchange(port, context, "GET", legacy_path, token)
-        == (200, dict(old, requestId=rid)),
-        "restored 1.0",
-    )
+    for old in legacy_versions():
+        legacy_path = read_path(conv, old["pluginId"], old["version"], rid, "PUBLIC")
+        check(exchange(port, context, "GET", legacy_path, token) == (200, dict(old, requestId=rid)),
+              "restored 1.0 " + old["version"])
     check(
         exchange(port, context, "POST", POST, token, seed)
         == (201, VECTORS["declarative"]["receipt"]),
@@ -547,7 +585,7 @@ def recover(
     ]
     rows = [json.loads(line) for line in docker(verify).splitlines()]
     check(
-        len(rows) == 5 and all(r["result"] == "ok" for r in rows),
+        len(rows) == 8 and all(r["result"] == "ok" for r in rows),
         "restored reference inventory",
     )
     # Mutate only the isolated backup replica; leave the live volume and dump intact.
@@ -569,7 +607,7 @@ def recover(
     )
     rows = [json.loads(line) for line in docker(verify, expected=1).splitlines()]
     check(
-        sorted(r["result"] for r in rows) == ["damaged", "missing", "ok", "ok", "ok"],
+        sorted(r["result"] for r in rows) == ["damaged", "missing"] + ["ok"] * 6,
         "recovery report",
     )
     error(
@@ -584,6 +622,6 @@ def recover(
         "intact legacy after damage",
     )
     print(
-        "PASS restored Go PostgreSQL and A01 backup into Java, verified five versions and two independent faults",
+        "PASS restored Go PostgreSQL and A01 backup into Java, verified eight versions and two independent faults",
         flush=True,
     )

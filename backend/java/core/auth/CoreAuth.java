@@ -3,6 +3,7 @@ package im.platform.core.auth;
 import im.platform.shared.authsupport.*;
 import im.platform.core.im.*;
 import im.platform.core.registry.Registry;
+import im.platform.shared.transport.EncodedSlashSegment;
 import com.fasterxml.jackson.databind.*;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.boot.SpringBootConfiguration;
@@ -166,11 +167,15 @@ public class CoreAuth {
         }
     }
 
+    private static final String REGISTRY_READ = "/v1/conversations/[^/]+/registry/[^/]+/[^/]+";
+    @org.springframework.context.annotation.Bean
+    static EncodedSlashSegment registryReadTransport(){return new EncodedSlashSegment(REGISTRY_READ);}
+
     @RequestMapping("/__infra/health") public String health(){return "profile=java role=core";}
     @RequestMapping("/v1/**")
     public ResponseEntity<?> request(HttpServletRequest request)throws java.io.IOException {
         String route=request.getMethod()+" "+request.getRequestURI();
-        if(route.equals("POST /v1/registry/artifacts") || route.matches("GET /v1/conversations/[^/]+/registry/[^/]+/[^/]+")){
+        if(route.equals("POST /v1/registry/artifacts") || route.matches("GET "+REGISTRY_READ)){
             try{
                 return registry().handle(request,()->{
                     String token=bearer(request);
