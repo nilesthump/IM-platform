@@ -1,0 +1,49 @@
+# LOOP1-PLUGIN-REG-001 — independent regular review
+
+**PASS.** The full candidate `a668ee480de8b6dd2dcd85b7bc3d23d7c16de13a` on `task/LOOP1-PLUGIN-REG-001` satisfies the reviewed product slice relative to protected PR116 actual main `21b9e363b005f48d5a8c61abca8dd144fb1715f8`. I found no blocking regular-review findings. I am `/root/product_regular_3`, a fresh reviewer appointed by the coordinator. I did not implement or fix this product, conduct the earlier reviews or perform its error-handling specialty review. The assigned root was `H:/.codex/worktrees/reg/IM-platform`. I made no tracked edits, commit, push or hosted-CI request.
+
+## Authority, scope and previous evidence
+
+The unique task was in review, S4 OPEN. I resolved the canonical Markdown and historical PDF through the architecture index and manifest. Their independently computed SHA-256 values were `9ce1773a03707d370e1cc168e29c59bbe77e48f90050fb5e43ed9c72eab749fe` and `546915f639f30cd294f11390da3ade2ce6a85b620bf55727c2a90ca6017d7510`. The review covered §§2.1–2.3, 3, 6.1, 8–11 and 20, SRC-01 through SRC-07, ADR-0015/0016, sync-plugin domain, invariants and acceptance, both plugin schema/policy versions and fixtures, Registry HTTP, 0001/0003, and repository execution, technology, minimality, independent-review and error-handling rules. The PR116 audit identifies the accepted prerequisite and distinguishes it from this product.
+
+All 46 old/new paths in `git diff --no-renames --name-only BASE HEAD` matched the task's allowed paths. Frozen architecture, public contracts/migrations, domain, invariants and acceptance files had zero changes. The first failure record, original product runs and first-fix handoff were preserved against the earlier commits. The two archived regular FAIL reports had hashes `c0807466e2282886c35abada8db7321dc36bb8ac418bcaa28c8253485df82964` and `0d9785257dc5936ee54e8d5512c37e2b7525594cd3eec6c7d6b8ce1f615b1ba5`. Git confirmed zero product, deployment, contract, CI or test differences between fix commit `5ca59e09bbc9a432a3dc7b8e2b8248a517f26d62` and the candidate.
+
+## Product logic and minimality
+
+- The Go and Java Core handlers read canonical schemas, validate real package bytes, verify canonical padded base64, file sizes, hashes, sorted inventory, role/entry pairing, permission/slot/capability consistency and Ed25519 signatures. The versioned signed envelope admits restricted ASCII keys/values and preserves array order. Both implementations sort property names for the approved RFC 8785 subset. They validate Wasm section framing or renderer and passive asset shape according to kind. They do not execute submitted code.
+- The current Session and trusted publisher/key/plugin binding are checked before replay lookup. The shared locks on binding/key and fixed-order transaction locks for actor/request and plugin/version protect registration across concurrent retries. Both implementations publish through a non-replacing hard link, sync the file and directory, verify the digest, then insert metadata and receipt in the PostgreSQL transaction. Existing immutable content is verified on replay. A failed DB commit can leave an unreferenced blob which is invisible to Registry reads. The default stop-new-writes switch retains authorized original receipts and existing reads.
+- The fetch SQL joins current membership and exact actor/conversation/plugin/version/purpose grant. PREVIEW requires the publisher's personal space, TEST requires invitation and consent, PUBLIC requires independent approval. It requires trusted provenance for v1 or a current nonrevoked binding for v2 before comparison of expected hash or volume access. v1 returns the original metadata, paired hashes and opaque bytes. Definite missing/mismatched content and unexpected database/I/O faults follow separate public outcomes. The shared verifier enumerates PostgreSQL references, reads the restored volume by digest and continues after definite individual missing or mismatching content.
+- Core owns the business SQL, validation, file writes and authorization. Java Gateway forwards HTTP with the original URI and header multiplicity, and the two services configure the already-approved embedded Tomcat transport. Its shared adapter has no service imports, SQL or grant logic. The narrow raw-path/method guard allows encoded slash or backslash data only in the final segment of this Java GET route. This and single decoding preserve both literal separators and percent-like historical labels on both hops. The existing pgx, Spring JDBC, Jackson and native cryptographic libraries cover the product. The code adds no runtime, ORM, UI host, cleanup worker or speculative lifecycle mechanism. The explicit atomic-publication steps, per-key locking, route guard and restore drill each satisfy a present acceptance requirement.
+
+## Compatibility and actual restore
+
+Both handlers correlate the sole valid request ID before rejecting unknown, empty or repeated parameters in the covered GET regression. Repeated request IDs receive a fresh UUID. The committed real TLS exercise checks 200 byte-for-byte retrieval and independent 403 for the historical versions, including slash, literal percent-2F, backslash, literal percent-5C, U+2028 and U+0085. Java exercises both separators outside the allowed GET version position. The verifier splits the raw psql byte stream before decoding Unicode and parses each JSON row.
+
+I independently read the newly generated and prior PostgreSQL/A01 snapshot files in `reg-product-fix2-final-01a22c11` and `reg-product-fix2-01a22c11` in the temporary directory. For each, I checked the PostgreSQL dump format, opened the tar archive read-only and recomputed every referenced digest. All twelve matched. For each of the eight historical versions I decoded the original package, checked the internal ZIP manifest and both original component hashes, and verified its digest against the archived volume bytes. I compared the exact expected (pluginId, version) set, counts and status of both twelve-row verifier reports. Both snapshots' stdout receipts match the corresponding committed evidence byte-for-byte.
+
+| Report | Verified rows | SHA-256 |
+| --- | --- | --- |
+| Healthy restored volume | 12 ok | `efaab0072cb435c0a9f9c9cd9ca3d4726d5316a756df14aa9cd50751a572a242` |
+| Fault-injected restored volume | 10 ok, declarative 1.0.0 missing, rotated 1.0.1 damaged | `3247c6293d26fa83759020e0c3b04e9ea66a0ffed0a615c8bb4da35b114be77f` |
+
+I inspected the committed harness's pg_dump, tar, pg_restore, Java DB/volume switch, authenticated reads, stop-write replay, read-only per-reference verifier and fault injections. The fixer's exact-candidate Recorder shows `python -Xutf8 -B tests/e2e/go_tls_messaging.py --profile go --registry-handoff SNAP` exited 0 in 69.844 s and its Java counterpart exited 0 in 115.547 s, using the same final snapshot. The two stdout hashes were `eef3cb0f56e7778d2eb5e5c0f0c663510847cd7f6bfa5ef1e86b9f2310ab06eb` and `ac0535690634d005c6ad0acd945e92dffdd35a90bd8f779b8bf724f8b2de7e03`. The fixer's separate PostgreSQL 16 migration run recorded 13 passing cases, exit 0. I independently verified artifacts and inspected these recorded results, without launching another TLS deployment. CI parity runs the two profiles sequentially on the same handoff.
+
+## Independent local commands
+
+BASE and HEAD above are the exact SHAs stated in the verdict. Python was the assigned Codex Python 3.12 runtime. Full argv, outputs, elapsed times and output hashes of the independent verifiers and inline package/archive audit are in external Recorder `R-REG-regular-r3-a668ee48`, parent `R-REG-01a22c11`.
+
+| Command | Exit and result |
+| --- | --- |
+| `python -Xutf8 -B contracts/plugin-api/verify.py` | 0, 79 v1 outcomes and 16 mutation controls |
+| `node contracts/plugin-api/verify-registry.mjs` | 0, five signed packages, 28 package failures, 25 scoped reads and 20 registration transitions |
+| `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 0, 1.641 s |
+| `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance` | 0 on corrected environment, 25.234 s, unique review task, 0 status entries, 0 diff lines |
+| `go -C backend/go test ./...` | 0, all Go package tests passed or cached, 0.703 s |
+| `python -Xutf8 -B ci/classify.py --base BASE --head HEAD` | 0, all 14 job categories selected |
+| `python -Xutf8 -B -c <scope, ZIP, TAR, digest and receipt audit>` | 0, 46 paths and both 12-reference inventories verified |
+| `git -c core.whitespace=cr-at-eol diff --check BASE HEAD` | 0 |
+| `git rev-parse --show-toplevel HEAD`, `git status --porcelain=v1 --branch --untracked-files=all` | 0, assigned root and exact HEAD, only task branch line |
+
+The first local recovery invocation used a default Go cache unavailable in the sandbox and inherited Python 2 for one nested command. It exited 1. The nested Python checks created one bytecode file which I preserved outside the repository. I pinned the assigned Python on PATH, used the existing writable external GOCACHE, disabled child bytecode generation and reran the unchanged recovery check successfully. Git warned that the user-level ignore file was inaccessible. The first prompt registration attempt through a PowerShell base64 pipe failed on its extra line terminator. Registration from the exact prompt file then succeeded. Recorder finish and validation exited 0 with 49 events and terminal hash `e0024a382aca0f88508f1e4c71307e2f4e1951aa2abb15abbd36462d92e44278`.
+
+Final worktree state was clean at the reviewed SHA. A different fresh error-handling reviewer must review this same SHA before submission. Hosted candidate acceptance, protected integration, actual-main verification and safe synchronization remain pending. S4 is OPEN.
