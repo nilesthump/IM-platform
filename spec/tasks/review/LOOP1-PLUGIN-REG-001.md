@@ -1,7 +1,7 @@
 ---
 task_id: LOOP1-PLUGIN-REG-001
 title: Registry 分类登记与不可变制品
-status: active
+status: review
 owner: /root
 stage: S4
 gate: S4
@@ -110,4 +110,4 @@ Human 随后明确批准两个公开操作、三类包与签名、错误、fixtu
 
 # Next Action
 
-PR116 的契约候选已独立接受并同步至实际 main `21b9e363b005f48d5a8c61abca8dd144fb1715f8`，见[独立审计](../../progress/evidence/LOOP1-PLUGIN-REG-001/pr116/contract-audit.json)。/root/registry_product 完成双端 Core、受控卷、停写与双读、TLS 和恢复用例。在最终工作树复跑后转 review，由 /root 安排两项独立审查、托管候选和实际主线验收与安全同步。当前最后已知良好提交为上述 PR116 actual main。
+PR116 的契约候选已独立接受并同步至实际 main `21b9e363b005f48d5a8c61abca8dd144fb1715f8`，见[独立审计](../../progress/evidence/LOOP1-PLUGIN-REG-001/pr116/contract-audit.json)。/root/registry_product 的产品提交为 `349a5a8dfc4a6416ea09def1f14570503167bd31`。最终 Go 和 Java TLS 命令均退出 0，五个版本经跨 profile 实际恢复，并通过两个故障引用的核验。见[命令、范围与失败记录](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-local.md)。产品与本次交接文件均由该写者拥有。本任务已转 review，等待 /root 委派 fresh 常规独立 Review，再委派不同 fresh 错误处理专项审查。两项均应绑定本次交接后精确 HEAD 与 PR116 基线的完整范围。尚未提交 hosted CI 或同步产品，最后已知良好提交仍为上述 PR116 actual main。

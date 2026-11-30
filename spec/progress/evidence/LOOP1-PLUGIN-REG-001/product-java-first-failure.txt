@@ -1,0 +1,36 @@
+Traceback (most recent call last):
+  File "H:\.codex\worktrees\reg\IM-platform\tests\e2e\go_tls_messaging.py", line 458, in <module>
+    main()
+  File "H:\.codex\worktrees\reg\IM-platform\tests\e2e\go_tls_messaging.py", line 144, in main
+    run_profile(args.profile, registry_handoff=args.registry_handoff)
+  File "H:\.codex\worktrees\reg\IM-platform\tests\e2e\go_tls_messaging.py", line 350, in run_profile
+    exercise(profile,port,context,sql,users,tokens,conv,compose,pipe,change_core)
+  File "H:\.codex\worktrees\reg\IM-platform\tests\e2e\registry_tls.py", line 115, in exercise
+    change_core(requested_writes)
+  File "H:\.codex\worktrees\reg\IM-platform\tests\e2e\go_tls_messaging.py", line 346, in change_core
+    wait_for_startup(ready_core,gateway_starting,'Registry Core')
+  File "H:\.codex\worktrees\reg\IM-platform\tests\e2e\go_tls_messaging.py", line 150, in wait_for_startup
+    check()
+  File "H:\.codex\worktrees\reg\IM-platform\tests\e2e\go_tls_messaging.py", line 333, in ready_core
+    call('GET','/v1/users/me')
+  File "H:\.codex\worktrees\reg\IM-platform\tests\e2e\go_tls_messaging.py", line 235, in call
+    with urllib.request.urlopen(request, context=context, timeout=10) as response:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\21441\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\urllib\request.py", line 215, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\21441\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\urllib\request.py", line 521, in open
+    response = meth(req, response)
+               ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\21441\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\urllib\request.py", line 630, in http_response
+    response = self.parent.error(
+               ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\21441\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\urllib\request.py", line 559, in error
+    return self._call_chain(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\21441\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\urllib\request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "C:\Users\21441\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\urllib\request.py", line 639, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 500: Internal Server Error

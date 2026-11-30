@@ -5,10 +5,10 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-REG-001`
-Batch Status: Product verification
+Batch Status: Product candidate pending independent reviews
 Current Task: `LOOP1-PLUGIN-REG-001`
-Current Task State: `active`
-Execution Status: Go and Java Core Registry local verification
+Current Task State: `review`
+Execution Status: Go and Java Core Registry local verification completed
 Assigned Worktree: H:/.codex/worktrees/reg/IM-platform
 Task Branch: task/LOOP1-PLUGIN-REG-001
 Coordinator: /root
@@ -23,7 +23,9 @@ PR116 的契约候选 `58fd4787b97eed9f1d3f6e41bb61f2c4f5a0c313` 通过两名独
 
 ## Verification
 
-两个 Core 的真实 TLS 登记、获取、故障重试与 Go 到 Java 的数据库和文件卷恢复均已在本地运行。原 v1 兼容与历史哈希补充用例的最终运行由产品归档记录。
+- Command: `python -B tests/e2e/go_tls_messaging.py --profile java --registry-handoff C:/Users/21441/AppData/Local/Temp/reg-final-handoff-01a22c11`
+  - Result: PASS，产品提交 349a5a8dfc4a6416ea09def1f14570503167bd31。两端各自完整 TLS 退出 0，Go 快照在新 Java 项目恢复，五个注册引用逐个核验。原有大写和小写 v1 摘要均按原拼写返回，停写时重放已提交回执。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-REG-001/product-local.md`
 
 ## Changed Files or Migrations
 
@@ -35,7 +37,7 @@ Go/Java Core、Java Gateway 路由、A01 卷、只读恢复核验、TLS 金样�
 
 ## Next Exact Action
 
-完成最终本地校验并提交，再由新的常规独立审查者和另一名错误处理专项审查者依次核对精确候选。
+由 /root 安排 fresh 常规独立 Review，再由另一名 fresh 错误专项审查者核对同一最终 SHA。两项均待执行。通过后才可提交精确 HEAD CI、受保护合入、验收实际 main 并安全同步。
 
 ## Last Known Good Commit
 
@@ -47,7 +49,7 @@ Go/Java Core、Java Gateway 路由、A01 卷、只读恢复核验、TLS 金样�
 
 ## Uncommitted Changes / Ownership
 
-唯一产品写者 /root/registry_product。协调、送审与集成归 /root。主目录 782 条既有路径归原所有者。
+产品与本次交接由 /root/registry_product 在任务分支提交。协调、送审与集成归 /root。主目录 782 条既有路径归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

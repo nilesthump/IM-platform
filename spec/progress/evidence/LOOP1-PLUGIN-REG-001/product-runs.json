@@ -1,0 +1,130 @@
+[
+  {
+    "command": [
+      "python",
+      "-B",
+      "tests/e2e/go_tls_messaging.py",
+      "--profile",
+      "go",
+      "--registry-handoff",
+      "C:\\Users\\21441\\AppData\\Local\\Temp/reg-registry-handoff-01a22c11"
+    ],
+    "id": "C-5990a2f1-d723-46ab-8c93-1b5208f75105",
+    "started": "2026-11-30T13:19:30.805206Z",
+    "end": "2026-11-30T13:22:53.933672Z",
+    "exit": 0,
+    "milliseconds": 203078.0,
+    "stdout_sha256": "eef3cb0f56e7778d2eb5e5c0f0c663510847cd7f6bfa5ef1e86b9f2310ab06eb",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": [
+      "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+      "PASS Registry go: signed validation, registration, authorization, durability and v1/v2",
+      "PASS fixtures: HTTPS register/login/search/friend unique DIRECT; WSS hello/SQL durable ACK/one Outbox/NATS recipient; retry/conflict/nonmember/deferred COMMIT rollback; no duplicates/wrong recipient",
+      "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips",
+      "DEFERRED_BY_HUMAN: friend-add-authorization-denied only (ADR-0004); not counted PASS",
+      "PASS cleanup: inspected owned Compose containers/volumes removed"
+    ]
+  },
+  {
+    "command": [
+      "python",
+      "-B",
+      "tests/e2e/go_tls_messaging.py",
+      "--profile",
+      "java",
+      "--registry-handoff",
+      "C:\\Users\\21441\\AppData\\Local\\Temp/reg-registry-handoff-01a22c11"
+    ],
+    "id": "C-11a81837-af00-47df-a524-21b56110ac06",
+    "started": "2026-11-30T13:23:40.931355Z",
+    "end": "2026-11-30T13:26:08.072229Z",
+    "exit": 1,
+    "milliseconds": 147047.0,
+    "stdout_sha256": "40e88e475d2b7d5f2f89f02cb567b2b716b15f67a99372f8a7476103aa43d878",
+    "stderr_sha256": "ffe3906f666c8802ae8d97be66296a05f152c4ee516438eee1f0d827fb224559",
+    "stdout": [
+      "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+      "PASS cleanup: inspected owned Compose containers/volumes removed"
+    ]
+  },
+  {
+    "command": [
+      "python",
+      "-B",
+      "tests/e2e/go_tls_messaging.py",
+      "--profile",
+      "java",
+      "--registry-handoff",
+      "C:\\Users\\21441\\AppData\\Local\\Temp/reg-registry-handoff-01a22c11"
+    ],
+    "id": "C-1d63840e-5827-4db3-aaab-d41f2c2f7477",
+    "started": "2026-11-30T13:28:13.887859Z",
+    "end": "2026-11-30T13:31:31.711396Z",
+    "exit": 0,
+    "milliseconds": 197797.0,
+    "stdout_sha256": "f9ab32f787ad677f8126ac35167149029287441f041d47f5aefa760698d47847",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": [
+      "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+      "PASS Registry java: signed validation, registration, authorization, durability and v1/v2",
+      "PASS fixtures: HTTPS register/login/search/friend unique DIRECT; WSS hello/SQL durable ACK/one Outbox/NATS recipient; retry/conflict/nonmember/deferred COMMIT rollback; no duplicates/wrong recipient",
+      "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips",
+      "PASS restored Go PostgreSQL and A01 backup into Java, verified five versions and two independent faults",
+      "DEFERRED_BY_HUMAN: friend-add-authorization-denied only (ADR-0004); not counted PASS",
+      "PASS cleanup: inspected owned Compose containers/volumes removed"
+    ]
+  },
+  {
+    "command": [
+      "python",
+      "-B",
+      "tests/e2e/go_tls_messaging.py",
+      "--profile",
+      "go",
+      "--registry-handoff",
+      "C:\\Users\\21441\\AppData\\Local\\Temp/reg-final-handoff-01a22c11"
+    ],
+    "id": "C-3e45235b-7697-40ec-95ca-6839dd7a22d7",
+    "started": "2026-11-30T13:33:09.588168Z",
+    "end": "2026-11-30T13:34:44.362539Z",
+    "exit": 0,
+    "milliseconds": 94766.0,
+    "stdout_sha256": "eef3cb0f56e7778d2eb5e5c0f0c663510847cd7f6bfa5ef1e86b9f2310ab06eb",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": [
+      "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+      "PASS Registry go: signed validation, registration, authorization, durability and v1/v2",
+      "PASS fixtures: HTTPS register/login/search/friend unique DIRECT; WSS hello/SQL durable ACK/one Outbox/NATS recipient; retry/conflict/nonmember/deferred COMMIT rollback; no duplicates/wrong recipient",
+      "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips",
+      "DEFERRED_BY_HUMAN: friend-add-authorization-denied only (ADR-0004); not counted PASS",
+      "PASS cleanup: inspected owned Compose containers/volumes removed"
+    ]
+  },
+  {
+    "command": [
+      "python",
+      "-B",
+      "tests/e2e/go_tls_messaging.py",
+      "--profile",
+      "java",
+      "--registry-handoff",
+      "C:\\Users\\21441\\AppData\\Local\\Temp/reg-final-handoff-01a22c11"
+    ],
+    "id": "C-36f927e7-0f0b-473c-9a50-27273ebae0a2",
+    "started": "2026-11-30T13:34:44.501869Z",
+    "end": "2026-11-30T13:37:09.799116Z",
+    "exit": 0,
+    "milliseconds": 145297.0,
+    "stdout_sha256": "f9ab32f787ad677f8126ac35167149029287441f041d47f5aefa760698d47847",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": [
+      "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+      "PASS Registry java: signed validation, registration, authorization, durability and v1/v2",
+      "PASS fixtures: HTTPS register/login/search/friend unique DIRECT; WSS hello/SQL durable ACK/one Outbox/NATS recipient; retry/conflict/nonmember/deferred COMMIT rollback; no duplicates/wrong recipient",
+      "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips",
+      "PASS restored Go PostgreSQL and A01 backup into Java, verified five versions and two independent faults",
+      "DEFERRED_BY_HUMAN: friend-add-authorization-denied only (ADR-0004); not counted PASS",
+      "PASS cleanup: inspected owned Compose containers/volumes removed"
+    ]
+  }
+]
