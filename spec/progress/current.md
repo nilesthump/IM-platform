@@ -5,52 +5,52 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-REG-001`
-Batch Status: Registry architecture freeze candidate
+Batch Status: Registry contract candidate
 Current Task: `LOOP1-PLUGIN-REG-001`
 Current Task State: `active`
-Execution Status: Human approved Registry boundaries; architecture freeze acceptance pending
+Execution Status: Registry 2.0 contract and migration candidate pending independent acceptance
 Assigned Worktree: H:/.codex/worktrees/reg/IM-platform
 Task Branch: task/LOOP1-PLUGIN-REG-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-PR114 已将 S4 启动记录和 REG 激活状态合入主线并同步，S1–S3 PASS，S4 OPEN。Human 已确认 2.0 与 v1 的窗口、Ed25519 签名与撤销、按 pluginId 绑定发布者账号与公钥、按用途和当前空间重新授权。ADR-0016 与 canonical §8.1 已形成冻结候选。[批准原文](evidence/LOOP1-PLUGIN-REG-001/human-decisions.md)
+PR115 已受保护合入，实际主线已验收并同步。常规与错误专项通过候选 `8fb40b1ae4a081dad368d8c73cb5843659c75bf2`；push 46408277613、PR 46408368217、main 46410097629 逐项验过。主目录 782 条既有本地路径、索引与原分支已保全。[验收收据](evidence/LOOP1-PLUGIN-REG-001/pr115/freeze-audit.json)
 
 ## Current Blockers
 
-四项架构问题已获人工裁决。公共分类契约和迁移待本次冻结独立接受并同步，Core 实现再等待契约与迁移独立接受。
+当前契约切片尚待两项独立审查和托管接受。Core 双端实现等待该切片受保护合入、实际 main 验证并同步。
 
 ## Verification
 
-- Command: `python -Xutf8 -B contracts/plugin-api/verify.py`
-  - Result: PASS，准备候选和 PR114 基线均通过 v1 既有 79 个用例与 16 个变异控制。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-REG-001/contract-decisions.md`
+- Command: `node contracts/plugin-api/verify-registry.mjs`
+  - Result: PASS，签名、登记重试、部分失败、资格、获取结果和 OpenAPI 离线检查。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-REG-001/registry-contract-local.md`
 
 ## Changed Files or Migrations
 
-ADR-0016、规范 §8.1、基线及索引、REG 任务和交接证据。仍使用 Plugin API v1、迁移 0001/0002。
+两项 HTTPS 操作、三类 Schema、策略、真实签名金样、错误目录、增量迁移 0003 和现有检查入口。旧版 Schema、策略、0001/0002 SQL 继续按原字节读取。
 
 ## Known Failures, Risks, and Assumptions
 
-精确签名输入的编码、试验向量、拒绝结果映射及数据迁移尚待契约切片。两个 profile 对真实包的登记和读取待实现与验收。
+平台预置发布者公钥及绑定、资格、授权和审核数据。真实 Go/Java Core、A01 卷的持久发布、并发及跨 profile 运行仍待产品切片。
 
 ## Next Exact Action
 
-对最终冻结候选执行 fresh 常规 Review 与不同 fresh 错误处理专项 Review，再提交适用的 exact-head hosted CI、受保护合入、实际 main 验证和安全同步。两项审查当前均待执行。冻结验收后为 2.0 契约和迁移逐文件授权，继续同一 active 任务。
+在最终契约候选 SHA 依次委派 fresh 常规独立 Review 与不同 fresh 错误处理专项。两项当前均待执行；通过后运行适用的 exact-head CI，再受保护合入、验证实际 main、安全同步。REG 继续 active，随后实施双端。
 
 ## Last Known Good Commit
 
-`10c5cf56f0b09d590ccb7bf22982294a5004aaf8`（PR114 已同步 actual main，run 46402273947）。
+`1641505871f86b366c8da08621d1a6c07c1cb429`（PR115 已同步 actual main）。
 
 ## Latest Checkpoint
 
-`spec/progress/checkpoints/2026-11-30-s4-architecture.md`
+`spec/progress/checkpoints/2026-11-30-registry-freeze.md`
 
 ## Uncommitted Changes / Ownership
 
-/root/writer 负责 REG 工作树中的冻结候选。主目录 782 条既有本地路径归原所有者。
+契约候选由 /root/registry_contract 在上述任务工作树创建；提交后交由 Coordinator /root。主目录 782 条既有路径归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
-ADR-0015 留出的 REG 决定及发布者身份绑定已进入 ADR-0016 冻结流程。其余 S4 决定继续按各自依赖恢复。
+ADR-0016 已生效，公开契约与分阶段产品范围获 Human 明确批准。S1–S3 PASS，S4 Gate OPEN。

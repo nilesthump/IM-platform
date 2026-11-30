@@ -61,7 +61,7 @@ function node {
     def test_whole_auth_verifier_keeps_known_schema_exit_one_negative_controls(self):
         result = self.auth_fault('1')
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
-        for expected in ('PASS:', 'error_codes=16', 'positive=6', 'negative=21', 'mutation_regressions=15'):
+        for expected in ('PASS:', 'error_codes=19', 'positive=6', 'negative=21', 'mutation_regressions=15'):
             self.assertIn(expected, result.stdout)
 
     def test_whole_auth_verifier_fails_internal_native_and_launch_defects(self):
@@ -93,7 +93,7 @@ Write-Output 'FALSE_HELPER_SUCCESS'
                     self.assertIn('CONVERT_INTERNAL_SENTINEL', result.stderr)
 
     def smoke_fault(self, profile, *, rows=None, primary=0, cleanup=0, ledger_exit=0, observe_environment=True):
-        rows = ['0001_initial', '0002_group_operations'] if rows is None else rows
+        rows = ['0001_initial', '0002_group_operations', '0003_plugin_registry'] if rows is None else rows
         # Literal PostgreSQL JSON/text transcripts. The live PG regression also
         # checks the actual aggregate SQL against comma/newline-valued rows.
         plain = '\n'.join(rows)
@@ -176,15 +176,15 @@ exit $code
 
     def test_smoke_ledger_rejects_ambiguous_missing_extra_duplicate_order_case_and_native_failures(self):
         cases = [
-            (['0001_initial', '0002_group_operations'], 0, True),
+            (['0001_initial', '0002_group_operations', '0003_plugin_registry'], 0, True),
             (['0001_initial,0002_group_operations'], 0, False),
             (['0001_initial\n0002_group_operations'], 0, False),
-            ([], 0, False), (['0001_initial'], 0, False),
-            (['0001_initial', '0002_group_operations', '0003_unknown'], 0, False),
+            ([], 0, False), (['0001_initial'], 0, False), (['0001_initial', '0002_group_operations'], 0, False),
+            (['0001_initial', '0002_group_operations', '0003_plugin_registry', '0004_unknown'], 0, False),
             (['0001_initial', '0001_initial', '0002_group_operations'], 0, False),
-            (['0002_group_operations', '0001_initial'], 0, False),
-            (['0001_initial', '0002_GROUP_operations'], 0, False),
-            (['0001_initial', '0002_group_operations'], 37, False),
+            (['0002_group_operations', '0001_initial', '0003_plugin_registry'], 0, False),
+            (['0001_initial', '0002_GROUP_operations', '0003_plugin_registry'], 0, False),
+            (['0001_initial', '0002_group_operations', '0003_plugin_registry'], 37, False),
         ]
         for rows, native_exit, accepted in cases:
             with self.subTest(rows=rows, native_exit=native_exit):
@@ -212,15 +212,15 @@ exit $code
         self.assertEqual(len(assertions), 1)
         boundary = compile(ast.fix_missing_locations(ast.Module(body=[require, *helpers, assertions[0]], type_ignores=[])), str(path), 'exec')
         cases = (
-            (['0001_initial', '0002_group_operations'], 0, True),
+            (['0001_initial', '0002_group_operations', '0003_plugin_registry'], 0, True),
             (['0001_initial\n0002_group_operations'], 0, False),
             (['0001_initial,0002_group_operations'], 0, False),
-            ([], 0, False), (['0001_initial'], 0, False),
-            (['0001_initial', '0002_group_operations', '0003_unknown'], 0, False),
+            ([], 0, False), (['0001_initial'], 0, False), (['0001_initial', '0002_group_operations'], 0, False),
+            (['0001_initial', '0002_group_operations', '0003_plugin_registry', '0004_unknown'], 0, False),
             (['0001_initial', '0001_initial', '0002_group_operations'], 0, False),
-            (['0002_group_operations', '0001_initial'], 0, False),
-            (['0001_initial', '0002_GROUP_operations'], 0, False),
-            (['0001_initial', '0002_group_operations'], 37, False),
+            (['0002_group_operations', '0001_initial', '0003_plugin_registry'], 0, False),
+            (['0001_initial', '0002_GROUP_operations', '0003_plugin_registry'], 0, False),
+            (['0001_initial', '0002_group_operations', '0003_plugin_registry'], 37, False),
         )
         for rows, native_exit, accepted in cases:
             with self.subTest(rows=rows, native_exit=native_exit):

@@ -1,0 +1,317 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "IM Registry registration and scoped artifact retrieval",
+    "version": "2.0.0",
+    "description": "Both profiles implement registry-policy-v2.json. HTTPS only. Bearer credentials in Authorization only. No query credentials, cookies, repeated/unknown query parameters or extra GET body. Core validates current database Session/epoch, expiry, revocation and client type including replay, with current authorization at the read/commit decision. Echo a valid requestId, otherwise issue a fresh canonical UUID. All outputs no-store. Do not expose storage paths, credentials or internal diagnostics. Receipt or package content is visible only to an authorized caller. Unexpected failures can use an unstructured 500; a catalog 500 is reserved for REGISTRY_CONTENT_DAMAGED."
+  },
+  "servers": [
+    {
+      "url": "https://api.example.invalid"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/registry/artifacts": {
+      "post": {
+        "operationId": "registerRegistryArtifact",
+        "description": "After decoding and validating shape, authenticate the caller, verify publisher binding, validate actual package bytes, then resolve replay/conflict. Same logical request always returns its original 201 receipt. Stop-new-writes blocks fresh registrations including new request identities; authorized durable replays remain available. Verify referenced content before confirming replay.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "../plugin-api/registry-v2.schema.json#/$defs/Register"}
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Durable registration result, including authorized replay.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../plugin-api/registry-v2.schema.json#/$defs/Receipt"}
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request or invalid package, including signature/input/hash mismatch.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"}
+              }
+            },
+            "x-error-codes": ["VALIDATION_FAILED"]
+          },
+          "401": {
+            "description": "Use existing authoritative Session validation and error precedence.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"}
+              }
+            },
+            "x-error-codes": ["AUTH_REQUIRED", "AUTH_TOKEN_INVALID", "AUTH_TOKEN_EXPIRED", "AUTH_SESSION_REVOKED", "AUTH_SESSION_EPOCH_STALE", "AUTH_CLIENT_TYPE_MISMATCH"]
+          },
+          "403": {
+            "description": "Identical denial across inaccessible and nonexistent resources. Fixed message 'Access denied', omit violations.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"}
+              }
+            },
+            "x-error-codes": ["AUTHORIZATION_DENIED"]
+          },
+          "409": {
+            "description": "Authorized immutable identity, expectation or retry conflict.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"}
+              }
+            },
+            "x-error-codes": ["REGISTRY_CONFLICT"]
+          },
+          "500": {
+            "description": "Only a proven missing or mismatched persisted artifact reference.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"}
+              }
+            },
+            "x-error-codes": ["REGISTRY_CONTENT_DAMAGED"]
+          },
+          "503": {
+            "description": "New 2.0 registrations have been disabled during rollout or rollback.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"}
+              }
+            },
+            "x-error-codes": ["REGISTRY_WRITES_DISABLED"]
+          },
+          "default": {
+            "description": "Unexpected server/infrastructure failure propagates as non-2xx with original internal cause. Never manufacture a catalog result.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/conversations/{conversationId}/registry/{pluginId}/{version}": {
+      "get": {
+        "operationId": "getRegistryArtifact",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Decode each path segment once, validate request, authenticate, then evaluate all current space, individual purpose, version and grant predicates before expectedHash and byte verification. Per-actor PREVIEW/TEST eligibility never extends to another member.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {"$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"}
+          },
+          {
+            "name": "pluginId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "query",
+            "required": true,
+            "schema": {"$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"}
+          },
+          {
+            "name": "purpose",
+            "in": "query",
+            "required": true,
+            "schema": {"$ref": "../plugin-api/registry-v2.schema.json#/$defs/Purpose"}
+          },
+          {
+            "name": "expectedHash",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exact authorized version with verified content, or preserved legacy paired artifact.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../plugin-api/registry-v2.schema.json#/$defs/Fetch"}
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request or invalid package, including signature/input/hash mismatch.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"}
+              }
+            },
+            "x-error-codes": ["VALIDATION_FAILED"]
+          },
+          "401": {
+            "description": "Use existing authoritative Session validation and error precedence.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"}
+              }
+            },
+            "x-error-codes": ["AUTH_REQUIRED", "AUTH_TOKEN_INVALID", "AUTH_TOKEN_EXPIRED", "AUTH_SESSION_REVOKED", "AUTH_SESSION_EPOCH_STALE", "AUTH_CLIENT_TYPE_MISMATCH"]
+          },
+          "403": {
+            "description": "Identical denial across inaccessible and nonexistent resources. Fixed message 'Access denied', omit violations.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"}
+              }
+            },
+            "x-error-codes": ["AUTHORIZATION_DENIED"]
+          },
+          "409": {
+            "description": "Authorized immutable identity, expectation or retry conflict.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"}
+              }
+            },
+            "x-error-codes": ["REGISTRY_CONFLICT"]
+          },
+          "500": {
+            "description": "Only a proven missing or mismatched persisted artifact reference.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"}
+              }
+            },
+            "x-error-codes": ["REGISTRY_CONTENT_DAMAGED"]
+          },
+          "default": {
+            "description": "Unexpected server/infrastructure failure propagates as non-2xx with original internal cause. Never manufacture a catalog result.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"const": "no-store"}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {"$ref": "./auth-user-friend.openapi.json#/components/securitySchemes/bearerAuth"}
+    }
+  },
+  "x-registry-policy": "../plugin-api/registry-policy-v2.json"
+}

@@ -1,0 +1,64 @@
+{
+  "version": "2.0",
+  "validatorVersion": "registry-2.0.0",
+  "signing": {
+    "algorithm": "Ed25519",
+    "publicKey": "RFC8032 raw 32 bytes; canonical padded RFC4648 base64",
+    "signature": "pure Ed25519 detached 64 bytes in canonical padded RFC4648 base64",
+    "input": "UTF8(RFC8785({files,manifest})); files and payloads each supplied strictly ascending by ASCII path; reject duplicates/unsorted input. Every signed property name is ASCII. Signed values contain no numbers or arbitrary JSON.",
+    "packageHash": "lowercase hex SHA256 of UTF8(RFC8785(package)), including the detached signature and base64 payloads; requestId/packageHash excluded. No BOM or trailing newline. Store these exact bytes, derive controlled volume location only from verified digest.",
+    "files": "one-to-one identical path sets and order in files and payloads; verify lowercase hex SHA256 of decoded bytes for each row; roles fixed by manifest entries and allowed resource paths; canonical Base64 re-encoding must equal input."
+  },
+  "validation": {
+    "bodyMaxBytes": 8388608,
+    "maxDecodedBytes": 4194304,
+    "maxFileBytes": 1048576,
+    "shape": "UTF-8 JSON, reject ill-formed UTF-8, duplicate fields at all depths, BOM, unpaired surrogate code points, unexpected fields, and noncanonical encodings. Exact enum/regex matches consume the entire string. Schema lengths count Unicode scalar values.",
+    "roles": "Exactly one RENDERER at rendererEntry. BUSINESS requires exactly one BACKEND at backendEntry with Wasm v1 magic/version and bounded binary section framing. Parse unsigned 32-bit LEB128 section lengths, reject overruns, unknown section IDs above 12, repeated or unordered standard sections (DataCount before Code and Data). Custom sections may repeat. Runtime module/type validation and sandbox execution belong to the later Plugin Host stage. Pure UI forbids all backend paths, backend permissions, private writes and scheduling. Every other file is a declared RESOURCE. JavaScript renderer is nonempty strict UTF-8 without binary control characters, never executed by Registry. Declarative entry is strict UTF-8 JSON matching View (literal text/tone or bounded stack, direction and gap); the host escapes literals. Declarative packages forbid CSS/JS and accept only passive text or BMP assets. Script packages may include ui/render.css. Every text or CSS file must decode as strict UTF-8 and exclude control characters except TAB/LF/CR. Text assets are inert and must never be executed. No other executable paths.",
+    "permissions": "ui required. Every slot must have its ui.<slot> permission and vice versa. Permissions require their capability (ui.*=ui, query.*=queries, action.*=actions, event.*=events); requested capabilities must equal those used. No implicit grants. CSP equals the signed restrictive policy for script renderers; host sandbox/Bridge checks apply again at load. Only platform-supported projections and user-triggered authorized actions apply to UI-only packages; grant enforcement remains per call.",
+    "checks": [
+      "packageHash",
+      "signature",
+      "manifestValid",
+      "compatible",
+      "permissionsApproved",
+      "resourceSizeOk",
+      "cspValid",
+      "entryPointValid"
+    ],
+    "resources": "Portable bitmap subset: uncompressed 24-bit BMP with 14-byte file header, 40-byte BITMAPINFOHEADER, pixel offset 54, reserved fields zero, dimensions 1..1024, one plane, compression zero, no palette, rounded 4-byte scanline strides; exact total file size, image size zero or exact pixel length, and no trailing data. CSS subset: one or more simple lowercase class rules (.name, 1..48 lowercase letters/digits/hyphens starting with a letter); each contains one or more declarations of color or background-color with six-digit hex values and required semicolon, optional ASCII space/TAB/CR/LF. No URLs, imports or arbitrary CSS. Additional UI features require versioned policy; registration does not execute renderers or prove per-device sandboxing."
+  },
+  "registration": {
+    "identity": [
+      "authenticated actor",
+      "requestId"
+    ],
+    "immutableKey": [
+      "pluginId",
+      "version"
+    ],
+    "authorization": "Validate current Session and active trusted binding (actor, signerKey, pluginId) before lookup of existing identity or receipt and at commit. Revocation disables registration including replay. Publisher cannot supply validation results, grants or receipts.",
+    "commit": "Verify actual bytes, publish durable content under content address without replacement, reread and verify it, then atomically commit version metadata and original receipt. Same actor/requestId+identical canonical package returns original 201 and original body after revalidation. Different input for a committed request or different package under same immutable version yields 409. Identical registered version with a new request identity gets a durable receipt bound to that request. Concurrent or unconfirmed commit retries use original identity and bytes.",
+    "failure": "Failed volume write or verification never commits new references. Failure after volume publish may leave an unreachable blob. Unknown DB or IO failures fail non-2xx with real cause retained internally; never claim success or definite rollback on unconfirmed commit. Missing/corrupt referenced bytes yield REGISTRY_CONTENT_DAMAGED after authorization; never repair by replacing a registered version."
+  },
+  "fetch": {
+    "all": [
+      "current authenticated session",
+      "current membership in target conversation",
+      "current grant for exact actor/conversation/plugin/version/purpose",
+      "nonrevoked signing key and current signer binding for 2.0"
+    ],
+    "purposes": {
+      "PREVIEW": "Exact package publisher is the requester and the trusted personal preview space belongs to that user.",
+      "TEST": "Current active test/invitation and affirmative current individual consent for this actor, conversation and exact version.",
+      "PUBLIC": "Current independent approval of this exact version; reviewer differs from publisher."
+    },
+    "denial": "Missing artifact, missing/inactive grant, revoked key or failed eligibility all use identical 403 AUTHORIZATION_DENIED body apart from requestId. Never probe volume or disclose existence, expected digest, eligibility reason or corruption before full authorization. After authorization compare optional expectedHash (409), then verify referenced content (500 for definite missing/digest mismatch). Load must recheck revocation; history retains fallback TEXT.",
+    "compatibility": "Only an originally VERIFIED v1 version is eligible. Current trusted external operating records supply v1 publisher, purpose/space authorization and legacy provenance; v1 reads preserve original bytes, hashes and original paired validation policy without assigning a 2.0 signer, receipt or synthetic backend. Missing applicable trust/eligibility fails closed. For legacy content with an original SHA-256 package digest, retrieve the original opaque package bytes, recompute SHA-256, and return them as canonical padded RFC4648 base64 with the original opaque manifest and paired hashes. A reference without verifiable matching content fails explicitly. Existing legacy v1 validation and writing paths remain available; do not translate a v1 registration into 2.0."
+  },
+  "rollout": [
+    "Enable both readers and verify actual bytes before enabling 2.0 writes.",
+    "Stop 2.0 writes to roll back; authorized retrieval, retained versions and references continue. A fresh POST while disabled fails 503; a previously committed authorized matching retry can retrieve its original receipt.",
+    "Backup and restore both PostgreSQL and the immutable volume; verify every referenced blob independently, report each definite missing/damaged reference and continue other artifacts. Never enumerate volume files as registered versions."
+  ]
+}

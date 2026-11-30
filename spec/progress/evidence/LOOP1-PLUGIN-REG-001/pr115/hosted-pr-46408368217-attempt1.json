@@ -1,0 +1,261 @@
+{
+  "attempt": 1,
+  "base": "10c5cf56f0b09d590ccb7bf22982294a5004aaf8",
+  "branch": "task/LOOP1-PLUGIN-REG-001",
+  "classifierLogSha256": "bc80f2b841c96c78be4d9b400a098a84054094bb5429c5745324343827fa60ac",
+  "event": "pull_request",
+  "eventBase": "10c5cf56f0b09d590ccb7bf22982294a5004aaf8",
+  "expected": {
+    "architecture": "success",
+    "classify": "success",
+    "compatibility": "skipped",
+    "deploy": "skipped",
+    "desktop": "skipped",
+    "gate": "success",
+    "go": "skipped",
+    "java": "skipped",
+    "mobile": "skipped",
+    "shared": "skipped",
+    "source_go": "success",
+    "source_java": "success",
+    "web": "skipped"
+  },
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 141812503750,
+      "name": "classify",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Diagnose checkout status",
+          "success"
+        ],
+        [
+          "Verify clean repository recovery",
+          "success"
+        ],
+        [
+          "Test path matrix",
+          "success"
+        ],
+        [
+          "Classify full diff, including deletions",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 141812914265,
+      "name": "source_go",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Run actions/setup-go@v5",
+          "success"
+        ],
+        [
+          "Real Go source ownership and AST dependency graph",
+          "success"
+        ],
+        [
+          "Post Run actions/setup-go@v5",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 141812914285,
+      "name": "source_java",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Java current source and explicit placeholder boundary",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 141812914288,
+      "name": "architecture",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Run actions/setup-go@v5",
+          "success"
+        ],
+        [
+          "Run actions/setup-java@v4",
+          "success"
+        ],
+        [
+          "Canonical integrity and authority structure",
+          "success"
+        ],
+        [
+          "Current governance references and task scopes",
+          "success"
+        ],
+        [
+          "Active client technology/source/dependency/configuration guard",
+          "success"
+        ],
+        [
+          "Checker positive and negative controls",
+          "success"
+        ],
+        [
+          "Post Run actions/setup-java@v4",
+          "success"
+        ],
+        [
+          "Post Run actions/setup-go@v5",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ]
+    },
+    {
+      "conclusion": "skipped",
+      "id": 141812915972,
+      "name": "go",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 141812916124,
+      "name": "java",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 141812916551,
+      "name": "mobile",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 141812916649,
+      "name": "compatibility",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 141812916820,
+      "name": "deploy",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 141812917235,
+      "name": "shared",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 141812917374,
+      "name": "web",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 141812917490,
+      "name": "desktop",
+      "steps": []
+    },
+    {
+      "conclusion": "success",
+      "id": 141813324335,
+      "name": "gate",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Require every selected job to pass",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ]
+    }
+  ],
+  "phase": "pr",
+  "result": "PASS",
+  "run": 46408368217,
+  "sha": "8fb40b1ae4a081dad368d8c73cb5843659c75bf2",
+  "url": "https://github.com/nilesthump/IM-platform/actions/runs/46408368217"
+}
