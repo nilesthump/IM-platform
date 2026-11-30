@@ -30,10 +30,18 @@ func registryRead(hash string) ([]byte, error) {
 	if !dir.IsDir() {
 		return nil, fmt.Errorf("registry volume is not a directory")
 	}
-	b, err := os.ReadFile(filepath.Join(root, hash))
+	path := filepath.Join(root, hash)
+	entry, err := os.Lstat(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, regDamaged()
 	}
+	if err != nil {
+		return nil, err
+	}
+	if !entry.Mode().IsRegular() {
+		return nil, regDamaged()
+	}
+	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}

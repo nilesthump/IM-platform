@@ -335,10 +335,10 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
                 wait_for_startup(probe,lambda e: 'Connection refused' in str(e) or 'Connection reset' in str(e),
                                  'Registry Core')
 
-            def change_core(writes, readonly=False):
+            def change_core(writes, readonly=False, volume='/var/lib/im/registry'):
                 env['IM_REGISTRY_WRITES'] = str(writes).lower()
                 override = Path(temp) / 'registry-override.json'
-                override.write_text(json.dumps({'services':{core:{'volumes':[
+                override.write_text(json.dumps({'services':{core:{'environment':{'IM_REGISTRY_VOLUME':volume},'volumes':[
                     'registry-content:/var/lib/im/registry' + (':ro' if readonly else ':rw')]}}}), encoding='utf-8')
                 docker(command + ['-f',str(override),'up','-d','--no-deps','--force-recreate',core])
                 wait_core()

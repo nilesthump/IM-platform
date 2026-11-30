@@ -394,7 +394,20 @@ def exercise(
                 f"UPDATE conversation_members SET left_at=NULL WHERE conversation_id='{conv}' AND user_id='{user}'"
             )
     provision()
+    fetch = read_path(conv, plugin, ver, rid, "PUBLIC")
+    entry = VOLUME + "/" + h
+    compose("exec", "-T", core, "rm", entry)
+    compose("exec", "-T", core, "mkdir", entry)
+    error(call("GET", fetch, tokens[0]), 500, "REGISTRY_CONTENT_DAMAGED", rid)
+    error(call("GET", fetch, tokens[1]), 403, "AUTHORIZATION_DENIED", rid)
+    compose("exec", "-T", core, "rmdir", entry)
+    put_blob(h, good)
+    # A missing configured volume supplies no evidence about any individual reference.
+    change_core(False, volume=VOLUME + "/unavailable")
+    check(call("GET", fetch, tokens[0]) == (500, b"Internal Server Error"),
+          "unavailable registry volume must retain its internal failure")
     change_core(False)
+    print(f"PASS Registry {profile} TLS directory damage, grant denial and unavailable volume", flush=True)
     for old in legacy_versions():
         if profile == "java":
             old["packageHash"] = old["packageHash"].upper()
@@ -605,10 +618,19 @@ def recover(
         check(len(rows) == len(inventory) and
               {(r["pluginId"], r["version"]): r["result"] for r in rows} == inventory,
               "restored reference inventory " + label)
+        return rows
 
     check_inventory("intact", 0)
     # Mutate only the isolated backup replica; leave the live volume and dump intact.
-    (restored / seed["packageHash"]).unlink()
+    entry = restored / seed["packageHash"]
+    entry.unlink()
+    entry.mkdir()
+    inventory[plugin, version] = "damaged"
+    rows = check_inventory("directory", 1)
+    bad = next(i for i, row in enumerate(rows) if row["result"] == "damaged")
+    check(any(row["result"] == "ok" for row in rows[bad + 1:]), "healthy reference after directory")
+    print("PASS restored directory reported as damaged and subsequent healthy references verified", flush=True)
+    entry.rmdir()
     rotated_hash = VECTORS["rotated"]["request"]["packageHash"]
     docker(
         command

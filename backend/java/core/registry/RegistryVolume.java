@@ -23,11 +23,16 @@ final class RegistryVolume {
         Path dir = root();
         if (!Files.readAttributes(dir, BasicFileAttributes.class).isDirectory())
             throw new IOException("Invalid Registry volume");
-        byte[] bytes;
+        Path entry = dir.resolve(hash);
         try {
-            bytes = Files.readAllBytes(dir.resolve(hash));
+            if (!Files.readAttributes(entry, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isRegularFile())
+                throw damaged();
         } catch (NoSuchFileException absent) {
             throw damaged();
+        }
+        byte[] bytes;
+        try (var blob = Files.newInputStream(entry, LinkOption.NOFOLLOW_LINKS)) {
+            bytes = blob.readAllBytes();
         }
         if (!RegistryPackage.hash(bytes).equals(hash)) throw damaged();
         return bytes;
