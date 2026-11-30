@@ -10,9 +10,9 @@ import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import java.io.IOException;
 import java.util.regex.Pattern;
 
-/** Permit a percent-encoded slash only as data in the last segment of the given GET route. */
+/** Permit encoded path separators only as data in the last segment of the given GET route. */
 public final class EncodedSlashSegment implements WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
-    private static final Pattern SLASH = Pattern.compile("%2[fF]");
+    private static final Pattern SEPARATOR = Pattern.compile("%(?:2[fF]|5[cC])");
     private final Pattern rawPath;
 
     public EncodedSlashSegment(String rawPath) {
@@ -21,14 +21,17 @@ public final class EncodedSlashSegment implements WebServerFactoryCustomizer<Tom
 
     @Override
     public void customize(TomcatServletWebServerFactory factory) {
-        factory.addConnectorCustomizers(connector -> connector.setEncodedSolidusHandling("passthrough"));
+        factory.addConnectorCustomizers(connector -> {
+            connector.setEncodedSolidusHandling("passthrough");
+            connector.setEncodedReverseSolidusHandling("passthrough");
+        });
         factory.addEngineValves(new ValveBase(true) {
             @Override
             public void invoke(Request request, Response response) throws IOException, ServletException {
                 String path = request.getRequestURI();
-                var slash = SLASH.matcher(path);
-                if (slash.find() && (!"GET".equals(request.getMethod())
-                        || slash.start() < path.lastIndexOf('/') || !rawPath.matcher(path).matches())) {
+                var separator = SEPARATOR.matcher(path);
+                if (separator.find() && (!"GET".equals(request.getMethod())
+                        || separator.start() < path.lastIndexOf('/') || !rawPath.matcher(path).matches())) {
                     response.sendError(400);
                     return;
                 }

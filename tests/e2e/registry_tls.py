@@ -96,7 +96,8 @@ def read_path(conv, plugin, version, rid, purpose, expected=None):
 def legacy_versions():
     base = FIXTURE["legacyFetch"]
     yield dict(base)
-    for version in ("release/2025", "release%2F2025", "registry/registry"):
+    for version in ("release/2025", "release%2F2025", "registry/registry",
+                    "2025\\spring", "2025%5Cspring", "2025\u2028spring", "2025\u0085fall"):
         manifest = dict(base["manifest"], version=version)
         # Preserve both historical components and put the exact version in the ZIP itself.
         output = io.BytesIO()
@@ -403,18 +404,20 @@ def exercise(
               "legacy bytes for " + old["version"])
         error(call("GET", legacy_path, tokens[1]), 403, "AUTHORIZATION_DENIED", rid)
     if profile == "java":
-        # Tomcat still rejects encoded slashes outside the GET version segment.
-        for method, target in (("POST", legacy_path), ("GET", "/v1/users%2Fme"),
-                               ("GET", legacy_path.replace(conv, conv + "%2Fother")),
-                               ("GET", legacy_path.replace(old["pluginId"], old["pluginId"] + "%2fother"))):
-            connection = http.client.HTTPSConnection("localhost", port, context=context, timeout=20)
-            try:
-                connection.request(method, target)
-                with connection.getresponse() as response:
-                    check(response.status == 400, "encoded slash route boundary")
-                    response.read()
-            finally:
-                connection.close()
+        # Tomcat rejects encoded separators outside the GET version segment.
+        for character, separator in (("/", "%2f"), ("\\", "%5c")):
+            version_path = read_path(conv, plugin, "year" + character + "part", rid, "PUBLIC")
+            for method, target in (("POST", version_path), ("GET", "/v1/users" + separator + "me"),
+                                   ("GET", version_path.replace(conv, conv + separator + "other")),
+                                   ("GET", version_path.replace(plugin, plugin + separator + "other"))):
+                connection = http.client.HTTPSConnection("localhost", port, context=context, timeout=20)
+                try:
+                    connection.request(method, target)
+                    with connection.getresponse() as response:
+                        check(response.status == 400, "encoded separator route boundary")
+                        response.read()
+                finally:
+                    connection.close()
     check(
         call("POST", POST, tokens[0], seed) == (201, VECTORS["declarative"]["receipt"]),
         "stopped-writes replay",
@@ -533,6 +536,14 @@ def recover(
     )
     wait_core()
     wait_gateway()
+    # PostgreSQL emits these legacy labels as literal UTF-8 inside its JSON rows.
+    raw_versions = compose("exec", "-T", "postgres", "psql", "-XAt", "-U", "im", "-d", database,
+                           "-v", "ON_ERROR_STOP=1", "-c",
+                           "SELECT to_json(version) FROM plugin_artifacts "
+                           "WHERE strpos(version,chr(8232))>0 OR strpos(version,chr(133))>0")
+    check(sorted(raw_versions.splitlines()) ==
+          sorted(s.encode() for s in ('"2025\u2028spring"', '"2025\u0085fall"')),
+          "restored literal Unicode version bytes in PostgreSQL")
     login = dict(copy.deepcopy(login_input), username=username, password=password)
     _, session = call("POST", "/v1/auth/login", login)
     token = session["tokens"]["accessToken"]
@@ -583,11 +594,19 @@ def recover(
         "verify_registry_volume.py",
         VOLUME,
     ]
-    rows = [json.loads(line) for line in docker(verify).splitlines()]
-    check(
-        len(rows) == 8 and all(r["result"] == "ok" for r in rows),
-        "restored reference inventory",
-    )
+    manifests = [VECTORS[name]["request"]["package"]["manifest"]
+                 for name in ("declarative", "rotated", "business", "custom")]
+    inventory = {(m["pluginId"], m["version"]): "ok" for m in manifests + list(legacy_versions())}
+
+    def check_inventory(label, exit_code):
+        raw = docker(verify, expected=exit_code)
+        (snapshot_dir / f"verified-{label}.jsonl").write_bytes(raw)
+        rows = [json.loads(line) for line in raw.splitlines()]
+        check(len(rows) == len(inventory) and
+              {(r["pluginId"], r["version"]): r["result"] for r in rows} == inventory,
+              "restored reference inventory " + label)
+
+    check_inventory("intact", 0)
     # Mutate only the isolated backup replica; leave the live volume and dump intact.
     (restored / seed["packageHash"]).unlink()
     rotated_hash = VECTORS["rotated"]["request"]["packageHash"]
@@ -605,11 +624,10 @@ def recover(
         ],
         data=b"damaged",
     )
-    rows = [json.loads(line) for line in docker(verify, expected=1).splitlines()]
-    check(
-        sorted(r["result"] for r in rows) == ["damaged", "missing"] + ["ok"] * 6,
-        "recovery report",
-    )
+    inventory[plugin, version] = "missing"
+    rotated = VECTORS["rotated"]["request"]["package"]["manifest"]
+    inventory[rotated["pluginId"], rotated["version"]] = "damaged"
+    check_inventory("damaged", 1)
     error(
         exchange(port, context, "GET", path, token),
         500,
@@ -622,6 +640,6 @@ def recover(
         "intact legacy after damage",
     )
     print(
-        "PASS restored Go PostgreSQL and A01 backup into Java, verified eight versions and two independent faults",
+        f"PASS restored Go PostgreSQL and A01 backup into Java, verified {len(inventory)} versions and two independent faults",
         flush=True,
     )

@@ -19,13 +19,12 @@ def main():
                FROM plugin_artifacts ORDER BY plugin_id,version"""
     rows = subprocess.check_output(
         ["psql", "-XAt", "-v", "ON_ERROR_STOP=1", "-c", query],
-        text=True,
-        encoding="utf-8",
     )
     damaged = 0
     total = 0
     for line in rows.splitlines():
-        plugin, version, expected = json.loads(line)
+        # Frame psql records before decoding UTF-8. A Unicode line separator is JSON data.
+        plugin, version, expected = json.loads(line.decode("utf-8"))
         total += 1
         result = "unverifiable digest"
         if re.fullmatch("[0-9a-fA-F]{64}", expected):
