@@ -15,11 +15,11 @@ Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-PR114 已将 S4 启动记录和 REG 激活状态合入主线并同步，S1–S3 PASS，S4 OPEN。Human 已确认 2.0 与 v1 的窗口、Ed25519 签名与撤销、按用途和当前空间重新授权。ADR-0016 与 canonical §8.1 已形成冻结候选。[批准原文](evidence/LOOP1-PLUGIN-REG-001/human-decisions.md)
+PR114 已将 S4 启动记录和 REG 激活状态合入主线并同步，S1–S3 PASS，S4 OPEN。Human 已确认 2.0 与 v1 的窗口、Ed25519 签名与撤销、按 pluginId 绑定发布者账号与公钥、按用途和当前空间重新授权。ADR-0016 与 canonical §8.1 已形成冻结候选。[批准原文](evidence/LOOP1-PLUGIN-REG-001/human-decisions.md)
 
 ## Current Blockers
 
-三项架构问题已获人工裁决。公共分类契约和迁移待本次冻结独立接受并同步，Core 实现再等待契约与迁移独立接受。
+四项架构问题已获人工裁决。公共分类契约和迁移待本次冻结独立接受并同步，Core 实现再等待契约与迁移独立接受。
 
 ## Verification
 
@@ -53,4 +53,4 @@ ADR-0016、规范 §8.1、基线及索引、REG 任务和交接证据。仍使�
 
 ## Architecture Conflicts / ACP / ADR
 
-ADR-0015 留出的三项 REG 决定已进入 ADR-0016 冻结流程。其余 S4 决定继续按各自依赖恢复。
+ADR-0015 留出的 REG 决定及发布者身份绑定已进入 ADR-0016 冻结流程。其余 S4 决定继续按各自依赖恢复。

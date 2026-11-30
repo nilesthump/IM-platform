@@ -80,4 +80,4 @@ Resolve baseline java_revision_adr and java_approval_source for [ADR-0014](decis
 
 ## REG 分类登记冻结候选
 
-REG 的三项架构决定依 [ADR-0016](decisions/ADR-0016-registry-contract-boundaries.md) 与 baseline.md 的 reg_approval_source 解析。当前正文哈希绑定 §8.1 冻结候选，S4 Gate OPEN。
+REG 的四项架构决定依 [ADR-0016](decisions/ADR-0016-registry-contract-boundaries.md) 与 baseline.md 的 reg_approval_source 解析。当前正文哈希绑定 §8.1 冻结候选，S4 Gate OPEN。
