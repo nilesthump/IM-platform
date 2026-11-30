@@ -154,12 +154,15 @@ class PostgreSQLMigrationTests(unittest.TestCase):
         END $$;
         """
         self.psql(sql)
+        self.migrate("down", "--allow-data-loss")  #0003 preserves legacy data
+        self.assertEqual(self.psql("SELECT package_hash,backend_hash,renderer_hash FROM plugin_artifacts;"), "p|b|r")
         self.migrate("down", "--allow-data-loss")  #0002 preserves old product rows
         self.assertEqual(self.psql("SELECT count(*) FROM messages;"), "1")
         self.migrate("down", "--allow-data-loss")  #0001 retains historical rollback
         self.assertIn("pending", self.migrate("status"))
         self.assertEqual(self.psql("SELECT to_regclass('users') IS NULL AND to_regclass('messages') IS NULL;"), "t")
         self.migrate("up")
+        self.migrate("down", "--allow-data-loss")
         self.migrate("down", "--allow-data-loss")
         self.migrate("down", "--allow-data-loss")
 
@@ -171,7 +174,7 @@ class OrderedMigrationStaticTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('group_migration_runner', RUNNER)
         runner = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(runner)
-        self.assertEqual(runner.VERSIONS, ('0001_initial','0002_group_operations'))
+        self.assertEqual(runner.VERSIONS, ('0001_initial','0002_group_operations','0003_plugin_registry'))
         # This is the historical text checksum, including universal-newline
         # normalization; the tracked0001 files themselves are not rewritten.
         historical = 'e62294fdbdc5346c3a7b88b33777c50941a9b30df6bc6fa6e5f5b031bb11d098'
@@ -184,6 +187,11 @@ class OrderedMigrationStaticTests(unittest.TestCase):
         self.assertIn('pg_advisory_xact_lock(481233001)',sql)
         self.assertLess(sql.index('CREATE TABLE users'),sql.index('CREATE TABLE group_operation_receipts'))
         known = {version:runner.checksum(version) for version in runner.VERSIONS}
+        down,versions = runner.transaction('down',known)
+        self.assertEqual(versions,['0003_plugin_registry'])
+        self.assertIn('DROP TABLE registry_publishers',down)
+        self.assertNotIn('DROP TABLE group_operation_receipts',down)
+        del known['0003_plugin_registry']
         down,versions = runner.transaction('down',known)
         self.assertEqual(versions,['0002_group_operations'])
         self.assertIn('DROP TABLE group_operation_receipts',down)
@@ -251,15 +259,18 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         return f"INSERT INTO group_operation_receipts(actor_id,operation,request_id,conversation_id,target_user_ids,added_member_user_ids) VALUES('10000000-0000-4000-8000-000000000001','{operation}','{request}','{conversation}',{targets},{added});"
 
     def test_empty_database_to_0002_status_repeat_and_staged_rollback(self):
-        self.assertEqual(self.migrate('status').count('pending'),2)
+        self.assertEqual(self.migrate('status').count('pending'),3)
         self.migrate('up')
-        self.assertEqual(self.migrate('status').count('applied'),2)
+        self.assertEqual(self.migrate('status').count('applied'),3)
         self.assertIn('already applied',self.migrate('up'))
-        self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'2')
+        self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'3')
+        self.migrate('down','--allow-data-loss')
+        self.assertEqual(self.psql("SELECT to_regclass('registry_keys') IS NULL AND to_regclass('group_operation_receipts') IS NOT NULL;"),'t')
         self.migrate('down','--allow-data-loss')
         self.assertEqual(self.psql("SELECT to_regclass('users') IS NOT NULL AND to_regclass('group_operation_receipts') IS NULL;"),'t')
         self.assertIn('0002_group_operations: pending',self.migrate('status'))
         self.migrate('up')
+        self.migrate('down','--allow-data-loss')
         self.migrate('down','--allow-data-loss')
         self.migrate('down','--allow-data-loss')
         self.assertEqual(self.psql("SELECT to_regclass('users') IS NULL;"),'t')
@@ -277,8 +288,89 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         self.assertEqual(self.psql('SELECT count(*) FROM conversation_members;'),'2')
         self.assertEqual(self.psql('SELECT count(*) FROM outbox_events;'),'1')
         self.migrate('down','--allow-data-loss')
+        self.migrate('down','--allow-data-loss')
         self.assertEqual(self.psql("SELECT text_body FROM messages;"),'old fixture')
         self.migrate('up')
+
+    def test_registry_upgrade_dual_read_immutable_references_and_lossless_rollback(self):
+        import json
+        self.seed_0001()
+        # Seed the historical database and ledger *before* 0003 exists.
+        self.migrate('up')
+        self.migrate('down','--allow-data-loss')
+        actor = '10000000-0000-4000-8000-000000000001'
+        space = '30000000-0000-4000-8000-000000000001'
+        self.psql(f"""
+            INSERT INTO plugin_artifacts(plugin_id,version,package_hash,backend_hash,renderer_hash,manifest,status)
+                VALUES ('legacy','1','old-p','old-b','old-r','{{}}','VERIFIED');
+            INSERT INTO plugin_instances(conversation_id,plugin_id,active_version,desired_version,previous_version,status)
+                VALUES ('{space}','legacy','1','1','1','ENABLED');
+            INSERT INTO messages(server_message_id,conversation_id,sender_id,request_id,seq,kind,plugin_id,plugin_version,fallback_text)
+                VALUES ('50000000-0000-4000-8000-000000000042','{space}','{actor}','40000000-0000-4000-8000-000000000042',2,'PLUGIN','legacy','1','fallback');
+        """)
+        legacy = self.psql("SELECT package_hash,backend_hash,renderer_hash,manifest FROM plugin_artifacts;")
+        ledger = self.psql("SELECT version,checksum,applied_at FROM schema_migrations ORDER BY version;")
+        self.migrate('up')
+        self.assertEqual(self.psql("SELECT registry_format FROM plugin_artifacts;"),'1.0')
+        self.assertEqual(self.psql("SELECT package_hash,backend_hash,renderer_hash,manifest FROM plugin_artifacts;"),legacy)
+        self.migrate('down','--allow-data-loss')
+        self.assertEqual(self.psql("SELECT version,checksum,applied_at FROM schema_migrations ORDER BY version;"),ledger)
+        self.migrate('up')
+        self.assertIn('check constraint', self.psql("INSERT INTO plugin_artifacts(plugin_id,version,package_hash,renderer_hash,manifest,status) VALUES('broken','1','p','r','{}','VERIFIED');",success=False))
+
+        # Even a pre-provisioned trust row before the first publication is not disposable.
+        self.psql("INSERT INTO registry_keys(public_key) VALUES(decode(repeat('ab',32),'hex'));")
+        self.assertIn('rollback would discard',self.migrate('down','--allow-data-loss',success=False))
+        self.assertEqual(self.psql("SELECT count(*) FROM registry_keys;"),'1')
+
+        samples = json.loads((ROOT/'contracts/fixtures/registry/golden.json').read_text(encoding='utf8'))['positive']
+        for sample in samples:
+            if sample['name'] == 'replacement':
+                continue  # This signed input intentionally conflicts with the existing version.
+            package = sample['request']['package']
+            manifest = package['manifest']
+            plugin,version,kind = manifest['pluginId'],manifest['version'],manifest['executionType']
+            # SQL literal here only encodes committed, test-owned JSON.
+            literal = json.dumps(manifest).replace("'", "''")
+            key = "decode('" + manifest['signerKey'] + "','base64')"
+            backend = next(("'" + f['sha256'] + "'" for f in package['files'] if f['role']=='BACKEND'), 'NULL')
+            receipt = sample['receipt']
+            self.psql(f"INSERT INTO registry_keys(public_key) VALUES({key}) ON CONFLICT DO NOTHING; "
+                      f"INSERT INTO registry_publishers VALUES('{plugin}','{actor}',{key},true);")
+            insert = f"""INSERT INTO plugin_artifacts(plugin_id,version,package_hash,backend_hash,renderer_hash,manifest,status,
+                        registry_format,execution_type,publisher_id,signer_key,validator_version)
+                    VALUES('{plugin}','{version}','{receipt['packageHash']}',{backend},'{receipt['rendererHash']}',
+                        '{literal}','VERIFIED','2.0','{kind}','{actor}',{key},'registry-2.0.0');"""
+            invalid_backend = 'NULL' if backend != 'NULL' else "'" + 'b'*64 + "'"
+            self.assertIn('registry_artifact_shape', self.psql(insert.replace(','+backend+',',','+invalid_backend+','),success=False))
+            self.psql(insert)
+            self.assertIn('duplicate key', self.psql(insert.replace(receipt['packageHash'],'0'*64),success=False))
+            self.assertIn('immutable', self.psql(f"UPDATE plugin_artifacts SET validator_version='changed' WHERE plugin_id='{plugin}';",success=False))
+            self.assertIn('immutable', self.psql(f"UPDATE plugin_artifacts SET package_hash='changed' WHERE plugin_id='{plugin}';",success=False))
+            record = f"INSERT INTO registry_receipts VALUES('{actor}','{receipt['requestId']}','{plugin}','{version}');"
+            self.psql(record)
+            if sample['name'] == 'declarative':
+                other = '10000000-0000-4000-8000-000000000002'
+                fresh = '40000000-0000-4000-8000-000000000023'
+                self.psql(f"INSERT INTO registry_publishers VALUES('{plugin}','{other}',{key},true);")
+                # Both actors have an active binding. Only the immutable publisher
+                # can persist a success receipt, even for the same exact bytes.
+                self.assertEqual(self.psql(f"SELECT publisher_id,package_hash FROM plugin_artifacts "
+                                           f"WHERE plugin_id='{plugin}' AND version='{version}';"),
+                                 f"{actor}|{receipt['packageHash']}")
+                second = record.replace(receipt['requestId'],fresh)
+                self.assertIn('foreign key constraint',self.psql(second.replace(actor,other),success=False))
+                self.psql(second)
+                self.assertEqual(self.psql(f"SELECT actor_id FROM registry_receipts WHERE request_id='{fresh}';"),actor)
+            self.assertIn('duplicate key',self.psql(record,success=False))
+            self.assertIn('immutable',self.psql("DELETE FROM registry_receipts;",success=False))
+        self.assertIn('rollback would discard',self.migrate('down','--allow-data-loss',success=False))
+        self.assertEqual(self.psql("SELECT count(*) FROM plugin_artifacts;"),'5')
+        self.assertEqual(self.psql("SELECT count(*) FROM registry_receipts;"),'5')
+        self.assertEqual(self.psql("SELECT count(*) FROM schema_migrations;"),'3')
+        self.assertEqual(self.psql("SELECT version,checksum,applied_at FROM schema_migrations WHERE version < '0003' ORDER BY version;"),ledger)
+        self.assertEqual(self.psql("SELECT active_version,desired_version,previous_version FROM plugin_instances;"),'1|1|1')
+        self.assertEqual(self.psql("SELECT fallback_text FROM messages WHERE kind='PLUGIN';"),'fallback')
 
     def test_checksums_and_unknown_or_gapped_ledger_fail_closed(self):
         digest=self.seed_0001()
@@ -344,6 +436,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
     def test_receipt_rollback_keeps_business_state_and_allows_reentry(self):
         self.seed_0001();self.migrate('up');self.group();self.psql(self.receipt())
         self.migrate('down','--allow-data-loss')
+        self.migrate('down','--allow-data-loss')
         self.assertEqual(self.psql("SELECT count(*) FROM conversations WHERE kind='GROUP';"),'1')
         self.assertEqual(self.psql("SELECT count(*) FROM messages;"),'1')
         self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'1')
@@ -379,7 +472,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         results=[(process.communicate(timeout=20),process.returncode) for process in runners]
         self.assertEqual(sorted(code for _,code in results),[0,1])
         self.assertIn('migration state changed concurrently',''.join(stderr for (_,stderr),_ in results))
-        self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'2')
+        self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'3')
         self.assertIn('already applied',self.migrate('up'))
 
 
