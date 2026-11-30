@@ -255,16 +255,18 @@ function mutate(name, req) {
 
 function checkFetchFacts(facts, request) {
     const {actor, space, purpose, plugin, version} = request;
+    if (!actor) return 401;
     const v = facts.artifact;
     const grant = facts.grant;
-    const eligible = (purpose === 'PREVIEW' && facts.owner === actor && v?.publisher === actor)
-        || (purpose === 'TEST' && grant.invited && grant.consented)
-        || (purpose === 'PUBLIC' && facts.reviewer && facts.reviewer !== v?.publisher);
-    if (!v || v.plugin !== plugin || v.version !== version || !facts.member || !grant.enabled
+    if (!v || v.plugin !== plugin || v.version !== version || !facts.member || !grant || !grant.enabled
         || grant.actor !== actor || grant.space !== space || grant.purpose !== purpose
-        || grant.plugin !== plugin || grant.version !== version || !eligible || facts.revoked || !facts.bound) {
+        || grant.plugin !== plugin || grant.version !== version || facts.revoked !== false || !facts.bound) {
         return 403;
     }
+    const eligible = (purpose === 'PREVIEW' && facts.owner === actor && v.publisher === actor)
+        || (purpose === 'TEST' && grant.invited && grant.consented)
+        || (purpose === 'PUBLIC' && facts.reviewer && facts.reviewer !== v.publisher);
+    if (!eligible) return 403;
     if (request.expectedHash && request.expectedHash !== v.hash) return 409;
     if (!facts.blob || sha(facts.blob) !== v.hash) return 500;
     return 200;
@@ -302,9 +304,19 @@ for (const {purpose,change,expected} of fixture.fetch) {
     const request = {actor:'alice',space:'workspace-a',plugin:seed.package.manifest.pluginId,version:'1.0.0',purpose};
     const facts = {member:true,owner:'alice',reviewer:'bob',revoked:false,bound:true,
         artifact:{plugin:seed.package.manifest.pluginId,version:'1.0.0',publisher:'alice',hash:seed.packageHash},
-        grant:{...request,enabled:true,invited:true,consented:true},blob:Buffer.from(canonical(seed.package))};
+        grant:{...request,enabled:true,invited:purpose === 'TEST',consented:purpose === 'TEST'},blob:Buffer.from(canonical(seed.package))};
     switch (change) {
         case 'none': break;
+        case 'missing-grant': {
+            const queryFailure = new Error('grant query failed');
+            assert.throws(() => checkFetchFacts({...facts, get grant() { throw queryFailure; }}, request),
+                error => error === queryFailure);
+            facts.grant = null;
+            break;
+        }
+        case 'missing-preview-space': facts.owner = null; break;
+        case 'missing-key': facts.revoked = null; break;
+        case 'missing-session': request.actor = null; break;
         case 'other-owner': facts.owner = 'bob'; break;
         case 'other-publisher': facts.artifact.publisher = 'bob'; break;
         case 'invitation-ended': facts.grant.invited = false; break;
@@ -376,12 +388,13 @@ function checkRegistrationSequence() {
         const pkg = req.package, m = pkg.manifest;
         const versionId = JSON.stringify([m.pluginId,m.version]);
         const receiptId = JSON.stringify([actor,req.requestId]);
-        const original = receipts.get(receiptId);
         let response, status;
         const bound = bindings.some(b => b.actor === actor && b.pluginId === m.pluginId && b.key === m.signerKey);
-        if (!bound || step.revoked) status = 403;
+        if (!actor) status = 401;
+        else if (!bound || step.revoked) status = 403;
         else {
             const checked = checkRegister(req);
+            const original = receipts.get(receiptId);
             const existing = versions.get(versionId);
             if (original && original.packageHash !== req.packageHash) status = 409;
             else if (!original && step.disableWrites) status = 503;

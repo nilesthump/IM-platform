@@ -650,6 +650,36 @@
       "purpose": "PUBLIC",
       "change": "unauthorized-and-damaged",
       "expected": 403
+    },
+    {
+      "purpose": "PREVIEW",
+      "change": "missing-grant",
+      "expected": 403
+    },
+    {
+      "purpose": "TEST",
+      "change": "missing-grant",
+      "expected": 403
+    },
+    {
+      "purpose": "PUBLIC",
+      "change": "missing-grant",
+      "expected": 403
+    },
+    {
+      "purpose": "PREVIEW",
+      "change": "missing-preview-space",
+      "expected": 403
+    },
+    {
+      "purpose": "PUBLIC",
+      "change": "missing-key",
+      "expected": 403
+    },
+    {
+      "purpose": "PUBLIC",
+      "change": "missing-session",
+      "expected": 401
     }
   ],
   "publisherBindings": [
@@ -680,6 +710,19 @@
     }
   ],
   "registrationSequence": [
+    {
+      "name": "no current authenticated session",
+      "package": "declarative",
+      "actor": null,
+      "expect": {
+        "status": 401,
+        "counts": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
     {
       "name": "publisher cannot sign for another plugin",
       "package": "custom",
