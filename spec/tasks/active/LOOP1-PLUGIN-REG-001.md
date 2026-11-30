@@ -55,6 +55,10 @@ A01 单机受控文件卷、Core 与现有 PostgreSQL。签名算法、信任根
 
 下一步对登记契约作出三组明确决定：新版本的标识、兼容读写与窗口；签名覆盖的规范字节、信任根与撤销；版本用途资格、当前空间授权和拒绝结果。先评审决定及影响，再收窄列出需授权的具体契约/迁移路径。尚无新版 wire、数据库迁移或运行时代码。基础验证为 `python -Xutf8 -B contracts/plugin-api/verify.py`；实现验收另行采集双 profile 的运行证据。
 
+REG 契约准备已形成[三项待裁决提案与迁移验收场景](../../progress/evidence/LOOP1-PLUGIN-REG-001/contract-decisions.md)。PR114 的启动状态已独立接受并安全同步，最后已知良好 main 为 `10c5cf56f0b09d590ccb7bf22982294a5004aaf8`。本轮写入仅有任务记录、current、提案和前序收据，无新增契约或迁移。
+
+`BLOCKED_BY_ARCHITECTURE` 限于 REG 新契约、迁移与运行时。最小裁决是是否接受提案中的 2.0 与 v1 支持窗口、签发信任及撤销策略、按用途与空间重新授权及拒绝边界。/root/writer 在 `H:/.codex/worktrees/reg/IM-platform` 的 `task/LOOP1-PLUGIN-REG-001` 分支负责本交接。基线恢复、架构和 v1 金样均通过，命令与范围见提案。当前候选自身的独立双审、托管 CI、受保护合入及同步均待执行。Recorder `R-REG-WRITER-01a22c11` 独立记录写作过程。
+
 # Verification
 
 启动及后续变更使用 `tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`、`python -Xutf8 -B ci/check_architecture.py --scope all --json` 和 `python -Xutf8 -B contracts/plugin-api/verify.py`。区分离线契约检查与依赖真实产品实现的登记/读取验证。
@@ -65,4 +69,4 @@ A01 单机受控文件卷、Core 与现有 PostgreSQL。签名算法、信任根
 
 # Next Action
 
-收尾发布通过独立验收与安全同步后，按上述盘点提请 Architect 确认下一版登记格式、签名信任与资格边界。有效决定与精确路径明确前不得编写新版 wire 或登记运行时代码。
+先对本次契约准备记录执行常规和专项独立 Review，再完成适用的精确 HEAD CI、受保护集成、实际 main 核验与安全同步。待 Human/Architect 裁决并冻结签名、兼容与资格边界后，再逐文件授权 contracts 切片。
