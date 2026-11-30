@@ -25,7 +25,7 @@ PR116 的契约候选 `58fd4787b97eed9f1d3f6e41bb61f2c4f5a0c313` 通过两名独
 
 - Command: `python -Xutf8 -B tests/e2e/go_tls_messaging.py --profile java --registry-handoff C:/Users/21441/AppData/Local/Temp/reg-product-fix1-01a22c11`
   - Result: 修复提交 `45d2fe88389208c0b4e3680caf18036ae770712d`。Go 和 Java 的真实 TLS 命令均退出 0；Java 从 Go 快照恢复核验八项引用，两项卷故障按预期检出。两端验证旧版本一次解码及错误关联。PostgreSQL 16 迁移测试 13 项全过。
-  - Evidence: [原常规审查 FAIL](evidence/LOOP1-PLUGIN-REG-001/product-regular-053adc0f.md) 与[修复验证](evidence/LOOP1-PLUGIN-REG-001/product-fix1.md)
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-REG-001/product-fix1.md`
 
 ## Changed Files or Migrations
 
