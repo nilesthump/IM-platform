@@ -39,7 +39,8 @@ def classify(paths):
         )
         if parts[:3] in (["tests", "clients", "sqlite"], ["tests", "clients", "send"]) or path in {"tools/verify-client-sqlite.ps1", "tools/verify_client_sqlite.py", "tools/verify_client_send.py"}:
             selected.update({"architecture", "desktop", "mobile", "shared", "compatibility"})
-        if path in {"tools/verify_java_im.py", "tests/e2e/go_tls_messaging.py", "tools/verify_sync_runtime.py"}:
+        if path in {"tools/verify_java_im.py", "tests/e2e/go_tls_messaging.py", "tools/verify_sync_runtime.py",
+                    "tests/e2e/registry_tls.py", "tests/e2e/registry_sign.mjs", "deploy/verify_registry_volume.py"}:
             selected.add("java")
         if path in {"tests/e2e/go_tls_messaging.py", "tests/contract/group/test_verification_failures.py"}:
             selected.add("shared")

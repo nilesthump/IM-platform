@@ -5,43 +5,41 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-REG-001`
-Batch Status: Registry contract candidate after independent review corrections
+Batch Status: Product verification
 Current Task: `LOOP1-PLUGIN-REG-001`
 Current Task State: `active`
-Execution Status: Registry 2.0 contract and migration candidate pending independent acceptance
+Execution Status: Go and Java Core Registry local verification
 Assigned Worktree: H:/.codex/worktrees/reg/IM-platform
 Task Branch: task/LOOP1-PLUGIN-REG-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-PR115 已受保护合入，实际主线已验收并同步。常规与错误专项通过候选 `8fb40b1ae4a081dad368d8c73cb5843659c75bf2`；push 46408277613、PR 46408368217、main 46410097629 逐项验过。主目录 782 条既有本地路径、索引与原分支已保全。[验收收据](evidence/LOOP1-PLUGIN-REG-001/pr115/freeze-audit.json)
+PR116 的契约候选 `58fd4787b97eed9f1d3f6e41bb61f2c4f5a0c313` 通过两名独立审查者及托管验收。受保护实际 main 为 `21b9e363b005f48d5a8c61abca8dd144fb1715f8`。三次托管运行各 14/14 作业、13/13 PostgreSQL 迁移用例成功。主仓同步时保全原分支、索引及 782 条既有路径。[PR116 独立审计](evidence/LOOP1-PLUGIN-REG-001/pr116/contract-audit.json)
 
 ## Current Blockers
 
-当前契约切片尚待两项独立审查和托管接受。Core 双端实现等待该切片受保护合入、实际 main 验证并同步。
+产品双审、托管验收及实际主线安全同步待执行。
 
 ## Verification
 
-- Command: `node contracts/plugin-api/verify-registry.mjs`
-  - Result: PASS，签名、登记重试、部分失败、资格、获取结果和 OpenAPI 离线检查。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-REG-001/registry-contract-fix2.md`
+两个 Core 的真实 TLS 登记、获取、故障重试与 Go 到 Java 的数据库和文件卷恢复均已在本地运行。原 v1 兼容与历史哈希补充用例的最终运行由产品归档记录。
 
 ## Changed Files or Migrations
 
-两项 HTTPS 操作、三类 Schema、策略、真实签名金样、错误目录、增量迁移 0003 和现有检查入口。旧版 Schema、策略、0001/0002 SQL 继续按原字节读取。
+Go/Java Core、Java Gateway 路由、A01 卷、只读恢复核验、TLS 金样与 CI 选路。产品使用已接受的 0003、Registry 2.0 及原 v1。
 
 ## Known Failures, Risks, and Assumptions
 
-平台预置发布者公钥及绑定、资格、授权和审核数据。真实 Go/Java Core、A01 卷的持久发布、并发及跨 profile 运行仍待产品切片。
+发布者及空间资格、个人同意与独立审核由平台运维预置。两端默认停新写并允许已授权双读；S4 OPEN。
 
 ## Next Exact Action
 
-候选 `c6825d49a27968b7e793ea218e6e92f2b9ac0912` 的[常规审查](evidence/LOOP1-PLUGIN-REG-001/contract-regular-c6825d49.md) PASS、[错误专项](evidence/LOOP1-PLUGIN-REG-001/contract-special-c6825d49.md) FAIL，未推送。/root/contract_fix2 已修复缺失授权记录的拒绝行为，详见[本地回归](evidence/LOOP1-PLUGIN-REG-001/registry-contract-fix2.md)。修复提交的两项独立审查均待执行。依次通过 fresh 常规、不同 fresh 专项后才能送 exact-head CI，再受保护合入、验证实际 main、安全同步。REG 继续 active，随后实施双端。
+完成最终本地校验并提交，再由新的常规独立审查者和另一名错误处理专项审查者依次核对精确候选。
 
 ## Last Known Good Commit
 
-`1641505871f86b366c8da08621d1a6c07c1cb429`（PR115 已同步 actual main）。
+`21b9e363b005f48d5a8c61abca8dd144fb1715f8`（PR116 已同步 actual main）。
 
 ## Latest Checkpoint
 
@@ -49,8 +47,8 @@ PR115 已受保护合入，实际主线已验收并同步。常规与错误专�
 
 ## Uncommitted Changes / Ownership
 
-契约初稿由 /root/registry_contract 创建，第一轮修正归 /root/contract_fix，第二轮修正及专项原件归 /root/contract_fix2。协调与送审归 /root。主目录 782 条既有路径归原所有者。
+唯一产品写者 /root/registry_product。协调、送审与集成归 /root。主目录 782 条既有路径归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
-ADR-0016 已生效，公开契约与分阶段产品范围获 Human 明确批准。S1–S3 PASS，S4 Gate OPEN。
+未发生新的架构冲突。canonical §8.1 和 ADR-0015/0016 已生效，S1–S3 PASS。

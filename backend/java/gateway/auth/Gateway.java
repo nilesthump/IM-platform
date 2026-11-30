@@ -95,13 +95,14 @@ public class Gateway implements WebSocketConfigurer,DisposableBean {
         if(first instanceof Error error)throw error;
     }
     @RequestMapping("/__infra/health") public String health(){return "profile=java role=gateway";}
-    @RequestMapping({"/v1/auth/**","/v1/users/**","/v1/friends","/v1/friends/*","/v1/groups","/v1/groups/*/members","/v1/conversations","/v1/sync/user","/v1/sync/conversation"})
+    @RequestMapping({"/v1/auth/**","/v1/users/**","/v1/friends","/v1/friends/*","/v1/groups","/v1/groups/*/members","/v1/conversations","/v1/sync/user","/v1/sync/conversation","/v1/registry/artifacts","/v1/conversations/*/registry/*/*"})
     public ResponseEntity<byte[]> proxy(HttpServletRequest r)throws IOException,InterruptedException {
         URI target=URI.create(config.coreUrl+r.getRequestURI()+(r.getQueryString()==null?"":"?"+r.getQueryString()));
         var stream=r.getInputStream();
         var body=HttpRequest.BodyPublishers.ofInputStream(()->stream);
         HttpRequest.Builder request=HttpRequest.newBuilder(target).timeout(Duration.ofSeconds(10)).method(r.getMethod(),body);
-        for(String h:List.of("Authorization","Cookie","Content-Type"))if(r.getHeader(h)!=null)request.header(h,r.getHeader(h));
+        for(String h:List.of("Authorization","Cookie","Content-Type"))
+            for(String value:Collections.list(r.getHeaders(h)))request.header(h,value);
         var result=client.send(request.build(),HttpResponse.BodyHandlers.ofByteArray());
         var response=ResponseEntity.status(result.statusCode());
         for(String h:List.of("Content-Type","Cache-Control","Set-Cookie"))for(String value:result.headers().allValues(h))response.header(h,value);

@@ -3,6 +3,7 @@ WORKDIR /src
 COPY pom.xml Main.java ./
 COPY core/auth/*.java core/auth/
 COPY core/im/*.java core/im/
+COPY core/registry/*.java core/registry/
 COPY gateway/auth/*.java gateway/auth/
 COPY plugin-host/*.java plugin-host/
 COPY shared/authsupport/*.java shared/authsupport/

@@ -12,6 +12,11 @@ spec.loader.exec_module(classify_module)
 
 
 class PathMatrixTests(unittest.TestCase):
+    def test_registry_tls_matrix(self):
+        for path in ("tests/e2e/registry_tls.py", "tests/e2e/registry_sign.mjs", "deploy/verify_registry_volume.py"):
+            jobs = classify_module.classify([path])
+            self.assertTrue(jobs["java"] and jobs["deploy"], path)
+
     def assert_jobs(self, path, expected):
         actual = classify_module.classify([path])
         self.assertEqual({job for job, enabled in actual.items() if enabled}, set(expected), path)

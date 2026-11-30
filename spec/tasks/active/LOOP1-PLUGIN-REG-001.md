@@ -46,8 +46,32 @@ LOOP1-S3-GATE-001 done；LOOP1-S4-ARCH-001 done，已同步到实际 main `3c4a2
 - tests/e2e/go_tls_messaging.py
 - tests/contract/group/test_verification_failures.py
 - .github/workflows/ci.yml
+- backend/go/core/http.go
+- backend/go/core/registry.go
+- backend/go/core/registry_package.go
+- backend/go/core/registry_volume.go
+- backend/go/core/registry_test.go
+- backend/java/core/auth/CoreAuth.java
+- backend/java/core/registry/Registry.java
+- backend/java/core/registry/RegistryPackage.java
+- backend/java/core/registry/RegistryVolume.java
+- backend/java/gateway/auth/Gateway.java
+- backend/java/Dockerfile
+- deploy/compose.yaml
+- deploy/README.md
+- deploy/verify_registry_volume.py
+- deploy/migrate.Dockerfile
+- tests/e2e/registry_tls.py
+- tests/e2e/parity.py
+- tests/e2e/registry_sign.mjs
+- ci/classify.py
+- tests/ci/test_classify.py
 
 独立验收并同步的 ADR-0016 已生效。Human 明确授权 Registry 2.0 两个 HTTPS 操作、三类包 Schema/签名与错误、金样、0003 和验证。测试/CI 文件仅更新当前迁移精确列表及执行契约验证。产品另行列出路径并在本切片验收后开始。
+
+PR116 主线 21b9e363b005f48d5a8c61abca8dd144fb1715f8 已验收并同步。以上新增路径仅供现行 Registry 产品切片实现 Go/Java Core 校验、登记与获取，Java Gateway 路由，受控卷部署、恢复核验以及双端 TLS 同行为验收和 CI 选路。禁止改写已接受的 Registry 契约和迁移。
+
+产品 allowed_paths 按 spec/architecture/README.md 解析的 canonical §§3、10、11 和 SRC-01 至 SRC-07 收窄。Core 独占 Registry 业务 SQL、内容校验与文件卷写入；Gateway 只转发上述公开操作。双端 Profile 独立装配，检查实际源码归属、imports 和正常入口行为。
 
 # Technology Authorization
 
@@ -59,7 +83,7 @@ A01 单机受控文件卷、Core 与现有 PostgreSQL。Human 选定 Ed25519 分
 
 # Forbidden
 
-不得发布未冻结的 wire 格式、改写原 v1/0001、加入 WASM 引擎、UI 宿主、生命周期实现或自动清理。架构先决条件通过后，先提请登记契约与迁移评审（新版标识和字段、签名规范与信任、版本资格/兼容窗口）；哪些决定待批记录在 ADR-0015。当前 active 切片限于已授权契约、迁移与验证。
+不得发布未冻结的 wire 格式、改写原 v1/0001、加入 WASM 引擎、UI 宿主、生命周期实现或自动清理。当前 active 产品切片限于上列双端 Registry 范围。
 
 # Handoff
 
@@ -86,4 +110,4 @@ Human 随后明确批准两个公开操作、三类包与签名、错误、fixtu
 
 # Next Action
 
-对最终契约与 0003 候选 SHA 委派 fresh 常规独立 Review，再委派不同 fresh 错误专项；通过后运行 exact-head hosted CI、受保护合入、实际 main 检查与安全同步。实际产品实现等待上述独立接受。当前可恢复的产品与架构基线为已同步 PR115。详见[本地验证](../../progress/evidence/LOOP1-PLUGIN-REG-001/registry-contract-local.md)与[冻结检查点](../../progress/checkpoints/2026-11-30-registry-freeze.md)。
+PR116 的契约候选已独立接受并同步至实际 main `21b9e363b005f48d5a8c61abca8dd144fb1715f8`，见[独立审计](../../progress/evidence/LOOP1-PLUGIN-REG-001/pr116/contract-audit.json)。/root/registry_product 完成双端 Core、受控卷、停写与双读、TLS 和恢复用例。在最终工作树复跑后转 review，由 /root 安排两项独立审查、托管候选和实际主线验收与安全同步。当前最后已知良好提交为上述 PR116 actual main。
