@@ -2,10 +2,10 @@
 
 - baseline_title: 面向十万级在线连接的可扩展分布式即时通信平台
 - version: `v1.1`
-- status: MVP planning accepted at actual main b60f116; administrative closure candidate review pending
+- status: ADR-0015 S4 架构候选待独立验收；最近已接受版本以 PR112 主线为准
 - canonical_format: `markdown`
 - repository_path: `spec/architecture/frozen-architecture.md`
-- sha256: `a52e871d4f48708c1fa7e06ea2e4ffae3922a93a9be6128cb79b3292b6b36bef`
+- sha256: `ae924126a5d155b4b8057a2b1b3ab82f4a4fbc59fa78c3c2f24c17481cf5456f`
 - previous_canonical_format: `pdf`
 - previous_repository_path: `scalable-distributed-im-architecture.pdf`
 - previous_sha256: `546915f639f30cd294f11390da3ade2ce6a85b620bf55727c2a90ca6017d7510`
@@ -164,3 +164,13 @@ APPROVED_PENDING_FREEZE。沿用v1.1，最新canonical hash只绑定本候选字
 - java_previous_sha256: `33b7b2a0a29b555b8c2842383890ae67fc382286b582b4681d2cd78b9f5829ca`
 
 APPROVED_PENDING_FREEZE; previous acceptance/PDF unchanged. New dual Review/exact-head CI/integration/actual-main/safe sync pending. JAVA-AUTH backlog; S3 OPEN.
+
+## S4 分类插件平台候选
+
+- s4_revision_task_id: `LOOP1-S4-ARCH-001`
+- s4_revision_adr: `spec/architecture/decisions/ADR-0015-s4-plugin-platform.md`
+- s4_approval_source: `spec/progress/evidence/LOOP1-S4-ARCH-001/startup.md`
+- s4_design_input_sha256: `65ca4fb2bbb826e283badb10e129ac4b2e01fffb05abd14ae4567a10c6945b87`
+- s4_previous_sha256: `a52e871d4f48708c1fa7e06ea2e4ffae3922a93a9be6128cb79b3292b6b36bef`
+
+本次为语义修订。v1.1 文档谱系、原 PDF 与既有决定的接受记录保留。分类契约的新版本号由 contracts/ 单独冻结。新候选待双审、精确 HEAD CI、集成、实际 main 验证和安全同步。
