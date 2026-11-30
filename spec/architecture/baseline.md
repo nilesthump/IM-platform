@@ -2,7 +2,7 @@
 
 - baseline_title: 面向十万级在线连接的可扩展分布式即时通信平台
 - version: `v1.1`
-- status: ADR-0015 S4 架构候选待独立验收；最近已接受版本以 PR112 主线为准
+- status: ADR-0015 已于 PR113 主线独立接受并同步；S4 Gate OPEN
 - canonical_format: `markdown`
 - repository_path: `spec/architecture/frozen-architecture.md`
 - sha256: `ae924126a5d155b4b8057a2b1b3ab82f4a4fbc59fa78c3c2f24c17481cf5456f`
@@ -174,3 +174,11 @@ APPROVED_PENDING_FREEZE; previous acceptance/PDF unchanged. New dual Review/exac
 - s4_previous_sha256: `a52e871d4f48708c1fa7e06ea2e4ffae3922a93a9be6128cb79b3292b6b36bef`
 
 本次为语义修订。v1.1 文档谱系、原 PDF 与既有决定的接受记录保留。分类契约的新版本号由 contracts/ 单独冻结。新候选待双审、精确 HEAD CI、集成、实际 main 验证和安全同步。
+
+## S4 架构冻结接受
+
+- s4_accepted_candidate: `461a4084cd715e9e44bfab65a9e05dfcc3610615`
+- s4_accepted_main: `3c4a2b63bdb2d28744852f20443827b634784207`
+- s4_acceptance_evidence: `spec/progress/evidence/LOOP1-S4-ARCH-001/acceptance/arch-audit.json`
+
+以上待审记录保留为先前时点的历史。规范哈希为 `ae924126a5d155b4b8057a2b1b3ab82f4a4fbc59fa78c3c2f24c17481cf5456f`，历史 PDF 及 Plugin API v1 保持。任务恢复见 spec/progress/current.md。

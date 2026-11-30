@@ -1,7 +1,7 @@
 ---
 task_id: LOOP1-S4-ARCH-001
 title: 冻结 S4 分类插件架构并启动阶段
-status: review
+status: done
 owner: /root/writer
 stage: S4
 gate: S4
@@ -68,3 +68,17 @@ spec/progress/evidence/LOOP1-S4-ARCH-001/startup.md
 Coordinator 指派 fresh 常规 Review，PASS 后指派 different fresh 错误专项。最终 SHA 两项均通过后才提交托管 CI，按实际 main 核验并同步。接受记录就绪后按 REG 任务先解决所需契约决定。
 
 本次启动完成条件：架构接受且同步后，记录检查点并将 REG 的契约准备切片按实际状态转入 ready、再 active，更新 current；完成启动记录的独立验收、集成和同步后停止。不在本启动任务内编写新公共契约或产品，不启动后续四项产品任务。
+
+# Completion Metadata
+
+acceptance_result: PASS
+accepted_candidate_sha: 461a4084cd715e9e44bfab65a9e05dfcc3610615
+integrated_main_sha: 3c4a2b63bdb2d28744852f20443827b634784207
+main_sync_result: PASS
+independent_review_evidence: spec/progress/evidence/LOOP1-S4-ARCH-001/acceptance/arch-audit.json
+hosted_acceptance_evidence: spec/progress/evidence/LOOP1-S4-ARCH-001/acceptance/arch-main.json
+main_sync_evidence: spec/progress/evidence/LOOP1-S4-ARCH-001/acceptance/arch-sync.json
+
+# 已接受并同步的交接
+
+task/LOOP1-S4-ARCH-001 的架构候选在 PR113 完成。证据目录保存两项独立 Review、精确 SHA 的 push/PR/main 与受保护集成和安全同步的原始收据。先前 Handoff/Next Action 记录提交时状态。当前发布检查点 spec/progress/checkpoints/2026-11-30-s4-architecture.md。REG 在现有 ID 下进入契约准备；本次状态发布由 /root/writer 负责，尚须新的双审、CI、集成和同步，完成后在 S4 OPEN 停止。
