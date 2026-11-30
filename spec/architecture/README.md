@@ -77,3 +77,7 @@ Resolve baseline java_revision_adr and java_approval_source for [ADR-0014](decis
 ## S4 架构接受（2026-11-30）
 
 [ADR-0015](decisions/ADR-0015-s4-plugin-platform.md) 的上述候选已在 PR113 actual main `3c4a2b63bdb2d28744852f20443827b634784207` 接受并同步。查阅 [独立验收收据](../progress/evidence/LOOP1-S4-ARCH-001/acceptance/arch-audit.json) 以及 [S4 启动检查点](../progress/checkpoints/2026-11-30-s4-architecture.md)。REG 进入契约准备，S4 Gate OPEN。
+
+## REG 分类登记冻结候选
+
+REG 的三项架构决定依 [ADR-0016](decisions/ADR-0016-registry-contract-boundaries.md) 与 baseline.md 的 reg_approval_source 解析。当前正文哈希绑定 §8.1 冻结候选，S4 Gate OPEN。

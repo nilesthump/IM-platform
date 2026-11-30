@@ -29,11 +29,18 @@ LOOP1-S3-GATE-001 done；LOOP1-S4-ARCH-001 done，已同步到实际 main `3c4a2
 - spec/progress/current.md
 - spec/progress/evidence/LOOP1-PLUGIN-REG-001/**
 
-当前仅限契约准备与任务记录。收到具体契约范围、兼容及安全决定后，在相应实现之前明确列出获准的新 Schema、policy、fixture、增量 migration 及其验证文件；产品阶段再按 Core/部署职责逐文件列出写入范围并走独立验收。公开契约仍唯一位于 contracts/。
+- spec/architecture/frozen-architecture.md
+- spec/architecture/decisions/ADR-0016-registry-contract-boundaries.md
+- spec/architecture/baseline.md
+- spec/architecture/README.md
+
+2026-11-30，Human 对 REG 三项提案作出明确选择。依据 canonical §§2.1–2.3，本切片追加以上四个路径，仅用于落实批准的兼容窗口、签名与撤销、资格及拒绝边界；正文仅改 §8.1，记录 ADR 与基线发现。问答原文存于本任务证据范围。现有完整性验证器计算当前规范哈希并保护原 PDF 及旧修订谱系，沿用已有验证入口。
+
+契约与产品仍限于准备。收到具体契约范围、兼容及安全决定后，在相应实现之前明确列出获准的新 Schema、policy、fixture、增量 migration 及其验证文件；产品阶段再按 Core/部署职责逐文件列出写入范围并走独立验收。公开契约仍唯一位于 contracts/。
 
 # Technology Authorization
 
-A01 单机受控文件卷、Core 与现有 PostgreSQL。签名算法、信任根及发行/撤销策略须经架构与契约评审冻结。现有验证器接收的布尔值不能证明真实文件通过验证。
+A01 单机受控文件卷、Core 与现有 PostgreSQL。Human 选定 Ed25519 分离签名、RFC 8785 及平台发布者公钥名单；ADR-0016 冻结候选验收同步后才能用于新契约。现有验证器接收的布尔值不能证明真实文件通过验证。
 
 # Acceptance
 
@@ -53,11 +60,9 @@ A01 单机受控文件卷、Core 与现有 PostgreSQL。签名算法、信任根
 | contracts/database/migrations/0001_initial.up.sql | plugin_artifacts 以 (plugin_id, version) 唯一，backend_hash/renderer_hash 均非空。更新触发器保护哈希与 Manifest，删除触发器保护已登记版本。 | 增量演练从既有配对数据双读、按类型约束哈希、同版本内容替换拒绝；停新写后持久化引用仍能恢复。 |
 | contracts/plugin-api/policy-v1.json、verify.py 及 contracts/fixtures/sync-plugin/ | 79 个离线规范用例与 16 项变异控制。校验器使用测试中的预检/签名结果；当前两个 profile 的规范向量用于比对预期。 | 平台从真实字节校验签名、内容清单及入口；验证正常包获取、同输入重试、受控卷与元数据单边失败、失效授权、损坏制品以及历史引用保护。 |
 
-下一步对登记契约作出三组明确决定：新版本的标识、兼容读写与窗口；签名覆盖的规范字节、信任根与撤销；版本用途资格、当前空间授权和拒绝结果。先评审决定及影响，再收窄列出需授权的具体契约/迁移路径。尚无新版 wire、数据库迁移或运行时代码。基础验证为 `python -Xutf8 -B contracts/plugin-api/verify.py`；实现验收另行采集双 profile 的运行证据。
+本轮恢复与范围：PR114 已完成双审、CI、受保护集成和安全同步，最后已知良好主线为 `10c5cf56f0b09d590ccb7bf22982294a5004aaf8`。准备提交 `cfb54b70f6cfda5554f4f018d85b79319b4cace6` 提出了三个问题。Human 随后[逐项批准](../../progress/evidence/LOOP1-PLUGIN-REG-001/human-decisions.md)。当前切片在 ADR-0016、canonical §8.1 和 manifest 落实三个决定；此前的 BLOCKED_BY_ARCHITECTURE 已转为冻结候选待验收。原准备[提案及迁移场景](../../progress/evidence/LOOP1-PLUGIN-REG-001/contract-decisions.md)保留供后续契约评审。
 
-REG 契约准备已形成[三项待裁决提案与迁移验收场景](../../progress/evidence/LOOP1-PLUGIN-REG-001/contract-decisions.md)。PR114 的启动状态已独立接受并安全同步，最后已知良好 main 为 `10c5cf56f0b09d590ccb7bf22982294a5004aaf8`。本轮写入仅有任务记录、current、提案和前序收据，无新增契约或迁移。
-
-`BLOCKED_BY_ARCHITECTURE` 限于 REG 新契约、迁移与运行时。最小裁决是是否接受提案中的 2.0 与 v1 支持窗口、签发信任及撤销策略、按用途与空间重新授权及拒绝边界。/root/writer 在 `H:/.codex/worktrees/reg/IM-platform` 的 `task/LOOP1-PLUGIN-REG-001` 分支负责本交接。基线恢复、架构和 v1 金样均通过，命令与范围见提案。当前候选自身的独立双审、托管 CI、受保护合入及同步均待执行。Recorder `R-REG-WRITER-01a22c11` 独立记录写作过程。
+/root/writer 在 `H:/.codex/worktrees/reg/IM-platform` 的 `task/LOOP1-PLUGIN-REG-001` 分支负责冻结候选。现有 v1 与数据库迁移 0001/0002 保留。候选本身的两项独立审查、托管 CI、受保护合入与同步当前均待执行。Recorder 写作运行 `R-REG-WRITER-01a22c11`、`R-REG-WRITER-FREEZE-01a22c11` 与产品验收分开记录。
 
 # Verification
 
@@ -69,4 +74,4 @@ REG 契约准备已形成[三项待裁决提案与迁移验收场景](../../prog
 
 # Next Action
 
-先对本次契约准备记录执行常规和专项独立 Review，再完成适用的精确 HEAD CI、受保护集成、实际 main 核验与安全同步。待 Human/Architect 裁决并冻结签名、兼容与资格边界后，再逐文件授权 contracts 切片。
+对最终冻结候选依次执行常规独立 Review、不同 fresh 错误处理专项 Review、适用的精确 HEAD CI、受保护集成、实际 main 验证与安全同步。冻结通过后继续 active REG，按实际契约与迁移需求批准具体文件并完成独立契约验收，再实现产品。
