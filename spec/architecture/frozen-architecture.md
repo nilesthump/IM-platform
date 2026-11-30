@@ -928,6 +928,22 @@ Plugin API v1 = Events + Queries + Actions + UI Host API
 | Actions | 发送消息、更新插件状态、触发允许的 UI 行为 | 每个 Action 重新鉴权、幂等与审计 |
 | UI Host | Page/Modal/Panel/Menu/Form/Toolbar/Message Renderer 等 | 完整 UI 扩展能力不等于宿主 OS 权限 |
 
+#### S4 分类制品与获取（ADR-0015 冻结候选）
+
+上图是 Plugin API v1 的业务包。v1 继续严格按已发布的 Schema 解释。新增分类通过独立版本的契约承载；报文类别和执行类型分别校验。每个版本固定身份、执行类型、全量组件清单、包及各组件哈希。签名覆盖 Manifest 和清单，各入口必须解析到包内已列明资源。拒绝越界入口、未声明可执行文件、同一身份替换内容。平台根据实际字节及策略出具绑定制品哈希、校验器版本和结果的回执。
+
+| 执行类型 | 登记与加载 | 能力边界 |
+| --- | --- | --- |
+| 声明式 UI | 必须有带哈希的呈现描述与资源。宿主仅解释允许的组件、属性、布局、样式值与动作绑定。 | 禁止脚本、任意 HTML/CSS 或动态表达式。 |
+| 自定义 UI | 必须有带哈希的 renderer，执行 §8.2 全部八项预检；逐端确认隔离容器和白名单 Bridge。 | 仅当前授权的数据投影与用户触发的既有动作。 |
+| 业务逻辑 | 必须有同一版本的 WASM 和 renderer 及两者哈希；分配独立 Plugin Host 的受限执行实例。 | 遵守 §8.1–8.3 的订阅权限、查询限额、逐次鉴权、幂等与审计。 |
+
+两类纯 UI 均禁止后端入口、文件、哈希、占位 WASM、后端私有状态写入和服务端调度。正常登记、安装、打开后，该插件的服务端 WASM 加载和执行、后端事件订阅及后台任务计数均为零。Core 可处理登记、授权、共享配置与通知。各类都须声明适用端、最低宿主能力、所需插槽与权限，由实际宿主验证。
+
+Core 管理版本元数据、空间资格和 grants。S4 将不可变内容保存在 A01 单机受控文件卷。先持久保存并核对内容，再提交元数据引用；登记失败留下的孤立内容不可被获取为已登记制品。重试核对原请求、身份和字节。恢复时逐项验证引用与卷内容，缺失或哈希不符应显式拒绝相关制品并报告，其他制品和基础 IM 继续服务。备份应能恢复元数据及其引用内容，包括历史 renderer。本轮不实施自动回收。
+
+相同输入的开发预览可用固定合成上下文和事件重放。本人工作区使用、多人测试准入及逐人同意、独立公开审核、具体空间安装分别判定；本地通过与目录可见均不能授予安装权。获取确定版本时重新检查当前资格、空间与 grants；留存输入/版本/哈希、结果与失败点以便复验。具体审核与版本政策在相关契约评审时决定。
+
 <a id="section-8-2"></a>
 ### 8.2 Custom Render Bundle
 
@@ -935,7 +951,11 @@ Plugin API v1 = Events + Queries + Actions + UI Host API
 
 #### 不可变制品
 
-UNIQUE(plugin_id, version)。同一版本的 package/backend/renderer hash 变化必须拒绝。消息数据与渲染代码分离，历史插件消息携带 plugin_id、plugin_version、renderer 与 fallback TEXT；客户端必须保留仍被历史消息引用的旧 renderer。
+UNIQUE(plugin_id, version)。同一版本的 package、renderer 与其声明的 backend hash 变化必须拒绝。消息数据与渲染代码分离，历史插件消息携带 plugin_id、plugin_version、renderer 与 fallback TEXT；客户端必须保留仍被历史消息引用的旧 renderer。
+
+S4 的会话呈现仅占宿主授权的会话区域。顶层导航、品牌、身份、消息状态、发送权限与生命周期控件归宿主。每个账号、会话、区域在当前端最多加载一个插件：用户显式选择（含默认界面）优先，未选择才跟随群配置。Core 校验当前管理权、有效成员或测试资格、确定版本和实际授权，使用预期修订号在一个事务中更新共享版本、受限配置与通知事件。端在通知、打开或重连时读取当前修订，忽略旧修订。Web 仍遵守 §6.1；新增持久化偏好须有单独授权。
+
+每台设备独立复验内容哈希、入口、实际宿主版本、插槽和能力，记录加载的版本、修订、结果与原因。失败仅在旧版本仍获准且兼容当前配置时允许恢复，否则回到默认界面。离线或单端失败不能回退群配置。Bridge 使用宿主赋予的账号/空间/实例上下文及允许的来源、调用、参数与频率；拒绝跨空间、凭据、任意网络、Tauri 命令和原生接口访问。撤权、退出或测试结束立即停止新投影、调用与交互；历史按既有读取资格和 fallback TEXT 呈现，不允许业务副作用。测试空间结束先撤权，再按空间清理绑定、配置与缓存；离线设备重连先禁用再清理，未确认副本保持待清理；公共制品及其他空间引用独立保留。
 
 <a id="section-8-3"></a>
 ### 8.3 WASM 后端 Sandbox
@@ -977,10 +997,18 @@ flowchart LR
 3. 异步: preload WASM + client bundle fetch + health check
 4. 成功: ENABLED；失败: INSTALL_FAILED，不影响 IM 主服务
 
+上列 WASM 准备属于业务制品。分类契约把安装记录、业务后端运行状态和每端加载结果分别记录。安装者取自认证上下文，Core 核对确定版本及包哈希、目标空间、用途资格、必要同意和实际 grants。合法纯 UI 经适用预检即可启用，不分配运行引用；业务类须后端准备健康。准备失败标记 INSTALL_FAILED；某端加载失败仅更新该端结果。
+
+安装和群配置命令以操作者、作用空间与请求标识绑定规范化输入；重复请求复用原回执，同身份异内容拒绝。提交未知先查询权威回执，按原身份重试。修订冲突返回当前修订，改变输入或预期修订后使用新的请求标识。插件 Action 仍按既有契约逐次鉴权、幂等并审计每次尝试。
+
 <a id="section-9-2"></a>
 ### 9.2 升级与双版本共存
 
 Plugin Instance 维护 active_version、desired_version、previous_version。升级期间旧版保持服务：安装新版 -> plugin_kv 快照 -> storage migration -> backend/renderer 健康检查 -> 原子切换。任何一步失败都恢复快照并继续旧版。Backend WASM 与 Renderer Bundle 属于同一制品版本，不允许拆开升级。
+
+以上是 v1 已发布行为。新分类契约只允许同执行类型原地升级。新版业务实例先暂停目标实例状态写入和有副作用的 Action，新写入被拒且无副作用；排空已接受的操作后快照、迁移、配对健康检查、原子切换并重开。其余实例与基础 IM 继续服务。切换失败恢复配对旧版及一致快照，确认恢复成功后才重开。回滚失败维持暂停、记录原因并转人工恢复；结果未知先核对权威版本与恢复进度。
+
+纯 UI 升级预检新版制品、权限及配置兼容性，保存可恢复配置和版本引用；Core 提交共享配置后各端分别加载。沿用 §8.2 的本端恢复与默认呈现，无 WASM 状态迁移。跨执行类型升级拒绝，新增服务端能力须作为另行授权的安装处理。
 
 <a id="section-9-3"></a>
 ### 9.3 Disable / Uninstall / Purge
@@ -994,7 +1022,7 @@ Plugin Instance 维护 active_version、desired_version、previous_version。升
 <a id="section-9-4"></a>
 ### 9.4 官方兼容 fixtures
 
-Loop 1 必须提供 Echo Plugin 和 Poll Plugin。Echo 验证 event -> WASM -> action -> message；Poll 验证 PLUGIN message、Custom Renderer、plugin storage、客户端 UI 交互与 fallback TEXT。这两个插件进入持续兼容矩阵。
+Loop 1 必须提供 Echo Plugin 和 Poll Plugin。Echo 验证 event -> WASM -> action -> message；Poll 验证 PLUGIN message、Custom Renderer、plugin storage、客户端 UI 交互与 fallback TEXT。这两个插件进入持续兼容矩阵。数据库已可保存 PLUGIN 与 fallback TEXT，现有 WSS 下行及 Sync Message.content 仅支持 TEXT。Poll 真实投递和历史渲染须先在 contracts/ 独立接受相应下行与 Sync 的兼容表示并验证旧端回退。客户端 v1 message.send 仍只发送 TEXT，插件消息经获准的业务 Action 产生。
 
 <a id="section-10"></a>
 ## 10. Monorepo 与规范控制面
@@ -1473,7 +1501,8 @@ GUI/Web 均须引用 spec/acceptance/client-gui.md 和 CLIENT-UI-ARCH，完成�
 | LOOP1-JAVA-AUTH-001 | S2 PASS + Auth contracts | Java/Spring Auth/Session 等价实现 | S3 |
 | LOOP1-JAVA-IM-001 | Java Auth + IM contracts | Friend/Conversation/Message/Sync/Outbox/NATS | S3 |
 | LOOP1-PARITY-001 | Go + Java core + S2 PASS | Golden parity；同一客户端制品/代码无需业务修改切换 Go/Java profile，GUI 不改写协议，两 profile 当前关键纵向流程通过 | S3 |
-| LOOP1-PLUGIN-REG-001 | Plugin API v1 | Registry、immutable artifact、validation | S4 |
+| LOOP1-S4-ARCH-001 | S3 PASS | 分类插件架构及启动条件 | S4 |
+| LOOP1-PLUGIN-REG-001 | S4-ARCH 接受与同步 + Plugin API v1；新包按独立接受的分类契约 | Registry、immutable artifact、validation | S4 |
 | LOOP1-PLUGIN-WASM-001 | Registry | WASM host、permissions、limits、circuit breaker | S4 |
 | LOOP1-PLUGIN-UI-001 | Registry + client hosts | Declarative UI/Render Bundle review/sandbox；遵守 CLIENT-UI-ARCH，禁止控制一级导航；真实宿主 UI 证据，显著视觉变化按 client-gui Architect 截图验收 | S4 |
 | LOOP1-PLUGIN-LIFE-001 | WASM/UI | install/enable/disable/uninstall/upgrade/rollback | S4 |
@@ -1484,6 +1513,8 @@ GUI/Web 均须引用 spec/acceptance/client-gui.md 和 CLIENT-UI-ARCH，完成�
 | LOOP1-LOAD-GO-001 | load harness | Go 500->5000 benchmark/soak | S6 |
 | LOOP1-LOAD-JAVA-001 | load harness | Java 500->5000 benchmark/soak | S6 |
 | LOOP1-RC-001 | all gates | 三端最终可运行制品、关键 GUI smoke；相对最近 Architect-approved 截图集有实质视觉变化则重拍并批准；最终 5k/RC/rollback/architecture snapshot，容量负载由 harness 承担，不把 GUI 自动化放入 5000 WSS 热路径 | Loop 1 |
+
+S4 从 LOOP1-S4-ARCH-001 架构冻结开始。其接受并同步后，REG 先在 contracts/ 冻结登记所需的新版本及可迁移存储约束，再实现 Registry。WASM 与 UI 各依赖已验收的 Registry，LIFE 依赖两种宿主，FIX 依赖可运行的生命周期。writer 仍串行。Gate 同时要求双 profile、真实 Web/Desktop/Android 宿主和既有 Echo/Poll；增补两个真实纯 UI 样包覆盖分类数据、加载失败、权限和隔离负例。同一个测试输入分别记录 Core 配置修订、各端加载与服务端执行次数。S5 兼容矩阵、S6 容量不作为 S4 启动条件。
 
 <a id="section-20-1"></a>
 ### 20.1 依赖纪律
@@ -1542,7 +1573,7 @@ GUI/Web 均须引用 spec/acceptance/client-gui.md 和 CLIENT-UI-ARCH，完成�
 | S1 | Go Auth -> Friend -> Direct -> Message 全链；durable ACK/outbox/NATS；contract/integration/E2E PASS |
 | S2 | SQLITE/UI-ARCH/SEND/SYNC/CLIENT-GUI/WEB及LOOP1-CLIENT-STATE-001、LOOP1-CLIENT-UI-REF-001、LOOP1-CLIENT-I18N-001、LOOP1-GROUP-001全部独立接受、集成与主仓库同步；Desktop/Mobile 完整 Loop1 GUI，Web memory only/no SQLite/no offline history；client-gui 真实截图/Architect Approval、fresh independent Review、精确 HEAD CI/main 验证；ACK 丢失/离线 gap/乱序重复 PASS |
 | S3 | Java 核心等价；Go/Java Golden Tests；客户端零修改 profile switch |
-| S4 | Registry/WASM/UI/Render Bundle/lifecycle；Echo/Poll；权限与 sandbox 负例 |
+| S4 | Registry/WASM/UI/Render Bundle/lifecycle；Echo/Poll 与两个纯 UI 样包；双 profile、三端宿主，含纯 UI 零后端、权限、隔离、修订与恢复负例 |
 | S5 | Path-aware CI、全平台 compatibility、migration、manifest、security、rollback rehearsal |
 | S6 | 两 profile 各自 500->5000；authenticated WSS；soak；正确性红线 0；RC 可回滚 |
 
@@ -1571,7 +1602,7 @@ GUI/Web 均须引用 spec/acceptance/client-gui.md 和 CLIENT-UI-ARCH，完成�
 | SQLite | UNIQUE(conversation_id, request_id)；所有入口事务 UPSERT；SENT 不回退 |
 | Sync | user cursor 只管低频状态；消息按 conversation seq；contiguous_seq 不跨 gap |
 | Web | 无聊天 DB、无离线历史；页面生命周期之外不保证消息状态 |
-| Plugin | 版本制品不可变；权限最小化；WASM/renderer sandbox；后端与 renderer 同版本原子绑定 |
+| Plugin | 版本制品不可变；权限最小化；WASM/renderer sandbox；含后端的制品与其 renderer 同版本原子绑定；纯 UI 禁止后端 |
 | Architecture | §2.2 权威顺序；contracts/ 是机器可验证公共契约唯一来源；§3/§10 服务职责/源码归属/依赖共同约束 Go/Java；allowed_paths 不豁免架构 |
 | CI | 后端路径感知；shared contract/schema/SDK 变更触发兼容矩阵；规范/Agent/模板/检查器变更触发适用架构验证；必跑作业缺失/失败/异常 skip 不能 PASS |
 | Release | 不可变制品 + manifest；expand/migrate/switch/contract；发布前验证回滚 |

@@ -69,3 +69,7 @@ baseline的group_revision_adr/group_approval_source/group_previous_sha256解析H
 ## Java technology candidate (2026-11-13)
 
 Resolve baseline java_revision_adr and java_approval_source for [ADR-0014](decisions/ADR-0014-java-technology.md) and canonical §3.2. Human-approved minimal Java stack plus BCrypt-only compatibility primitive; independent freeze acceptance pending. No Java product activation; S1/S2 PASS retained, S3 OPEN.
+
+## S4 架构启动候选
+
+通过 [baseline manifest](./baseline.md) 的 s4_revision_adr 和 s4_approval_source 解析 [ADR-0015](decisions/ADR-0015-s4-plugin-platform.md)、设计输入哈希与人工决定。canonical §§8–9、20 记载分类语义与依赖。候选尚待独立接受；S3 PASS，S4 Gate OPEN。

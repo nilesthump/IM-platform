@@ -1,47 +1,47 @@
 # Current Execution State
 
 Current Loop: `Loop 1`
-Current Stage: `S3`
-Current Gate: `S3`
-Gate Status: `PASS`
-Current Batch: `LOOP1-S3-GATE-001`
-Batch Status: PASS
-Current Task: `LOOP1-S3-GATE-001`
-Current Task State: `done`
-Execution Status: Independent S3 Gate judgement accepted and synchronized
-Assigned Worktree: H:/.codex/worktrees/s3/IM-platform
-Task Branch: task/LOOP1-S3-GATE-001
+Current Stage: `S4`
+Current Gate: `S4`
+Gate Status: `OPEN`
+Current Batch: `LOOP1-S4-ARCH-001`
+Batch Status: In review
+Current Task: `LOOP1-S4-ARCH-001`
+Current Task State: `review`
+Execution Status: S4 architecture startup candidate pending independent acceptance
+Assigned Worktree: H:/.codex/worktrees/s4/IM-platform
+Task Branch: task/LOOP1-S4-ARCH-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-Independent Gate reviewer /root/main_audit verified S3 PASS on PR111 actual main `3292358de67443712118d3ed829e45e86f6a96ce` after synchronization to H:/IM-platform. Both independent reviews passed on candidate `79afbf9e1dea5fa11aabd2a2d4487e917397541b`. Candidate push 45005166038, PR 45005280496 and actual-main 45005917358 passed their required jobs. The recovery branch and all 782 pre-existing local paths were preserved.
+S1–S3 已通过。PR112 已发布 S3 收尾。按用户指定设计书形成 ADR-0015 分类插件架构候选并登记首个 Registry backlog；S4 Gate OPEN。
 
 ## Current Blockers
 
-None for S3. This administrative publication requires independent review and hosted acceptance.
+架构候选待双审、托管验收、集成和同步。REG 的新契约编号/兼容、签名信任与用途资格需按其准备阶段冻结；具体运行时与权限选型归后续对应任务。
 
 ## Verification
 
 - Command: `tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`
-  - Result: PASS on the clean PR111 candidate in independent regular review.
-  - Evidence: `spec/progress/evidence/LOOP1-S3-GATE-001/regular.md`
+  - Result: PASS，干净 PR112 基线。S4 候选及产品独立验收待完成。
+  - Evidence: `spec/progress/evidence/LOOP1-S4-ARCH-001/startup.md`
 
 ## Changed Files or Migrations
 
-The status publication archives the Gate seal and its supporting receipts, closes the task and updates the checkpoint. Migrations remain 0001 and 0002.
+canonical §§8–9、20 及附录，manifest、resolver、ADR、REG backlog、本任务与启动证据。既有 0001/0002 和 Plugin API v1 保持原有语义。
 
 ## Known Failures, Risks, and Assumptions
 
-ADR-0004 retains one Friend authorization deferral. Live plugin permission checks belong to S4. The unchanged Web build ran in Node against both real HTTPS/WSS deployments.
+三类制品在双 profile/三端上的真实权限和生命周期场景均待运行。设计书的字段示例和静态向量不足以判定通过。ADR-0004 的 Friend 例外维持限定范围。
 
 ## Next Exact Action
 
-Publish this status record through fresh regular and separate error-handling reviews, applicable exact-head hosted CI, protected integration, actual-main verification and guarded synchronization, then stop at S3 PASS.
+对 task/LOOP1-S4-ARCH-001 最终候选执行 fresh 常规独立 Review；PASS 后使用不同 fresh Agent 进行错误专项。随后精确 HEAD hosted CI、受保护集成、实际 main 验证和安全同步；架构接受后推进 REG 的契约准备。
 
 ## Last Known Good Commit
 
-`3292358de67443712118d3ed829e45e86f6a96ce` (PR111, actual-main run 45005917358).
+`43b1e4e507545aec7f6c208180571b90ac15a05c`，PR112 actual-main run 45007735264。
 
 ## Latest Checkpoint
 
@@ -49,8 +49,8 @@ Publish this status record through fresh regular and separate error-handling rev
 
 ## Uncommitted Changes / Ownership
 
-/root/gate_writer owns the status publication. Each Recorder run owns its external instrumentation. H:/IM-platform retains its 782 existing local paths.
+/root/writer 拥有本架构候选的提交。主目录中先前工作归原所有者。Recorder 在独立位置保存。
 
 ## Architecture Conflicts / ACP / ADR
 
-None. S1, S2 and S3 have passed. S4 remains inactive.
+ADR-0015 冻结候选保留 v1 的连续服务，在新分类版暂停目标业务实例写入并排空；A01 采用单机受控文件卷。机器契约和其余未决选择经授权接受后方可实施。
