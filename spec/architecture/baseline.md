@@ -2,10 +2,10 @@
 
 - baseline_title: 面向十万级在线连接的可扩展分布式即时通信平台
 - version: `v1.1`
-- status: ADR-0015 已于 PR113 主线独立接受并同步；S4 Gate OPEN
+- status: ADR-0016 已获 Human 批准，待独立冻结验收；S4 Gate OPEN
 - canonical_format: `markdown`
 - repository_path: `spec/architecture/frozen-architecture.md`
-- sha256: `ae924126a5d155b4b8057a2b1b3ab82f4a4fbc59fa78c3c2f24c17481cf5456f`
+- sha256: `9ce1773a03707d370e1cc168e29c59bbe77e48f90050fb5e43ed9c72eab749fe`
 - previous_canonical_format: `pdf`
 - previous_repository_path: `scalable-distributed-im-architecture.pdf`
 - previous_sha256: `546915f639f30cd294f11390da3ade2ce6a85b620bf55727c2a90ca6017d7510`
@@ -182,3 +182,13 @@ APPROVED_PENDING_FREEZE; previous acceptance/PDF unchanged. New dual Review/exac
 - s4_acceptance_evidence: `spec/progress/evidence/LOOP1-S4-ARCH-001/acceptance/arch-audit.json`
 
 以上待审记录保留为先前时点的历史。规范哈希为 `ae924126a5d155b4b8057a2b1b3ab82f4a4fbc59fa78c3c2f24c17481cf5456f`，历史 PDF 及 Plugin API v1 保持。任务恢复见 spec/progress/current.md。
+
+## REG 四项人工裁决的冻结候选
+
+- reg_revision_task_id: `LOOP1-PLUGIN-REG-001`
+- reg_revision_adr: `spec/architecture/decisions/ADR-0016-registry-contract-boundaries.md`
+- reg_approval_source: `spec/progress/evidence/LOOP1-PLUGIN-REG-001/human-decisions.md`
+- reg_approval_sha256: `ad292cb4fce495ecaf6a8b2158c02c7fa74647b07fac033ee0dbfb73e467a4c5`
+- reg_previous_sha256: `ae924126a5d155b4b8057a2b1b3ab82f4a4fbc59fa78c3c2f24c17481cf5456f`
+
+本次语义修订将四项批准的决定落实到 §8.1。本文首部 sha256 对应本次候选；S4 架构启动的已接受版本与其哈希保留作谱系。本候选双审、精确 HEAD 托管 CI、受保护集成、实际主线验证和安全同步待完成。
