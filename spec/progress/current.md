@@ -4,53 +4,53 @@ Current Loop: `Loop 1`
 Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
-Current Batch: `LOOP1-S4-ARCH-001`
-Batch Status: In review
-Current Task: `LOOP1-S4-ARCH-001`
-Current Task State: `review`
-Execution Status: S4 architecture startup candidate pending independent acceptance
-Assigned Worktree: H:/.codex/worktrees/s4/IM-platform
-Task Branch: task/LOOP1-S4-ARCH-001
+Current Batch: `LOOP1-PLUGIN-REG-001`
+Batch Status: Active contract preparation
+Current Task: `LOOP1-PLUGIN-REG-001`
+Current Task State: `active`
+Execution Status: S4 architecture accepted and synchronized; Registry contract preparation started
+Assigned Worktree: H:/.codex/worktrees/s4/IM-platform (architecture status publication)
+Task Branch: task/LOOP1-S4-ARCH-001 (architecture status publication)
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-S1–S3 已通过。PR112 已发布 S3 收尾。按用户指定设计书形成 ADR-0015 分类插件架构候选并登记首个 Registry backlog；S4 Gate OPEN。
+ADR-0015 在 PR113 actual main `3c4a2b63bdb2d28744852f20443827b634784207` 独立接受并同步，S1–S3 PASS。REG 的契约准备切片已激活，任务内已盘点 v1、0001 迁移与离线验证器，S4 Gate OPEN。
 
 ## Current Blockers
 
-架构候选待双审、托管验收、集成和同步。REG 的新契约编号/兼容、签名信任与用途资格需按其准备阶段冻结；具体运行时与权限选型归后续对应任务。
+REG 契约准备可进行。写入新公共契约之前须决定新版本格式与兼容窗口、签名与撤销、用途资格与拒绝结果。产品实现等待相应契约与迁移独立接受。启动状态记录需完成自身的双审、CI、集成及同步。
 
 ## Verification
 
 - Command: `tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`
-  - Result: PASS，干净 PR112 基线。S4 候选及产品独立验收待完成。
-  - Evidence: `spec/progress/evidence/LOOP1-S4-ARCH-001/startup.md`
+  - Result: PASS，PR113 架构候选的独立常规 Review。push 46398098523、PR 46398181662、actual-main 46399537123 的适用 hosted 作业均通过。
+  - Evidence: `spec/progress/evidence/LOOP1-S4-ARCH-001/acceptance/regular.md`
 
 ## Changed Files or Migrations
 
-canonical §§8–9、20 及附录，manifest、resolver、ADR、REG backlog、本任务与启动证据。既有 0001/0002 和 Plugin API v1 保持原有语义。
+本次归档独立验收收据，并更新架构发现记录、任务队列与启动检查点。canonical SHA-256 `ae924126a5d155b4b8057a2b1b3ab82f4a4fbc59fa78c3c2f24c17481cf5456f`；既有 Plugin API v1 和数据库迁移 0001/0002。
 
 ## Known Failures, Risks, and Assumptions
 
-三类制品在双 profile/三端上的真实权限和生命周期场景均待运行。设计书的字段示例和静态向量不足以判定通过。ADR-0004 的 Friend 例外维持限定范围。
+新版契约、双 profile 插件执行、三端 UI/隔离及升级恢复尚未验收。架构任务 PASS 与产品 Gate 分开记录。ADR-0004 的 Friend 授权延期仍限定于原案例。
 
 ## Next Exact Action
 
-对 task/LOOP1-S4-ARCH-001 最终候选执行 fresh 常规独立 Review；PASS 后使用不同 fresh Agent 进行错误专项。随后精确 HEAD hosted CI、受保护集成、实际 main 验证和安全同步；架构接受后推进 REG 的契约准备。
+先完成本启动状态发布的 fresh 常规及不同 fresh 错误处理专项 Review、适用 exact-head hosted CI、受保护集成、实际 main 验证及安全同步，随后按本轮启动终点停止。下次从 active REG 的契约准备盘点继续，依次评审版本、签名信任及资格决定。
 
 ## Last Known Good Commit
 
-`43b1e4e507545aec7f6c208180571b90ac15a05c`，PR112 actual-main run 45007735264。
+`3c4a2b63bdb2d28744852f20443827b634784207`（PR113 actual main / run 46399537123）。
 
 ## Latest Checkpoint
 
-`spec/progress/checkpoints/2026-11-22-s3-gate.md`
+`spec/progress/checkpoints/2026-11-30-s4-architecture.md`
 
 ## Uncommitted Changes / Ownership
 
-/root/writer 拥有本架构候选的提交。主目录中先前工作归原所有者。Recorder 在独立位置保存。
+/root/writer 负责本次状态发布。同步 PR113 已保留主目录 782 条原有本地路径及原分支。记录器独立于仓库验收。
 
 ## Architecture Conflicts / ACP / ADR
 
-ADR-0015 冻结候选保留 v1 的连续服务，在新分类版暂停目标业务实例写入并排空；A01 采用单机受控文件卷。机器契约和其余未决选择经授权接受后方可实施。
+ADR-0015 已生效，v1 行为保留，新分类业务版在升级时暂停目标实例写入并排空，A01 为单机受控文件卷。其他未决定技术、资格与公开协议详见 ADR-0015 和 REG Task Spec。

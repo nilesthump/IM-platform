@@ -73,3 +73,7 @@ Resolve baseline java_revision_adr and java_approval_source for [ADR-0014](decis
 ## S4 架构启动候选
 
 通过 [baseline manifest](./baseline.md) 的 s4_revision_adr 和 s4_approval_source 解析 [ADR-0015](decisions/ADR-0015-s4-plugin-platform.md)、设计输入哈希与人工决定。canonical §§8–9、20 记载分类语义与依赖。候选尚待独立接受；S3 PASS，S4 Gate OPEN。
+
+## S4 架构接受（2026-11-30）
+
+[ADR-0015](decisions/ADR-0015-s4-plugin-platform.md) 的上述候选已在 PR113 actual main `3c4a2b63bdb2d28744852f20443827b634784207` 接受并同步。查阅 [独立验收收据](../progress/evidence/LOOP1-S4-ARCH-001/acceptance/arch-audit.json) 以及 [S4 启动检查点](../progress/checkpoints/2026-11-30-s4-architecture.md)。REG 进入契约准备，S4 Gate OPEN。
