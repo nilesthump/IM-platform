@@ -52,6 +52,7 @@ CREATE TABLE registry_receipts (
     plugin_id text NOT NULL,
     version text NOT NULL,
     PRIMARY KEY (actor_id,request_id),
+    -- A shared signing key does not entitle a second publisher to a success receipt.
     FOREIGN KEY (actor_id,plugin_id,version) REFERENCES plugin_artifacts(publisher_id,plugin_id,version)
 );
 CREATE TRIGGER registry_receipt_immutable BEFORE UPDATE OR DELETE ON registry_receipts

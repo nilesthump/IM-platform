@@ -3,7 +3,7 @@
   "info": {
     "title": "IM Registry registration and scoped artifact retrieval",
     "version": "2.0.0",
-    "description": "Both profiles implement registry-policy-v2.json. HTTPS only. Bearer credentials in Authorization only. No query credentials, cookies, repeated/unknown query parameters or extra GET body. Core validates current database Session/epoch, expiry, revocation and client type including replay, with current authorization at the read/commit decision. Echo a valid requestId, otherwise issue a fresh canonical UUID. All outputs no-store. Do not expose storage paths, credentials or internal diagnostics. Receipt or package content is visible only to an authorized caller. Unexpected failures can use an unstructured 500; a catalog 500 is reserved for REGISTRY_CONTENT_DAMAGED."
+    "description": "Both profiles implement registry-policy-v2.json. HTTPS only. Bearer credentials in Authorization only. No query credentials, cookies, repeated/unknown query parameters or extra GET body. Core validates current database Session/epoch, expiry, revocation and client type including replay, with current authorization at the read/commit decision. Echo a valid requestId, otherwise issue a fresh canonical UUID. All outputs no-store. Do not expose storage paths, credentials or internal diagnostics. Receipt or package content is visible only to an authorized caller. Unexpected internal failures return a generic text/plain 500; a catalog 500 is reserved for REGISTRY_CONTENT_DAMAGED."
   },
   "servers": [
     {
@@ -19,7 +19,7 @@
     "/v1/registry/artifacts": {
       "post": {
         "operationId": "registerRegistryArtifact",
-        "description": "After decoding and validating shape, authenticate the caller, verify publisher binding, validate actual package bytes, then resolve replay/conflict. Same logical request always returns its original 201 receipt. Stop-new-writes blocks fresh registrations including new request identities; authorized durable replays remain available. Verify referenced content before confirming replay.",
+        "description": "After decoding and validating shape, authenticate the caller, verify publisher binding, validate actual package bytes, then resolve replay/conflict. Same logical request always returns its original 201 receipt. Stop-new-writes blocks fresh registrations including new request identities; authorized durable replays remain available. Verify referenced content before confirming replay. Only the original publisher can receive a fresh receipt for identical registered bytes. A different currently bound publisher gets 409 REGISTRY_CONFLICT without a receipt.",
         "security": [
           {
             "bearerAuth": []
@@ -108,21 +108,7 @@
             },
             "x-error-codes": ["REGISTRY_CONFLICT"]
           },
-          "500": {
-            "description": "Only a proven missing or mismatched persisted artifact reference.",
-            "headers": {
-              "Cache-Control": {
-                "required": true,
-                "schema": {"const": "no-store"}
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"}
-              }
-            },
-            "x-error-codes": ["REGISTRY_CONTENT_DAMAGED"]
-          },
+          "500": {"$ref": "#/components/responses/RegistryFailure"},
           "503": {
             "description": "New 2.0 registrations have been disabled during rollout or rollback.",
             "headers": {
@@ -280,21 +266,7 @@
             },
             "x-error-codes": ["REGISTRY_CONFLICT"]
           },
-          "500": {
-            "description": "Only a proven missing or mismatched persisted artifact reference.",
-            "headers": {
-              "Cache-Control": {
-                "required": true,
-                "schema": {"const": "no-store"}
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"}
-              }
-            },
-            "x-error-codes": ["REGISTRY_CONTENT_DAMAGED"]
-          },
+          "500": {"$ref": "#/components/responses/RegistryFailure"},
           "default": {
             "description": "Unexpected server/infrastructure failure propagates as non-2xx with original internal cause. Never manufacture a catalog result.",
             "headers": {
@@ -309,6 +281,24 @@
     }
   },
   "components": {
+    "responses": {
+      "RegistryFailure": {
+        "description": "A proven missing or digest-mismatched referenced artifact returns the catalog JSON error. An unexpected database, I/O or other internal failure returns generic plain text. Retain the original cause internally.",
+        "headers": {
+          "Cache-Control": {"required": true, "schema": {"const": "no-store"}}
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse",
+              "properties": {"error": {"properties": {"code": {"const": "REGISTRY_CONTENT_DAMAGED"}}}}
+            }
+          },
+          "text/plain": {"schema": {"type": "string", "const": "Internal Server Error"}}
+        },
+        "x-error-codes": ["REGISTRY_CONTENT_DAMAGED"]
+      }
+    },
     "securitySchemes": {
       "bearerAuth": {"$ref": "./auth-user-friend.openapi.json#/components/securitySchemes/bearerAuth"}
     }

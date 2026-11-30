@@ -672,6 +672,11 @@
       "actor": "alice",
       "pluginId": "70000000-0000-4000-8000-000000000003",
       "key": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo="
+    },
+    {
+      "actor": "carol",
+      "pluginId": "70000000-0000-4000-8000-000000000001",
+      "key": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo="
     }
   ],
   "registrationSequence": [
@@ -888,6 +893,48 @@
         "counts": [
           4,
           5,
+          4
+        ]
+      }
+    },
+    {
+      "name": "shared key does not transfer original publication",
+      "package": "declarative",
+      "actor": "carol",
+      "requestId": "40000000-0000-4000-8000-000000000023",
+      "expect": {
+        "status": 409,
+        "counts": [
+          4,
+          5,
+          4
+        ]
+      }
+    },
+    {
+      "name": "other bound publisher retries the conflict",
+      "package": "declarative",
+      "actor": "carol",
+      "requestId": "40000000-0000-4000-8000-000000000023",
+      "expect": {
+        "status": 409,
+        "counts": [
+          4,
+          5,
+          4
+        ]
+      }
+    },
+    {
+      "name": "original publisher still obtains a fresh receipt",
+      "package": "declarative",
+      "actor": "alice",
+      "requestId": "40000000-0000-4000-8000-000000000023",
+      "expect": {
+        "status": 201,
+        "counts": [
+          4,
+          6,
           4
         ]
       }

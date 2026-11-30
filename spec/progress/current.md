@@ -5,7 +5,7 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-REG-001`
-Batch Status: Registry contract candidate
+Batch Status: Registry contract candidate after independent review corrections
 Current Task: `LOOP1-PLUGIN-REG-001`
 Current Task State: `active`
 Execution Status: Registry 2.0 contract and migration candidate pending independent acceptance
@@ -25,7 +25,7 @@ PR115 已受保护合入，实际主线已验收并同步。常规与错误专�
 
 - Command: `node contracts/plugin-api/verify-registry.mjs`
   - Result: PASS，签名、登记重试、部分失败、资格、获取结果和 OpenAPI 离线检查。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-REG-001/registry-contract-local.md`
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-REG-001/registry-contract-fix1.md`
 
 ## Changed Files or Migrations
 
@@ -37,7 +37,7 @@ PR115 已受保护合入，实际主线已验收并同步。常规与错误专�
 
 ## Next Exact Action
 
-在最终契约候选 SHA 依次委派 fresh 常规独立 Review 与不同 fresh 错误处理专项。两项当前均待执行；通过后运行适用的 exact-head CI，再受保护合入、验证实际 main、安全同步。REG 继续 active，随后实施双端。
+原候选 `c79a82db26314f212d2e27f9b7f6456f8934d1c3` 的[独立常规审查](evidence/LOOP1-PLUGIN-REG-001/contract-regular-c79a82db.md) FAIL，原候选专项未执行。共钥发布归属与 HTTP 500 已修正，见[本轮验证](evidence/LOOP1-PLUGIN-REG-001/registry-contract-fix1.md)。对修正后的提交依次委派 fresh 常规独立 Review 与不同 fresh 错误处理专项。两项当前均待执行；通过后运行适用的 exact-head CI，再受保护合入、验证实际 main、安全同步。REG 继续 active，随后实施双端。
 
 ## Last Known Good Commit
 
@@ -49,7 +49,7 @@ PR115 已受保护合入，实际主线已验收并同步。常规与错误专�
 
 ## Uncommitted Changes / Ownership
 
-契约候选由 /root/registry_contract 在上述任务工作树创建；提交后交由 Coordinator /root。主目录 782 条既有路径归原所有者。
+契约初稿由 /root/registry_contract 创建，两项复核修正由 /root/contract_fix 在已分配工作树提交。协调与送审归 /root。主目录 782 条既有路径归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

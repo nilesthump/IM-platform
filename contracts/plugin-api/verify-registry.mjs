@@ -337,15 +337,24 @@ const [post,get] = Object.values(api.paths).map((path,i) => path[i ? 'get' : 'po
 for (const [op,success,target] of [[post,'201','Receipt'],[get,'200','Fetch']]) {
     assert.deepEqual(op.security,[{bearerAuth:[]}]);
     assert.equal(op.responses[success].content['application/json'].schema.$ref,'../plugin-api/registry-v2.schema.json#/$defs/'+target);
-    for (const [status,response] of Object.entries(op.responses)) {
+    assert.deepEqual(op.responses['500'], {$ref:'#/components/responses/RegistryFailure'});
+    for (const [status,declared] of Object.entries(op.responses)) {
+        const response = status === '500' ? api.components.responses.RegistryFailure : declared;
         assert.equal(response.headers['Cache-Control'].schema.const,'no-store');
         for (const code of response['x-error-codes'] ?? []) assert(catalog.includes(code),status+' '+code);
     }
     assert.deepEqual(op.responses['403']['x-error-codes'],['AUTHORIZATION_DENIED']);
     assert.deepEqual(op.responses['409']['x-error-codes'],['REGISTRY_CONFLICT']);
-    assert.deepEqual(op.responses['500']['x-error-codes'],['REGISTRY_CONTENT_DAMAGED']);
     assert(!op.responses.default.content);
 }
+const failure = api.components.responses.RegistryFailure;
+assert.deepEqual(Object.keys(failure.content).sort(), ['application/json','text/plain']);
+assert.deepEqual(failure['x-error-codes'], ['REGISTRY_CONTENT_DAMAGED']);
+assert.deepEqual(failure.content['application/json'].schema, {
+    $ref:'../errors/http-errors.schema.json#/$defs/ErrorResponse',
+    properties:{error:{properties:{code:{const:'REGISTRY_CONTENT_DAMAGED'}}}}
+});
+assert.deepEqual(failure.content['text/plain'].schema, {type:'string',const:'Internal Server Error'});
 assert.deepEqual(post.responses['503']['x-error-codes'],['REGISTRY_WRITES_DISABLED']);
 assert.equal(post.requestBody.content['application/json'].schema.$ref,'../plugin-api/registry-v2.schema.json#/$defs/Register');
 assert.deepEqual(get.parameters.map(p=>[p.name,p.in,p.required]),[
@@ -373,18 +382,19 @@ function checkRegistrationSequence() {
         if (!bound || step.revoked) status = 403;
         else {
             const checked = checkRegister(req);
-            const existingHash = versions.get(versionId);
-            if (original && original.packageHash !== req.packageHash || existingHash && existingHash !== req.packageHash) status = 409;
-            else if (existingHash && (!blobs.has(existingHash) || sha(blobs.get(existingHash)) !== existingHash)) status = 500;
+            const existing = versions.get(versionId);
+            if (original && original.packageHash !== req.packageHash) status = 409;
+            else if (!original && step.disableWrites) status = 503;
+            else if (existing && (existing.publisher !== actor || existing.hash !== req.packageHash)) status = 409;
+            else if (existing && (!blobs.has(existing.hash) || sha(blobs.get(existing.hash)) !== existing.hash)) status = 500;
             else if (original) { status = 201; response = original; }
-            else if (step.disableWrites) status = 503;
             else if (step.failure === 'volume') status = 'unconfirmed';
             else {
                 if (!blobs.has(req.packageHash)) blobs.set(req.packageHash,Buffer.from(canonical(pkg)));
                 assert.equal(sha(blobs.get(req.packageHash)),req.packageHash);
                 if (step.failure === 'metadata') status = 'unconfirmed';
                 else {
-                    versions.set(versionId,req.packageHash);
+                    if (!existing) versions.set(versionId,{publisher:actor,hash:req.packageHash});
                     receipts.set(receiptId,checked.receipt);
                     if (step.failure === 'lost-response') status = 'unconfirmed';
                     else { status = 201; response = checked.receipt; }

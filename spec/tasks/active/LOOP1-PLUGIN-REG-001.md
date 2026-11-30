@@ -74,7 +74,7 @@ A01 单机受控文件卷、Core 与现有 PostgreSQL。Human 选定 Ed25519 分
 
 PR115 冻结候选 8fb40b1ae4a081dad368d8c73cb5843659c75bf2 经独立常规与不同 fresh 错误专项通过。push 46408277613、PR 46408368217、实际 main 46410097629 各自适用作业成功，受保护合入并安全同步至 H:/IM-platform 的 1641505871f86b366c8da08621d1a6c07c1cb429。原分支、索引及 782 条既有本地路径保全。[PR115 独立审计与关联收据](../../progress/evidence/LOOP1-PLUGIN-REG-001/pr115/freeze-audit.json)
 
-Human 随后明确批准两个公开操作、三类包与签名、错误、fixture、0003 和验收后双端产品。[批准原文](../../progress/evidence/LOOP1-PLUGIN-REG-001/registry-contract-authorization.md) 本轮 /root/registry_contract 在原分配工作树与任务分支编制契约和迁移，注册、部分失败与取用行为的离线向量已验证。S4 OPEN，REG active。当前切片两项独立审查和 hosted 接受尚待执行。
+Human 随后明确批准两个公开操作、三类包与签名、错误、fixture、0003 和验收后双端产品。[批准原文](../../progress/evidence/LOOP1-PLUGIN-REG-001/registry-contract-authorization.md) 本轮 /root/registry_contract 在原分配工作树与任务分支编制契约和迁移，注册、部分失败与取用行为的离线向量已验证。S4 OPEN，REG active。初稿常规审查已拒绝 `c79a82db26314f212d2e27f9b7f6456f8934d1c3`，该 SHA 未送专项或 hosted CI。/root/contract_fix 已修正两个阻断项，见[原审查](../../progress/evidence/LOOP1-PLUGIN-REG-001/contract-regular-c79a82db.md)与[本地修复验证](../../progress/evidence/LOOP1-PLUGIN-REG-001/registry-contract-fix1.md)。当前分支修复提交的两项独立审查与 hosted 接受待执行。
 
 # Verification
 

@@ -348,14 +348,25 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
             self.assertIn('immutable', self.psql(f"UPDATE plugin_artifacts SET validator_version='changed' WHERE plugin_id='{plugin}';",success=False))
             self.assertIn('immutable', self.psql(f"UPDATE plugin_artifacts SET package_hash='changed' WHERE plugin_id='{plugin}';",success=False))
             record = f"INSERT INTO registry_receipts VALUES('{actor}','{receipt['requestId']}','{plugin}','{version}');"
-            foreign_actor = record.replace(actor,'10000000-0000-4000-8000-000000000002')
-            self.assertIn('foreign key constraint',self.psql(foreign_actor,success=False))
             self.psql(record)
+            if sample['name'] == 'declarative':
+                other = '10000000-0000-4000-8000-000000000002'
+                fresh = '40000000-0000-4000-8000-000000000023'
+                self.psql(f"INSERT INTO registry_publishers VALUES('{plugin}','{other}',{key},true);")
+                # Both actors have an active binding. Only the immutable publisher
+                # can persist a success receipt, even for the same exact bytes.
+                self.assertEqual(self.psql(f"SELECT publisher_id,package_hash FROM plugin_artifacts "
+                                           f"WHERE plugin_id='{plugin}' AND version='{version}';"),
+                                 f"{actor}|{receipt['packageHash']}")
+                second = record.replace(receipt['requestId'],fresh)
+                self.assertIn('foreign key constraint',self.psql(second.replace(actor,other),success=False))
+                self.psql(second)
+                self.assertEqual(self.psql(f"SELECT actor_id FROM registry_receipts WHERE request_id='{fresh}';"),actor)
             self.assertIn('duplicate key',self.psql(record,success=False))
             self.assertIn('immutable',self.psql("DELETE FROM registry_receipts;",success=False))
         self.assertIn('rollback would discard',self.migrate('down','--allow-data-loss',success=False))
         self.assertEqual(self.psql("SELECT count(*) FROM plugin_artifacts;"),'5')
-        self.assertEqual(self.psql("SELECT count(*) FROM registry_receipts;"),'4')
+        self.assertEqual(self.psql("SELECT count(*) FROM registry_receipts;"),'5')
         self.assertEqual(self.psql("SELECT count(*) FROM schema_migrations;"),'3')
         self.assertEqual(self.psql("SELECT version,checksum,applied_at FROM schema_migrations WHERE version < '0003' ORDER BY version;"),ledger)
         self.assertEqual(self.psql("SELECT active_version,desired_version,previous_version FROM plugin_instances;"),'1|1|1')
