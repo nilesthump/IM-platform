@@ -1,7 +1,7 @@
 ---
 task_id: LOOP1-PLUGIN-REG-001
 title: Registry 分类登记与不可变制品
-status: review
+status: done
 owner: /root
 stage: S4
 gate: S4
@@ -90,6 +90,8 @@ A01 单机受控文件卷、Core 与现有 PostgreSQL。Human 选定 Ed25519 分
 
 # Handoff
 
+以下各轮交接与修复叙述保留当时的状态。最终的任务验收、主目录同步与收尾动作见文末。
+
 依赖已满足：ADR-0015 冻结于 `3c4a2b63bdb2d28744852f20443827b634784207`（PR113），见 [独立审计](../../progress/evidence/LOOP1-S4-ARCH-001/acceptance/arch-audit.json)。Coordinator /root 负责准备工作。此处记录截至启动时的第一轮盘点，便于在选型前复核。
 
 | 现有权威 | 已核实行为 | 新分类契约需证明 |
@@ -109,9 +111,9 @@ Human 随后明确批准两个公开操作、三类包与签名、错误、fixtu
 
 # Evidence
 
-启动切片的基线证据为 `spec/progress/evidence/LOOP1-S4-ARCH-001/acceptance/arch-audit.json` 与本任务 Handoff 盘点。后续 REG 证据按允许路径独立归档。
+架构冻结、契约及迁移、产品验收依次归档于本任务的 [PR115](../../progress/evidence/LOOP1-PLUGIN-REG-001/pr115/freeze-audit.json)、[PR116](../../progress/evidence/LOOP1-PLUGIN-REG-001/pr116/contract-audit.json) 与 [PR117](../../progress/evidence/LOOP1-PLUGIN-REG-001/pr117/product-pr117-0057cd808bc7-main-audit.json)。各审计记录列明提交、托管运行和同步结果。
 
-# Next Action
+# 产品审查与修复历史
 
 PR116 的契约候选已独立接受并同步至实际 main `21b9e363b005f48d5a8c61abca8dd144fb1715f8`，见[独立审计](../../progress/evidence/LOOP1-PLUGIN-REG-001/pr116/contract-audit.json)。/root/registry_product 的产品提交为 `349a5a8dfc4a6416ea09def1f14570503167bd31`。最终 Go 和 Java TLS 命令均退出 0，五个版本经跨 profile 实际恢复，并通过两个故障引用的核验。见[命令、范围与失败记录](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-local.md)。产品与本次交接文件均由该写者拥有。本任务已转 review，等待 /root 委派 fresh 常规独立 Review，再委派不同 fresh 错误处理专项审查。两项均应绑定本次交接后精确 HEAD 与 PR116 基线的完整范围。尚未提交 hosted CI 或同步产品，最后已知良好提交仍为上述 PR116 actual main。
 
@@ -120,3 +122,21 @@ PR116 的契约候选已独立接受并同步至实际 main `21b9e363b005f48d5a8
 第二轮常规独立审查拒绝了候选 `fc3f3f517064123710d624b83a4183ce89d966d9`，见[独立审查报告](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-regular-fc3f3f51.md)。该候选未送错误专项或托管 CI。/root/product_fix2 在已分配任务分支提交 `5ca59e09bbc9a432a3dc7b8e2b8248a517f26d62`，支持 v1 末段编码反斜线，恢复核验按 psql 记录边界保留 Unicode 原标签。Go 与 Java 的真实 TLS、跨 profile 恢复、13 项 PostgreSQL 迁移及本地契约/架构检查均通过。十二条逐版本健康和注入故障后原始报告及完整命令见[第二轮修复证据](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-fix2.md)。本次修复、测试和交接归 /root/product_fix2。协调者应对交接后的精确 HEAD 相对 PR116 的全部改动安排 fresh 常规审查、不同 fresh 错误专项，两项均待执行。其后执行适用托管 CI、受保护合入、实际 main 验收和同步。S4 OPEN，最后已知良好 main 为 `21b9e363b005f48d5a8c61abca8dd144fb1715f8`。
 
 第三轮产品候选 `a668ee480de8b6dd2dcd85b7bc3d23d7c16de13a` 的[独立常规审查](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-regular-a668ee48.md)通过，[独立错误专项](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-special-a668ee48.md)拒绝，未送 CI。/root/product_fix3 提交 `e09ad58e841cb85a9abe0b9da8ab9cf4f478f3f9`，修复恢复核验及双端已授权读取对非文件引用的判断。Go、Java 实际 TLS、三轮十二引用跨端恢复、真实权限错误和 PostgreSQL 16 迁移验证通过。精确命令、审查报告哈希、目录故障逐行输出与归属见[第三轮修复证据](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-fix3.md)。本轮修复、测试和交接归该写者。下一步由 /root 安排交接后精确 HEAD 的 fresh 常规审查，再由不同 fresh 错误专项复核。两项均待执行，随后执行托管 CI、受保护集成、实际 main 验收与同步。任务仍在 review，S4 OPEN，最后已知良好 main 为 PR116 `21b9e363b005f48d5a8c61abca8dd144fb1715f8`。
+
+# Completion Metadata
+
+acceptance_result: PASS
+accepted_candidate_sha: 0057cd808bc7bf8b05b3ea44bc66ae8212d8f525
+integrated_main_sha: ca69708695f38c31a6333b355a1394559306e747
+main_sync_result: PASS
+independent_review_evidence: spec/progress/evidence/LOOP1-PLUGIN-REG-001/pr117/product-pr117-0057cd808bc7-main-audit.json
+hosted_acceptance_evidence: spec/progress/evidence/LOOP1-PLUGIN-REG-001/pr117/registry-main-46613349778-attempt2.json
+main_sync_evidence: spec/progress/evidence/LOOP1-PLUGIN-REG-001/pr117/sync-ca69708695f38c31a6333b355a1394559306e747.json
+
+# 已接受并同步的交接
+
+产品候选 `0057cd808bc7bf8b05b3ea44bc66ae8212d8f525`（`task/LOOP1-PLUGIN-REG-001`）通过[常规独立审查](../../progress/evidence/LOOP1-PLUGIN-REG-001/pr117/product-regular-r4.md)和[错误处理专项审查](../../progress/evidence/LOOP1-PLUGIN-REG-001/pr117/product-special-r4.md)。PR117 受保护合入实际 main `ca69708695f38c31a6333b355a1394559306e747`，H:/IM-platform 已安全同步。push 46448111687（14 项成功、0 项按选路跳过）、pr 46448182766（14 项成功、0 项按选路跳过）、main 46613349778（14 项成功、0 项按选路跳过）。实际 main 首次运行的 Android 作业因下载依赖收到 HTTP 429 而失败。同一提交第 2 次运行通过；原始[失败记录](../../progress/evidence/LOOP1-PLUGIN-REG-001/pr117/failed-main-46613349778-job-142524436602.json)已归档。Go 与 Java 均通过真实 TLS 登记及读取验证。Java 恢复 Go 快照后，逐项核对十二条引用在健康、目录损坏、缺失及哈希损坏三轮场景中的结果。真实 PostgreSQL 迁移套件 10 项实库、3 项静态检查均通过。同步核对保全了原分支、索引与 782 条本地路径。独立核对结果与逐份收据的 SHA-256 见[产品验收审计](../../progress/evidence/LOOP1-PLUGIN-REG-001/pr117/product-pr117-0057cd808bc7-main-audit.json)。
+
+# Next Action
+
+REG 已完成，S1–S3 PASS，S4 OPEN。/root/closure_writer 负责本次任务状态和证据归档。/root 对本次收尾提交另行安排 fresh 常规独立审查与不同 fresh 错误专项，再执行适用的精确 SHA 托管 CI、受保护集成、实际 main 验收及安全同步。完成收尾后在本任务终点停止。
