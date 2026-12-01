@@ -19,7 +19,7 @@ gate: S4
 
 # Technology Authorization
 
-`BLOCKED_BY_ARCHITECTURE` 适用于产品实现。ADR-0015 将引擎、约束适配和具体配额留给本任务。用户已同意先验证 Wasmtime，允许评估内嵌引擎与 Host 管理受控进程。原型已给出两种方式的测量和宿主独立计量对照。建议由 Plugin Host 管理受控子进程；共用 Rust 执行适配、正式额度仍须经 Human/Architect 裁决、架构冻结和独立验收。
+`BLOCKED_BY_ARCHITECTURE` 适用于产品实现。ADR-0015 将引擎、约束适配和具体配额留给本任务。用户已同意先验证 Wasmtime，允许评估内嵌引擎与 Host 管理受控进程。原型已给出两种方式的测量和宿主独立计量对照。用户已批准以共用受控 Rust worker 为方向起草并用 Echo/Poll 校准。具体条款、数值及产品用技术仍待架构批准、冻结与独立验收。
 
 # Dependencies
 
@@ -58,7 +58,7 @@ LOOP1-PLUGIN-REG-001 done。PR117 验收 Registry 产品，PR118 验收并同步
 
 # Evidence
 
-[领取记录与基线](../../progress/evidence/LOOP1-PLUGIN-WASM-001/intake.md)；[PR118 收尾验收与已同步主线](../../progress/evidence/LOOP1-PLUGIN-WASM-001/pr118-main-audit.json)。
+[领取记录与基线](../../progress/evidence/LOOP1-PLUGIN-WASM-001/intake.md)；[PR118 收尾验收与已同步主线](../../progress/evidence/LOOP1-PLUGIN-WASM-001/pr118-main-audit.json)。[ADR-0017 送审草案](../../progress/evidence/LOOP1-PLUGIN-WASM-001/calibration/ADR-0017-wasmtime-worker-draft.md)及[校准方法、结果和重放包](../../progress/evidence/LOOP1-PLUGIN-WASM-001/calibration/report.md)包含 794 条执行、6,912 条调度结果、存储事务对照与 344 条并行 IM 消息。
 
 # Handoff
 
@@ -66,4 +66,4 @@ LOOP1-PLUGIN-REG-001 done。PR117 验收 Registry 产品，PR118 验收并同步
 
 # Next Action
 
-由 Human/Architect 裁决是否采用 Wasmtime 常驻受控子进程、允许两端共用窄 Rust worker，并用代表性业务样本确定具体资源额度。决定独立冻结、验收并同步后再激活产品任务。
+由独立常规审查者和不同的错误专项审查者先后审核草案最终提交。两项结果、精确 SHA 和 hosted 验证随任务分支送审 PR 登记。请架构负责人裁决草案中五项限额与部署条件，决定正式冻结、验收并同步后激活产品任务。
