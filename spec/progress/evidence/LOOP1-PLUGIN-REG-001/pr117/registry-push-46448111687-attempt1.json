@@ -1,0 +1,166 @@
+{
+  "attempt": 1,
+  "base": "58fd4787b97eed9f1d3f6e41bb61f2c4f5a0c313",
+  "boundSources": {
+    "contracts/fixtures/registry/golden.json": "a7c64a7ca7650115923cf1bc40fa31c3462f14d2e1281411dd46a818bec09eb7",
+    "tests/e2e/go_tls_messaging.py": "5a8254b768ef58d8aa4059b8438299bb2d7b504a9794ef525371dd4964589435",
+    "tests/e2e/parity.py": "21e9565c3b478221aae95922dad769e660e17801de2443cb7da65c8a91fdf561",
+    "tests/e2e/registry_sign.mjs": "23181e46c4e88f00e5560e6b6006fb2f4664d03f82d95ec4989dea31d69abbc6",
+    "tests/e2e/registry_tls.py": "e720b924878b8e0877fa3687f37f6deeb1a4135619d204eeccf9dc2590e536f3"
+  },
+  "countSource": "Number of vectors enumerated by the reviewed live TLS runner before its aggregate PASS marker.",
+  "coverageNote": "The missing-key fixture confirms the FK retains the key and exercises an inactive publisher binding.",
+  "eventBase": "58fd4787b97eed9f1d3f6e41bb61f2c4f5a0c313",
+  "expected": {
+    "architecture": "success",
+    "classify": "success",
+    "compatibility": "success",
+    "deploy": "success",
+    "desktop (ubuntu-latest)": "success",
+    "desktop (windows-latest)": "success",
+    "gate": "success",
+    "go": "success",
+    "java": "success",
+    "mobile": "success",
+    "shared": "success",
+    "source_go": "success",
+    "source_java": "success",
+    "web": "success"
+  },
+  "phase": "push",
+  "profileFixtureCounts": {
+    "fetch": 25,
+    "negative": 28,
+    "registrationSequence": 20
+  },
+  "proofs": {
+    "hosted-push-46448111687-attempt1.json": "57fff88e2f29d001c6204e4fc5d6378126b21d6473ff2c445194c6fa76b79f30",
+    "postgres-push-46448111687-attempt1.json": "2013ebcc43e90a64ffb89b65e1f3bcaa21769fdce4192ab6e6ec7641b39f7c0b",
+    "recovery-oracle-11dcf00d9f77b5af57e6181f6a4c2e9b8c895a65b5e2c5618f68dce677e39bb0.json": "b5b62d9144fac31ee4502a90c7dd92bb1f1fe929a92b9a986a901a2099e92cb5",
+    "recovery-oracle-ff96f71cdea63c68bda2800e3f2a4c58af737822bf9a3ee6d23141d719952c76.json": "7f1ba9785687095bfb6331271afd487f53393c39149097195213e38ddbee51f4"
+  },
+  "result": "PASS",
+  "run": 46448111687,
+  "runtime": [
+    {
+      "command": "python3 -B tests/e2e/parity.py",
+      "completedAt": "2026-11-30T15:23:45Z",
+      "directoryTls": {
+        "authorized": "500 REGISTRY_CONTENT_DAMAGED",
+        "unauthorized": "403 AUTHORIZATION_DENIED",
+        "unauthorizedBody": "identical non-disclosing access-denial envelope with request ID",
+        "unavailableVolume": "500 Internal Server Error"
+      },
+      "job": "java",
+      "jobId": 141951353580,
+      "jobLogSha256": "b779b4c13bd715be4a2bb6883e0fc966c1e703246c58758dc862087332ed1a42",
+      "markers": [
+        {
+          "at": "2026-11-30T15:20:52.5357826Z",
+          "printed": "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected"
+        },
+        {
+          "at": "2026-11-30T15:21:08.5690588Z",
+          "printed": "PASS Registry go TLS directory damage, grant denial and unavailable volume"
+        },
+        {
+          "at": "2026-11-30T15:21:10.0604548Z",
+          "printed": "PASS Registry go: signed validation, registration, authorization, durability and v1/v2"
+        },
+        {
+          "at": "2026-11-30T15:22:15.3772977Z",
+          "printed": "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected"
+        },
+        {
+          "at": "2026-11-30T15:23:02.4415692Z",
+          "printed": "PASS Registry java TLS directory damage, grant denial and unavailable volume"
+        },
+        {
+          "at": "2026-11-30T15:23:04.7487963Z",
+          "printed": "PASS Registry java: signed validation, registration, authorization, durability and v1/v2"
+        },
+        {
+          "at": "2026-11-30T15:23:43.8771265Z",
+          "printed": "PASS restored directory reported as damaged and subsequent healthy references verified"
+        },
+        {
+          "at": "2026-11-30T15:23:44.6708077Z",
+          "printed": "PASS restored Go PostgreSQL and A01 backup into Java, verified 12 versions and two independent faults"
+        }
+      ],
+      "number": 12,
+      "profiles": [
+        "go",
+        "java"
+      ],
+      "recovery": {
+        "damaged": 1,
+        "direction": "Go PostgreSQL dump plus A01 archive restored on Java",
+        "directoryProbe": {
+          "checkedLaterHealthyRow": true,
+          "otherHealthy": 11,
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "rawLocalReportSha256": "4288bf84786e98b2a4d9f1c282401ee84979230e72ec463399d862e1caa675e6",
+          "result": "damaged",
+          "version": "1.0.0"
+        },
+        "intact": 10,
+        "legacyVersions": [
+          "1",
+          "2025%5Cspring",
+          "2025\\spring",
+          "2025fall",
+          "2025 spring",
+          "registry/registry",
+          "release%2F2025",
+          "release/2025"
+        ],
+        "localRawReferenceOracle": "recovery-oracle-ff96f71cdea63c68bda2800e3f2a4c58af737822bf9a3ee6d23141d719952c76.json",
+        "localRawReferenceOracleSha256": "7f1ba9785687095bfb6331271afd487f53393c39149097195213e38ddbee51f4",
+        "marker": "PASS restored Go PostgreSQL and A01 backup into Java, verified 12 versions and two independent faults",
+        "missing": 1,
+        "priorReferenceOracle": "recovery-oracle-11dcf00d9f77b5af57e6181f6a4c2e9b8c895a65b5e2c5618f68dce677e39bb0.json",
+        "registered2Versions": 4,
+        "verifiedAfterFault": "damaged-content request rejected; unaffected historical v1 fetch succeeds",
+        "verifiedReferences": 12
+      },
+      "startedAt": "2026-11-30T15:20:10Z",
+      "step": "Both TLS messaging goldens and identical Web client on Go and Java",
+      "webArtifactSha256": "58bc0ef831639eecea2a71fec77db588a5b32a93e13efe05b96aebcb6b017577"
+    },
+    {
+      "command": "python3 -B tests/e2e/go_tls_messaging.py",
+      "completedAt": "2026-11-30T15:18:43Z",
+      "directoryTls": {
+        "authorized": "500 REGISTRY_CONTENT_DAMAGED",
+        "unauthorized": "403 AUTHORIZATION_DENIED",
+        "unauthorizedBody": "identical non-disclosing access-denial envelope with request ID",
+        "unavailableVolume": "500 Internal Server Error"
+      },
+      "job": "deploy",
+      "jobId": 141951353400,
+      "jobLogSha256": "3642b6def470b5ff3ae107838e12bdc91d062ea88a3349d9b61f2b213ef6ea60",
+      "markers": [
+        {
+          "at": "2026-11-30T15:18:17.8312063Z",
+          "printed": "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected"
+        },
+        {
+          "at": "2026-11-30T15:18:33.4118085Z",
+          "printed": "PASS Registry go TLS directory damage, grant denial and unavailable volume"
+        },
+        {
+          "at": "2026-11-30T15:18:34.7829572Z",
+          "printed": "PASS Registry go: signed validation, registration, authorization, durability and v1/v2"
+        }
+      ],
+      "number": 12,
+      "profiles": [
+        "go"
+      ],
+      "startedAt": "2026-11-30T15:18:12Z",
+      "step": "Go S1 strict TLS messaging E2E"
+    }
+  ],
+  "sha": "0057cd808bc7bf8b05b3ea44bc66ae8212d8f525"
+}

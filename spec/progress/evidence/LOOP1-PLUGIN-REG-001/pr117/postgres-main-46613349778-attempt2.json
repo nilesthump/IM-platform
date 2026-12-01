@@ -1,0 +1,33 @@
+{
+  "attempt": 2,
+  "compatibilityJobId": 142530742975,
+  "dbTestEnable": 1,
+  "livePostgres": 10,
+  "logSha256": "f47b68f205e6c7947f5041655e1768c1ac043eac9310db6fdfb7a8e075842bd4",
+  "offlineRegistry": "PASS Registry 2.0 offline contract: 5 signed packages, 28 package failures, 25 scoped reads, 20 registration transitions, two HTTPS operations.",
+  "phase": "main",
+  "postgresService": "postgres:16",
+  "result": "PASS",
+  "run": 46613349778,
+  "seconds": 11.126,
+  "sha": "ca69708695f38c31a6333b355a1394559306e747",
+  "skipped": 0,
+  "static": 3,
+  "step": "Shared fixture compatibility and migration",
+  "tests": [
+    "test_migrations.GroupMigrationPostgreSQLTests.test_checksums_and_unknown_or_gapped_ledger_fail_closed",
+    "test_migrations.GroupMigrationPostgreSQLTests.test_empty_database_to_0002_status_repeat_and_staged_rollback",
+    "test_migrations.GroupMigrationPostgreSQLTests.test_failure_in_0002_rolls_back_whole_pending_batch",
+    "test_migrations.GroupMigrationPostgreSQLTests.test_lock_serializes_concurrent_runners_and_stale_state_fails_without_effects",
+    "test_migrations.GroupMigrationPostgreSQLTests.test_receipt_rollback_keeps_business_state_and_allows_reentry",
+    "test_migrations.GroupMigrationPostgreSQLTests.test_receipts_keep_original_result_and_enforce_identity_and_targets",
+    "test_migrations.GroupMigrationPostgreSQLTests.test_registry_upgrade_dual_read_immutable_references_and_lossless_rollback",
+    "test_migrations.GroupMigrationPostgreSQLTests.test_single_physical_ledger_record_cannot_alias_canonical_rows",
+    "test_migrations.GroupMigrationPostgreSQLTests.test_upgrade_preserves_0001_rows_checksum_and_ledger_timestamp",
+    "test_migrations.OrderedMigrationStaticTests.test_ordered_plan_keeps_historical_checksum_and_one_locked_transaction",
+    "test_migrations.PostgreSQLMigrationTests.test_forward_uniqueness_and_rollback",
+    "test_migrations.StaticSchemaTests.test_down_requires_explicit_data_loss_acknowledgement",
+    "test_migrations.StaticSchemaTests.test_initial_reversible_migration_and_runner"
+  ],
+  "total": 13
+}
