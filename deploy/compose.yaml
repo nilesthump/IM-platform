@@ -62,7 +62,11 @@ services:
     build:
       context: ../backend/go
     command: ["core"]
+    environment: &registry-settings
+      IM_REGISTRY_WRITES: ${IM_REGISTRY_WRITES:-false}
     volumes:
+      - registry-content:/var/lib/im/registry
+      - ../contracts/plugin-api:/run/im-registry-schema:ro
       - type: bind
         source: ${IM_GO_CONFIG_DIR:-../backend/go/local-config}
         target: /run/im-config
@@ -107,7 +111,10 @@ services:
     build:
       context: ../backend/java
     command: ["core"]
+    environment: *registry-settings
     volumes:
+      - registry-content:/var/lib/im/registry
+      - ../contracts/plugin-api:/run/im-registry-schema:ro
       - type: bind
         source: ${IM_JAVA_CONFIG_DIR:-../../im-java-local-config}
         target: /run/im-config
@@ -156,6 +163,7 @@ services:
       - gateway-java
 
 volumes:
+  registry-content:
   postgres-data:
   caddy-go-data:
   caddy-java-data:

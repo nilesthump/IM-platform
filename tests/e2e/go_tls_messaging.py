@@ -139,7 +139,9 @@ def frame(kind, payload):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", choices=("go", "java"), default="go")
-    run_profile(parser.parse_args().profile)
+    parser.add_argument("--registry-handoff", type=Path)
+    args = parser.parse_args()
+    run_profile(args.profile, registry_handoff=args.registry_handoff)
 
 
 def wait_for_startup(check, transient, label):
@@ -162,18 +164,18 @@ def gateway_starting(error):
     return isinstance(reason, (ConnectionRefusedError, ConnectionResetError, TimeoutError))
 
 
-def run_profile(profile, client_artifact=None):
+def run_profile(profile, client_artifact=None, registry_handoff=None):
     project = 'im-s1-e2e-' + str(os.getpid()) + '-' + secrets.token_hex(4)
     with socket.socket() as reservation:
         reservation.bind(('127.0.0.1', 0))
         port = reservation.getsockname()[1]
     env = os.environ.copy()
-    env.update(IM_HTTPS_PORT=str(port), COMPOSE_PROGRESS='quiet')
+    env.update(IM_HTTPS_PORT=str(port), COMPOSE_PROGRESS='quiet', IM_REGISTRY_WRITES='false')
     command = ['docker', 'compose', '-f', str(ROOT / 'deploy/compose.yaml'), '-p', project, '--profile', profile]
 
-    def docker(args, *, data=None):
+    def docker(args, *, data=None, expected=0):
         result = subprocess.run(args, env=env, input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
-        if result.returncode:
+        if result.returncode != expected:
             raise RuntimeError('Docker test command failed: ' + result.stderr.decode(errors='replace'))
         return result.stdout
 
@@ -324,6 +326,29 @@ def run_profile(profile, client_artifact=None):
             require(sql(f"SELECT count(*) FROM conversations WHERE kind='DIRECT' AND direct_user_low_id='{low}' AND direct_user_high_id='{high}'") == '1', 'duplicate DIRECT')
             require(sql(f"SELECT count(*) FROM conversation_members WHERE conversation_id='{conv}' AND left_at IS NULL") == '2', 'DIRECT members differ')
 
+            from registry_tls import exercise, snapshot, recover, exchange, error as registry_error, VECTORS, POST
+            core = 'core-' + profile
+            def wait_core():
+                def probe():
+                    content = compose('exec','-T',core,'wget','-O','-','http://127.0.0.1:8080/__infra/health')
+                    require(content.strip() == f'profile={profile} role=core'.encode(),'unexpected Core identity')
+                wait_for_startup(probe,lambda e: 'Connection refused' in str(e) or 'Connection reset' in str(e),
+                                 'Registry Core')
+
+            def change_core(writes, readonly=False, volume='/var/lib/im/registry'):
+                env['IM_REGISTRY_WRITES'] = str(writes).lower()
+                override = Path(temp) / 'registry-override.json'
+                override.write_text(json.dumps({'services':{core:{'environment':{'IM_REGISTRY_VOLUME':volume},'volumes':[
+                    'registry-content:/var/lib/im/registry' + (':ro' if readonly else ':rw')]}}}), encoding='utf-8')
+                docker(command + ['-f',str(override),'up','-d','--no-deps','--force-recreate',core])
+                wait_core()
+
+            def pipe(args, data=None, expected=0):
+                return docker(command + args, data=data, expected=expected)
+            exercise(profile,port,context,sql,users,tokens,conv,compose,pipe,change_core)
+            if registry_handoff is not None and profile == 'go':
+                snapshot(registry_handoff,compose,conv,names[0])
+
             def bind(token):
                 ws = WS(context, port)
                 resources.callback(ws.close)
@@ -411,6 +436,9 @@ def run_profile(profile, client_artifact=None):
             stale.close()
             current, ack = bind(replacement['tokens']['accessToken']); require(ack['payload']['status'] == 'bound', 'replacement not bound')
             require(call('POST', '/v1/auth/logout', token=replacement['tokens']['accessToken'])[0] == 204, 'logout failed')
+            registered = VECTORS['declarative']['request']
+            registry_error(exchange(port,context,'POST',POST,replacement['tokens']['accessToken'],registered),
+                           401,'AUTH_SESSION_REVOKED',registered['requestId'])
             event = current.read()
             require(event['type'] == 'session.revoked' and event['payload'] == {'sessionId': replacement['session']['sessionId'], 'reason': 'LOGOUT'}, 'logout revocation differs')
             current.closed()
@@ -420,6 +448,10 @@ def run_profile(profile, client_artifact=None):
                 subprocess.run(['node', str(ROOT / 'tests/e2e/parity.mjs'), str(client_artifact),
                                 f'https://localhost:{port}'], check=True, timeout=120,
                                env=dict(env, NODE_EXTRA_CA_CERTS=str(ca)))
+            if registry_handoff is not None and profile == 'java':
+                recover(registry_handoff,Path(temp),command,docker,compose,config,call,port,context,
+                        login_input,registration['request']['body']['password'],
+                        wait_core,lambda: wait_for_startup(check_health,gateway_starting,'restored Java Gateway'))
             print('DEFERRED_BY_HUMAN: friend-add-authorization-denied only (ADR-0004); not counted PASS', flush=True)
 
 

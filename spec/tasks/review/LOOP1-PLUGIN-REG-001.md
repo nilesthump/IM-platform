@@ -1,7 +1,7 @@
 ---
 task_id: LOOP1-PLUGIN-REG-001
 title: Registry 分类登记与不可变制品
-status: active
+status: review
 owner: /root
 stage: S4
 gate: S4
@@ -46,8 +46,35 @@ LOOP1-S3-GATE-001 done；LOOP1-S4-ARCH-001 done，已同步到实际 main `3c4a2
 - tests/e2e/go_tls_messaging.py
 - tests/contract/group/test_verification_failures.py
 - .github/workflows/ci.yml
+- backend/go/core/http.go
+- backend/go/core/registry.go
+- backend/go/core/registry_package.go
+- backend/go/core/registry_volume.go
+- backend/go/core/registry_test.go
+- backend/java/core/auth/CoreAuth.java
+- backend/java/core/registry/Registry.java
+- backend/java/core/registry/RegistryPackage.java
+- backend/java/core/registry/RegistryVolume.java
+- backend/java/gateway/auth/Gateway.java
+- backend/java/shared/transport/EncodedSlashSegment.java
+- backend/java/Dockerfile
+- deploy/compose.yaml
+- deploy/README.md
+- deploy/verify_registry_volume.py
+- deploy/migrate.Dockerfile
+- tests/e2e/registry_tls.py
+- tests/e2e/parity.py
+- tests/e2e/registry_sign.mjs
+- ci/classify.py
+- tests/ci/test_classify.py
 
 独立验收并同步的 ADR-0016 已生效。Human 明确授权 Registry 2.0 两个 HTTPS 操作、三类包 Schema/签名与错误、金样、0003 和验证。测试/CI 文件仅更新当前迁移精确列表及执行契约验证。产品另行列出路径并在本切片验收后开始。
+
+PR116 主线 21b9e363b005f48d5a8c61abca8dd144fb1715f8 已验收并同步。以上新增路径仅供现行 Registry 产品切片实现 Go/Java Core 校验、登记与获取，Java Gateway 路由，受控卷部署、恢复核验以及双端 TLS 同行为验收和 CI 选路。禁止改写已接受的 Registry 契约和迁移。
+
+产品 allowed_paths 按 spec/architecture/README.md 解析的 canonical §§3、10、11 和 SRC-01 至 SRC-07 收窄。Core 独占 Registry 业务 SQL、内容校验与文件卷写入；Gateway 只转发上述公开操作。双端 Profile 独立装配，检查实际源码归属、imports 和正常入口行为。
+
+产品常规审查修复允许在上述 shared/transport 文件配置既有 Java HTTP 连接器并检查末段编码边界（SRC-03）。Gateway/Core 分别提供其允许的精确 GET 路径；使用者的授权及数据访问仍由 Core 判定。
 
 # Technology Authorization
 
@@ -59,7 +86,7 @@ A01 单机受控文件卷、Core 与现有 PostgreSQL。Human 选定 Ed25519 分
 
 # Forbidden
 
-不得发布未冻结的 wire 格式、改写原 v1/0001、加入 WASM 引擎、UI 宿主、生命周期实现或自动清理。架构先决条件通过后，先提请登记契约与迁移评审（新版标识和字段、签名规范与信任、版本资格/兼容窗口）；哪些决定待批记录在 ADR-0015。当前 active 切片限于已授权契约、迁移与验证。
+不得发布未冻结的 wire 格式、改写原 v1/0001、加入 WASM 引擎、UI 宿主、生命周期实现或自动清理。当前 active 产品切片限于上列双端 Registry 范围。
 
 # Handoff
 
@@ -86,4 +113,10 @@ Human 随后明确批准两个公开操作、三类包与签名、错误、fixtu
 
 # Next Action
 
-对最终契约与 0003 候选 SHA 委派 fresh 常规独立 Review，再委派不同 fresh 错误专项；通过后运行 exact-head hosted CI、受保护合入、实际 main 检查与安全同步。实际产品实现等待上述独立接受。当前可恢复的产品与架构基线为已同步 PR115。详见[本地验证](../../progress/evidence/LOOP1-PLUGIN-REG-001/registry-contract-local.md)与[冻结检查点](../../progress/checkpoints/2026-11-30-registry-freeze.md)。
+PR116 的契约候选已独立接受并同步至实际 main `21b9e363b005f48d5a8c61abca8dd144fb1715f8`，见[独立审计](../../progress/evidence/LOOP1-PLUGIN-REG-001/pr116/contract-audit.json)。/root/registry_product 的产品提交为 `349a5a8dfc4a6416ea09def1f14570503167bd31`。最终 Go 和 Java TLS 命令均退出 0，五个版本经跨 profile 实际恢复，并通过两个故障引用的核验。见[命令、范围与失败记录](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-local.md)。产品与本次交接文件均由该写者拥有。本任务已转 review，等待 /root 委派 fresh 常规独立 Review，再委派不同 fresh 错误处理专项审查。两项均应绑定本次交接后精确 HEAD 与 PR116 基线的完整范围。尚未提交 hosted CI 或同步产品，最后已知良好提交仍为上述 PR116 actual main。
+
+首轮交接候选 `053adc0fe85656bd2c83472a49380d25b8d2dfc4` 的[常规独立审查](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-regular-053adc0f.md) FAIL，未送专项或 hosted CI。/root/product_fix 在当前任务分支提交 `45d2fe88389208c0b4e3680caf18036ae770712d`，修复读取带编码斜线的合法原 v1 版本，以及 GET 校验拒绝时的关联 ID。见[复核命令与两端实际结果](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-fix1.md)。本次修复及交接归该写者。下一步由 /root 在更新后的干净 HEAD 对 PR116 至 HEAD 的完整差异重新安排常规与不同错误专项审查；两项均待执行。S4 OPEN，实际 main 及最后已知良好提交仍为上述 PR116。
+
+第二轮常规独立审查拒绝了候选 `fc3f3f517064123710d624b83a4183ce89d966d9`，见[独立审查报告](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-regular-fc3f3f51.md)。该候选未送错误专项或托管 CI。/root/product_fix2 在已分配任务分支提交 `5ca59e09bbc9a432a3dc7b8e2b8248a517f26d62`，支持 v1 末段编码反斜线，恢复核验按 psql 记录边界保留 Unicode 原标签。Go 与 Java 的真实 TLS、跨 profile 恢复、13 项 PostgreSQL 迁移及本地契约/架构检查均通过。十二条逐版本健康和注入故障后原始报告及完整命令见[第二轮修复证据](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-fix2.md)。本次修复、测试和交接归 /root/product_fix2。协调者应对交接后的精确 HEAD 相对 PR116 的全部改动安排 fresh 常规审查、不同 fresh 错误专项，两项均待执行。其后执行适用托管 CI、受保护合入、实际 main 验收和同步。S4 OPEN，最后已知良好 main 为 `21b9e363b005f48d5a8c61abca8dd144fb1715f8`。
+
+第三轮产品候选 `a668ee480de8b6dd2dcd85b7bc3d23d7c16de13a` 的[独立常规审查](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-regular-a668ee48.md)通过，[独立错误专项](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-special-a668ee48.md)拒绝，未送 CI。/root/product_fix3 提交 `e09ad58e841cb85a9abe0b9da8ab9cf4f478f3f9`，修复恢复核验及双端已授权读取对非文件引用的判断。Go、Java 实际 TLS、三轮十二引用跨端恢复、真实权限错误和 PostgreSQL 16 迁移验证通过。精确命令、审查报告哈希、目录故障逐行输出与归属见[第三轮修复证据](../../progress/evidence/LOOP1-PLUGIN-REG-001/product-fix3.md)。本轮修复、测试和交接归该写者。下一步由 /root 安排交接后精确 HEAD 的 fresh 常规审查，再由不同 fresh 错误专项复核。两项均待执行，随后执行托管 CI、受保护集成、实际 main 验收与同步。任务仍在 review，S4 OPEN，最后已知良好 main 为 PR116 `21b9e363b005f48d5a8c61abca8dd144fb1715f8`。

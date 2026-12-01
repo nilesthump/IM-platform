@@ -2,6 +2,8 @@ package im.platform.core.auth;
 
 import im.platform.shared.authsupport.*;
 import im.platform.core.im.*;
+import im.platform.core.registry.Registry;
+import im.platform.shared.transport.EncodedSlashSegment;
 import com.fasterxml.jackson.databind.*;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.boot.SpringBootConfiguration;
@@ -26,6 +28,11 @@ public class CoreAuth {
     private final TransactionTemplate tx;
     private final Tokens tokens;
     private final Config config;
+    private Registry registry;
+    private synchronized Registry registry() throws java.io.IOException {
+        if(registry==null)registry=new Registry(db,tx);
+        return registry;
+    }
     public CoreAuth(Config config){this.config=config;db=new JdbcTemplate(config.database());tx=new TransactionTemplate(new DataSourceTransactionManager(config.database()));tokens=new Tokens(config.signingKey());}
     @ExceptionHandler(ApiFailure.class)
     public ResponseEntity<?> rejection(ApiFailure error,HttpServletRequest request){return ResponseEntity.status(error.status).header("Cache-Control","no-store").body(Map.of("error",Map.of("code",error.code,"message",error.publicMessage),"requestId",Objects.requireNonNullElseGet(request.getAttribute("im.correlation"),()->UUID.randomUUID().toString())));}
@@ -160,10 +167,28 @@ public class CoreAuth {
         }
     }
 
+    private static final String REGISTRY_READ = "/v1/conversations/[^/]+/registry/[^/]+/[^/]+";
+    @org.springframework.context.annotation.Bean
+    static EncodedSlashSegment registryReadTransport(){return new EncodedSlashSegment(REGISTRY_READ);}
+
     @RequestMapping("/__infra/health") public String health(){return "profile=java role=core";}
     @RequestMapping("/v1/**")
     public ResponseEntity<?> request(HttpServletRequest request)throws java.io.IOException {
         String route=request.getMethod()+" "+request.getRequestURI();
+        if(route.equals("POST /v1/registry/artifacts") || route.matches("GET "+REGISTRY_READ)){
+            try{
+                return registry().handle(request,()->{
+                    String token=bearer(request);
+                    var claims=authenticate(token);
+                    return new Registry.Caller(uuid(claims.userId()),sessionCheck(token,claims));
+                });
+            }catch(ApiFailure rejection){throw rejection;}
+            catch(java.io.IOException|RuntimeException failure){
+                org.slf4j.LoggerFactory.getLogger(CoreAuth.class).error("Registry request failed",failure);
+                return ResponseEntity.internalServerError().header("Cache-Control","no-store")
+                    .contentType(org.springframework.http.MediaType.TEXT_PLAIN).body("Internal Server Error");
+            }
+        }
         if(route.equals("POST /v1/sync/user") || route.equals("POST /v1/sync/conversation")) return sync(request,route.endsWith("/conversation"));
         if(route.equals("POST /v1/groups")) return group(request,null);
         if(route.matches("POST /v1/groups/[^/]+/members")) return group(request,request.getRequestURI().split("/")[3]);

@@ -22,7 +22,7 @@ def main():
         artifact = web['build_web'](ROOT, Path(temp))
         expected = artifact_hash(artifact)
         for profile in ('go', 'java'):
-            run_profile(profile, artifact)
+            run_profile(profile, artifact, Path(temp) / 'registry-handoff')
             if artifact_hash(artifact) != expected:
                 raise AssertionError('Web artifact changed during profile switch')
             print(f'PASS {profile} Web artifact SHA-256 {expected}', flush=True)
