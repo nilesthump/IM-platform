@@ -95,7 +95,7 @@ LOOP1-PLUGIN-REG-001 done。PR117 验收 Registry 产品，PR118 验收并同步
 
 0004 与 ADR-0018 共用候选分支。预审发现来宾契约校验器将嵌套布尔 true 与数字 1 判为相等。已用独立金样验证同键变更产生 conflict，相同原操作在当前已授权的新版本中重放，保留逐次实际版本审计。PostgreSQL 16 迁移测试 15 项通过，包含双连接重复投递、审计和 Owner 通知失败回滚。[授权、命令与运行结果](../../progress/evidence/LOOP1-PLUGIN-WASM-001/migration-approval.md)。
 
-PR120 首个候选 `80573a32` 经双审通过后，托管部署及 Java 端到端作业发现迁移清单仍止于 0003。已修正两处数据库验证和故障负例，真实 Go 部署与 Java TLS 消息验证通过；修复提交等待重新双审及托管验收。[故障证据及复验](../../progress/evidence/LOOP1-PLUGIN-WASM-001/migration-ledger-fix.md)
+PR120 首个候选 `80573a32` 经双审通过后，托管部署及 Java 端到端作业发现迁移清单仍止于 0003。已修正两处数据库验证和故障负例，真实 Go 部署与 Java TLS 消息验证通过；修复提交 83153072 通过常规独立审查，错误专项在布尔值和嵌套数组两种输入上发现部署冒烟误报成功。后续修复逐项验证字符串类型并按序使用 ordinal 比较，已复验这两个拒绝场景和正常部署。新候选仍须重新双审及托管验收。[故障证据及复验](../../progress/evidence/LOOP1-PLUGIN-WASM-001/migration-ledger-fix.md)
 
 # Next Action
 

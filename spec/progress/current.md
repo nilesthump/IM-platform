@@ -5,7 +5,7 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: PR120 的迁移账本断言已修复，等待最终提交重新双审
+Batch Status: 已修复 PR120 迁移账本的名称类型校验，待最终候选双审
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `backlog`
 Execution Status: 产品 BLOCKED_BY_ARCHITECTURE，待 ABI 及 0004 契约冻结验收并同步
@@ -19,7 +19,7 @@ ADR-0017 的集成基线为 401e4745c77d1bda28a137dff1d91218d1cebafd，验收收
 
 ## Current Blockers
 
-PR120 首个候选 80573a32 已通过常规与错误专项。其托管部署及 Java 消息验证因迁移清单止于 0003 而失败。修复后的提交尚待两位新审查者、托管 CI、受保护集成、实际 main 校验和同步。S4 OPEN。
+PR120 首个候选 80573a32 已通过常规与错误专项。其托管部署及 Java 消息验证因迁移清单止于 0003 而失败。修复提交 83153072 通过常规审查，错误专项发现 Go 部署冒烟接受非字符串迁移名。严格类型修复已通过本地复验，待最终候选双审、托管 CI、受保护集成、实际 main 校验和同步。S4 OPEN。
 
 ## Verification
 
@@ -61,7 +61,7 @@ ADR-0018 首轮常规审查在 `8cd0d4c8` 发现 Query 行格式、登记版本�
 
 ## Uncommitted Changes / Ownership
 
-契约撰写归 /root/product_readiness，首轮修复归 /root/abi_fix，本次迁移、运行器及数据库验证归 /root/migration，本次数据库账本断言修复归 /root/fix_ledger，发布和主目录安全同步归 /root。
+契约撰写归 /root/product_readiness，首轮修复归 /root/abi_fix，本次迁移、运行器及数据库验证归 /root/migration，数据库账本清单修复归 /root/fix_ledger，名称类型修复归 /root/ledger_type_fix，发布和主目录安全同步归 /root。
 
 ## Architecture Conflicts / ACP / ADR
 

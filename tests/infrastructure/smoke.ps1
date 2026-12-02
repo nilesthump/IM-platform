@@ -94,7 +94,16 @@ try {
     $migrationJson = @(& docker compose -f $compose -p $project --profile $Profile exec -T postgres psql -U im -d im -Atc 'SELECT json_agg(version ORDER BY version) FROM schema_migrations')
     if ($LASTEXITCODE -ne 0 -or $migrationJson.Count -ne 1) { throw "canonical migration query failed: $migrationJson" }
     $migration = ConvertFrom-Json -InputObject $migrationJson[0] -NoEnumerate
-    if (-not ($migration -is [array]) -or $migration.Count -ne 4 -or $migration[0] -cne '0001_initial' -or $migration[1] -cne '0002_group_operations' -or $migration[2] -cne '0003_plugin_registry' -or $migration[3] -cne '0004_wasm_execution') { throw "canonical migration missing: $migrationJson" }
+    $expectedMigrations = @('0001_initial', '0002_group_operations', '0003_plugin_registry', '0004_wasm_execution')
+    if ($migration -isnot [array] -or $migration.Count -ne $expectedMigrations.Count) {
+        throw "canonical migration missing: $migrationJson"
+    }
+    for ($i = 0; $i -lt $expectedMigrations.Count; $i++) {
+        $name = $migration[$i]
+        if ($name -isnot [string] -or -not [string]::Equals($name, $expectedMigrations[$i], [StringComparison]::Ordinal)) {
+            throw "canonical migration missing: $migrationJson"
+        }
+    }
     $health = Read-TlsResponse '/__infra/health' @()
     if ($Profile -eq 'java') {
         # Caddy can start before the JVM has bound its listener. Only 502 is
