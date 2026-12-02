@@ -1,0 +1,121 @@
+{
+  "inputs": {
+    "text-nul": {
+      "action": "send_message",
+      "argsJson": "{\"text\":\"a\\u0000b\"}",
+      "sqlState": "22P05"
+    },
+    "literal-backslash": {
+      "action": "send_message",
+      "argsJson": "{\"text\":\"a\\\\u0000b\"}"
+    },
+    "state-key-nul": {
+      "action": "plugin_state",
+      "argsJson": "{\"op\":\"delete\",\"key\":\"ab\\u0000\"}",
+      "sqlState": "22P05"
+    },
+    "nested-name-nul": {
+      "action": "plugin_state",
+      "argsJson": "{\"op\":\"put\",\"key\":\"x\",\"value\":[{\"a\\u0000b\":true}]}",
+      "sqlState": "22P05"
+    },
+    "nested-value-nul": {
+      "action": "plugin_state",
+      "argsJson": "{\"op\":\"put\",\"key\":\"x\",\"value\":{\"a\":[\"a\\u0000b\"]}}",
+      "sqlState": "22P05"
+    },
+    "zero": {
+      "action": "plugin_state",
+      "argsJson": "{\"op\":\"put\",\"key\":\"x\",\"value\":0}"
+    },
+    "zero-with-scale": {
+      "action": "plugin_state",
+      "argsJson": "{\"op\":\"put\",\"key\":\"x\",\"value\":-0e-16384}",
+      "sqlState": "22003",
+      "storageAs": "zero"
+    },
+    "scale-boundary": {
+      "action": "plugin_state",
+      "argsJson": "{\"op\":\"put\",\"key\":\"x\",\"value\":1e-16383}"
+    },
+    "scale-alias": {
+      "action": "plugin_state",
+      "argsJson": "{\"op\":\"put\",\"key\":\"x\",\"value\":10e-16384}",
+      "sqlState": "22003",
+      "storageAs": "scale-boundary"
+    },
+    "too-small": {
+      "action": "plugin_state",
+      "argsJson": "{\"op\":\"put\",\"key\":\"x\",\"value\":1e-16384}",
+      "sqlState": "22003"
+    },
+    "upper-boundary": {
+      "action": "plugin_state",
+      "argsJson": "{\"op\":\"put\",\"key\":\"x\",\"value\":-1e131071}"
+    },
+    "too-large": {
+      "action": "plugin_state",
+      "argsJson": "{\"op\":\"put\",\"key\":\"x\",\"value\":[1e131072]}",
+      "sqlState": "22003"
+    },
+    "exact-digits": {
+      "action": "plugin_state",
+      "argsJson": "{\"op\":\"put\",\"key\":\"x\",\"value\":123456789012345678901234567891234567890}"
+    },
+    "different-digits": {
+      "action": "plugin_state",
+      "argsJson": "{\"op\":\"put\",\"key\":\"x\",\"value\":123456789012345678901234567891234567891}"
+    }
+  },
+  "sequences": [
+    {
+      "attempts": [
+        {"input": "text-nul", "authorized": false, "expected": "denied"},
+        {"input": "text-nul", "authorized": true, "expected": "invalid"},
+        {"input": "text-nul", "authorized": true, "expected": "invalid"},
+        {"input": "literal-backslash", "authorized": true, "expected": "committed"},
+        {"input": "text-nul", "authorized": true, "expected": "invalid"},
+        {"input": "literal-backslash", "authorized": true, "expected": "replayed"}
+      ],
+      "effects": 1
+    },
+    {
+      "attempts": [
+        {"input": "state-key-nul", "authorized": true, "expected": "invalid"},
+        {"input": "nested-name-nul", "authorized": true, "expected": "invalid"},
+        {"input": "nested-value-nul", "authorized": true, "expected": "invalid"},
+        {"input": "too-small", "authorized": true, "expected": "invalid"},
+        {"input": "too-large", "authorized": true, "expected": "invalid"}
+      ],
+      "effects": 0
+    },
+    {
+      "attempts": [
+        {"input": "zero-with-scale", "authorized": true, "expected": "committed"},
+        {"input": "zero", "authorized": true, "expected": "replayed"}
+      ],
+      "effects": 1
+    },
+    {
+      "attempts": [
+        {"input": "scale-alias", "authorized": true, "expected": "committed"},
+        {"input": "scale-boundary", "authorized": true, "expected": "replayed"}
+      ],
+      "effects": 1
+    },
+    {
+      "attempts": [
+        {"input": "upper-boundary", "authorized": true, "expected": "committed"},
+        {"input": "exact-digits", "authorized": true, "expected": "conflict"}
+      ],
+      "effects": 1
+    },
+    {
+      "attempts": [
+        {"input": "exact-digits", "authorized": true, "expected": "committed"},
+        {"input": "different-digits", "authorized": true, "expected": "conflict"}
+      ],
+      "effects": 1
+    }
+  ]
+}

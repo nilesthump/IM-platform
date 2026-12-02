@@ -37,6 +37,10 @@ Registry 已验收。PR119 冻结 Wasmtime 及配额，PR120 冻结来宾 ABI、
 - spec/progress/current.md
 - spec/progress/evidence/LOOP1-PLUGIN-WASM-001/**
 - spec/progress/checkpoints/2026-12-02-wasm-guest-freeze.md
+- contracts/plugin-api/WASM-GUEST-V1.md
+- contracts/plugin-api/verify-wasm-guest.py
+- contracts/fixtures/wasm-guest-v1/action-storage.json
+- tests/database/test_migrations.py
 - backend/plugin-host/worker/Cargo.toml
 - backend/plugin-host/worker/Cargo.lock
 - backend/plugin-host/worker/src/main.rs
@@ -95,7 +99,9 @@ Registry 已验收。PR119 冻结 Wasmtime 及配额，PR120 冻结来宾 ABI、
 
 # Forbidden
 
-禁止修改已发布契约、数据库迁移、权限范围、ACK、基础 IM 语义及 Frozen Architecture。插件生命周期、客户端呈现、正式 Echo/Poll 发布和 S4 Gate 验收仍属独立任务。
+Human 明确批准把无法按 PostgreSQL 16 的 text/jsonb 值域原样保存的 Wasm Action 参数冻结为既有 rejected/invalid 并逐次审计。契约写入例外仅限上列 Wasm ABI 说明、Action 存储向量和校验器。数据库测试只检验现有迁移。详情见[裁决记录](../../progress/evidence/LOOP1-PLUGIN-WASM-001/action-storage.md)。
+
+其余工作禁止修改已发布契约、数据库迁移、权限范围、ACK、基础 IM 语义及 Frozen Architecture。插件生命周期、客户端呈现、正式 Echo/Poll 发布和 S4 Gate 验收仍属独立任务。
 
 # Minimality
 
@@ -107,14 +113,16 @@ Registry 已验收。PR119 冻结 Wasmtime 及配额，PR120 冻结来宾 ABI、
 
 `python -Xutf8 -B contracts/plugin-api/verify-instance-grants.py` 从同一组已安装实例向量核对结构、当前版本和选定用途下的授权。
 
+本冻结执行真实 PostgreSQL 16 的 `DB_TEST_ENABLE=1 python3 -Xutf8 -B -m unittest discover -s tests/database -v`（16/16 通过）及上述来宾、Plugin、Registry、架构校验。详情见[本次冻结证据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/action-storage.md)。候选最终 SHA 的两项独立审查均待执行。
+
 # Evidence
 
 [领取记录与基线](../../progress/evidence/LOOP1-PLUGIN-WASM-001/intake.md)；[PR118 收尾验收与已同步主线](../../progress/evidence/LOOP1-PLUGIN-WASM-001/pr118-main-audit.json)。[ADR-0017 送审草案](../../progress/evidence/LOOP1-PLUGIN-WASM-001/calibration/ADR-0017-wasmtime-worker-draft.md)及[校准方法、结果和重放包](../../progress/evidence/LOOP1-PLUGIN-WASM-001/calibration/report.md)包含 794 条执行、6,912 条调度结果、存储事务对照与 344 条并行 IM 消息。
 
 # Handoff
 
-工作树 H:/.codex/worktrees/w-7974/IM-platform，task/LOOP1-PLUGIN-WASM-001，稳定起点为 baf923bfbadf075b0cd1359837c38e2180cf4651。冻结收据 spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr120-main-audit.json。已在本地保全主目录的 782 条原有路径和索引。产品代码从受验收的 main 开始，协调者 /root 分配单一写权。
+工作树 H:/.codex/worktrees/w-2228/IM-platform，task/LOOP1-PLUGIN-WASM-001，稳定起点为 baf923bfbadf075b0cd1359837c38e2180cf4651。冻结收据 spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr120-main-audit.json。已在本地保全主目录的 782 条原有路径和索引。产品代码从受验收的 main 开始，协调者 /root 分配单一写权。
 
 # Next Action
 
-先在共用 Rust worker 上实现有界来宾调用与资源计量，再按服务职责完成 Go 和 Java 的正常入口、独立双端实测与最终验收。
+先提交 Action 参数存储边界冻结候选，依次取得同一最终 SHA 的独立常规审查和另一独立错误专项审查，再经托管 CI、受保护集成、实际主线验证及安全同步。产品恢复时修正 worker 五页实例化拒绝误分类，再完成 Go、Java 正常入口及双端实测。
