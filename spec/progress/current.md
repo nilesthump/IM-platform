@@ -5,10 +5,10 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: 共享受控 worker 与配额草案已校准，待架构批准
+Batch Status: ADR-0017 具体条款已获批准，正式冻结候选待独立验收
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `backlog`
-Execution Status: 产品 BLOCKED_BY_ARCHITECTURE，待批准 ADR-0017 草案具体条款并冻结
+Execution Status: 产品 BLOCKED_BY_ARCHITECTURE，待正式冻结候选验收并同步
 Assigned Worktree: H:/.codex/worktrees/w-3259/IM-platform
 Task Branch: task/LOOP1-PLUGIN-WASM-001
 Coordinator: /root
@@ -21,17 +21,17 @@ PR118 完成 Registry 收尾的双审、托管验收、受保护合入及安全�
 
 ## Current Blockers
 
-产品实现为 `BLOCKED_BY_ARCHITECTURE`，等待引擎、部署适配和具体限额正式冻结。S1–S3 PASS，S4 OPEN。
+产品进入 active 的前置条件为正式冻结的独立验收和主目录安全同步。S1–S3 PASS，S4 OPEN。
 
 ## Verification
 
 - Command: `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`
-  - Result: PR118 干净基线通过。领取后的 Development 模式复核五个队列、47 个任务，WASM 在 backlog 唯一存在。冻结完整性、架构检查和原插件契约验证通过。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/intake.md`
+  - Result: 草案提交 d4a66e1c 的干净基线通过。WASM 在 backlog 唯一存在，核对五个队列及 47 个任务。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/freeze-handoff.md`
 
 ## Changed Files or Migrations
 
-本次领取只涉及 WASM backlog 规格、current.md 及任务证据，包括 PR118 收据、原型数据与复现包。Registry 使用既有迁移 0003。
+[ADR-0017](../architecture/decisions/ADR-0017-wasmtime-worker.md) 落实到 canonical §3.1、§8.3、§10，更新索引、manifest 和任务记录。[批准原文](evidence/LOOP1-PLUGIN-WASM-001/freeze-approval.md)
 
 ## Known Failures, Risks, and Assumptions
 
@@ -39,7 +39,7 @@ PR118 完成 Registry 收尾的双审、托管验收、受保护合入及安全�
 
 ## Next Exact Action
 
-草案提交在任务分支上完成常规独立审查、不同 Agent 的错误专项及托管验证。精确 SHA、两项结论和托管记录随该分支的送审 PR 登记。架构负责人裁决具体限额后，另行冻结并验收架构改动，再激活产品任务。
+全新常规独立审查及不同 Agent 的错误专项复核正式冻结提交；通过后核对精确提交的必需 hosted 作业、受保护集成、实际 main 与安全同步，再列出服务源码及构建路径并激活产品。
 
 ## Last Known Good Commit
 
@@ -51,8 +51,8 @@ PR118 完成 Registry 收尾的双审、托管验收、受保护合入及安全�
 
 ## Uncommitted Changes / Ownership
 
-任务记录归 /root/writer，草案、校准汇总及送审归 /root。H:/IM-platform 原分支、索引和 782 条原有本地路径归原所有者。
+冻结候选归 /root/freeze_author，发布与同步归 /root。H:/IM-platform 原分支、索引和 782 条既有本地路径归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
-ADR-0015 所留决策见 [ADR-0017 草案](evidence/LOOP1-PLUGIN-WASM-001/calibration/ADR-0017-wasmtime-worker-draft.md)。产品尚无候选 SHA，常规及专项审查、托管验收与同步待执行。
+本次批准已回答 ADR-0015 保留的引擎、执行适配及配额问题。正式冻结提交的常规及专项结论、托管验证和实际 main 同步仍待取得。

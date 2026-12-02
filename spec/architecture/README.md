@@ -81,3 +81,7 @@ Resolve baseline java_revision_adr and java_approval_source for [ADR-0014](decis
 ## REG 分类登记冻结候选
 
 REG 的四项架构决定依 [ADR-0016](decisions/ADR-0016-registry-contract-boundaries.md) 与 baseline.md 的 reg_approval_source 解析。当前正文哈希绑定 §8.1 冻结候选，S4 Gate OPEN。
+
+## S4 业务插件 Wasmtime 宿主冻结候选
+
+[ADR-0017](decisions/ADR-0017-wasmtime-worker.md) 与 [Human 决定](../progress/evidence/LOOP1-PLUGIN-WASM-001/freeze-approval.md) 对应本次语义修订。现行正文按 [manifest](baseline.md) 校验。验收状态随 [任务进度](../progress/current.md) 恢复。

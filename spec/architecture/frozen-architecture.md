@@ -283,6 +283,8 @@ flowchart LR
 | core | Auth、Session、User、Friendship、Conversation、Message、Sync、Outbox；模块化单体 | 不可信插件执行；大量 socket 连接状态 |
 | plugin-host | WASM runtime、事件分派、经授权的 Query/Action Host bridge、资源限制、熔断、编译缓存 | 不可信 WASM 直接访问数据库/文件/任意网络；绕过 Core 业务授权；成为 IM 主链单点 |
 
+S4 业务制品由所选 Go 或 Java profile 的 Plugin Host 监督同一种常驻 Rust 工作子进程。子进程随 Plugin Host 部署、创建和回收，用 Wasmtime 50.0.1 执行已登记且获准使用的确定版本。Plugin Host 负责调度、分派获准的调用上下文和核验结果，子进程只负责来宾执行及可信资源计量。Core 保有实例状态、私有数据、授权与副作用的权威。两种纯 UI 制品遵循 §8.1 的零后端规则。
+
 <a id="section-3-2"></a>
 ### 3.2 运行 profile
 
@@ -976,6 +978,14 @@ S4 的会话呈现仅占宿主授权的会话区域。顶层导航、品牌、�
 
 - 连续 timeout/panic/limit violation 达阈值后 AUTO_DISABLED，并通知 Conversation Owner；IM 主链继续工作。
 
+**S4 单机业务调用。** 每次调用使用独立 Store 和单个实例，允许缓存已校验的不可变编译模块。工作进程只接收本次调用获准的数据，不继承服务凭据，不导入通用 WASI、文件、数据库或网络能力。Query/Action 使用 §8.1 的受限 Host bridge，执行时沿用 Core 的权限、幂等和审计约束。
+
+- 在首次可能执行来宾代码前设置 4,000,000 Wasmtime fuel 和一个 50 ms 单调时钟截止时间，以 1 ms epoch 检查截止时间。实例化 start 与导出函数共用两项预算。调度前的等待及受控预编译独立计时。宿主须限制编译、桥接等待、终止和回收占用的资源，分别归因其错误。升级引擎须复跑校准和边界用例。
+- 仅支持最多一块非共享 memory32。初始和增长后的线性内存均限四页（262,144 B）。table、共享内存、多内存、memory64 在来宾执行前按不兼容拒绝。宿主在拒绝内存申请时记录超限，即使来宾继续返回成功也保留该次故障。进程原生内存、编译缓存、栈及传输缓冲须另行约束。
+- 以 `(conversation_id, plugin_id)` 为实例键，每实例最多 1 个在途调用，每个活动 profile 的单个 Plugin Host 最多 2 个。派发前同时取得两项执行资格，取得可信结果或确认终止后释放。繁忙时对可确认的待处理来源施加背压，等待不计来宾违规。宿主须防止未知提交导致副作用重入。
+- 同一实例所有版本共用 4,194,304 B 私有持久存储。按 PostgreSQL 16 的逻辑用量逐行累加 `octet_length(convert_to(key,'UTF8')) + octet_length(convert_to(value::text,'UTF8'))`，其中 value 为已解析的 jsonb。JSON null 作为存在的值计入。Core 按实例在同一事务内串行化所有影响用量的写入，取得最新已提交用量，扣除原行后再计入新行。等于额度可写，超额增长须拒绝且保留原状态。删除扣除整行，历史超额实例允许在原有授权下读取、持平或缩减。
+- 由宿主确认的来宾 timeout、panic 或资源超限按调用计一次违规，成功清零。连续三次违规后停用该实例并通知 Conversation Owner。宿主失联、协议损坏、内部超时或未知错误须明确失败，不能计成已确认的来宾违规。已发 Action 的结果未知时按原身份向 Core 核对幂等结果。基础 IM 独立工作，产品接入须在目标部署预算上验证并行 IM 的 ACK、投递、落库及尾延迟。
+
 <a id="section-9"></a>
 ## 9. 插件版本、热插拔与回滚
 
@@ -1075,6 +1085,7 @@ Loop 1 必须提供 Echo Plugin 和 Poll Plugin。Echo 验证 event -> WASM -> a
 ### 服务源码与依赖规则（Go / Java 共同适用）
 
 - **SRC-01**：`backend/<language>/gateway/**` 只实现 §3.1 Gateway；`core/**` 拥有 Auth/Session 写事务、User/Friend/Conversation/Message/Sync/Outbox；`plugin-host/**` 拥有受控插件执行与代理。业务源码 MUST 位于对应服务范围，不能放在语言根目录或未批准的 `internal/**` 业务目录。
+  Go、Java 的监督与调度代码分别归各自的 `plugin-host/`。两端共用的 Rust 源码及其构建依赖只归 Plugin Host 的来宾执行、资源计量与结果报告。产品任务激活时须列出共享 worker 及两个监督适配器的具体源码和构建路径，检查真实依赖，禁止引入其他服务内部实现或另设网络服务。
 - **SRC-02**：语言根目录只白名单允许入口装配（Go `main.go`、Java `Main.java`）、模块/依赖/构建文件（Go `go.mod`/`go.sum`，Java `pom.xml` 或 Gradle 配置）、Dockerfile、README.md、config.example.json 及根入口测试（Go `main_test.go`、Java `MainTest.java`）。入口只能读取配置、选择角色、连接依赖、启动/关闭对应服务；不得实现路由业务、Auth 服务或 Session 写逻辑。根测试仅验证装配，服务测试与职责同迁或置于 `tests/**`；不能以测试文件名藏业务实现。新增根源码例外必须先明确批准、列入检查器白名单并限定用途。
 - **SRC-03**：`shared/**` 可承载配置读取、日志、连接建立、通用编解码、密码学/令牌原语和由 canonical contracts 约束的传输数据类型。共享包 MUST NOT 承载完整 Auth 服务、注册/登录/刷新/退出流程、Session 写事务、业务仓储、权限/成员决策、Outbox 业务编排，亦不得反向依赖任何服务包。Gateway 的只读权威 Session 校验归 Gateway；Core 保有写事务。共享不是绕过职责的后门。
 - **SRC-04**：服务可依赖共享支持与本服务内部包；任何服务 MUST NOT 直接 import/依赖另一服务内部实现。服务间通过现有授权的 HTTP/WSS/事件/受控 Host bridge 边界协作；不因源码整改新增 RPC、公共契约、module 或基础设施。根装配可依赖各服务的最小启动接口，测试可跨服务作黑盒组合验证，均不得成为运行期业务反向依赖。
