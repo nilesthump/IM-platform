@@ -113,7 +113,7 @@ Human 明确批准把无法按 PostgreSQL 16 的 text/jsonb 值域原样保存�
 
 `python -Xutf8 -B contracts/plugin-api/verify-instance-grants.py` 从同一组已安装实例向量核对结构、当前版本和选定用途下的授权。
 
-本冻结执行真实 PostgreSQL 16 的 `DB_TEST_ENABLE=1 python3 -Xutf8 -B -m unittest discover -s tests/database -v`（16/16 通过）及上述来宾、Plugin、Registry、架构校验。详情见[本次冻结证据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/action-storage.md)。候选最终 SHA 的两项独立审查均待执行。
+本冻结执行真实 PostgreSQL 16 的 `DB_TEST_ENABLE=1 python3 -Xutf8 -B -m unittest discover -s tests/database -v`（16/16 通过）及上述来宾、Plugin、Registry、架构校验。详情见[本次冻结证据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/action-storage.md)。首轮常规审查对 c0b67ff6 判定 FAIL，专项未启动。修复已在本地复验嵌套值存储、同键重放和逐次拒绝；修复提交的两项独立审查待执行。
 
 # Evidence
 
@@ -125,4 +125,4 @@ Human 明确批准把无法按 PostgreSQL 16 的 text/jsonb 值域原样保存�
 
 # Next Action
 
-先提交 Action 参数存储边界冻结候选，依次取得同一最终 SHA 的独立常规审查和另一独立错误专项审查，再经托管 CI、受保护集成、实际主线验证及安全同步。产品恢复时修正 worker 五页实例化拒绝误分类，再完成 Go、Java 正常入口及双端实测。
+协调者先对本次修复的确切提交启动新的独立常规审查，通过后再对同一 SHA 启动另一独立错误专项审查，再经托管 CI、受保护集成、实际主线验证及安全同步。产品恢复时修正 worker 五页实例化拒绝误分类，再完成 Go、Java 正常入口及双端实测。

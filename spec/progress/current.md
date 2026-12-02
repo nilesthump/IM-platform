@@ -8,7 +8,7 @@ Current Batch: `LOOP1-PLUGIN-WASM-001`
 Batch Status: Action 参数冻结候选待独立验收
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `active`
-Execution Status: Action 参数存储边界已在 PostgreSQL 16 本地验证，候选常规审查与错误专项审查待执行
+Execution Status: 首轮常规审查 FAIL，已修复嵌套参数的存储检查与重放比较；新提交的双审待执行
 Assigned Worktree: H:/.codex/worktrees/w-2228/IM-platform
 Task Branch: task/LOOP1-PLUGIN-WASM-001
 Coordinator: /root
@@ -39,7 +39,7 @@ PR120 已完成来宾 ABI、事件身份、实例 grants 和迁移 0004 的独�
 
 ## Next Exact Action
 
-对冻结候选最终 SHA 依次进行独立常规审查、另一独立错误专项审查，通过后提交精确候选 CI、受保护集成、实际 main 验证及安全同步。随后恢复 worker 和双端接入。
+由新的审查者对修复提交依次进行独立常规审查、另一独立错误专项审查，通过后提交精确候选 CI、受保护集成、实际 main 验证及安全同步。随后恢复 worker 和双端接入。
 
 ## Last Known Good Commit
 
@@ -51,7 +51,7 @@ PR120 已完成来宾 ABI、事件身份、实例 grants 和迁移 0004 的独�
 
 ## Uncommitted Changes / Ownership
 
-激活提交 bb1ddb82 由协调者保留。Action 参数冻结切片归 /root/freeze；未跟踪的 backend/plugin-host/worker 属于原产品作者。主目录原有 782 条路径归原所有者。
+激活提交 bb1ddb82 由协调者保留。首轮 Action 参数冻结归 /root/freeze，嵌套遍历修复归 /root/fix1；未跟踪的 backend/plugin-host/worker 属于原产品作者。主目录原有 782 条路径归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

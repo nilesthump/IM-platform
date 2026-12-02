@@ -36,21 +36,30 @@ def integer_token(token):
     return int(token) if len(token) <= 20 else Decimal(token)
 
 
+def json_scalars(value):
+    """Visit all JSON scalars, including object member names."""
+    pending = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, dict):
+            pending.extend(item.keys())
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
+        else:
+            yield item
+
+
 def storage_representable(value):
-    if value is OUTSIDE_NUMERIC_RANGE:
-        return False
-    if isinstance(value, str):
-        return "\0" not in value
-    if isinstance(value, dict):
-        return all(storage_representable(k) and storage_representable(v) for k, v in value.items())
-    if isinstance(value, list):
-        return all(storage_representable(item) for item in value)
-    if isinstance(value, Decimal) and not value.is_zero():
-        digits = value.as_tuple()
-        excess_places = -16383 - digits.exponent
-        return (value.adjusted() < 131072
-                and (excess_places <= 0 or not any(digits.digits[-excess_places:])))
-    return True  # null, booleans, zero and bounded native integers
+    for item in json_scalars(value):
+        if item is OUTSIDE_NUMERIC_RANGE or (isinstance(item, str) and "\0" in item):
+            return False
+        if isinstance(item, Decimal) and not item.is_zero():
+            digits = item.as_tuple()
+            excess_places = -16383 - digits.exponent
+            if item.adjusted() >= 131072 or (excess_places > 0 and any(digits.digits[-excess_places:])):
+                return False
+    return True
 
 
 def strict_message(data, capacity):
@@ -67,36 +76,32 @@ def strict_message(data, capacity):
     def reject_constant(name):
         raise Invalid(f"invalid number {name}")
 
-    def scalars(value):
-        if isinstance(value, str):
-            value.encode("utf-8", errors="strict")
-        elif isinstance(value, dict):
-            for key, item in value.items():
-                scalars(key)
-                scalars(item)
-        elif isinstance(value, list):
-            for item in value:
-                scalars(item)
-
     value = json.loads(data.decode("utf-8"), object_pairs_hook=pairs,
                        parse_int=integer_token, parse_float=decimal_token, parse_constant=reject_constant)
     if not isinstance(value, dict):
         raise Invalid("mailbox root must be an object")
-    scalars(value)
+    for item in json_scalars(value):
+        if isinstance(item, str):
+            item.encode("utf-8", errors="strict")
     return value
 
 
 def equal_json(left, right):
     """Compare JSON values as jsonb does, including nested booleans and numbers."""
-    if isinstance(left, bool) or isinstance(right, bool):
-        return type(left) is type(right) and left == right
-    if isinstance(left, dict):
-        return (isinstance(right, dict) and left.keys() == right.keys()
-                and all(equal_json(value, right[key]) for key, value in left.items()))
-    if isinstance(left, list):
-        return (isinstance(right, list) and len(left) == len(right)
-                and all(equal_json(a, b) for a, b in zip(left, right)))
-    return left == right
+    pending = [(left, right)]
+    while pending:
+        left, right = pending.pop()
+        if isinstance(left, dict):
+            if not isinstance(right, dict) or left.keys() != right.keys():
+                return False
+            pending.extend((item, right[key]) for key, item in left.items())
+        elif isinstance(left, list):
+            if not isinstance(right, list) or len(left) != len(right):
+                return False
+            pending.extend(zip(left, right))
+        elif isinstance(left, bool) != isinstance(right, bool) or left != right:
+            return False
+    return True
 
 
 def linked_schema():
@@ -246,6 +251,21 @@ def main():
                 exchange(fixture["events"][0], request, {"type": "rejected", "reason": outcome})
         assert [row["outcome"] for row in audit] == [step["expected"] for step in sequence["attempts"]]
         assert len(receipts) == sequence["effects"]
+
+    # Check a nested state value across independently decoded attempts on the same key.
+    call = requests["zero"]["call"]
+    receipts, audit = {}, []
+    for leaf, expected in [(1, "committed"), (1.0, "replayed"), (True, "conflict"),
+                           ("\0", "invalid"), ("\0", "invalid")]:
+        value = leaf
+        for _ in range(300):
+            value = {"items": [value]}
+        args = {"op": "put", "key": "nested", "value": value}
+        request = strict_message(json.dumps({"call": call, "args": args}).encode(), capacity)
+        document("Request", request)
+        assert action_attempt(source, request, True, receipts, audit) == expected
+    assert len(receipts) == 1
+    assert [row["outcome"] for row in audit] == ["committed", "replayed", "conflict", "invalid", "invalid"]
 
     # Use raw tokens to cover legal mailbox-sized integers and exponents
     # beyond the host language's default int/decimal conversion limits.
