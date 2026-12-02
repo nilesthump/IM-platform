@@ -1,6 +1,7 @@
 """PostgreSQL integration tests. Set DB_TEST_ENABLE=1 for a disposable database."""
 from __future__ import annotations
 
+import json
 import os
 import pathlib
 import re
@@ -541,6 +542,49 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         self.assertIn('rollback would discard', self.migrate('down', '--allow-data-loss', success=False))
         self.assertIn('0004_wasm_execution: applied', self.migrate('status'))
         self.assertEqual(self.psql('SELECT count(*) FROM wasm_action_receipts;'), '1')
+
+    def test_wasm_action_argument_storage_domain(self):
+        inputs_path = ROOT / 'contracts/fixtures/wasm-guest-v1/action-storage.json'
+        inputs = json.loads(inputs_path.read_text(encoding='utf8'))['inputs']
+
+        def literal(value):
+            return "'" + value.replace("'", "''") + "'"
+
+        for name, case in inputs.items():
+            with self.subTest(input=name):
+                raw = literal(case['argsJson'])
+                # JSON syntax and jsonb storage are separate checks in PostgreSQL 16.
+                self.assertEqual(self.psql(f"""SELECT pg_input_is_valid({raw}, 'json'),
+                    coalesce((pg_input_error_info({raw}, 'jsonb')).sql_error_code, 'ok');"""),
+                    't|' + case.get('sqlState', 'ok'))
+                if 'storageAs' in case:
+                    equivalent = literal(inputs[case['storageAs']]['argsJson'])
+                    self.assertEqual(self.psql(f"SELECT jsonb_typeof({equivalent}::jsonb);"), 'object')
+
+        text_error = self.psql(r"""\set VERBOSITY verbose
+            SELECT convert_from(decode('610062', 'hex'), 'UTF8');""", success=False)
+        self.assertIn('22021', text_error)
+        self.seed_wasm_instance()
+        event = self.wasm_message_event(2)
+        request = uuid.uuid4()
+        invalid = literal(inputs['nested-value-nul']['argsJson'])
+        messages = self.psql('SELECT count(*) FROM messages;')
+        # The committed event identifies the actor even when its attempted
+        # arguments cannot themselves enter a jsonb column.
+        attempt = f"""INSERT INTO wasm_action_attempts
+            (conversation_id,plugin_id,version,event_id,request_id,action,outcome)
+            SELECT conversation_id,'echo','1',event_id,'{request}','plugin_state','invalid'
+            FROM wasm_event_sources WHERE event_id='{event}' AND
+                (pg_input_error_info({invalid}, 'jsonb')).sql_error_code='22P05'
+            RETURNING outcome;"""
+        for _ in range(2):
+            self.assertEqual(self.psql(attempt), 'invalid')
+        self.assertEqual(self.psql(f"""SELECT count(*) FROM wasm_action_attempts
+            WHERE event_id='{event}' AND request_id='{request}' AND outcome='invalid';"""), '2')
+        self.assertEqual(self.psql('SELECT count(*) FROM messages;'), messages)
+        for table in ('plugin_kv', 'wasm_action_receipts', 'wasm_execution_results'):
+            self.assertEqual(self.psql(f'SELECT count(*) FROM {table};'), '0')
+        self.assertEqual(self.psql('SELECT consecutive_violations FROM plugin_instances;'), '0')
 
     def test_wasm_duplicate_delivery_and_atomic_owner_notification(self):
         import time
