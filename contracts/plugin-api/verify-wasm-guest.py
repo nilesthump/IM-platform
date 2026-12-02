@@ -3,6 +3,7 @@ import copy
 from decimal import Decimal
 import json
 from pathlib import Path
+import re
 import runpy
 
 HERE = Path(__file__).resolve().parent
@@ -106,6 +107,11 @@ def main():
             if result["type"] != "query.page":
                 raise Invalid("missing query page")
             same_keys(call, result, ("pluginId", "conversationId", "version", "query"))
+            for row in result["items"]:
+                if call["query"] == "conversation":
+                    same_keys(row, event, ("conversationId",))
+                if call["query"] == "friendship" and row["peerUserId"] == event["actorId"]:
+                    raise Invalid("a direct friendship peer must differ from the initiating member")
             if (result["requestPageToken"] != call["pageToken"]
                     or len(result["items"]) > call["pageSize"]
                     or (result["hasMore"] and (not result["items"] or not result["nextPageToken"]
@@ -117,20 +123,30 @@ def main():
             document(required, result)
             same_keys(call, result, ("requestId",))
 
+    version = fixture["registeredArtifactVersion"]
+    registry_version = read(HERE / "registry-v2.schema.json")["$defs"]["Version"]
+    assert len(version) <= registry_version["maxLength"] and re.fullmatch(registry_version["pattern"], version)
+    assert len({event["eventId"] for event in fixture["events"]}) == len(fixture["events"])
     for event in fixture["events"]:
         document("Event", event)
+        assert event["version"] == version
         if event["event"] == "message.created":
             same_keys(event, event["payload"], ("conversationId",))
             assert event["actorId"] == event["payload"]["senderId"]
     for item in fixture["exchanges"]:
         exchange(fixture["events"][0], item["request"], item["result"])
+    triggering_message = fixture["events"][0]["payload"]
+    sent = fixture["exchanges"][1]["result"]
+    assert sent["messageId"] != triggering_message["messageId"] and sent["seq"] > triggering_message["seq"]
     # The reference expectations exercise authorization before receipt lookup.
     receipts = {}
     audit = []
     for attempt in fixture["authoritySequence"]:
-        actor = attempt["initiatingMember"]
+        source = fixture["events"][attempt["sourceEvent"]]
+        actor = source["actorId"]
         request = fixture["exchanges"][attempt["exchange"]]["request"]
         call = request["call"]
+        same_keys(call, source, ("pluginId", "conversationId", "version"))
         key = (call["pluginId"], call["conversationId"], call["requestId"])
         operation = (actor, request)
         if not attempt["currentMember"] or not attempt["currentlyGranted"]:
@@ -140,13 +156,34 @@ def main():
             outcome = "committed"
         else:
             outcome = "replayed" if receipts[key] == operation else "conflict"
-        audit.append((actor, call["pluginId"], outcome))
+        audit.append({"eventId": source["eventId"], "actorId": actor,
+                      "pluginId": call["pluginId"], "version": call["version"],
+                      "conversationId": call["conversationId"], "action": call["action"],
+                      "requestId": call["requestId"], "outcome": outcome})
         assert outcome == attempt["expected"]
-    assert fixture["authorityObservation"] == {"effectCount": len(receipts), "auditCount": len(audit)}
+    assert fixture["authorityObservation"] == {"effectCount": len(receipts), "audit": audit}
     for item in fixture["invalidDocuments"]:
         expect_rejected(document, item["root"], item["value"])
     query = fixture["exchanges"][0]
     event = fixture["events"][0]
+    queries = {item["request"]["query"]: item for item in fixture["exchanges"]
+               if item["request"].get("type") == "query"}
+    assert set(queries) == {"conversation", "members", "messages", "friendship"}
+    for kind, item in queries.items():
+        page = item["result"]
+        row, = page["items"]
+        expect_rejected(document, "Result", dict(page, items=[{}]))
+        expect_rejected(document, "Result", dict(page, items=[dict(row, unlistedField="unexpected")]))
+        for other_kind, other in queries.items():
+            if kind != other_kind:
+                expect_rejected(document, "Result", dict(page, items=other["result"]["items"]))
+                expect_rejected(exchange, event, item["request"], other["result"])
+    conversation = queries["conversation"]
+    wrong_space = dict(conversation["result"]["items"][0], conversationId=event["actorId"])
+    expect_rejected(exchange, event, conversation["request"], dict(conversation["result"], items=[wrong_space]))
+    friendship = queries["friendship"]
+    expect_rejected(exchange, event, friendship["request"],
+                    dict(friendship["result"], items=[{"peerUserId": event["actorId"]}]))
     expect_rejected(exchange, event, dict(query["request"], pluginId=event["actorId"]), query["result"])
     expect_rejected(exchange, event, query["request"], dict(query["result"], hasMore=True, items=[]))
     action = fixture["exchanges"][1]

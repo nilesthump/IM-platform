@@ -79,6 +79,8 @@ LOOP1-PLUGIN-REG-001 done。PR117 验收 Registry 产品，PR118 验收并同步
 
 分支 task/LOOP1-PLUGIN-WASM-001。ADR-0018 的具体批准原文、合同入口和验证见[ABI 批准收据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/abi-approval.md)。S1–S3 PASS，S4 OPEN。契约通过后进入双端真实产品验收。
 
+首轮常规审查在 `8cd0d4c81aa774d279961b747dff39d822c09b16` 判定 FAIL，签署报告 SHA-256 为 `ba180a1c61a48f625e11482a08788ee83c6096a1e9ee91a318274422e22a79e2`。修复候选已明确四种 Query 返回的字段，更新已编译来宾的登记版本及消息标识，并新增触发事件、成员、插件、操作与逐次结果的审计对照。该候选须重新完成两项独立审查。
+
 # Next Action
 
 先由全新常规审查者、不同的专项审查者分别检查 ADR-0018 最终提交。通过后核对托管作业及受保护集成和 actual-main 同步，才激活产品。

@@ -24,7 +24,9 @@ ADR-0018 候选等待两个独立审查者、托管 CI、受保护集成、actua
 ## Verification
 
 - Command: `python -Xutf8 -B contracts/plugin-api/verify-wasm-guest.py`
-  - Result: 离线正负向量与固定编译 Wasm 的真实事件/桥接往返通过。产品接入和并行 IM 属于产品验收。
+  - Result: 四种 Query 的行格式、跨类型拒绝和逐次审计对照通过。
+- Command: `node contracts/plugin-api/verify-wasm-guest.mjs`
+  - Result: 重新编译的 Wasm 以来宾制品版本 1.0.0 执行了真实的 Query 和 Action 往返。
   - Evidence: `contracts/fixtures/wasm-guest-v1/golden.json`
 
 ## Changed Files or Migrations
@@ -32,6 +34,8 @@ ADR-0018 候选等待两个独立审查者、托管 CI、受保护集成、actua
 [ADR-0018](../architecture/decisions/ADR-0018-business-wasm-guest-abi.md)、正文、manifest、增量 ABI 描述、格式、fixtures、校验程序和现有 CI 契约作业。
 
 ## Known Failures, Risks, and Assumptions
+
+ADR-0018 首轮常规审查在 `8cd0d4c8` 发现 Query 行格式、登记版本与消息标识、逐次审计向量三项问题。修复记录见 [WASM 任务交接](../tasks/backlog/LOOP1-PLUGIN-WASM-001.md)。
 
 两端现有 plugin-host 仅有健康入口，产品验收须经真实制品、授权及双 profile 的 IM 并行验证。
 
@@ -49,7 +53,7 @@ ADR-0018 候选等待两个独立审查者、托管 CI、受保护集成、actua
 
 ## Uncommitted Changes / Ownership
 
-契约撰写归 /root/product_readiness，发布和主目录安全同步归 /root。
+契约撰写归 /root/product_readiness，首轮修复归 /root/abi_fix，发布和主目录安全同步归 /root。
 
 ## Architecture Conflicts / ACP / ADR
 

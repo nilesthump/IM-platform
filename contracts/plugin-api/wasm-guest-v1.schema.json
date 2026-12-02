@@ -338,7 +338,7 @@
     "Result": {
       "oneOf": [
         {
-          "$ref": "v1.schema.json#/$defs/QueryPage"
+          "$ref": "#/$defs/GuestQueryPage"
         },
         {
           "$ref": "#/$defs/MessageCommitted"
@@ -413,6 +413,156 @@
           ]
         }
       }
+    },
+    "ConversationRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conversationId",
+        "kind"
+      ],
+      "properties": {
+        "conversationId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "kind": {
+          "enum": [
+            "DIRECT",
+            "GROUP"
+          ]
+        }
+      }
+    },
+    "MemberRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "userId"
+      ],
+      "properties": {
+        "userId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        }
+      }
+    },
+    "MessageRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageId",
+        "seq",
+        "senderId",
+        "text"
+      ],
+      "properties": {
+        "messageId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "seq": {
+          "$ref": "../websocket/sync-v1.schema.json#/$defs/PositiveSeq"
+        },
+        "senderId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      }
+    },
+    "FriendshipRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "peerUserId"
+      ],
+      "properties": {
+        "peerUserId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        }
+      }
+    },
+    "GuestQueryPage": {
+      "allOf": [
+        {
+          "$ref": "v1.schema.json#/$defs/QueryPage"
+        },
+        {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "const": "conversation"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/ConversationRow"
+                  },
+                  "maxItems": 1
+                },
+                "hasMore": {
+                  "const": false
+                },
+                "nextPageToken": {
+                  "const": ""
+                }
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "const": "members"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/MemberRow"
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "const": "messages"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/MessageRow"
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "const": "friendship"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/FriendshipRow"
+                  },
+                  "maxItems": 1
+                },
+                "hasMore": {
+                  "const": false
+                },
+                "nextPageToken": {
+                  "const": ""
+                }
+              }
+            }
+          ]
+        }
+      ]
     }
   }
 }

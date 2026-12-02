@@ -4,7 +4,7 @@
       "eventId": "00000000-0000-4000-8000-000000000003",
       "actorId": "00000000-0000-4000-8000-000000000004",
       "pluginId": "00000000-0000-4000-8000-000000000001",
-      "version": "1.0",
+      "version": "1.0.0",
       "conversationId": "00000000-0000-4000-8000-000000000002",
       "event": "message.created",
       "payload": {
@@ -21,26 +21,46 @@
       }
     },
     {
-      "eventId": "00000000-0000-4000-8000-000000000003",
+      "eventId": "00000000-0000-4000-8000-000000000010",
       "actorId": "00000000-0000-4000-8000-000000000004",
       "pluginId": "00000000-0000-4000-8000-000000000001",
-      "version": "1.0",
-      "conversationId": "00000000-0000-4000-8000-000000000002",
+      "version": "1.0.0",
+      "conversationId": "00000000-0000-4000-8000-000000000012",
       "event": "member.joined",
       "payload": {
         "memberId": "00000000-0000-4000-8000-000000000006"
       }
     },
     {
-      "eventId": "00000000-0000-4000-8000-000000000003",
+      "eventId": "00000000-0000-4000-8000-000000000011",
       "actorId": "00000000-0000-4000-8000-000000000004",
       "pluginId": "00000000-0000-4000-8000-000000000001",
-      "version": "1.0",
+      "version": "1.0.0",
       "conversationId": "00000000-0000-4000-8000-000000000002",
       "event": "plugin.lifecycle",
       "payload": {
         "pluginId": "00000000-0000-4000-8000-000000000001",
         "status": "ENABLED"
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000000013",
+      "actorId": "00000000-0000-4000-8000-000000000006",
+      "pluginId": "00000000-0000-4000-8000-000000000001",
+      "version": "1.0.0",
+      "conversationId": "00000000-0000-4000-8000-000000000002",
+      "event": "message.created",
+      "payload": {
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "seq": 3,
+        "messageId": "00000000-0000-4000-8000-000000000014",
+        "senderId": "00000000-0000-4000-8000-000000000006",
+        "requestId": "00000000-0000-4000-8000-000000000015",
+        "createdAt": "2026-12-02T01:00:00Z",
+        "content": {
+          "kind": "TEXT",
+          "text": "你好 🌍"
+        }
       }
     }
   ],
@@ -50,23 +70,23 @@
         "apiVersion": "1.0",
         "type": "query",
         "pluginId": "00000000-0000-4000-8000-000000000001",
-        "version": "1.0",
+        "version": "1.0.0",
         "conversationId": "00000000-0000-4000-8000-000000000002",
         "query": "members",
-        "pageSize": 100,
+        "pageSize": 1,
         "pageToken": ""
       },
       "result": {
         "apiVersion": "1.0",
         "type": "query.page",
         "pluginId": "00000000-0000-4000-8000-000000000001",
-        "version": "1.0",
+        "version": "1.0.0",
         "conversationId": "00000000-0000-4000-8000-000000000002",
         "query": "members",
         "requestPageToken": "",
         "items": [
           {
-            "id": "00000000-0000-4000-8000-000000000004"
+            "userId": "00000000-0000-4000-8000-000000000004"
           }
         ],
         "hasMore": true,
@@ -80,7 +100,7 @@
           "apiVersion": "1.0",
           "type": "action",
           "pluginId": "00000000-0000-4000-8000-000000000001",
-          "version": "1.0",
+          "version": "1.0.0",
           "conversationId": "00000000-0000-4000-8000-000000000002",
           "requestId": "00000000-0000-4000-8000-000000000008",
           "action": "send_message"
@@ -92,7 +112,7 @@
       "result": {
         "type": "action.committed",
         "requestId": "00000000-0000-4000-8000-000000000008",
-        "messageId": "00000000-0000-4000-8000-000000000007",
+        "messageId": "00000000-0000-4000-8000-000000000009",
         "seq": 2
       }
     },
@@ -102,7 +122,7 @@
           "apiVersion": "1.0",
           "type": "action",
           "pluginId": "00000000-0000-4000-8000-000000000001",
-          "version": "1.0",
+          "version": "1.0.0",
           "conversationId": "00000000-0000-4000-8000-000000000002",
           "requestId": "00000000-0000-4000-8000-000000000008",
           "action": "plugin_state"
@@ -124,7 +144,7 @@
           "apiVersion": "1.0",
           "type": "action",
           "pluginId": "00000000-0000-4000-8000-000000000001",
-          "version": "1.0",
+          "version": "1.0.0",
           "conversationId": "00000000-0000-4000-8000-000000000002",
           "requestId": "00000000-0000-4000-8000-000000000008",
           "action": "plugin_state"
@@ -145,7 +165,7 @@
           "apiVersion": "1.0",
           "type": "action",
           "pluginId": "00000000-0000-4000-8000-000000000001",
-          "version": "1.0",
+          "version": "1.0.0",
           "conversationId": "00000000-0000-4000-8000-000000000002",
           "requestId": "00000000-0000-4000-8000-000000000008",
           "action": "ui"
@@ -165,7 +185,7 @@
           "apiVersion": "1.0",
           "type": "action",
           "pluginId": "00000000-0000-4000-8000-000000000001",
-          "version": "1.0",
+          "version": "1.0.0",
           "conversationId": "00000000-0000-4000-8000-000000000002",
           "requestId": "00000000-0000-4000-8000-000000000008",
           "action": "send_message"
@@ -178,6 +198,97 @@
         "type": "rejected",
         "reason": "denied"
       }
+    },
+    {
+      "request": {
+        "apiVersion": "1.0",
+        "type": "query",
+        "pluginId": "00000000-0000-4000-8000-000000000001",
+        "version": "1.0.0",
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "query": "conversation",
+        "pageSize": 1,
+        "pageToken": ""
+      },
+      "result": {
+        "apiVersion": "1.0",
+        "type": "query.page",
+        "pluginId": "00000000-0000-4000-8000-000000000001",
+        "version": "1.0.0",
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "query": "conversation",
+        "requestPageToken": "",
+        "items": [
+          {
+            "conversationId": "00000000-0000-4000-8000-000000000002",
+            "kind": "DIRECT"
+          }
+        ],
+        "hasMore": false,
+        "nextPageToken": "",
+        "sideEffects": 0
+      }
+    },
+    {
+      "request": {
+        "apiVersion": "1.0",
+        "type": "query",
+        "pluginId": "00000000-0000-4000-8000-000000000001",
+        "version": "1.0.0",
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "query": "messages",
+        "pageSize": 1,
+        "pageToken": ""
+      },
+      "result": {
+        "apiVersion": "1.0",
+        "type": "query.page",
+        "pluginId": "00000000-0000-4000-8000-000000000001",
+        "version": "1.0.0",
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "query": "messages",
+        "requestPageToken": "",
+        "items": [
+          {
+            "messageId": "00000000-0000-4000-8000-000000000007",
+            "seq": 1,
+            "senderId": "00000000-0000-4000-8000-000000000004",
+            "text": "你好 🌍"
+          }
+        ],
+        "hasMore": false,
+        "nextPageToken": "",
+        "sideEffects": 0
+      }
+    },
+    {
+      "request": {
+        "apiVersion": "1.0",
+        "type": "query",
+        "pluginId": "00000000-0000-4000-8000-000000000001",
+        "version": "1.0.0",
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "query": "friendship",
+        "pageSize": 1,
+        "pageToken": ""
+      },
+      "result": {
+        "apiVersion": "1.0",
+        "type": "query.page",
+        "pluginId": "00000000-0000-4000-8000-000000000001",
+        "version": "1.0.0",
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "query": "friendship",
+        "requestPageToken": "",
+        "items": [
+          {
+            "peerUserId": "00000000-0000-4000-8000-000000000006"
+          }
+        ],
+        "hasMore": false,
+        "nextPageToken": "",
+        "sideEffects": 0
+      }
     }
   ],
   "invalidDocuments": [
@@ -188,7 +299,7 @@
           "apiVersion": "1.0",
           "type": "action",
           "pluginId": "00000000-0000-4000-8000-000000000001",
-          "version": "1.0",
+          "version": "1.0.0",
           "conversationId": "00000000-0000-4000-8000-000000000002",
           "requestId": "00000000-0000-4000-8000-000000000008",
           "action": "send_message"
@@ -206,7 +317,7 @@
           "apiVersion": "1.0",
           "type": "action",
           "pluginId": "00000000-0000-4000-8000-000000000001",
-          "version": "1.0",
+          "version": "1.0.0",
           "conversationId": "00000000-0000-4000-8000-000000000002",
           "requestId": "00000000-0000-4000-8000-000000000008",
           "action": "plugin_state"
@@ -224,7 +335,7 @@
           "apiVersion": "1.0",
           "type": "action",
           "pluginId": "00000000-0000-4000-8000-000000000001",
-          "version": "1.0",
+          "version": "1.0.0",
           "conversationId": "00000000-0000-4000-8000-000000000002",
           "requestId": "00000000-0000-4000-8000-000000000008",
           "action": "plugin_state"
@@ -243,7 +354,7 @@
           "apiVersion": "1.0",
           "type": "action",
           "pluginId": "00000000-0000-4000-8000-000000000001",
-          "version": "1.0",
+          "version": "1.0.0",
           "conversationId": "00000000-0000-4000-8000-000000000002",
           "requestId": "00000000-0000-4000-8000-000000000008",
           "action": "ui"
@@ -260,7 +371,7 @@
           "apiVersion": "1.0",
           "type": "action",
           "pluginId": "00000000-0000-4000-8000-000000000001",
-          "version": "1.0",
+          "version": "1.0.0",
           "conversationId": "00000000-0000-4000-8000-000000000002",
           "requestId": "00000000-0000-4000-8000-000000000008",
           "action": "send_message"
@@ -276,7 +387,7 @@
         "apiVersion": "1.0",
         "type": "query",
         "pluginId": "00000000-0000-4000-8000-000000000001",
-        "version": "1.0",
+        "version": "1.0.0",
         "conversationId": "00000000-0000-4000-8000-000000000002",
         "query": "members",
         "pageSize": 101,
@@ -289,7 +400,7 @@
         "eventId": "00000000-0000-4000-8000-000000000003",
         "actorId": "00000000-0000-4000-8000-000000000004",
         "pluginId": "00000000-0000-4000-8000-000000000001",
-        "version": "1.0",
+        "version": "1.0.0",
         "conversationId": "00000000-0000-4000-8000-000000000002",
         "event": "arbitrary",
         "payload": {
@@ -307,50 +418,112 @@
   ],
   "authoritySequence": [
     {
-      "initiatingMember": "00000000-0000-4000-8000-000000000004",
       "currentMember": true,
       "currentlyGranted": true,
       "exchange": 1,
-      "expected": "committed"
+      "expected": "committed",
+      "sourceEvent": 0
     },
     {
-      "initiatingMember": "00000000-0000-4000-8000-000000000004",
       "currentMember": true,
       "currentlyGranted": true,
       "exchange": 1,
-      "expected": "replayed"
+      "expected": "replayed",
+      "sourceEvent": 0
     },
     {
-      "initiatingMember": "00000000-0000-4000-8000-000000000004",
       "currentMember": false,
       "currentlyGranted": true,
       "exchange": 1,
-      "expected": "denied"
+      "expected": "denied",
+      "sourceEvent": 0
     },
     {
-      "initiatingMember": "00000000-0000-4000-8000-000000000004",
       "currentMember": true,
       "currentlyGranted": false,
       "exchange": 1,
-      "expected": "denied"
+      "expected": "denied",
+      "sourceEvent": 0
     },
     {
-      "initiatingMember": "00000000-0000-4000-8000-000000000006",
       "currentMember": true,
       "currentlyGranted": true,
       "exchange": 1,
-      "expected": "conflict"
+      "expected": "conflict",
+      "sourceEvent": 3
     },
     {
-      "initiatingMember": "00000000-0000-4000-8000-000000000004",
       "currentMember": true,
       "currentlyGranted": true,
       "exchange": 2,
-      "expected": "conflict"
+      "expected": "conflict",
+      "sourceEvent": 0
     }
   ],
   "authorityObservation": {
     "effectCount": 1,
-    "auditCount": 6
-  }
+    "audit": [
+      {
+        "actorId": "00000000-0000-4000-8000-000000000004",
+        "pluginId": "00000000-0000-4000-8000-000000000001",
+        "version": "1.0.0",
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "action": "send_message",
+        "requestId": "00000000-0000-4000-8000-000000000008",
+        "outcome": "committed",
+        "eventId": "00000000-0000-4000-8000-000000000003"
+      },
+      {
+        "actorId": "00000000-0000-4000-8000-000000000004",
+        "pluginId": "00000000-0000-4000-8000-000000000001",
+        "version": "1.0.0",
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "action": "send_message",
+        "requestId": "00000000-0000-4000-8000-000000000008",
+        "outcome": "replayed",
+        "eventId": "00000000-0000-4000-8000-000000000003"
+      },
+      {
+        "actorId": "00000000-0000-4000-8000-000000000004",
+        "pluginId": "00000000-0000-4000-8000-000000000001",
+        "version": "1.0.0",
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "action": "send_message",
+        "requestId": "00000000-0000-4000-8000-000000000008",
+        "outcome": "denied",
+        "eventId": "00000000-0000-4000-8000-000000000003"
+      },
+      {
+        "actorId": "00000000-0000-4000-8000-000000000004",
+        "pluginId": "00000000-0000-4000-8000-000000000001",
+        "version": "1.0.0",
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "action": "send_message",
+        "requestId": "00000000-0000-4000-8000-000000000008",
+        "outcome": "denied",
+        "eventId": "00000000-0000-4000-8000-000000000003"
+      },
+      {
+        "actorId": "00000000-0000-4000-8000-000000000006",
+        "pluginId": "00000000-0000-4000-8000-000000000001",
+        "version": "1.0.0",
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "action": "send_message",
+        "requestId": "00000000-0000-4000-8000-000000000008",
+        "outcome": "conflict",
+        "eventId": "00000000-0000-4000-8000-000000000013"
+      },
+      {
+        "actorId": "00000000-0000-4000-8000-000000000004",
+        "pluginId": "00000000-0000-4000-8000-000000000001",
+        "version": "1.0.0",
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "action": "plugin_state",
+        "requestId": "00000000-0000-4000-8000-000000000008",
+        "outcome": "conflict",
+        "eventId": "00000000-0000-4000-8000-000000000003"
+      }
+    ]
+  },
+  "registeredArtifactVersion": "1.0.0"
 }
