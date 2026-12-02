@@ -2,10 +2,10 @@
 
 - baseline_title: 面向十万级在线连接的可扩展分布式即时通信平台
 - version: `v1.1`
-- status: ADR-0017 已获 Human 批准，待独立冻结验收；S4 Gate OPEN
+- status: ADR-0018 已获 Human 批准，待独立冻结验收；S4 Gate OPEN
 - canonical_format: `markdown`
 - repository_path: `spec/architecture/frozen-architecture.md`
-- sha256: `8fb94c898d661f1b409d29c3b999a5b56393838c10532646ce87a81de02d2242`
+- sha256: `ae49a3a2724abe992da642ce3d705904400df320bdcc5ebd933fa6f589b14d31`
 - previous_canonical_format: `pdf`
 - previous_repository_path: `scalable-distributed-im-architecture.pdf`
 - previous_sha256: `546915f639f30cd294f11390da3ade2ce6a85b620bf55727c2a90ca6017d7510`
@@ -202,3 +202,13 @@ APPROVED_PENDING_FREEZE; previous acceptance/PDF unchanged. New dual Review/exac
 - wasm_previous_sha256: `9ce1773a03707d370e1cc168e29c59bbe77e48f90050fb5e43ed9c72eab749fe`
 
 本次在正文 §3.1、§8.3 和 §10 落实已批准的运行责任、单机限额及源码归属。文件首部 sha256 绑定本次语义修订。独立双审、精确提交 hosted CI、受保护集成、实际 main 验证和安全同步待完成。
+
+## S4 业务 Wasm 来宾 ABI 与发起成员身份
+
+- guest_abi_revision_task_id: `LOOP1-PLUGIN-WASM-001`
+- guest_abi_revision_adr: `spec/architecture/decisions/ADR-0018-business-wasm-guest-abi.md`
+- guest_abi_approval_source: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/abi-approval.md`
+- guest_abi_approval_sha256: `41012ae51016607687bb8adf258c1a5fdb1c257e6e213f542d1269cc12bb0b35`
+- guest_abi_previous_sha256: `8fb94c898d661f1b409d29c3b999a5b56393838c10532646ce87a81de02d2242`
+
+正文 `8.3 落实本次批准的语义修订。独立双审、适用托管 CI、受保护集成、实际 main 与安全同步决定生效状态。
