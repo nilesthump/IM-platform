@@ -88,7 +88,7 @@ LOOP1-PLUGIN-REG-001 done。PR117 验收 Registry 产品，PR118 验收并同步
 
 首轮常规审查在 `8cd0d4c81aa774d279961b747dff39d822c09b16` 判定 FAIL，签署报告 SHA-256 为 `ba180a1c61a48f625e11482a08788ee83c6096a1e9ee91a318274422e22a79e2`。修复候选已明确四种 Query 返回的字段，更新已编译来宾的登记版本及消息标识，并新增触发事件、成员、插件、操作与逐次结果的审计对照。该候选须重新完成两项独立审查。
 
-0004 与 ADR-0018 共用候选分支。PostgreSQL 16 迁移测试 15 项通过，包含双连接重复投递、审计和 Owner 通知失败回滚。[授权、命令与运行结果](../../progress/evidence/LOOP1-PLUGIN-WASM-001/migration-approval.md)。
+0004 与 ADR-0018 共用候选分支。预审发现来宾契约校验器将嵌套布尔 true 与数字 1 判为相等。已用独立金样验证同键变更产生 conflict，相同原操作在当前已授权的新版本中重放，保留逐次实际版本审计。PostgreSQL 16 迁移测试 15 项通过，包含双连接重复投递、审计和 Owner 通知失败回滚。[授权、命令与运行结果](../../progress/evidence/LOOP1-PLUGIN-WASM-001/migration-approval.md)。
 
 # Next Action
 

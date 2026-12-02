@@ -24,7 +24,7 @@ ADR-0018 候选等待两个独立审查者、托管 CI、受保护集成、actua
 ## Verification
 
 - Command: `python -Xutf8 -B contracts/plugin-api/verify-wasm-guest.py`
-  - Result: 四种 Query 的行格式、跨类型拒绝和逐次审计对照通过。
+  - Result: 四种 Query 的行格式、逐次审计、嵌套布尔与数值冲突，以及数值等价的跨版本授权重放均通过。
 - Command: `node contracts/plugin-api/verify-wasm-guest.mjs`
   - Result: 重新编译的 Wasm 以来宾制品版本 1.0.0 执行了真实的 Query 和 Action 往返。
   - Evidence: `contracts/fixtures/wasm-guest-v1/golden.json`

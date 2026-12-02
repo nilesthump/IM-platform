@@ -13,7 +13,7 @@ Invalid = v1["Invalid"]
 
 
 def read(path):
-    return json.loads(path.read_bytes())
+    return json.loads(path.read_bytes(), parse_float=Decimal)
 
 
 def strict_message(data, capacity):
@@ -47,6 +47,19 @@ def strict_message(data, capacity):
         raise Invalid("mailbox root must be an object")
     scalars(value)
     return value
+
+
+def equal_json(left, right):
+    """Compare JSON values as jsonb does, including nested booleans and numbers."""
+    if isinstance(left, bool) or isinstance(right, bool):
+        return type(left) is type(right) and left == right
+    if isinstance(left, dict):
+        return (isinstance(right, dict) and left.keys() == right.keys()
+                and all(equal_json(value, right[key]) for key, value in left.items()))
+    if isinstance(left, list):
+        return (isinstance(right, list) and len(left) == len(right)
+                and all(equal_json(a, b) for a, b in zip(left, right)))
+    return left == right
 
 
 def linked_schema():
@@ -123,18 +136,19 @@ def main():
             document(required, result)
             same_keys(call, result, ("requestId",))
 
-    version = fixture["registeredArtifactVersion"]
+    versions = fixture["registeredArtifactVersions"]
     registry_version = read(HERE / "registry-v2.schema.json")["$defs"]["Version"]
-    assert len(version) <= registry_version["maxLength"] and re.fullmatch(registry_version["pattern"], version)
+    for version in versions:
+        assert len(version) <= registry_version["maxLength"] and re.fullmatch(registry_version["pattern"], version)
     assert len({event["eventId"] for event in fixture["events"]}) == len(fixture["events"])
     for event in fixture["events"]:
         document("Event", event)
-        assert event["version"] == version
+        assert event["version"] in versions
         if event["event"] == "message.created":
             same_keys(event, event["payload"], ("conversationId",))
             assert event["actorId"] == event["payload"]["senderId"]
     for item in fixture["exchanges"]:
-        exchange(fixture["events"][0], item["request"], item["result"])
+        exchange(fixture["events"][item.get("sourceEvent", 0)], item["request"], item["result"])
     triggering_message = fixture["events"][0]["payload"]
     sent = fixture["exchanges"][1]["result"]
     assert sent["messageId"] != triggering_message["messageId"] and sent["seq"] > triggering_message["seq"]
@@ -148,14 +162,14 @@ def main():
         call = request["call"]
         same_keys(call, source, ("pluginId", "conversationId", "version"))
         key = (call["pluginId"], call["conversationId"], call["requestId"])
-        operation = (actor, request)
+        operation = {"actor": actor, "action": call["action"], "args": request["args"]}
         if not attempt["currentMember"] or not attempt["currentlyGranted"]:
             outcome = "denied"
         elif key not in receipts:
             receipts[key] = operation
             outcome = "committed"
         else:
-            outcome = "replayed" if receipts[key] == operation else "conflict"
+            outcome = "replayed" if equal_json(receipts[key], operation) else "conflict"
         audit.append({"eventId": source["eventId"], "actorId": actor,
                       "pluginId": call["pluginId"], "version": call["version"],
                       "conversationId": call["conversationId"], "action": call["action"],
