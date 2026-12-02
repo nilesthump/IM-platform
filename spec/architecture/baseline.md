@@ -2,10 +2,10 @@
 
 - baseline_title: 面向十万级在线连接的可扩展分布式即时通信平台
 - version: `v1.1`
-- status: ADR-0016 已获 Human 批准，待独立冻结验收；S4 Gate OPEN
+- status: ADR-0017 已获 Human 批准，待独立冻结验收；S4 Gate OPEN
 - canonical_format: `markdown`
 - repository_path: `spec/architecture/frozen-architecture.md`
-- sha256: `9ce1773a03707d370e1cc168e29c59bbe77e48f90050fb5e43ed9c72eab749fe`
+- sha256: `8fb94c898d661f1b409d29c3b999a5b56393838c10532646ce87a81de02d2242`
 - previous_canonical_format: `pdf`
 - previous_repository_path: `scalable-distributed-im-architecture.pdf`
 - previous_sha256: `546915f639f30cd294f11390da3ade2ce6a85b620bf55727c2a90ca6017d7510`
@@ -192,3 +192,13 @@ APPROVED_PENDING_FREEZE; previous acceptance/PDF unchanged. New dual Review/exac
 - reg_previous_sha256: `ae924126a5d155b4b8057a2b1b3ab82f4a4fbc59fa78c3c2f24c17481cf5456f`
 
 本次语义修订将四项批准的决定落实到 §8.1。本文首部 sha256 对应本次候选；S4 架构启动的已接受版本与其哈希保留作谱系。本候选双审、精确 HEAD 托管 CI、受保护集成、实际主线验证和安全同步待完成。
+
+## S4 业务插件 Wasmtime 执行进程与资源配额
+
+- wasm_revision_task_id: `LOOP1-PLUGIN-WASM-001`
+- wasm_revision_adr: `spec/architecture/decisions/ADR-0017-wasmtime-worker.md`
+- wasm_approval_source: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/freeze-approval.md`
+- wasm_approval_sha256: `ac5e821d216d63a75478f11efd822abe708a3cc7c9b1ffea748836eb0152c655`
+- wasm_previous_sha256: `9ce1773a03707d370e1cc168e29c59bbe77e48f90050fb5e43ed9c72eab749fe`
+
+本次在正文 §3.1、§8.3 和 §10 落实已批准的运行责任、单机限额及源码归属。文件首部 sha256 绑定本次语义修订。独立双审、精确提交 hosted CI、受保护集成、实际 main 验证和安全同步待完成。
