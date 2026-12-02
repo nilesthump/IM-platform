@@ -1,0 +1,176 @@
+{
+  "actualMain": "baf923bfbadf075b0cd1359837c38e2180cf4651",
+  "audit": "PR120 protected integration, actual-main and safe local synchronization",
+  "base": "401e4745c77d1bda28a137dff1d91218d1cebafd",
+  "candidate": "ad869de809afc9f04c2bc58fd1f0762742aaa414",
+  "hosted": [
+    {
+      "attempt": 1,
+      "base": "80573a32e62739c4d272dfb91e1a9eb7f1f7cbf7",
+      "classifierLogSha256": "19c4cfd29689f6ab24b23268586e76b6793411e5cdbf018b36499575c92704ad",
+      "event": "push",
+      "id": 46832408119,
+      "jobs": {
+        "architecture": "success",
+        "classify": "success",
+        "compatibility": "success",
+        "deploy": "success",
+        "desktop (ubuntu-latest)": "success",
+        "desktop (windows-latest)": "success",
+        "gate": "success",
+        "go": "success",
+        "java": "success",
+        "mobile": "success",
+        "shared": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "web": "success"
+      },
+      "phase": "push",
+      "receiptSha256": "c5b067a048799faaea84e2543ff216584f172620545b0f3a584f7fe34f0e201f",
+      "sha": "ad869de809afc9f04c2bc58fd1f0762742aaa414",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/46832408119",
+      "verifiedSteps": 138
+    },
+    {
+      "attempt": 1,
+      "base": "401e4745c77d1bda28a137dff1d91218d1cebafd",
+      "classifierLogSha256": "f1f7965a9a34fc9c8cc0b48239c76bb778f459444d52df1da80bc6f4b478a149",
+      "event": "pull_request",
+      "id": 46832415200,
+      "jobs": {
+        "architecture": "success",
+        "classify": "success",
+        "compatibility": "success",
+        "deploy": "success",
+        "desktop (ubuntu-latest)": "success",
+        "desktop (windows-latest)": "success",
+        "gate": "success",
+        "go": "success",
+        "java": "success",
+        "mobile": "success",
+        "shared": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "web": "success"
+      },
+      "phase": "pr",
+      "receiptSha256": "9a658c812daefd66dfabd91b33f50594fd81ec7b8ff690945d3067119be8b1d9",
+      "sha": "ad869de809afc9f04c2bc58fd1f0762742aaa414",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/46832415200",
+      "verifiedSteps": 138
+    },
+    {
+      "attempt": 2,
+      "base": "401e4745c77d1bda28a137dff1d91218d1cebafd",
+      "classifierLogSha256": "5426069cee6ce7a73e0c220a9f26b35da9184d3895946642374ba97159028a22",
+      "event": "push",
+      "id": 46834106173,
+      "jobs": {
+        "architecture": "success",
+        "classify": "success",
+        "compatibility": "success",
+        "deploy": "success",
+        "desktop (ubuntu-latest)": "success",
+        "desktop (windows-latest)": "success",
+        "gate": "success",
+        "go": "success",
+        "java": "success",
+        "mobile": "success",
+        "shared": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "web": "success"
+      },
+      "phase": "main",
+      "receiptSha256": "e2a3da405c11b8a3fcb65477496cfbdfc55e2e8f3a59d25118a1c2a82996668d",
+      "sha": "baf923bfbadf075b0cd1359837c38e2180cf4651",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/46834106173",
+      "verifiedSteps": 138
+    }
+  ],
+  "independence": "Fresh audit context. No implementation, fix, regular review or error-specialty review participation.",
+  "mergeParents": [
+    "401e4745c77d1bda28a137dff1d91218d1cebafd",
+    "ad869de809afc9f04c2bc58fd1f0762742aaa414"
+  ],
+  "mergeTree": "a63913315695381b1897ffd441e61f02f5df9573",
+  "mergedAt": "2026-12-02T07:36:51Z",
+  "pr": 120,
+  "prUrl": "https://github.com/nilesthump/IM-platform/pull/120",
+  "priorMainFailure": {
+    "attempt": 1,
+    "command": "apk add --no-cache postgresql-client",
+    "detail": "Docker image build failed during Alpine package installation before the parity fixture could finish.",
+    "dockerfile": "deploy/migrate.Dockerfile:2",
+    "exit": 5,
+    "failedJob": 143298629645,
+    "failedStep": "Both TLS messaging goldens and identical Web client on Go and Java",
+    "head": "baf923bfbadf075b0cd1359837c38e2180cf4651",
+    "jobLogSha256": "2505a89c017d7f7731c8e5ea7271c9cd3cd4a69738331381c511b21abbf99bcd",
+    "receiptSha256": "9211851ce12413121b5f8226250e949d3035f7553c5559d417fce520248e7d1a",
+    "result": "failure",
+    "run": 46834106173,
+    "url": "https://github.com/nilesthump/IM-platform/actions/runs/46834106173"
+  },
+  "productTaskState": "backlog at audited head",
+  "protected": true,
+  "recordedAt": "2026-12-02T08:02:32.495938+00:00",
+  "recorder": "R-PR120-MAIN-AUDIT",
+  "repo": "nilesthump/IM-platform",
+  "requiredStatus": [
+    "gate"
+  ],
+  "result": "PASS",
+  "reviewReports": [
+    {
+      "agent": "/root/combined_review",
+      "outcome": "PASS",
+      "recorder": "R-COMBINED-REG-AD869",
+      "role": "regular",
+      "sha": "ad869de809afc9f04c2bc58fd1f0762742aaa414",
+      "sha256": "b2eed06b48a6eadd2ea87460c4a45d43a44f4e123e9b68f102be8355a1dbefb5"
+    },
+    {
+      "agent": "/root/combined_special",
+      "outcome": "PASS",
+      "recorder": "R-COMBINED-ERR-AD869",
+      "role": "special",
+      "sha": "ad869de809afc9f04c2bc58fd1f0762742aaa414",
+      "sha256": "075d8fb8d7fc02b61d791d0125d26f0f81c4c6c09cb8b55d71966363803db20c"
+    }
+  ],
+  "reviewer": "/root/main_audit",
+  "safeSync": {
+    "after": {
+      "branch": "recovery/s1-handoff-20261001",
+      "localContents": "ae4efaf63ed03ef11723403db0212372476547898d1a8a757c6ede9ca67bf023",
+      "localFileCount": 782,
+      "otherIndex": "45330a5f581536550ebf37e1f1a32f468425465f53a289ee0d1c557dc3a6eb6d",
+      "staged": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": "7737c2e881455d6211d305f21ce414eb8f208a3af0930674b9528d1822f6e4c2",
+      "unstaged": "d29d604a7c2e2d6c0ec0b7b68ad490431a84415b5db960edd4bcd6b9362d6625"
+    },
+    "before": {
+      "branch": "recovery/s1-handoff-20261001",
+      "localContents": "ae4efaf63ed03ef11723403db0212372476547898d1a8a757c6ede9ca67bf023",
+      "localFileCount": 782,
+      "otherIndex": "45330a5f581536550ebf37e1f1a32f468425465f53a289ee0d1c557dc3a6eb6d",
+      "staged": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": "7737c2e881455d6211d305f21ce414eb8f208a3af0930674b9528d1822f6e4c2",
+      "unstaged": "d29d604a7c2e2d6c0ec0b7b68ad490431a84415b5db960edd4bcd6b9362d6625"
+    },
+    "head": "baf923bfbadf075b0cd1359837c38e2180cf4651",
+    "manifestSha256": "6219f69456828a3324a3b5f384b58df7f59057f5bb98c2b21c5b797aedf02a95",
+    "ref": "refs/remotes/origin/main",
+    "result": "PASS",
+    "root": "H:\\IM-platform",
+    "scopePaths": 32,
+    "syncReceiptSha256": "93c0c898e20e4b327b521a5c3a90d895c919526d2c3c48b9356d758ebcc15d42"
+  },
+  "scope": "ADR-0018 guest ABI, migration 0004 and installed instance grant format",
+  "stageGate": "S4 OPEN",
+  "task": "LOOP1-PLUGIN-WASM-001",
+  "taskBranch": "task/LOOP1-PLUGIN-WASM-001",
+  "verifiedSignature": "valid"
+}
