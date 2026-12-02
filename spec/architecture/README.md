@@ -85,3 +85,7 @@ REG 的四项架构决定依 [ADR-0016](decisions/ADR-0016-registry-contract-bou
 ## S4 业务插件 Wasmtime 宿主冻结候选
 
 [ADR-0017](decisions/ADR-0017-wasmtime-worker.md) 与 [Human 决定](../progress/evidence/LOOP1-PLUGIN-WASM-001/freeze-approval.md) 对应本次语义修订。现行正文按 [manifest](baseline.md) 校验。验收状态随 [任务进度](../progress/current.md) 恢复。
+
+## S4 业务 Wasm 来宾 ABI 与 Action 身份
+
+[ADR-0018](decisions/ADR-0018-business-wasm-guest-abi.md) 记录获批决定、兼容与恢复方式。机器可验证的 ABI 描述和数据格式由 contracts/plugin-api/ 持有。正文与原始决定按 [manifest](baseline.md) 核验。

@@ -5,33 +5,31 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: ADR-0017 具体条款已获批准，正式冻结候选待独立验收
+Batch Status: ADR-0018 来宾 ABI 和身份契约候选待独立验收
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `backlog`
-Execution Status: 产品 BLOCKED_BY_ARCHITECTURE，待正式冻结候选验收并同步
+Execution Status: 产品 BLOCKED_BY_ARCHITECTURE，待 ABI 契约冻结验收并同步
 Assigned Worktree: H:/.codex/worktrees/w-3259/IM-platform
 Task Branch: task/LOOP1-PLUGIN-WASM-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-PR118 完成 Registry 收尾的双审、托管验收、受保护合入及安全同步。WASM 任务已领取。按用户授权，Wasmtime 双部署实验已完成。Go、Java 各核对 152 条真实 IM 消息；补充实验证明宿主可观察来宾忽略的内存增长拒绝。[领取与授权](evidence/LOOP1-PLUGIN-WASM-001/intake.md)
-
-用户已批准起草 Go/Java 共用 Rust worker 方案。已用 Echo/Poll 校准执行、内存、并发和私有存储。并行 IM 校准核对 344 条消息。Java 逆序轮两槽 ACK P95 为 233.4 ms，空载 49.6 ms。[草案、数据与复现](evidence/LOOP1-PLUGIN-WASM-001/calibration/report.md)
+ADR-0017 的集成基线为 401e4745c77d1bda28a137dff1d91218d1cebafd，验收收据见 spec/progress/evidence/LOOP1-PLUGIN-WASM-001/adr-0017-acceptance.json。已准备新增 BUSINESS 来宾 ABI、兼容旧版的事件和桥接格式及发起成员身份裁决。
 
 ## Current Blockers
 
-产品进入 active 的前置条件为正式冻结的独立验收和主目录安全同步。S1–S3 PASS，S4 OPEN。
+ADR-0018 候选等待两个独立审查者、托管 CI、受保护集成、actual-main 校验和安全同步。S4 OPEN。
 
 ## Verification
 
-- Command: `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`
-  - Result: 草案提交 d4a66e1c 的干净基线通过。WASM 在 backlog 唯一存在，核对五个队列及 47 个任务。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/freeze-handoff.md`
+- Command: `python -Xutf8 -B contracts/plugin-api/verify-wasm-guest.py`
+  - Result: 离线正负向量与固定编译 Wasm 的真实事件/桥接往返通过。产品接入和并行 IM 属于产品验收。
+  - Evidence: `contracts/fixtures/wasm-guest-v1/golden.json`
 
 ## Changed Files or Migrations
 
-[ADR-0017](../architecture/decisions/ADR-0017-wasmtime-worker.md) 落实到 canonical §3.1、§8.3、§10，更新索引、manifest 和任务记录。[批准原文](evidence/LOOP1-PLUGIN-WASM-001/freeze-approval.md)
+[ADR-0018](../architecture/decisions/ADR-0018-business-wasm-guest-abi.md)、正文、manifest、增量 ABI 描述、格式、fixtures、校验程序和现有 CI 契约作业。
 
 ## Known Failures, Risks, and Assumptions
 
@@ -39,20 +37,20 @@ PR118 完成 Registry 收尾的双审、托管验收、受保护合入及安全�
 
 ## Next Exact Action
 
-全新常规独立审查及不同 Agent 的错误专项复核正式冻结提交；通过后核对精确提交的必需 hosted 作业、受保护集成、实际 main 与安全同步，再列出服务源码及构建路径并激活产品。
+对 ADR-0018 最终候选完成常规、错误专项和精确提交验收，同步后列出产品路径，推进真实双 profile 宿主。
 
 ## Last Known Good Commit
 
-`8bd8f86b6b958138ca83cc98bdc94aa441f158bf`（PR118 已同步 actual main）。
+`401e4745c77d1bda28a137dff1d91218d1cebafd`（ADR-0017 验收及同步收据见 spec/progress/evidence/LOOP1-PLUGIN-WASM-001/adr-0017-acceptance.json）。
 
 ## Latest Checkpoint
 
-`spec/progress/checkpoints/2026-11-30-registry-freeze.md`
+`spec/progress/checkpoints/2026-12-02-wasmtime-freeze.md`
 
 ## Uncommitted Changes / Ownership
 
-冻结候选归 /root/freeze_author，发布与同步归 /root。H:/IM-platform 原分支、索引和 782 条既有本地路径归原所有者。
+契约撰写归 /root/product_readiness，发布和主目录安全同步归 /root。
 
 ## Architecture Conflicts / ACP / ADR
 
-本次批准已回答 ADR-0015 保留的引擎、执行适配及配额问题。正式冻结提交的常规及专项结论、托管验证和实际 main 同步仍待取得。
+架构负责人批准来宾 ABI v1 和成员身份，具体实现边界记录于 ADR-0018。

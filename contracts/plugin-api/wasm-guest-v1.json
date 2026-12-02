@@ -1,0 +1,33 @@
+{
+  "abiVersion": 1,
+  "memory": {
+    "export": "memory",
+    "address": "i32",
+    "shared": false,
+    "maxPages": 4
+  },
+  "mailbox": {
+    "offsetExport": "im_v1_mailbox",
+    "type": "immutable i32",
+    "capacityBytes": 65536,
+    "encoding": "UTF-8 JSON"
+  },
+  "handler": {
+    "export": "im_v1_event",
+    "parameters": [
+      "i32"
+    ],
+    "results": []
+  },
+  "bridge": {
+    "module": "im_v1",
+    "name": "call",
+    "parameters": [
+      "i32"
+    ],
+    "results": [
+      "i32"
+    ],
+    "optional": true
+  }
+}

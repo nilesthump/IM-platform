@@ -9,17 +9,17 @@ gate: S4
 
 # Goal
 
-从已登记、已授权的业务制品加载确定版本，在独立 Plugin Host 中执行 WASM。Go 与 Java profile 对同一制品、输入、权限和资源故障产生等价结果。当前切片在已审草案和 Human 裁决的基础上冻结执行架构。
+从已登记、已授权的业务制品加载确定版本，在独立 Plugin Host 中执行 WASM。Go 与 Java profile 对同一制品、输入、权限和资源故障产生等价结果。本次落实业务制品来宾 ABI 与触发成员身份的架构和契约冻结。
 
 # Inputs
 
-通过 `spec/architecture/README.md` 和 baseline.md 解析并校验 canonical §2.1–2.3、§3、§6.1、§8、§9、§10（SRC-01 至 SRC-07）、§11、§18.3、§20；适用 ADR-0015、ADR-0016 与本次 ADR-0017 冻结候选。执行 `spec/governance/` 下的 minimality、execution-boundaries、independent-review、technology-selection、error-handling。
+通过 `spec/architecture/README.md` 和 baseline.md 解析并校验 canonical §2.1–2.3、§3、§6.1、§8、§9、§10（SRC-01 至 SRC-07）、§11、§18.3、§20；适用 ADR-0015、ADR-0016、ADR-0017 与本次 ADR-0018 冻结候选。执行 `spec/governance/` 下的 minimality、execution-boundaries、independent-review、technology-selection、error-handling。
 
 业务依据为 `spec/domain/sync-plugin.md`、`spec/invariants/sync-plugin.md` 与 `spec/acceptance/s0-sync-plugin.md`。契约取自 `contracts/plugin-api/v1.schema.json`、`contracts/plugin-api/policy-v1.json`、`contracts/plugin-api/registry-v2.schema.json`、`contracts/plugin-api/registry-policy-v2.json`、`contracts/http/registry.openapi.json`、`contracts/fixtures/sync-plugin/golden.json`、`contracts/fixtures/registry/golden.json` 和数据库迁移 0001、0003。设计资料的来源、授权原话及待验证事项见[领取记录](../../progress/evidence/LOOP1-PLUGIN-WASM-001/intake.md)。
 
 # Technology Authorization
 
-产品为 `BLOCKED_BY_ARCHITECTURE`，等待正式冻结验收。Human 已批准选用 Go、Java 共用受控 Rust worker、Wasmtime 50.0.1 及校准草案的五项限额。架构负责人按 §2.1 授权本次修订正文及基线，决定、证据和迁移方式见 [ADR-0017](../../architecture/decisions/ADR-0017-wasmtime-worker.md)。
+ADR-0017 冻结验收收据见 spec/progress/evidence/LOOP1-PLUGIN-WASM-001/adr-0017-acceptance.json。架构负责人批准另立兼容的来宾 ABI，并按已提交事件发起成员的当前权限执行、分别审计插件。具体落实见 [ADR-0018](../../architecture/decisions/ADR-0018-business-wasm-guest-abi.md)。产品在本候选独立验收并同步前仍为 BLOCKED_BY_ARCHITECTURE。
 
 # Dependencies
 
@@ -30,12 +30,22 @@ LOOP1-PLUGIN-REG-001 done。PR117 验收 Registry 产品，PR118 验收并同步
 - spec/tasks/backlog/LOOP1-PLUGIN-WASM-001.md
 - spec/progress/current.md
 - spec/progress/evidence/LOOP1-PLUGIN-WASM-001/**
+- spec/progress/checkpoints/2026-12-02-wasmtime-freeze.md
 - spec/architecture/frozen-architecture.md
 - spec/architecture/baseline.md
 - spec/architecture/README.md
-- spec/architecture/decisions/ADR-0017-wasmtime-worker.md
+- spec/architecture/decisions/ADR-0018-business-wasm-guest-abi.md
+- .github/workflows/ci.yml
+- contracts/fixtures/wasm-guest-v1/callback.wasm
+- contracts/fixtures/wasm-guest-v1/callback.wat
+- contracts/fixtures/wasm-guest-v1/golden.json
+- contracts/plugin-api/WASM-GUEST-V1.md
+- contracts/plugin-api/verify-wasm-guest.mjs
+- contracts/plugin-api/verify-wasm-guest.py
+- contracts/plugin-api/wasm-guest-v1.json
+- contracts/plugin-api/wasm-guest-v1.schema.json
 
-本轮架构范围限 ADR-0017 在 §3.1、§8.3、§10 的落实及其发现、完整性和审批记录。产品激活时须按服务职责重新列出产品路径。
+本轮仅落实已批准的来宾 ABI、既有事件触发和 Action 执行身份。产品激活前再按实际责任列出源码及构建路径。
 
 # Error Handling Review
 
@@ -47,18 +57,19 @@ LOOP1-PLUGIN-REG-001 done。PR117 验收 Registry 产品，PR118 验收并同步
 2. 产品在 Go、Java 两个真实 profile 下从 Registry 的获准业务制品取用同一版本。验证权限受限的 Host bridge、只读分页查询、Action 逐次鉴权与幂等审计，及拒绝对数据库、宿主文件、任意网络和其他实例内存的直接访问。纯 UI 制品不得产生后端加载、执行、订阅或后台任务。
 3. 以实际执行验证获批资源额度，逐次核验连续三次超时、panic 或越限后的 AUTO_DISABLED、Owner 通知及独立 IM 正常收发；按契约验证成功调用后的连续计数。检查实际服务职责、依赖方向及两端同输入结果。
 4. 产品交付须有最终 SHA 的独立双审、适用 hosted CI、受保护集成、实际 main 验收和主目录安全同步。S4 Gate 另行验收。
+5. ABI 冻结前从同一固定编译的 Wasm 来宾重放事件及 Query、Action 往返；检查 UTF-8、交换区边界、跨实例拒绝、撤权后重试、发起成员和独立插件审计的兼容向量。
 
 # Forbidden
 
-本阶段禁止将实验依赖装入产品、修改公共契约、超出 ADR-0017 批准条款修改架构，或凭静态向量宣称运行时隔离通过。UI 宿主、完整生命周期、Echo/Poll 发布与阶段 Gate 属于后续任务。
+本次限获批的 ABI 契约、架构链接、契约验证与交接。产品运行接入、客户端 API、数据库迁移、完整生命周期和正式 Echo/Poll 另行按任务治理。
 
 # Minimality
 
-当前复用 Registry、既有 Plugin API、熔断阈值及两个 profile 的 plugin-host 边界；原型仅回答部署与限额问题，不引入额外服务、运行时或通用框架。
+复用 v1 消息格式、既有能力和 Core 的受限桥接。只增加独立制品需使用的一块交换区、一个事件入口和一个同步调用入口。
 
 # Verification
 
-`tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance` 验证队列和恢复记录。`python -Xutf8 -B tools/verify_frozen_architecture.py`、`python -Xutf8 -B ci/check_architecture.py --scope all --json`、`python -Xutf8 -B -m unittest discover -s tests/architecture` 和 `python -Xutf8 -B contracts/plugin-api/verify.py` 检查基线；原型及双端产品另行执行真实行为验证。
+运行 `tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`、`python -Xutf8 -B tools/verify_frozen_architecture.py`、`python -Xutf8 -B ci/check_architecture.py --scope all --json`、既有 Plugin v1 与 Registry 契约检查，并执行 `python -Xutf8 -B contracts/plugin-api/verify-wasm-guest.py` 和 `node contracts/plugin-api/verify-wasm-guest.mjs`。
 
 # Evidence
 
@@ -66,8 +77,8 @@ LOOP1-PLUGIN-REG-001 done。PR117 验收 Registry 产品，PR118 验收并同步
 
 # Handoff
 
-工作树 `H:/.codex/worktrees/w-3259/IM-platform`，分支 `task/LOOP1-PLUGIN-WASM-001`。本轮冻结撰写归 /root/freeze_author，发布归 /root。主线稳定点为 PR118 的 `8bd8f86b6b958138ca83cc98bdc94aa441f158bf`。草案提交、双审、托管记录见[冻结交接](../../progress/evidence/LOOP1-PLUGIN-WASM-001/freeze-handoff.md)。S1–S3 PASS，S4 OPEN。
+分支 task/LOOP1-PLUGIN-WASM-001。ADR-0018 的具体批准原文、合同入口和验证见[ABI 批准收据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/abi-approval.md)。S1–S3 PASS，S4 OPEN。契约通过后进入双端真实产品验收。
 
 # Next Action
 
-对正式冻结候选依次执行全新常规审查、不同 Agent 错误专项，核实精确提交的必需托管作业。受保护集成、实际 main 验证并安全同步后才可激活产品实现。审查状态由分支 PR 的对应提交和冻结交接恢复。
+先由全新常规审查者、不同的专项审查者分别检查 ADR-0018 最终提交。通过后核对托管作业及受保护集成和 actual-main 同步，才激活产品。

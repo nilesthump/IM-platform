@@ -411,6 +411,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python3 contracts/plugin-api/verify.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python3 -B contracts/plugin-api/verify-wasm-guest.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node contracts/plugin-api/verify-wasm-guest.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node contracts/plugin-api/verify-registry.mjs
           exit $LASTEXITCODE
 
@@ -455,6 +459,8 @@ jobs:
         run: |
           python3 contracts/websocket/verify.py
           python3 contracts/plugin-api/verify.py
+          python3 -B contracts/plugin-api/verify-wasm-guest.py
+          node contracts/plugin-api/verify-wasm-guest.mjs
           node contracts/plugin-api/verify-registry.mjs
           python3 -m unittest discover -s tests/database -v
       - name: Current client source and actual Web verification

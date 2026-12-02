@@ -1,0 +1,418 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://im.example/contracts/plugin-api/wasm-guest-v1.schema.json",
+  "title": "Wasm guest ABI v1 mailbox documents",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Event"
+    },
+    {
+      "$ref": "#/$defs/Request"
+    },
+    {
+      "$ref": "#/$defs/Result"
+    }
+  ],
+  "$defs": {
+    "Event": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MessageCreated"
+        },
+        {
+          "$ref": "#/$defs/MemberJoined"
+        },
+        {
+          "$ref": "#/$defs/Lifecycle"
+        }
+      ]
+    },
+    "MessageCreated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "eventId",
+        "conversationId",
+        "actorId",
+        "pluginId",
+        "version",
+        "payload"
+      ],
+      "properties": {
+        "event": {
+          "const": "message.created"
+        },
+        "eventId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "conversationId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "actorId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "pluginId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": {
+          "$ref": "../websocket/sync-v1.schema.json#/$defs/Message"
+        }
+      }
+    },
+    "MemberJoined": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "eventId",
+        "conversationId",
+        "actorId",
+        "pluginId",
+        "version",
+        "payload"
+      ],
+      "properties": {
+        "event": {
+          "const": "member.joined"
+        },
+        "eventId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "conversationId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "actorId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "pluginId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "memberId"
+          ],
+          "properties": {
+            "memberId": {
+              "$ref": "v1.schema.json#/$defs/Id"
+            }
+          }
+        }
+      }
+    },
+    "Lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "eventId",
+        "conversationId",
+        "actorId",
+        "pluginId",
+        "version",
+        "payload"
+      ],
+      "properties": {
+        "event": {
+          "const": "plugin.lifecycle"
+        },
+        "eventId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "conversationId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "actorId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "pluginId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pluginId",
+            "status"
+          ],
+          "properties": {
+            "pluginId": {
+              "$ref": "v1.schema.json#/$defs/Id"
+            },
+            "status": {
+              "enum": [
+                "INSTALLING",
+                "ENABLED",
+                "DISABLED",
+                "INSTALL_FAILED",
+                "AUTO_DISABLED",
+                "UNINSTALLED",
+                "RETAINED",
+                "PURGED"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "Request": {
+      "oneOf": [
+        {
+          "$ref": "v1.schema.json#/$defs/Query"
+        },
+        {
+          "$ref": "#/$defs/SendText"
+        },
+        {
+          "$ref": "#/$defs/WriteState"
+        },
+        {
+          "$ref": "#/$defs/UI"
+        }
+      ]
+    },
+    "SendText": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "call",
+        "args"
+      ],
+      "properties": {
+        "call": {
+          "allOf": [
+            {
+              "$ref": "v1.schema.json#/$defs/Action"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "send_message"
+                }
+              }
+            }
+          ]
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          }
+        }
+      }
+    },
+    "WriteState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "call",
+        "args"
+      ],
+      "properties": {
+        "call": {
+          "allOf": [
+            {
+              "$ref": "v1.schema.json#/$defs/Action"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "plugin_state"
+                }
+              }
+            }
+          ]
+        },
+        "args": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "op",
+                "key",
+                "value"
+              ],
+              "properties": {
+                "op": {
+                  "const": "put"
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {}
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "op",
+                "key"
+              ],
+              "properties": {
+                "op": {
+                  "const": "delete"
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "UI": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "call",
+        "args"
+      ],
+      "properties": {
+        "call": {
+          "allOf": [
+            {
+              "$ref": "v1.schema.json#/$defs/Action"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "ui"
+                }
+              }
+            }
+          ]
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "slot"
+          ],
+          "properties": {
+            "slot": {
+              "type": "string",
+              "enum": [
+                "page",
+                "modal",
+                "panel",
+                "menu",
+                "form",
+                "toolbar",
+                "message_renderer"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "Result": {
+      "oneOf": [
+        {
+          "$ref": "v1.schema.json#/$defs/QueryPage"
+        },
+        {
+          "$ref": "#/$defs/MessageCommitted"
+        },
+        {
+          "$ref": "#/$defs/ActionCommitted"
+        },
+        {
+          "$ref": "#/$defs/Rejected"
+        }
+      ]
+    },
+    "MessageCommitted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "requestId",
+        "messageId",
+        "seq"
+      ],
+      "properties": {
+        "type": {
+          "const": "action.committed"
+        },
+        "requestId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "messageId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "ActionCommitted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "requestId"
+      ],
+      "properties": {
+        "type": {
+          "const": "action.committed"
+        },
+        "requestId": {
+          "$ref": "v1.schema.json#/$defs/Id"
+        }
+      }
+    },
+    "Rejected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "rejected"
+        },
+        "reason": {
+          "enum": [
+            "denied",
+            "invalid",
+            "conflict",
+            "limit",
+            "unavailable_slot"
+          ]
+        }
+      }
+    }
+  }
+}
