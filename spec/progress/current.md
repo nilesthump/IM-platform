@@ -5,7 +5,7 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: ADR-0018 来宾 ABI 已修订，迁移 0004 本地验证通过，等待双审
+Batch Status: PR120 的迁移账本断言已修复，等待最终提交重新双审
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `backlog`
 Execution Status: 产品 BLOCKED_BY_ARCHITECTURE，待 ABI 及 0004 契约冻结验收并同步
@@ -19,7 +19,7 @@ ADR-0017 的集成基线为 401e4745c77d1bda28a137dff1d91218d1cebafd，验收收
 
 ## Current Blockers
 
-ADR-0018 候选等待两个独立审查者、托管 CI、受保护集成、actual-main 校验和安全同步。S4 OPEN。
+PR120 首个候选 80573a32 已通过常规与错误专项。其托管部署及 Java 消息验证因迁移清单止于 0003 而失败。修复后的提交尚待两位新审查者、托管 CI、受保护集成、实际 main 校验和同步。S4 OPEN。
 
 ## Verification
 
@@ -32,6 +32,10 @@ ADR-0018 候选等待两个独立审查者、托管 CI、受保护集成、actua
 - Command: `DB_TEST_ENABLE=1 python -B -m unittest discover -s tests/database -v`
   - Result: PostgreSQL 16 共 15 项通过，0 跳过，27.582 秒。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/migration-approval.md`
+
+- Command: `pwsh -NoProfile -File tests/infrastructure/smoke.ps1 -Profile go`、`python -B tests/e2e/go_tls_messaging.py --profile java`
+  - Result: 两个真实部署入口均接受 0001–0004 账本，故障回归 7 项通过。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/migration-ledger-fix.md`
 
 ## Changed Files or Migrations
 
@@ -57,7 +61,7 @@ ADR-0018 首轮常规审查在 `8cd0d4c8` 发现 Query 行格式、登记版本�
 
 ## Uncommitted Changes / Ownership
 
-契约撰写归 /root/product_readiness，首轮修复归 /root/abi_fix，本次迁移、运行器及数据库验证归 /root/migration，任务范围更新、发布和主目录安全同步归 /root。
+契约撰写归 /root/product_readiness，首轮修复归 /root/abi_fix，本次迁移、运行器及数据库验证归 /root/migration，本次数据库账本断言修复归 /root/fix_ledger，发布和主目录安全同步归 /root。
 
 ## Architecture Conflicts / ACP / ADR
 

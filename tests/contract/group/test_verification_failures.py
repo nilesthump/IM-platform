@@ -10,6 +10,22 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 SMOKE = ROOT / 'tests/infrastructure/smoke.ps1'
 AUTH = ROOT / 'contracts/http/verify-auth-user-friend.ps1'
+APPLIED_MIGRATIONS = ['0001_initial', '0002_group_operations', '0003_plugin_registry', '0004_wasm_execution']
+LEDGER_CASES = (
+    (APPLIED_MIGRATIONS, 0, True),
+    ([], 0, False),
+    (APPLIED_MIGRATIONS[:1], 0, False),
+    (APPLIED_MIGRATIONS[:2], 0, False),
+    (APPLIED_MIGRATIONS[:3], 0, False),
+    ([','.join(APPLIED_MIGRATIONS)], 0, False),
+    (['\n'.join(APPLIED_MIGRATIONS)], 0, False),
+    ([*APPLIED_MIGRATIONS, '0005_unknown'], 0, False),
+    ([*APPLIED_MIGRATIONS[:3], '0004_unknown'], 0, False),
+    ([*APPLIED_MIGRATIONS[:3], '0003_plugin_registry'], 0, False),
+    (['0002_group_operations', '0001_initial', *APPLIED_MIGRATIONS[2:]], 0, False),
+    (['0001_initial', '0002_GROUP_operations', *APPLIED_MIGRATIONS[2:]], 0, False),
+    (APPLIED_MIGRATIONS, 37, False),
+)
 
 
 def quote(value):
@@ -93,7 +109,7 @@ Write-Output 'FALSE_HELPER_SUCCESS'
                     self.assertIn('CONVERT_INTERNAL_SENTINEL', result.stderr)
 
     def smoke_fault(self, profile, *, rows=None, primary=0, cleanup=0, ledger_exit=0, observe_environment=True):
-        rows = ['0001_initial', '0002_group_operations', '0003_plugin_registry'] if rows is None else rows
+        rows = APPLIED_MIGRATIONS if rows is None else rows
         # Literal PostgreSQL JSON/text transcripts. The live PG regression also
         # checks the actual aggregate SQL against comma/newline-valued rows.
         plain = '\n'.join(rows)
@@ -175,18 +191,7 @@ exit $code
                 self.assertIn('37', result.stderr)
 
     def test_smoke_ledger_rejects_ambiguous_missing_extra_duplicate_order_case_and_native_failures(self):
-        cases = [
-            (['0001_initial', '0002_group_operations', '0003_plugin_registry'], 0, True),
-            (['0001_initial,0002_group_operations'], 0, False),
-            (['0001_initial\n0002_group_operations'], 0, False),
-            ([], 0, False), (['0001_initial'], 0, False), (['0001_initial', '0002_group_operations'], 0, False),
-            (['0001_initial', '0002_group_operations', '0003_plugin_registry', '0004_unknown'], 0, False),
-            (['0001_initial', '0001_initial', '0002_group_operations'], 0, False),
-            (['0002_group_operations', '0001_initial', '0003_plugin_registry'], 0, False),
-            (['0001_initial', '0002_GROUP_operations', '0003_plugin_registry'], 0, False),
-            (['0001_initial', '0002_group_operations', '0003_plugin_registry'], 37, False),
-        ]
-        for rows, native_exit, accepted in cases:
+        for rows, native_exit, accepted in LEDGER_CASES:
             with self.subTest(rows=rows, native_exit=native_exit):
                 result = self.smoke_fault('go', rows=rows, ledger_exit=native_exit)
                 self.assertEqual(result.returncode == 0, accepted, result.stdout + result.stderr)
@@ -211,18 +216,7 @@ exit $code
                       and node.value.args[1].value == 'canonical migration missing']
         self.assertEqual(len(assertions), 1)
         boundary = compile(ast.fix_missing_locations(ast.Module(body=[require, *helpers, assertions[0]], type_ignores=[])), str(path), 'exec')
-        cases = (
-            (['0001_initial', '0002_group_operations', '0003_plugin_registry'], 0, True),
-            (['0001_initial\n0002_group_operations'], 0, False),
-            (['0001_initial,0002_group_operations'], 0, False),
-            ([], 0, False), (['0001_initial'], 0, False), (['0001_initial', '0002_group_operations'], 0, False),
-            (['0001_initial', '0002_group_operations', '0003_plugin_registry', '0004_unknown'], 0, False),
-            (['0001_initial', '0001_initial', '0002_group_operations'], 0, False),
-            (['0002_group_operations', '0001_initial', '0003_plugin_registry'], 0, False),
-            (['0001_initial', '0002_GROUP_operations', '0003_plugin_registry'], 0, False),
-            (['0001_initial', '0002_group_operations', '0003_plugin_registry'], 37, False),
-        )
-        for rows, native_exit, accepted in cases:
+        for rows, native_exit, accepted in LEDGER_CASES:
             with self.subTest(rows=rows, native_exit=native_exit):
                 observed = []
                 def transport(arguments, **options):
