@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://im.example/contracts/plugin-api/instance-grants-v1.schema.json",
+  "title": "Installed business plugin grants v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["grantFormat", "pluginVersion", "purpose", "permissions"],
+  "properties": {
+    "grantFormat": {"const": "1"},
+    "pluginVersion": {"type": "string", "minLength": 1},
+    "purpose": {"$ref": "registry-v2.schema.json#/$defs/Purpose"},
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "registry-v2.schema.json#/$defs/BUSINESS/properties/permissions/items"}
+    }
+  }
+}

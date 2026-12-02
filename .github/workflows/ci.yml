@@ -411,6 +411,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python3 contracts/plugin-api/verify.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python3 -B contracts/plugin-api/verify-instance-grants.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python3 -B contracts/plugin-api/verify-wasm-guest.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node contracts/plugin-api/verify-wasm-guest.mjs
@@ -459,6 +461,7 @@ jobs:
         run: |
           python3 contracts/websocket/verify.py
           python3 contracts/plugin-api/verify.py
+          python3 -B contracts/plugin-api/verify-instance-grants.py
           python3 -B contracts/plugin-api/verify-wasm-guest.py
           node contracts/plugin-api/verify-wasm-guest.mjs
           node contracts/plugin-api/verify-registry.mjs

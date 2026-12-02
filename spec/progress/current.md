@@ -5,10 +5,10 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: 已修复 PR120 迁移账本的名称类型校验，待最终候选双审
+Batch Status: 实例授权格式已纳入 PR120 账本修复后的本地候选，待最终提交重新双审
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `backlog`
-Execution Status: 产品 BLOCKED_BY_ARCHITECTURE，待 ABI 及 0004 契约冻结验收并同步
+Execution Status: 产品 BLOCKED_BY_ARCHITECTURE，待 ABI、0004 和安装实例授权契约冻结验收并同步
 Assigned Worktree: H:/.codex/worktrees/w-7974/IM-platform
 Task Branch: task/LOOP1-PLUGIN-WASM-001
 Coordinator: /root
@@ -37,6 +37,10 @@ PR120 首个候选 80573a32 已通过常规与错误专项。其托管部署及 
   - Result: 两个真实部署入口均接受 0001–0004 账本，故障回归 7 项通过。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/migration-ledger-fix.md`
 
+- Command: `python -Xutf8 -B contracts/plugin-api/verify-instance-grants.py`
+  - Result: 通过 20 种存储格式及 23 个用途和操作授权场景，包括同一成员多用途并存时撤销 PUBLIC 后禁止派发与桥接。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/instance-grants-approval.md`
+
 ## Changed Files or Migrations
 
 [ADR-0018](../architecture/decisions/ADR-0018-business-wasm-guest-abi.md)、正文、manifest、增量 ABI 描述、格式、fixtures、校验程序和现有 CI 契约作业。数据库迁移 0004 新增来源绑定、执行结果、Action 回执和审计、实例连续违规计数。
@@ -49,7 +53,7 @@ ADR-0018 首轮常规审查在 `8cd0d4c8` 发现 Query 行格式、登记版本�
 
 ## Next Exact Action
 
-对含 ADR-0018 和数据库契约的同一最终提交依次完成常规独立审查、错误专项、托管验收与受保护集成。实际 main 验证和同步后激活双 profile 宿主。
+对含 ADR-0018、迁移 0004、账本类型修复及实例授权格式的同一最终提交依次完成常规独立审查、错误专项、托管验收与受保护集成。实际 main 验证和同步后激活双 profile 宿主。
 
 ## Last Known Good Commit
 
@@ -61,7 +65,7 @@ ADR-0018 首轮常规审查在 `8cd0d4c8` 发现 Query 行格式、登记版本�
 
 ## Uncommitted Changes / Ownership
 
-契约撰写归 /root/product_readiness，首轮修复归 /root/abi_fix，本次迁移、运行器及数据库验证归 /root/migration，数据库账本清单修复归 /root/fix_ledger，名称类型修复归 /root/ledger_type_fix，发布和主目录安全同步归 /root。
+契约撰写归 /root/product_readiness，首轮修复归 /root/abi_fix，本次迁移、运行器及数据库验证归 /root/migration，数据库账本清单修复归 /root/fix_ledger，名称类型修复归 /root/ledger_type_fix，实例授权格式归 /root/grants，发布和主目录安全同步归 /root。
 
 ## Architecture Conflicts / ACP / ADR
 
