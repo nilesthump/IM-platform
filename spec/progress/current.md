@@ -5,11 +5,11 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: ADR-0018 来宾 ABI 和身份契约候选待独立验收
+Batch Status: ADR-0018 来宾 ABI 已修订，迁移 0004 本地验证通过，等待双审
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `backlog`
-Execution Status: 产品 BLOCKED_BY_ARCHITECTURE，待 ABI 契约冻结验收并同步
-Assigned Worktree: H:/.codex/worktrees/w-3259/IM-platform
+Execution Status: 产品 BLOCKED_BY_ARCHITECTURE，待 ABI 及 0004 契约冻结验收并同步
+Assigned Worktree: H:/.codex/worktrees/w-7974/IM-platform
 Task Branch: task/LOOP1-PLUGIN-WASM-001
 Coordinator: /root
 
@@ -29,9 +29,13 @@ ADR-0018 候选等待两个独立审查者、托管 CI、受保护集成、actua
   - Result: 重新编译的 Wasm 以来宾制品版本 1.0.0 执行了真实的 Query 和 Action 往返。
   - Evidence: `contracts/fixtures/wasm-guest-v1/golden.json`
 
+- Command: `DB_TEST_ENABLE=1 python -B -m unittest discover -s tests/database -v`
+  - Result: PostgreSQL 16 共 15 项通过，0 跳过，27.582 秒。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/migration-approval.md`
+
 ## Changed Files or Migrations
 
-[ADR-0018](../architecture/decisions/ADR-0018-business-wasm-guest-abi.md)、正文、manifest、增量 ABI 描述、格式、fixtures、校验程序和现有 CI 契约作业。
+[ADR-0018](../architecture/decisions/ADR-0018-business-wasm-guest-abi.md)、正文、manifest、增量 ABI 描述、格式、fixtures、校验程序和现有 CI 契约作业。数据库迁移 0004 新增来源绑定、执行结果、Action 回执和审计、实例连续违规计数。
 
 ## Known Failures, Risks, and Assumptions
 
@@ -41,7 +45,7 @@ ADR-0018 首轮常规审查在 `8cd0d4c8` 发现 Query 行格式、登记版本�
 
 ## Next Exact Action
 
-对 ADR-0018 最终候选完成常规、错误专项和精确提交验收，同步后列出产品路径，推进真实双 profile 宿主。
+对含 ADR-0018 和数据库契约的同一最终提交依次完成常规独立审查、错误专项、托管验收与受保护集成。实际 main 验证和同步后激活双 profile 宿主。
 
 ## Last Known Good Commit
 
@@ -53,7 +57,7 @@ ADR-0018 首轮常规审查在 `8cd0d4c8` 发现 Query 行格式、登记版本�
 
 ## Uncommitted Changes / Ownership
 
-契约撰写归 /root/product_readiness，首轮修复归 /root/abi_fix，发布和主目录安全同步归 /root。
+契约撰写归 /root/product_readiness，首轮修复归 /root/abi_fix，本次迁移、运行器及数据库验证归 /root/migration，任务范围更新、发布和主目录安全同步归 /root。
 
 ## Architecture Conflicts / ACP / ADR
 

@@ -154,6 +154,7 @@ class PostgreSQLMigrationTests(unittest.TestCase):
         END $$;
         """
         self.psql(sql)
+        self.migrate("down", "--allow-data-loss")  # 0004 has no WASM history
         self.migrate("down", "--allow-data-loss")  #0003 preserves legacy data
         self.assertEqual(self.psql("SELECT package_hash,backend_hash,renderer_hash FROM plugin_artifacts;"), "p|b|r")
         self.migrate("down", "--allow-data-loss")  #0002 preserves old product rows
@@ -162,6 +163,7 @@ class PostgreSQLMigrationTests(unittest.TestCase):
         self.assertIn("pending", self.migrate("status"))
         self.assertEqual(self.psql("SELECT to_regclass('users') IS NULL AND to_regclass('messages') IS NULL;"), "t")
         self.migrate("up")
+        self.migrate("down", "--allow-data-loss")  # 0004 has no WASM history
         self.migrate("down", "--allow-data-loss")
         self.migrate("down", "--allow-data-loss")
         self.migrate("down", "--allow-data-loss")
@@ -174,7 +176,7 @@ class OrderedMigrationStaticTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('group_migration_runner', RUNNER)
         runner = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(runner)
-        self.assertEqual(runner.VERSIONS, ('0001_initial','0002_group_operations','0003_plugin_registry'))
+        self.assertEqual(runner.VERSIONS, ('0001_initial','0002_group_operations','0003_plugin_registry','0004_wasm_execution'))
         # This is the historical text checksum, including universal-newline
         # normalization; the tracked0001 files themselves are not rewritten.
         historical = 'e62294fdbdc5346c3a7b88b33777c50941a9b30df6bc6fa6e5f5b031bb11d098'
@@ -187,6 +189,11 @@ class OrderedMigrationStaticTests(unittest.TestCase):
         self.assertIn('pg_advisory_xact_lock(481233001)',sql)
         self.assertLess(sql.index('CREATE TABLE users'),sql.index('CREATE TABLE group_operation_receipts'))
         known = {version:runner.checksum(version) for version in runner.VERSIONS}
+        down,versions = runner.transaction('down',known)
+        self.assertEqual(versions,['0004_wasm_execution'])
+        self.assertIn('DROP TABLE wasm_action_attempts',down)
+        self.assertNotIn('DROP TABLE registry_publishers',down)
+        del known['0004_wasm_execution']
         down,versions = runner.transaction('down',known)
         self.assertEqual(versions,['0003_plugin_registry'])
         self.assertIn('DROP TABLE registry_publishers',down)
@@ -259,17 +266,19 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         return f"INSERT INTO group_operation_receipts(actor_id,operation,request_id,conversation_id,target_user_ids,added_member_user_ids) VALUES('10000000-0000-4000-8000-000000000001','{operation}','{request}','{conversation}',{targets},{added});"
 
     def test_empty_database_to_0002_status_repeat_and_staged_rollback(self):
-        self.assertEqual(self.migrate('status').count('pending'),3)
+        self.assertEqual(self.migrate('status').count('pending'),4)
         self.migrate('up')
-        self.assertEqual(self.migrate('status').count('applied'),3)
+        self.assertEqual(self.migrate('status').count('applied'),4)
         self.assertIn('already applied',self.migrate('up'))
-        self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'3')
+        self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'4')
+        self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.migrate('down','--allow-data-loss')
         self.assertEqual(self.psql("SELECT to_regclass('registry_keys') IS NULL AND to_regclass('group_operation_receipts') IS NOT NULL;"),'t')
         self.migrate('down','--allow-data-loss')
         self.assertEqual(self.psql("SELECT to_regclass('users') IS NOT NULL AND to_regclass('group_operation_receipts') IS NULL;"),'t')
         self.assertIn('0002_group_operations: pending',self.migrate('status'))
         self.migrate('up')
+        self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.migrate('down','--allow-data-loss')
         self.migrate('down','--allow-data-loss')
         self.migrate('down','--allow-data-loss')
@@ -287,6 +296,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         self.assertEqual(self.psql('SELECT count(*) FROM friendships;'),'1')
         self.assertEqual(self.psql('SELECT count(*) FROM conversation_members;'),'2')
         self.assertEqual(self.psql('SELECT count(*) FROM outbox_events;'),'1')
+        self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.migrate('down','--allow-data-loss')
         self.migrate('down','--allow-data-loss')
         self.assertEqual(self.psql("SELECT text_body FROM messages;"),'old fixture')
@@ -297,6 +307,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         self.seed_0001()
         # Seed the historical database and ledger *before* 0003 exists.
         self.migrate('up')
+        self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.migrate('down','--allow-data-loss')
         actor = '10000000-0000-4000-8000-000000000001'
         space = '30000000-0000-4000-8000-000000000001'
@@ -313,6 +324,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         self.migrate('up')
         self.assertEqual(self.psql("SELECT registry_format FROM plugin_artifacts;"),'1.0')
         self.assertEqual(self.psql("SELECT package_hash,backend_hash,renderer_hash,manifest FROM plugin_artifacts;"),legacy)
+        self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.migrate('down','--allow-data-loss')
         self.assertEqual(self.psql("SELECT version,checksum,applied_at FROM schema_migrations ORDER BY version;"),ledger)
         self.migrate('up')
@@ -320,6 +332,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
 
         # Even a pre-provisioned trust row before the first publication is not disposable.
         self.psql("INSERT INTO registry_keys(public_key) VALUES(decode(repeat('ab',32),'hex'));")
+        self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.assertIn('rollback would discard',self.migrate('down','--allow-data-loss',success=False))
         self.assertEqual(self.psql("SELECT count(*) FROM registry_keys;"),'1')
 
@@ -435,6 +448,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
 
     def test_receipt_rollback_keeps_business_state_and_allows_reentry(self):
         self.seed_0001();self.migrate('up');self.group();self.psql(self.receipt())
+        self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.migrate('down','--allow-data-loss')
         self.migrate('down','--allow-data-loss')
         self.assertEqual(self.psql("SELECT count(*) FROM conversations WHERE kind='GROUP';"),'1')
@@ -442,6 +456,186 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'1')
         self.migrate('up')
         self.assertEqual(self.psql('SELECT count(*) FROM group_operation_receipts;'),'0')
+
+
+    def seed_wasm_instance(self):
+        self.seed_0001()
+        self.migrate('up')
+        self.migrate('down', '--allow-data-loss')
+        # A populated 0003 database containing a legacy IM event and an instance.
+        self.psql("""
+            INSERT INTO plugin_artifacts(plugin_id,version,package_hash,backend_hash,renderer_hash,manifest,status)
+            VALUES ('echo','1','p','b','r','{}','VERIFIED');
+            INSERT INTO plugin_instances(conversation_id,plugin_id,active_version,status)
+            SELECT conversation_id,'echo','1','ENABLED' FROM conversations;
+        """)
+        self.migrate('up')
+        self.assertEqual(self.psql('SELECT consecutive_violations FROM plugin_instances;'), '0')
+        self.assertEqual(self.psql('SELECT count(*) FROM wasm_event_sources;'), '0')
+        self.assertEqual(self.psql('SELECT text_body FROM messages;'), 'old fixture')
+
+    def wasm_message_event(self, seq, sender='alice'):
+        event, message, request = (uuid.uuid4() for _ in range(3))
+        self.psql(f"""
+            BEGIN;
+            INSERT INTO messages(server_message_id,conversation_id,sender_id,request_id,seq,kind,text_body)
+            SELECT '{message}',conversation_id,user_id,'{request}',{seq},'TEXT','event input'
+            FROM conversations CROSS JOIN users WHERE username='{sender}';
+            INSERT INTO outbox_events(event_id,aggregate_type,aggregate_id,event_type,conversation_id,message_id,payload)
+            SELECT '{event}','message',server_message_id,'message.created',conversation_id,server_message_id,'{{}}'
+            FROM messages WHERE server_message_id='{message}';
+            INSERT INTO wasm_event_sources(event_id,conversation_id,actor_id)
+            SELECT '{event}',conversation_id,sender_id FROM messages WHERE server_message_id='{message}';
+            COMMIT;
+        """)
+        return event
+
+    def test_wasm_action_receipt_identity_audit_and_rollback(self):
+        self.seed_wasm_instance()
+        # The historical event has Alice's sender identity, even though 0003
+        # recorded no dispatch authority. Bob cannot acquire it by attribution.
+        self.assertIn('differs from message sender', self.psql("""INSERT INTO wasm_event_sources
+            SELECT event_id,conversation_id,user_id FROM outbox_events CROSS JOIN users
+            WHERE username='bob';""", success=False))
+        first = self.wasm_message_event(2)
+        second = self.wasm_message_event(3, sender='bob')
+        request = uuid.uuid4()
+        receipt = f"""INSERT INTO wasm_action_receipts(conversation_id,plugin_id,request_id,version,event_id,action,arguments)
+            SELECT conversation_id,'echo','{request}','1',event_id,'plugin_state','{{"op":"put","key":"x","value":1}}'
+            FROM wasm_event_sources WHERE event_id='{first}';"""
+
+        def attempt(event, outcome):
+            return f"""INSERT INTO wasm_action_attempts(conversation_id,plugin_id,version,event_id,request_id,action,outcome)
+                SELECT conversation_id,'echo','1',event_id,'{request}','plugin_state','{outcome}'
+                FROM wasm_event_sources WHERE event_id='{event}';"""
+
+        effect = """INSERT INTO plugin_kv(conversation_id,plugin_id,key,value,schema_version)
+            SELECT conversation_id,'echo','x','1',1 FROM conversations;"""
+        # Audit failure rolls back both the receipt and business effect.
+        self.assertIn('check constraint', self.psql(
+            'BEGIN;' + effect + receipt + attempt(first, 'invalid-outcome') + 'COMMIT;', success=False))
+        for table in ('wasm_action_receipts', 'plugin_kv', 'wasm_action_attempts'):
+            self.assertEqual(self.psql(f'SELECT count(*) FROM {table};'), '0')
+        self.psql('BEGIN;' + effect + receipt + attempt(first, 'committed') + 'COMMIT;')
+        self.assertIn('duplicate key', self.psql(receipt.replace(str(first), str(second)), success=False))
+        self.group()
+        self.psql("""INSERT INTO plugin_instances(conversation_id,plugin_id,active_version,status)
+            SELECT conversation_id,'echo','1','ENABLED' FROM conversations WHERE kind='GROUP';""")
+        other_space = self.psql("SELECT conversation_id FROM conversations WHERE kind='GROUP';")
+        self.assertIn('foreign key constraint', self.psql(
+            receipt.replace("SELECT conversation_id,", f"SELECT '{other_space}',"), success=False))
+        other_plugin = "INSERT INTO plugin_artifacts(plugin_id,version,package_hash,backend_hash,renderer_hash,manifest,status) VALUES ('poll','1','q','c','s','{}','VERIFIED');"
+        self.psql(other_plugin + """INSERT INTO plugin_instances(conversation_id,plugin_id,active_version,status)
+            SELECT conversation_id,'poll','1','ENABLED' FROM conversations WHERE kind='DIRECT';""")
+        # A second plugin can use the same guest request ID within this space.
+        self.psql('BEGIN;' + receipt.replace("'echo'", "'poll'") + attempt(first, 'committed').replace("'echo'", "'poll'") + 'ROLLBACK;')
+        self.psql(attempt(first, 'replayed') + attempt(first, 'denied') + attempt(second, 'conflict'))
+        self.assertEqual(self.psql("""SELECT u.username,a.plugin_id,a.version,a.action,a.outcome
+            FROM wasm_action_attempts a JOIN wasm_event_sources s USING (event_id,conversation_id)
+            JOIN users u ON u.user_id=s.actor_id ORDER BY attempt_id;""").splitlines(),
+            ['alice|echo|1|plugin_state|committed', 'alice|echo|1|plugin_state|replayed',
+             'alice|echo|1|plugin_state|denied', 'bob|echo|1|plugin_state|conflict'])
+        self.assertEqual(self.psql('SELECT value FROM plugin_kv;'), '1')
+        self.assertIn('immutable', self.psql('UPDATE wasm_event_sources SET actor_id=actor_id;', success=False))
+        self.assertIn('immutable', self.psql('DELETE FROM wasm_action_attempts;', success=False))
+        self.assertIn('rollback would discard', self.migrate('down', '--allow-data-loss', success=False))
+        self.assertIn('0004_wasm_execution: applied', self.migrate('status'))
+        self.assertEqual(self.psql('SELECT count(*) FROM wasm_action_receipts;'), '1')
+
+    def test_wasm_duplicate_delivery_and_atomic_owner_notification(self):
+        import time
+        from concurrent.futures import ThreadPoolExecutor
+
+        self.seed_wasm_instance()
+        events = [self.wasm_message_event(seq) for seq in range(2, 7)]
+        space = self.psql('SELECT conversation_id FROM conversations;')
+        owner = self.psql("SELECT user_id FROM conversation_members WHERE role='OWNER' AND left_at IS NULL;")
+        notification = uuid.uuid4()
+        # Reference Core transaction for both profiles. Each connection operates on
+        # real PostgreSQL constraints. Unknown host failures never enter this path.
+        def record(event, outcome):
+            return f"""DO $apply$
+            DECLARE
+                instance plugin_instances%ROWTYPE;
+                prior wasm_execution_results%ROWTYPE;
+                recipient uuid;
+                new_cursor bigint;
+                notice jsonb;
+            BEGIN
+                SELECT * INTO STRICT instance FROM plugin_instances
+                    WHERE conversation_id='{space}' AND plugin_id='echo' FOR UPDATE;
+                SELECT * INTO prior FROM wasm_execution_results
+                    WHERE conversation_id='{space}' AND plugin_id='echo' AND event_id='{event}';
+                IF FOUND THEN
+                    IF prior.version <> '1' OR prior.outcome <> '{outcome}' THEN
+                        RAISE EXCEPTION 'conflicting execution result';
+                    END IF;
+                    RETURN;
+                END IF;
+                IF instance.status <> 'ENABLED' OR instance.active_version IS DISTINCT FROM '1' THEN
+                    RAISE EXCEPTION 'instance unavailable';
+                END IF;
+                INSERT INTO wasm_execution_results VALUES ('{space}','echo','1','{event}','{outcome}');
+                UPDATE plugin_instances SET consecutive_violations =
+                    CASE WHEN '{outcome}'='success' THEN 0 ELSE consecutive_violations+1 END
+                    WHERE conversation_id='{space}' AND plugin_id='echo'
+                    RETURNING consecutive_violations INTO instance.consecutive_violations;
+                IF instance.consecutive_violations = 3 THEN
+                    UPDATE plugin_instances SET status='AUTO_DISABLED' WHERE conversation_id='{space}' AND plugin_id='echo';
+                    SELECT user_id INTO STRICT recipient FROM conversation_members
+                        WHERE conversation_id='{space}' AND role='OWNER' AND left_at IS NULL;
+                    INSERT INTO user_sync_events(user_id,event_type,payload) VALUES (recipient,'plugin.changed','{{}}')
+                        RETURNING cursor_id INTO new_cursor;
+                    notice := jsonb_build_object('eventId','{notification}','cursor',new_cursor::text,
+                        'kind','plugin.changed','subjectId','{space}','revision',new_cursor);
+                    UPDATE user_sync_events SET payload=notice WHERE user_id=recipient AND cursor_id=new_cursor;
+                    INSERT INTO outbox_events(event_id,aggregate_type,aggregate_id,event_type,payload)
+                        VALUES ('{notification}','user',recipient,'plugin.changed',
+                                jsonb_build_object('userId',recipient,'event',notice));
+                END IF;
+            END $apply$;"""
+
+        state = 'SELECT status,consecutive_violations FROM plugin_instances;'
+        for event, outcome, count in zip(events, ('timeout','success','limit','panic'), (1,0,1,2)):
+            self.psql(record(event, outcome))
+            self.assertEqual(self.psql(state), f'ENABLED|{count}')
+        final = record(events[-1], 'timeout')
+        self.psql("ALTER TABLE outbox_events ADD CONSTRAINT fail_notification CHECK (event_type <> 'plugin.changed');")
+        self.assertIn('check constraint', self.psql(final, success=False))
+        self.assertEqual(self.psql(state), 'ENABLED|2')
+        self.assertEqual(self.psql('SELECT count(*) FROM wasm_execution_results;'), '4')
+        self.assertEqual(self.psql("SELECT count(*) FROM user_sync_events WHERE event_type='plugin.changed';"), '0')
+        self.psql('ALTER TABLE outbox_events DROP CONSTRAINT fail_notification;')
+
+        # Hold the instance lock until both independent connections have actually
+        # queued for it. Both process the same third violation.
+        locker = subprocess.Popen(['psql','-X','-v','ON_ERROR_STOP=1','-qAt'],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.env)
+        self.addCleanup(self.cleanup_process, locker)
+        locker.stdin.write("BEGIN; SELECT 'locked' FROM plugin_instances FOR UPDATE;\n")
+        locker.stdin.flush()
+        self.assertEqual(locker.stdout.readline().strip(), 'locked')
+        names = [f'{self.schema}_a', f'{self.schema}_b']
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            calls = [pool.submit(self.psql, final, {**self.env, 'PGAPPNAME': name}) for name in names]
+            try:
+                until = time.monotonic() + 15
+                waiting = f"""SELECT count(*) FROM pg_stat_activity WHERE application_name IN ('{names[0]}','{names[1]}')
+                    AND cardinality(pg_blocking_pids(pid)) > 0;"""
+                while self.psql(waiting) != '2':
+                    self.assertLess(time.monotonic(), until, 'expected both deliveries to wait for the instance')
+                    time.sleep(0.05)
+            finally:
+                locker.stdin.write('COMMIT;\n')
+                locker.stdin.close()
+            for call in calls:
+                call.result(timeout=15)
+        self.assertEqual(self.psql(state), 'AUTO_DISABLED|3')
+        self.assertEqual(self.psql('SELECT count(*) FROM wasm_execution_results;'), '5')
+        self.assertIn('conflicting execution result', self.psql(record(events[-1], 'success'), success=False))
+        self.assertEqual(self.psql(f"""SELECT s.user_id,o.aggregate_id,s.payload=o.payload->'event'
+            FROM user_sync_events s JOIN outbox_events o ON o.event_id=(s.payload->>'eventId')::uuid
+            WHERE o.event_id='{notification}';"""), f'{owner}|{owner}|t')
 
     @staticmethod
     def cleanup_process(process):
@@ -472,7 +666,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         results=[(process.communicate(timeout=20),process.returncode) for process in runners]
         self.assertEqual(sorted(code for _,code in results),[0,1])
         self.assertIn('migration state changed concurrently',''.join(stderr for (_,stderr),_ in results))
-        self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'3')
+        self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'4')
         self.assertIn('already applied',self.migrate('up'))
 
 

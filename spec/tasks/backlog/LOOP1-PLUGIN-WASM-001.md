@@ -36,6 +36,11 @@ LOOP1-PLUGIN-REG-001 done。PR117 验收 Registry 产品，PR118 验收并同步
 - spec/architecture/README.md
 - spec/architecture/decisions/ADR-0018-business-wasm-guest-abi.md
 - .github/workflows/ci.yml
+- contracts/database/migrations/0004_wasm_execution.up.sql
+- contracts/database/migrations/0004_wasm_execution.down.sql
+- contracts/database/migrate.py
+- contracts/database/README.md
+- tests/database/test_migrations.py
 - contracts/fixtures/wasm-guest-v1/callback.wasm
 - contracts/fixtures/wasm-guest-v1/callback.wat
 - contracts/fixtures/wasm-guest-v1/golden.json
@@ -45,7 +50,7 @@ LOOP1-PLUGIN-REG-001 done。PR117 验收 Registry 产品，PR118 验收并同步
 - contracts/plugin-api/wasm-guest-v1.json
 - contracts/plugin-api/wasm-guest-v1.schema.json
 
-本轮仅落实已批准的来宾 ABI、既有事件触发和 Action 执行身份。产品激活前再按实际责任列出源码及构建路径。
+本轮冻结已批准的来宾 ABI、既有事件触发和 Action 执行身份。架构负责人已在当前聊天明确授权增列迁移 0004、运行器、数据库说明和测试，保存按插件及会话隔离的 Action 回执、逐次审计、已提交事件的发起成员和每实例执行结果。重复投递只计一次故障，第三次违规、停用与 Owner 通知在同一事务提交。产品激活前再按实际责任列出源码及构建路径。
 
 # Error Handling Review
 
@@ -59,9 +64,11 @@ LOOP1-PLUGIN-REG-001 done。PR117 验收 Registry 产品，PR118 验收并同步
 4. 产品交付须有最终 SHA 的独立双审、适用 hosted CI、受保护集成、实际 main 验收和主目录安全同步。S4 Gate 另行验收。
 5. ABI 冻结前从同一固定编译的 Wasm 来宾重放事件及 Query、Action 往返；检查 UTF-8、交换区边界、跨实例拒绝、撤权后重试、发起成员和独立插件审计的兼容向量。
 
+6. 在 PostgreSQL 16 实测 0003 升级、回退、并发、重复投递的结果与 Action 审计、第三次违规停用并通知 Owner 的事务原子性。保留原业务数据、回执与审计证据。
+
 # Forbidden
 
-本次限获批的 ABI 契约、架构链接、契约验证与交接。产品运行接入、客户端 API、数据库迁移、完整生命周期和正式 Echo/Poll 另行按任务治理。
+本次可变更范围为获批的 ABI、迁移 0004、相关验证和交接。0001–0003 已发布的迁移保持不可变。产品运行接入、客户端 API、完整生命周期和正式 Echo/Poll 另行按任务治理。
 
 # Minimality
 
@@ -80,6 +87,8 @@ LOOP1-PLUGIN-REG-001 done。PR117 验收 Registry 产品，PR118 验收并同步
 分支 task/LOOP1-PLUGIN-WASM-001。ADR-0018 的具体批准原文、合同入口和验证见[ABI 批准收据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/abi-approval.md)。S1–S3 PASS，S4 OPEN。契约通过后进入双端真实产品验收。
 
 首轮常规审查在 `8cd0d4c81aa774d279961b747dff39d822c09b16` 判定 FAIL，签署报告 SHA-256 为 `ba180a1c61a48f625e11482a08788ee83c6096a1e9ee91a318274422e22a79e2`。修复候选已明确四种 Query 返回的字段，更新已编译来宾的登记版本及消息标识，并新增触发事件、成员、插件、操作与逐次结果的审计对照。该候选须重新完成两项独立审查。
+
+0004 与 ADR-0018 共用候选分支。PostgreSQL 16 迁移测试 15 项通过，包含双连接重复投递、审计和 Owner 通知失败回滚。[授权、命令与运行结果](../../progress/evidence/LOOP1-PLUGIN-WASM-001/migration-approval.md)。
 
 # Next Action
 
