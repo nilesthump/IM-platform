@@ -119,11 +119,25 @@ def scenario_guest():
         reply = "limit" if phase == "OVER" else "action.committed"
         storage_code.append(f"""(if {contains("WASM_STORE_" + phase)} (then
             {call(canonical({"call": header, "args": args}))} {expect(reply)} return))""")
+    # Construct the long nested member name in the mailbox. The actual KV key is short.
+    long_name_code = []
+    header = dict(action["call"], requestId=request_id("long-member-name"))
+    for phase, value, reply in (("VALID", True, "action.committed"), ("NUL", "a\0b", "invalid")):
+        doc = {"call": header, "args": {"op": "put", "key": "long-field", "value": {"MARKER": value}}}
+        before, after = canonical(doc).split(b"MARKER")
+        end_name = len(before) + 50001
+        long_name_code.append(f"""(if {contains("WASM_LONG_" + phase)} (then
+            (call $write {data(before)})
+            (memory.fill (i32.const {len(before)}) (i32.const 120) (i32.const 50001))
+            (memory.copy (i32.const {end_name}) {data(after)})
+            (local.set $n (call $host (i32.const {end_name + len(after)})))
+            {expect(reply)} return))""")
     handler = f"""
       (func (export "im_v1_event") (param $n i32) (local $p i32) (local $size i32)
         (local $revoke i32)
         (if {contains("WASM_GROW")} (then (drop (memory.grow (i32.const 2))) return))
         {''.join(storage_code)}
+        {''.join(long_name_code)}
         (if {contains("WASM_PAGES")} (then {query_code} return))
         (if {contains("WASM_SEND")} (then
             {call(canonical(upper_send))} {expect("action.committed")} {expect(upper_send["call"]["requestId"])}
@@ -243,7 +257,7 @@ def send(sender, receiver, conversation, text, name, actor, guest_messages=None)
 def exercise(profile, port, context, sql, call, bind, change_core, users, tokens, direct):
     actor, peer, owner = users
     primary = signed_business(PLUGIN, scenario_guest(), PERMISSIONS)
-    check(primary["packageHash"] == "8551ee6ef76558b75bcb82a323976668a14ad6ab2f316afb5368337eaf378fdb",
+    check(primary["packageHash"] == "11d8dd59322b0d8e6bf195d8a7354e34645986fb0a685826466d2bf9a6ad596b",
           "signed E2E artifact differs from the shared fixed input")
     control = signed_business(CONTROL, compile_guest("""
         (module (memory (export "memory") 1)
@@ -378,6 +392,8 @@ def exercise(profile, port, context, sql, call, bind, change_core, users, tokens
     sender = socket_for(bind, tokens[0])
     audit(run("WASM_RETRY", "granted-retry"), ["committed", "replayed"])
     audit(run("WASM_INVALID", "invalid-storage"), ["invalid", "invalid"])
+    audit(run("WASM_LONG_VALID", "long-field-committed"), ["committed"], rid=request_id("long-member-name"))
+    audit(run("WASM_LONG_NUL", "long-field-invalid"), ["invalid"], rid=request_id("long-member-name"))
     state("ENABLED|0")
 
     # Revoke only PUBLIC at the first replay's actual transaction boundary.
@@ -391,8 +407,11 @@ def exercise(profile, port, context, sql, call, bind, change_core, users, tokens
         audit(run("WASM_REVOKE", "revoke-during-retry"), ["replayed", "denied"])
     finally:
         sql("DROP TRIGGER e2e_wasm_revoke ON wasm_action_attempts; DROP FUNCTION e2e_wasm_revoke()")
-    check(sql(f"SELECT count(*) FROM wasm_action_receipts WHERE {instance}") == "2" and
-          sql(f"SELECT key,value FROM plugin_kv WHERE {instance}") == "票|null",
+    check(sql(f"SELECT count(*) FROM wasm_action_receipts WHERE {instance}") == "3" and
+          sql(f"SELECT count(*) FROM plugin_kv WHERE {instance}") == "2" and
+          sql(f"SELECT value FROM plugin_kv WHERE {instance} AND key='票'") == "null" and
+          sql(f"""SELECT value = jsonb_build_object(repeat('x',50001),true)
+                  FROM plugin_kv WHERE {instance} AND key='long-field'""") == "t",
           "unexpected receipt or private state after replay, storage refusal or revocation")
     for purpose, expected in (("PUBLIC", 403), ("TEST", 200)):
         path = read_path(CONV, PLUGIN, VERSION, request_id(purpose), purpose)

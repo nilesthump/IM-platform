@@ -244,6 +244,40 @@ func TestWasmBridgeTrustedResults(t *testing.T) {
 	check("denied with violation", q, denied, event, true, false)
 	check("limit", q, limit, event, true, true)
 	check("limit without violation", q, limit, event, false, false)
+
+	raw, err = os.ReadFile("../../../contracts/fixtures/wasm-guest-v1/action-storage.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var storage struct {
+		Inputs map[string]struct{ Action, ArgsJSON, SQLState, StorageAs string }
+	}
+	if err = json.Unmarshal(raw, &storage); err != nil {
+		t.Fatal(err)
+	}
+	for name, input := range storage.Inputs {
+		exchange := fixture.Exchanges[2]
+		if input.Action == "send_message" {
+			exchange = fixture.Exchanges[1]
+		}
+		var envelope map[string]json.RawMessage
+		if err := json.Unmarshal(exchange.Request, &envelope); err != nil {
+			t.Fatal(err)
+		}
+		envelope["args"] = json.RawMessage(input.ArgsJSON)
+		q, err := json.Marshal(envelope)
+		if err != nil {
+			t.Fatal(err)
+		}
+		storable := input.SQLState == "" || input.StorageAs != ""
+		check(name+" committed", q, exchange.Result, event, false, storable)
+		for _, reason := range []string{"invalid", "denied", "limit", "conflict", "unavailable_slot", "unknown"} {
+			reply := json.RawMessage(fmt.Sprintf(`{"type":"rejected","reason":"%s"}`, reason))
+			valid := reason != "unknown" && (storable || reason == "invalid" || reason == "denied")
+			check(name+" "+reason, q, reply, event, reason == "limit", valid)
+			check(name+" incorrect marker", q, reply, event, reason != "limit", false)
+		}
+	}
 }
 
 func TestWasmHostSlots(t *testing.T) {

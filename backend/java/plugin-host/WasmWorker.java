@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 
 import java.io.*;
+import java.math.BigDecimal;
 import java.net.*;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -19,11 +20,15 @@ final class WasmWorker implements AutoCloseable {
     private static final ObjectMapper JSON =
             new ObjectMapper(
                             com.fasterxml.jackson.core.JsonFactory.builder()
+                                    .enable(
+                                            com.fasterxml.jackson.core.StreamReadFeature
+                                                    .STRICT_DUPLICATE_DETECTION)
                                     .streamReadConstraints(
                                             com.fasterxml.jackson.core.StreamReadConstraints
                                                     .builder()
-                                                    .maxNestingDepth(65536)
-                                                    .maxNumberLength(65536)
+                                                    .maxNestingDepth(MAILBOX)
+                                                    .maxNumberLength(MAILBOX)
+                                                    .maxNameLength(MAILBOX)
                                                     .build())
                                     .build())
                     .enable(
@@ -226,16 +231,73 @@ final class WasmWorker implements AutoCloseable {
         return n.isIntegralNumber() && n.bigIntegerValue().signum() > 0 && n.canConvertToLong();
     }
 
+    private static boolean storableNumber(String raw) {
+        // Zero remains representable even when its exponent will not fit a BigDecimal.
+        int i = 0;
+        while (i < raw.length() && "-.0".indexOf(raw.charAt(i)) >= 0) i++;
+        if (i == raw.length() || raw.charAt(i) == 'e' || raw.charAt(i) == 'E') return true;
+        try {
+            var n = new BigDecimal(raw).stripTrailingZeros();
+            return (long) n.precision() - n.scale() <= 131072 && n.scale() <= 16383;
+        } catch (NumberFormatException | ArithmeticException exponentOutOfRange) {
+            // Jackson supplied a valid number. Its nonzero value exceeds the ABI domain.
+            return false;
+        }
+    }
+
+    // Core has already processed the call. For success and other refusals inspect
+    // the original args, including exact numeric tokens, before trusting its reply.
+    private static JsonNode replyRequest(byte[] bytes) throws IOException {
+        var request = JSON.createObjectNode();
+        var fieldReader = JSON.reader().without(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+        try (var p = JSON.getFactory().createParser(bytes)) {
+            p.nextToken();
+            if (!p.isExpectedStartObjectToken()) return null;
+            String key;
+            while ((key = p.nextFieldName()) != null) {
+                p.nextToken();
+                if (!key.equals("args")) {
+                    request.set(key, fieldReader.readTree(p));
+                    continue;
+                }
+                if (!p.isExpectedStartObjectToken()) return null;
+                int depth = 1;
+                while (depth > 0) {
+                    switch (p.nextToken()) {
+                        case START_ARRAY, START_OBJECT -> depth++;
+                        case END_ARRAY, END_OBJECT -> depth--;
+                        case FIELD_NAME, VALUE_STRING -> {
+                            if (p.getText().indexOf(0) >= 0) return null;
+                        }
+                        case VALUE_NUMBER_INT, VALUE_NUMBER_FLOAT -> {
+                            if (!storableNumber(p.getText())) return null;
+                        }
+                    }
+                }
+                request.putNull(key); // Only the presence of args is needed to bind a receipt.
+            }
+            if (p.nextToken() != null) return null;
+        }
+        return request;
+    }
+
     private static boolean validResult(
-            JsonNode result, JsonNode request, JsonNode event, boolean violation) {
+            JsonNode result, byte[] requestBytes, JsonNode event, boolean violation)
+            throws IOException {
         String kind = result.path("type").asText("");
         boolean limit =
                 kind.equals("rejected") && "limit".equals(result.path("reason").textValue());
         if (violation != limit) return false;
-        if (kind.equals("rejected"))
-            return exact(result, "type", "reason")
-                    && Set.of("denied", "invalid", "conflict", "limit", "unavailable_slot")
-                            .contains(result.path("reason").asText(""));
+        if (kind.equals("rejected")) {
+            if (!exact(result, "type", "reason")) return false;
+            return switch (result.path("reason").asText("")) {
+                case "denied", "invalid" -> true;
+                case "conflict", "limit", "unavailable_slot" -> replyRequest(requestBytes) != null;
+                default -> false;
+            };
+        }
+        JsonNode request = replyRequest(requestBytes);
+        if (request == null) return false;
         boolean action = kind.equals("action.committed");
         var call = action ? request.path("call") : request;
         if (!"1.0".equals(call.path("apiVersion").textValue())
@@ -411,12 +473,8 @@ final class WasmWorker implements AutoCloseable {
             if (result.status != 200)
                 throw new IOException("Core could not confirm bridge outcome: " + result.status);
             JsonNode response = object(result.bytes);
-            String kind = response.path("type").asText("");
-            if (!validResult(
-                    response,
-                    kind.equals("rejected") ? null : object(request),
-                    event,
-                    result.violation)) throw new IOException("Invalid bridge response");
+            if (!validResult(response, request, event, result.violation))
+                throw new IOException("Invalid bridge response");
             slot.write(result.violation ? 'L' : 'A', result.bytes);
         }
     }

@@ -2,6 +2,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
 /** Standalone replay of the compiled Java supervisor against the frozen mailbox fixtures. */
@@ -11,7 +12,12 @@ class BridgeReplyProbe {
 
     static void check(String label, JsonNode result, JsonNode request, JsonNode event,
                       boolean flag, boolean expected) throws Exception {
-        if (!validator.invoke(null, result, request, event, flag).equals(expected))
+        checkRaw(label, result, request.toString(), event, flag, expected);
+    }
+
+    static void checkRaw(String label, JsonNode result, String request, JsonNode event,
+                         boolean flag, boolean expected) throws Exception {
+        if (!validator.invoke(null, result, request.getBytes(StandardCharsets.UTF_8), event, flag).equals(expected))
             throw new AssertionError(label);
         checked++;
     }
@@ -20,7 +26,7 @@ class BridgeReplyProbe {
         var json = new ObjectMapper();
         var fixture = json.readTree(Path.of(args[0]).toFile());
         validator = Class.forName("im.platform.pluginhost.WasmWorker").getDeclaredMethod(
-                "validResult", JsonNode.class, JsonNode.class, JsonNode.class, boolean.class);
+                "validResult", JsonNode.class, byte[].class, JsonNode.class, boolean.class);
         validator.setAccessible(true);
         var denied = json.createObjectNode().put("type", "rejected").put("reason", "denied");
         var limit = denied.deepCopy().put("reason", "limit");
@@ -59,10 +65,42 @@ class BridgeReplyProbe {
             }
         }
         var event = fixture.get("events").get(0);
-        check("limit", limit, null, event, true, true);
-        check("unmarked limit", limit, null, event, false, false);
-        check("denied", denied, null, event, false, true);
-        check("marked denial", denied, null, event, true, false);
+        var query = fixture.get("exchanges").get(0).get("request");
+        check("limit", limit, query, event, true, true);
+        check("unmarked limit", limit, query, event, false, false);
+        check("denied", denied, query, event, false, true);
+        check("marked denial", denied, query, event, true, false);
+        var storage = json.readTree(Path.of(args[0]).resolveSibling("action-storage.json").toFile());
+        for (var input : storage.get("inputs")) {
+            var exchange = fixture.get("exchanges").get(input.path("action").asText().equals("send_message") ? 1 : 2);
+            String request = "{\"call\":" + exchange.get("request").get("call") + ",\"args\":" + input.get("argsJson").asText() + "}";
+            boolean storable = !input.has("sqlState") || input.has("storageAs");
+            checkRaw("committed " + request, exchange.get("result"), request, event, false, storable);
+            for (String reason : new String[]{"invalid", "denied", "limit", "conflict", "unavailable_slot", "unknown"}) {
+                boolean valid = !reason.equals("unknown") && (storable || reason.equals("invalid") || reason.equals("denied"));
+                var reply = denied.deepCopy().put("reason", reason);
+                checkRaw(reason + " " + request, reply, request, event, reason.equals("limit"), valid);
+                checkRaw("incorrect marker", reply, request, event, !reason.equals("limit"), false);
+            }
+        }
+        var exchange = fixture.get("exchanges").get(2);
+        var call = exchange.get("request").get("call");
+        var parse = Class.forName("im.platform.core.im.WasmBridge").getDeclaredMethod("parse", byte[].class);
+        parse.setAccessible(true);
+        var storable = parse.getReturnType().getDeclaredMethod("storable");
+        storable.setAccessible(true);
+        for (String value : new String[]{"true", "\"a\\u0000b\""}) {
+            boolean valid = value.equals("true");
+            String request = "{\"call\":" + call + ",\"args\":{\"op\":\"put\",\"key\":\"x\",\"value\":{\""
+                    + "x".repeat(50001) + "\":" + value + "}}}";
+            byte[] bytes = request.getBytes(StandardCharsets.UTF_8);
+            if (bytes.length > 65536) throw new AssertionError("oversized probe fixture");
+            var parsed = parse.invoke(null, (Object) bytes);
+            if (parsed == null || !storable.invoke(parsed).equals(valid))
+                throw new AssertionError("long member name at Core");
+            checkRaw("long member at Host", exchange.get("result"), request, event, false, valid);
+            checkRaw("long member denial", denied, request, event, false, true);
+        }
         System.out.println("PASS Java supervisor: " + checked + " bridge result checks");
     }
 }

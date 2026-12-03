@@ -136,4 +136,6 @@ Human 明确批准把无法按 PostgreSQL 16 的 text/jsonb 值域原样保存�
 
 候选 `c2b17bd5e728fe816d20a9d705b95001ef486c8a` 常规独立审查 FAIL，未进入专项。/root/product_fix2 已修复 Java 成功回复绑定及双端资源标记校验，Go 保留每次 Action 请求的 UUID 拼写。Go、Java 宿主向量和 PostgreSQL 幂等审计回归均通过。[独立报告](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-c2b17bd5.json) · [原候选双端原始结果](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-c2b17bd5.txt) · [修复与验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix2.md)
 
-下一步在干净的修复候选 HEAD，以同步基线 `05870afe28269ed5cfa2a40e535a27df515c09d8` 到 HEAD 的全部改动交给全新常规审查者，并对修订的双端 E2E 来宾执行 parity。常规通过后，由另一名全新审查者完成同一 SHA 的错误处理专项。修复后两项均待审。产品分支尚未推送，托管验收、受保护集成、实际 main 验收和主目录同步均待完成。S4 Gate OPEN。
+候选 `0120a13e0657607515388f5ea09a890bcee5e667` 常规独立审查 FAIL，未进入专项。/root/product_fix3 已修复两端宿主对不可保存参数的回复校验，以及 Java Core 与宿主邮箱内长字段名解析。两端宿主均已验证冻结 Action 存储向量与资源标记。E2E 新来宾在同一幂等键下先提交具有 50001 字符成员名的有效值，再尝试带 U+0000 的值，核对独立审计及先前的持久结果。[独立报告](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-0120a13e.json) · [原候选两端结果](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-0120a13e.txt) · [本轮本地验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix3.json)
+
+下一步在干净的修复候选 HEAD，以同步基线 `05870afe28269ed5cfa2a40e535a27df515c09d8` 到 HEAD 的全部改动交给全新常规审查者，并对新签名来宾 `11d8dd59322b0d8e6bf195d8a7354e34645986fb0a685826466d2bf9a6ad596b` 执行双端 parity。常规通过后，由另一名全新审查者完成同一 SHA 的错误处理专项。修复后两项均待审。产品分支尚未推送，托管验收、受保护集成、实际 main 验收和主目录同步均待完成。S4 Gate OPEN。

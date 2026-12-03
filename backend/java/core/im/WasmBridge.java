@@ -25,6 +25,7 @@ final class WasmBridge {
                             StreamReadConstraints.builder()
                                     .maxNestingDepth(MAILBOX)
                                     .maxNumberLength(MAILBOX)
+                                    .maxNameLength(MAILBOX)
                                     .build())
                     .streamWriteConstraints(
                             StreamWriteConstraints.builder().maxNestingDepth(MAILBOX).build())

@@ -484,6 +484,55 @@ func validRow(query, conversation, actor string, v any) bool {
 	}
 	return false
 }
+
+// Inspect original JSON tokens, including member names, without converting
+// numbers to float64 or constructing a second copy of the guest's value tree.
+func storableActionArgs(raw json.RawMessage) bool {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	for {
+		token, err := d.Token()
+		if err != nil {
+			return errors.Is(err, io.EOF)
+		}
+		switch v := token.(type) {
+		case string:
+			if strings.IndexByte(v, 0) >= 0 {
+				return false
+			}
+		case json.Number:
+			if !storableNumber(v.String()) {
+				return false
+			}
+		}
+	}
+}
+
+func storableNumber(number string) bool {
+	mantissa := strings.TrimPrefix(number, "-")
+	exponent := ""
+	if i := strings.IndexAny(mantissa, "eE"); i >= 0 {
+		mantissa, exponent = mantissa[:i], mantissa[i+1:]
+	}
+	whole, fraction, _ := strings.Cut(mantissa, ".")
+	digits := strings.TrimLeft(whole+fraction, "0")
+	if digits == "" {
+		return true
+	}
+	var power int64
+	if exponent != "" {
+		var err error
+		power, err = strconv.ParseInt(exponent, 10, 32)
+		if err != nil {
+			return false
+		}
+	}
+	power -= int64(len(fraction))
+	integerDigits := int64(len(digits)) + power
+	significantDigits := int64(len(strings.TrimRight(digits, "0")))
+	return integerDigits <= 131072 && significantDigits-integerDigits <= 16383
+}
+
 func validBridgeReply(q, b, event []byte, violation bool) error {
 	bad := errors.New("invalid Core bridge reply")
 	result, err := wireObject(b)
@@ -493,21 +542,32 @@ func validBridgeReply(q, b, event []byte, violation bool) error {
 	if violation != (result["type"] == "rejected" && result["reason"] == "limit") {
 		return errors.New("inconsistent resource violation")
 	}
-	if result["type"] == "rejected" {
-		if len(result) == 2 {
-			switch result["reason"] {
-			case "invalid", "limit", "denied", "unavailable_slot", "conflict":
-				return nil
-			}
+	rejected := result["type"] == "rejected"
+	if rejected {
+		if len(result) != 2 {
+			return bad
 		}
+		switch result["reason"] {
+		case "invalid", "denied":
+			return nil
+		case "limit", "unavailable_slot", "conflict":
+		default:
+			return bad
+		}
+	}
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(q, &envelope); err != nil {
+		return err
+	}
+	if args, ok := envelope["args"]; ok && !storableActionArgs(args) {
 		return bad
+	}
+	if rejected {
+		return nil
 	}
 	callBytes := q
 	if result["type"] == "action.committed" {
-		// Action arguments may contain arbitrary JSON. Only the flat call
-		// envelope is needed to validate the receipt and its event binding.
-		var envelope map[string]json.RawMessage
-		if json.Unmarshal(q, &envelope) != nil || len(envelope) != 2 || envelope["args"] == nil {
+		if len(envelope) != 2 || envelope["args"] == nil {
 			return bad
 		}
 		callBytes = envelope["call"]
