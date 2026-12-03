@@ -17,3 +17,30 @@ PostgreSQL 16.14 UTF8 禁网容器执行 `DB_TEST_ENABLE=1 python3 -Xutf8 -B -m 
 Go 的真实数据库测试执行了旧授权、PUBLIC 撤权、存储参数、逐次审计、分页、幂等与三次违规后的停用和 Owner 通知断言。旧群测试清理阶段的 DELETE 触发 0004 的不可变来源外键（23503），该命令整体失败。Go 测试运行 `R-GO-DEC03-2228` 中命令 `C-f74a8a10-b6bd-41ff-b4fd-a7cc1c892999` 的输出 SHA-256 为 `c3122986054bdd37f8f7ba11804f7052be44fa2b1a892fae6134f7de100d5d70`。Human 于 2026-12-03 批准只在三个列入 Task Spec 的旧 Go 测试文件内调整测试数据清理。保留全部业务断言和生产来源绑定。
 
 当前候选待双端完整端到端回归、精确 SHA 双审、CI 与受保护同步。研究运行 `R-WASM-CONTINUE-03` 位于本机临时研究根 `wasm-coordinator-1203-2228`。
+
+## 第一次双端业务验证
+
+`448e410bc3c734a482a2f2a608c76295b5c440f6` 将获准的三个旧夹具改为各自的临时 schema。每个 schema 运行正常迁移，测试结束核实回收。PostgreSQL 16.14、NATS 2.10、Go 1.25.14 下 `DB_TEST_ENABLE=1 go test -count=1 ./...` 全部通过，结束时没有遗留测试 schema。记录为 `R-FIXTURE-GO-2228/C-0c03cee7-6e3b-4b05-bda0-0986dd2000e5`。
+
+`fcfed4c9a15aed0d62a5a8aee217d40e7e9010e7` 将并行消息移至独立 DIRECT，按真实接收者核对插件发送的 TEXT 和 Outbox，并检查每行重放审计的事件、操作、身份及请求键。`4047342f58fe2ca05f730c7d6ce74afbc5a40d04` 在 Go 对实例加锁后检查是否已有执行结果，以免扫描过时导致来宾再次进入。真实数据库回归 `R-FIXTURE-GO-2228/C-a6878cb2-bcd1-468b-9c74-1ad3f2349fb1` 通过。
+
+`python -Xutf8 -B tests/e2e/go_tls_messaging.py --profile <go|java>` 在本机 Docker Desktop 中分别执行。两端从正常 Registry 加载同一签名包 `80a0010ba02591a7f9cc31d20834500ec5fddee2e43dd715a0a1e1a53ec5c8e2`。分页、授权恢复、撤权重试、逐次拒绝审计、内存增长违规、成功清零、第三次停用及 Owner Sync 均通过。下表延迟从公开 WSS 发送计至另一个成员收到消息，包含 ACK 等待；每个请求与单条持久消息和 Outbox 关联。
+
+| Profile | 消息确认、送达及落库 | 本机 P95 | 原始 stdout SHA-256 |
+| --- | --- | --- | --- |
+| Go | 24/24 | 484.00 ms | `8cf27360c53a65281a8bd582589b1b6fd5e441eb2835818eb7a5bcf5553c4b9c` |
+| Java | 24/24 | 516.00 ms | `654e415a8d8ea506067914cd8029c4ebe1d8f259a4f5b4f08801316f4ebe9633` |
+
+Java 另一次运行中，首个发送事务 970 已提交，worker 在 UTC 08:37:59.664 收到回复时超过调用截止时间。Core 记录交付未确认，再用同一事件、操作和请求 ID 核对回执。事务 980 和 981 分别审计 replayed，事务 982 记下唯一成功结果。实际只写一条消息、一个回执。旧测试曾断言总尝试数必须恰好两次；更新后仍要求第二次为 replayed，额外审计必须是同一已提交操作的重放。实际 Java 冷构建的 Maven 阶段曾耗时 477.1 秒，超出本地编排单次 300 秒时限。预构建完成后用原镜像重跑通过。Windows Compose 元数据文件占用的一次失败在独立临时目录中重跑；Windows WABT 包经文件输出取得完整二进制。
+
+`python -Xutf8 -B -m unittest discover -s tests/contract/group` 29/29 通过；`tests/architecture` 运行 99 项，98 项通过、1 项按平台跳过，`tests/ci` 运行 43 项，39 项通过、4 项按平台跳过。分离 CI 安装编译器的步骤后，既有 runner 检查通过。`verify-loop1-ctrl-002.ps1 -Mode Acceptance` 在提交干净的 4047342f 通过，`ci/check_architecture.py --scope all --json` 无违规。
+
+## 实际运行时的边界
+
+提交 `f2b079c7d66e21bc6bc2e861a40c8cab9dcd98e6` 的锁定 Linux 构建运行 8 个子进程测试，全部通过。四种不兼容的 import 声明（数据库、文件、网络、外部内存）全部在加载时被拒绝，获准桥接可加载。一个常驻进程的第二次调用取得全新私有内存。真实 worker 的地址空间软、硬限制均为 512 MiB。冻结来宾的 12 次编译耗时 13.158–20.233 ms，双回调执行耗时 0.721–1.673 ms；第一个编译样本包含进程初始化。观察到的虚拟内存峰值为 162864 KiB，常驻内存峰值为 22880 KiB。此项测量以固定响应取代真实 Core。
+
+同一有限数值计算在正常 CPU 下五次成功，执行 4.590–5.977 ms；只调整容器 CPU 配额至每 20 ms 分配 1 ms 时，五次均报告来宾超时。同受调度限制的观察进程在 80.202–137.750 ms 收到结果。可信桥接晚回复则通过独立用例确认基础设施故障。工作负载、原始命令和输出保存在[运行时资格验证收据](runtime-qualification.json)，SHA-256 为 `86fcbcecd11ec4cb1f36b6235127dc9a94bf27dad9c659fcd3e19d63bc5c8a13`。
+
+## 私有状态配额
+
+提交 `de403d4b7b349fc7df2a07a4e4bb7f23acc0234f` 增加 4 MiB 边界用例。签名包 SHA-256 为 `1a10e4d08d81d23343c5891b52805645cf593ddb8c5aee463e5aeaccbc281b4c`。一次 Go 端到端在边界处成功提交，继续增长被拒绝并记审计；历史超额状态可持平、缩小和删除。该次运行使用和提交内容产生相同制品的内存草案。真实 parity 在同键超额写入时记录了 24 条 limit 审计，原测试的尝试次数断言失败。提交 `dd9323543bb4fb4494e8e4cb3bb5a2e7d410a6fa` 核对事件、操作、身份、请求键、固定来宾的最少尝试数及结果顺序，逐事件核验违规计数。每次确实发生的重试必须留下独立审计。
