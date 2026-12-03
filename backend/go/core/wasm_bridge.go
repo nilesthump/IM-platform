@@ -364,6 +364,21 @@ func wasmQuery(ctx context.Context, tx pgx.Tx, b wasmBinding, c guestCall) (regO
 	return rejected("limit"), nil
 }
 
+const wasmStateBytes = `CASE WHEN getdatabaseencoding()='UTF8'
+  THEN octet_length(key)::bigint + octet_length(value::text)
+  ELSE octet_length(convert_to(key,'UTF8'))::bigint + octet_length(convert_to(value::text,'UTF8')) END`
+
+// A non-growing replacement is always allowed, including for an old instance
+// already over quota. Only growth needs the sum of the other keys.
+const wasmExceedsQuota = `WITH input(conversation_id,plugin_id,key,value) AS (VALUES ($1::uuid,$2::text,$3::text,$4::jsonb)),
+proposed AS (SELECT input.*, ` + wasmStateBytes + ` AS bytes FROM input)
+SELECT CASE WHEN p.bytes <= (SELECT ` + wasmStateBytes + ` FROM plugin_kv k
+         WHERE (k.conversation_id,k.plugin_id,k.key)=(p.conversation_id,p.plugin_id,p.key))
+  THEN false
+  ELSE p.bytes + (SELECT COALESCE(sum(` + wasmStateBytes + `),0) FROM plugin_kv k
+         WHERE (k.conversation_id,k.plugin_id)=(p.conversation_id,p.plugin_id) AND k.key<>p.key) > 4194304
+  END FROM proposed p`
+
 func wasmAction(ctx context.Context, tx pgx.Tx, b wasmBinding, c guestCall) (regObject, string, error) {
 	args, ok := storageJSON(c.args)
 	if !ok {
@@ -412,12 +427,7 @@ func wasmAction(ctx context.Context, tx pgx.Tx, b wasmBinding, c guestCall) (reg
 		} else {
 			value := string(regCanonical(c.args["value"]))
 			var exceeds bool
-			err = tx.QueryRow(ctx, `WITH usage AS (
-     SELECT COALESCE(SUM(octet_length(convert_to(key,'UTF8'))+octet_length(convert_to(value::text,'UTF8'))),0) AS total,
-            COALESCE(SUM(octet_length(convert_to(key,'UTF8'))+octet_length(convert_to(value::text,'UTF8'))) FILTER (WHERE key=$3),0) AS old
-     FROM plugin_kv WHERE conversation_id=$1 AND plugin_id=$2
-    ) SELECT total-old+octet_length(convert_to($3,'UTF8'))+octet_length(convert_to($4::jsonb::text,'UTF8'))>greatest(4194304,total)
-    FROM usage`, b.conversation, b.plugin, key, value).Scan(&exceeds)
+			err = tx.QueryRow(ctx, wasmExceedsQuota, b.conversation, b.plugin, key, value).Scan(&exceeds)
 			if err != nil {
 				return nil, "", err
 			}

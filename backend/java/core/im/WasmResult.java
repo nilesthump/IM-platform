@@ -6,6 +6,24 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 final class WasmResult {
+    private static final String STATE_BYTES = """
+            CASE WHEN getdatabaseencoding()='UTF8'
+              THEN octet_length(key)::bigint + octet_length(value::text)
+              ELSE octet_length(convert_to(key,'UTF8'))::bigint + octet_length(convert_to(value::text,'UTF8')) END
+            """;
+
+    // Only growing writes need to measure the remainder of the instance.
+    private static final String EXCEEDS_QUOTA = """
+            WITH input(conversation_id,plugin_id,key,value) AS (VALUES (?::uuid,?::text,?::text,?::jsonb)),
+            proposed AS (SELECT input.*, %s AS bytes FROM input)
+            SELECT CASE WHEN p.bytes <= (SELECT %s FROM plugin_kv k
+                     WHERE (k.conversation_id,k.plugin_id,k.key)=(p.conversation_id,p.plugin_id,p.key))
+              THEN false
+              ELSE p.bytes + (SELECT COALESCE(sum(%s),0) FROM plugin_kv k
+                     WHERE (k.conversation_id,k.plugin_id)=(p.conversation_id,p.plugin_id) AND k.key<>p.key) > 4194304
+              END FROM proposed p
+            """.formatted(STATE_BYTES, STATE_BYTES, STATE_BYTES);
+
     private static void audit(
             JdbcTemplate db, WasmDispatch.Source s, UUID request, String action, String outcome) {
         db.update(
@@ -108,23 +126,7 @@ final class WasmResult {
                 else {
                     String value =
                             new String(WasmBridge.bytes(args.get("value")), StandardCharsets.UTF_8);
-                    var usage =
-                            db.queryForMap(
-                                    """
-                                    SELECT COALESCE(sum(size),0) AS total,COALESCE(sum(size) FILTER(WHERE key=?),0) AS previous,
-                                           octet_length(convert_to(?,'UTF8'))::bigint+octet_length(convert_to((?::jsonb)::text,'UTF8')) AS proposed
-                                    FROM (SELECT key,octet_length(convert_to(key,'UTF8'))::bigint+octet_length(convert_to(value::text,'UTF8')) AS size
-                                          FROM plugin_kv WHERE conversation_id=? AND plugin_id=?) AS current
-                                    """,
-                                    key,
-                                    key,
-                                    value,
-                                    conv,
-                                    plugin);
-                    long total = ((Number) usage.get("total")).longValue(),
-                            previous = ((Number) usage.get("previous")).longValue();
-                    long proposed = ((Number) usage.get("proposed")).longValue();
-                    if (proposed > previous && Math.addExact(total - previous, proposed) > 4194304)
+                    if (db.queryForObject(EXCEEDS_QUOTA, Boolean.class, conv, plugin, key, value))
                         return refuse(db, s, request, action, "limit");
                     db.update(
                             """

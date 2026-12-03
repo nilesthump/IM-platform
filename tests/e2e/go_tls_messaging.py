@@ -173,8 +173,8 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
     env.update(IM_HTTPS_PORT=str(port), COMPOSE_PROGRESS='quiet', IM_REGISTRY_WRITES='false')
     command = ['docker', 'compose', '-f', str(ROOT / 'deploy/compose.yaml'), '-p', project, '--profile', profile]
 
-    def docker(args, *, data=None, expected=0):
-        result = subprocess.run(args, env=env, input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+    def docker(args, *, data=None, expected=0, timeout=300):
+        result = subprocess.run(args, env=env, input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
         if result.returncode != expected:
             raise RuntimeError('Docker test command failed: ' + result.stderr.decode(errors='replace'))
         return result.stdout
@@ -210,7 +210,8 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
         with ExitStack() as resources:
             resources.callback(cleanup)
             compose('config', '--quiet')
-            compose('up', '-d', '--build')
+            # A cold build fetches both the JVM build plugins and the Wasmtime toolchain.
+            docker(command + ['up', '-d', '--build'], timeout=1200)
             tls_id = compose('ps', '-q', f'tls-{profile}').decode().strip()
             require(bool(tls_id), 'TLS role missing')
             ca = Path(temp) / 'root.crt'
