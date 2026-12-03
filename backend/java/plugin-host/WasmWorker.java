@@ -114,15 +114,20 @@ final class WasmWorker implements AutoCloseable {
                 output.write(body);
             }
             int code = connection.getResponseCode();
+            List<String> flags =
+                    connection.getHeaderFields().entrySet().stream()
+                            .filter(e -> "X-Wasm-Violation".equalsIgnoreCase(e.getKey()))
+                            .flatMap(e -> e.getValue().stream())
+                            .toList();
+            if (!flags.isEmpty()
+                    && (code != 200 || !path.equals("/__wasm/call") || !flags.equals(List.of("1"))))
+                throw new IOException("Invalid violation header");
             if (code != 200) return new Reply(code, new byte[0], false);
             try (var input = connection.getInputStream()) {
                 var bytes = input.readNBytes(max + 1);
                 if (bytes.length == 0 || bytes.length > max)
                     throw new IOException("Invalid Core reply size");
-                String flag = connection.getHeaderField("X-Wasm-Violation");
-                if (flag != null && !flag.equals("1"))
-                    throw new IOException("Invalid violation header");
-                return new Reply(code, bytes, flag != null);
+                return new Reply(code, bytes, !flags.isEmpty());
             }
         } finally {
             connection.disconnect();
@@ -221,23 +226,44 @@ final class WasmWorker implements AutoCloseable {
         return n.isIntegralNumber() && n.bigIntegerValue().signum() > 0 && n.canConvertToLong();
     }
 
-    private static boolean validResult(JsonNode result, JsonNode request) {
+    private static boolean validResult(
+            JsonNode result, JsonNode request, JsonNode event, boolean violation) {
         String kind = result.path("type").asText("");
+        boolean limit =
+                kind.equals("rejected") && "limit".equals(result.path("reason").textValue());
+        if (violation != limit) return false;
         if (kind.equals("rejected"))
             return exact(result, "type", "reason")
                     && Set.of("denied", "invalid", "conflict", "limit", "unavailable_slot")
                             .contains(result.path("reason").asText(""));
-        if (kind.equals("action.committed")) {
-            var call = request.path("call");
-            if (!id(result, "requestId") || !result.get("requestId").equals(call.path("requestId")))
-                return false;
-            return "send_message".equals(call.path("action").textValue())
-                    ? exact(result, "type", "requestId", "messageId", "seq")
-                            && id(result, "messageId")
-                            && positive(result.path("seq"))
-                    : exact(result, "type", "requestId");
+        boolean action = kind.equals("action.committed");
+        var call = action ? request.path("call") : request;
+        if (!"1.0".equals(call.path("apiVersion").textValue())
+                || !(action ? "action" : "query").equals(call.path("type").textValue()))
+            return false;
+        for (String key : List.of("pluginId", "version", "conversationId"))
+            if (!event.get(key).equals(call.path(key))) return false;
+        if (action) {
+            if (!exact(request, "call", "args")
+                    || !id(result, "requestId")
+                    || !result.get("requestId").equals(call.path("requestId"))) return false;
+            return switch (call.path("action").asText("")) {
+                case "send_message" ->
+                        exact(result, "type", "requestId", "messageId", "seq")
+                                && id(result, "messageId")
+                                && positive(result.path("seq"));
+                case "plugin_state", "ui" -> exact(result, "type", "requestId");
+                default -> false;
+            };
         }
+        String query = request.path("query").asText("");
+        var pageSize = request.path("pageSize");
         if (!kind.equals("query.page")
+                || !Set.of("conversation", "friendship", "members", "messages").contains(query)
+                || !pageSize.canConvertToExactIntegral()
+                || !pageSize.canConvertToInt()
+                || pageSize.intValue() < 1
+                || pageSize.intValue() > 100
                 || !exact(
                         result,
                         "apiVersion",
@@ -251,13 +277,14 @@ final class WasmWorker implements AutoCloseable {
                         "hasMore",
                         "nextPageToken",
                         "sideEffects")
+                || !scalarText(result.get("requestPageToken"), 0, MAILBOX)
                 || !result.get("requestPageToken").equals(request.path("pageToken"))
                 || !result.get("items").isArray()
                 || result.get("items").size() > request.path("pageSize").intValue()
                 || !result.get("sideEffects").isIntegralNumber()
                 || result.get("sideEffects").bigIntegerValue().signum() != 0
                 || !result.get("hasMore").isBoolean()
-                || !result.get("nextPageToken").isTextual()) return false;
+                || !scalarText(result.get("nextPageToken"), 0, MAILBOX)) return false;
         for (String key : List.of("apiVersion", "pluginId", "version", "query", "conversationId"))
             if (!result.get(key).equals(request.path(key))) return false;
         boolean more = result.get("hasMore").booleanValue();
@@ -267,7 +294,6 @@ final class WasmWorker implements AutoCloseable {
                         || next.equals(request.path("pageToken").textValue())
                         || result.get("items").isEmpty()
                 : !next.isEmpty()) return false;
-        String query = result.get("query").asText("");
         if ((query.equals("conversation") || query.equals("friendship"))
                 && (more || result.get("items").size() > 1)) return false;
         for (var item : result.get("items")) {
@@ -279,7 +305,13 @@ final class WasmWorker implements AutoCloseable {
                                                 .equals(result.get("conversationId"))
                                         && Set.of("DIRECT", "GROUP")
                                                 .contains(item.path("kind").asText(""));
-                        case "friendship" -> exact(item, "peerUserId") && id(item, "peerUserId");
+                        case "friendship" ->
+                                exact(item, "peerUserId")
+                                        && id(item, "peerUserId")
+                                        && !event.get("actorId")
+                                                .textValue()
+                                                .equalsIgnoreCase(
+                                                        item.get("peerUserId").textValue());
                         case "members" -> exact(item, "userId") && id(item, "userId");
                         case "messages" ->
                                 exact(item, "messageId", "seq", "senderId", "text")
@@ -311,7 +343,7 @@ final class WasmWorker implements AutoCloseable {
             Reply claim = post("/__wasm/claim", token, new byte[0], 1500000);
             if (claim.status == 204) return ResponseEntity.noContent().build();
             if (claim.status == 403) return ResponseEntity.status(403).build();
-            if (claim.status != 200 || claim.violation)
+            if (claim.status != 200)
                 throw new IOException("Core refused worker claim: " + claim.status);
             var data = object(claim.bytes);
             if (!exact(data, "module", "event")
@@ -333,7 +365,7 @@ final class WasmWorker implements AutoCloseable {
             Process child = slot.start();
             var guard = watchdog.schedule(child::destroyForcibly, 8, TimeUnit.SECONDS);
             try {
-                String outcome = exchange(slot, token, module, eventBytes);
+                String outcome = exchange(slot, token, module, eventBytes, event);
                 if (!guard.cancel(false))
                     throw new IOException("Worker supervision deadline expired");
                 safe = true;
@@ -348,14 +380,15 @@ final class WasmWorker implements AutoCloseable {
         }
     }
 
-    private String exchange(Slot slot, String token, byte[] module, byte[] event)
+    private String exchange(
+            Slot slot, String token, byte[] module, byte[] eventBytes, JsonNode event)
             throws IOException {
         slot.write('M', module);
         int ready = slot.tag();
         slot.payload(0, 0);
         if (ready == 'I') return "incompatible";
         if (ready != 'R') throw new IOException("Unexpected compilation response");
-        slot.write('E', event);
+        slot.write('E', eventBytes);
         while (true) {
             int tag = slot.tag();
             if (tag != 'Q') {
@@ -379,11 +412,11 @@ final class WasmWorker implements AutoCloseable {
                 throw new IOException("Core could not confirm bridge outcome: " + result.status);
             JsonNode response = object(result.bytes);
             String kind = response.path("type").asText("");
-            if (!validResult(response, kind.equals("rejected") ? null : object(request))
-                    || result.violation
-                            && !(kind.equals("rejected")
-                                    && "limit".equals(response.path("reason").textValue())))
-                throw new IOException("Invalid bridge response");
+            if (!validResult(
+                    response,
+                    kind.equals("rejected") ? null : object(request),
+                    event,
+                    result.violation)) throw new IOException("Invalid bridge response");
             slot.write(result.violation ? 'L' : 'A', result.bytes);
         }
     }

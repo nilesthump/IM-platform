@@ -83,6 +83,7 @@ def scenario_guest():
     action = GOLDEN["exchanges"][2]["request"]
     send_action = copy.deepcopy(GOLDEN["exchanges"][1]["request"])
     send_action["call"]["requestId"] = request_id("guest-send")
+    upper_send = dict(send_action, call=dict(send_action["call"], requestId=request_id("guest-send").upper()))
     storage = json.loads((FIXTURES / "action-storage.json").read_text(encoding="utf-8"))
     def invalid(name):
         args = storage["inputs"][name]["argsJson"].encode()
@@ -125,8 +126,8 @@ def scenario_guest():
         {''.join(storage_code)}
         (if {contains("WASM_PAGES")} (then {query_code} return))
         (if {contains("WASM_SEND")} (then
-            {call(canonical(send_action))} {expect("action.committed")}
-            {call(canonical(send_action))} {expect("action.committed")} return))
+            {call(canonical(upper_send))} {expect("action.committed")} {expect(upper_send["call"]["requestId"])}
+            {call(canonical(send_action))} {expect("action.committed")} {expect(send_action["call"]["requestId"])} return))
         (if {contains("WASM_INVALID")} (then
             {call(invalid("nested-name-nul"))} {expect("invalid")}
             {call(invalid("too-large"))} {expect("invalid")} return))
@@ -242,7 +243,7 @@ def send(sender, receiver, conversation, text, name, actor, guest_messages=None)
 def exercise(profile, port, context, sql, call, bind, change_core, users, tokens, direct):
     actor, peer, owner = users
     primary = signed_business(PLUGIN, scenario_guest(), PERMISSIONS)
-    check(primary["packageHash"] == "1a10e4d08d81d23343c5891b52805645cf593ddb8c5aee463e5aeaccbc281b4c",
+    check(primary["packageHash"] == "8551ee6ef76558b75bcb82a323976668a14ad6ab2f316afb5368337eaf378fdb",
           "signed E2E artifact differs from the shared fixed input")
     control = signed_business(CONTROL, compile_guest("""
         (module (memory (export "memory") 1)

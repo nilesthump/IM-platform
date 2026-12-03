@@ -222,7 +222,8 @@ func parseGuestCall(raw []byte, schemas regSchemas) (guestCall, bool) {
 	if !ok {
 		return c, false
 	}
-	c.id = strings.ToLower(wasmString(c.doc, "requestId"))
+	// PostgreSQL compares the UUID key by value; the ABI echoes its wire spelling.
+	c.id = wasmString(c.doc, "requestId")
 	c.action = wasmString(c.doc, "action")
 	switch c.action {
 	case "send_message":

@@ -137,6 +137,11 @@ func (h *workerHost) post(ctx context.Context, token, path string, data []byte, 
 		return 0, nil, nil, err
 	}
 	defer resp.Body.Close()
+	if flags := resp.Header.Values("X-Wasm-Violation"); len(flags) > 0 {
+		if path != "/__wasm/call" || resp.StatusCode != http.StatusOK || len(flags) != 1 || flags[0] != "1" {
+			return 0, nil, nil, errors.New("invalid resource violation header")
+		}
+	}
 	body, err := readBounded(resp.Body, limit)
 	return resp.StatusCode, body, resp.Header, err
 }
@@ -249,14 +254,11 @@ func (h *workerHost) execute(ctx context.Context, p *workerProcess, token string
 				reply = 'B'
 				b = nil
 			case 200:
-				if err = validBridgeReply(q, b, event); err != nil {
+				violation := hdr.Get("X-Wasm-Violation") == "1"
+				if err = validBridgeReply(q, b, event, violation); err != nil {
 					return "", err
 				}
-				if v := hdr.Get("X-Wasm-Violation"); v != "" {
-					var rejected struct{ Type, Reason string }
-					if v != "1" || json.Unmarshal(b, &rejected) != nil || rejected.Type != "rejected" || rejected.Reason != "limit" {
-						return "", errors.New("inconsistent resource violation")
-					}
+				if violation {
 					reply = 'L'
 				}
 			default:
@@ -473,7 +475,7 @@ func validRow(query, conversation, actor string, v any) bool {
 	case "conversation":
 		return len(row) == 2 && row["conversationId"] == conversation && (row["kind"] == "DIRECT" || row["kind"] == "GROUP")
 	case "friendship":
-		return len(row) == 1 && id("peerUserId") && row["peerUserId"] != actor
+		return len(row) == 1 && id("peerUserId") && !strings.EqualFold(resultString(row, "peerUserId"), actor)
 	case "members":
 		return len(row) == 1 && id("userId")
 	case "messages":
@@ -482,41 +484,64 @@ func validRow(query, conversation, actor string, v any) bool {
 	}
 	return false
 }
-func validBridgeReply(q, b, event []byte) error {
+func validBridgeReply(q, b, event []byte, violation bool) error {
 	bad := errors.New("invalid Core bridge reply")
 	result, err := wireObject(b)
 	if err != nil {
 		return err
 	}
-	var request struct {
-		Type, Query, PluginID, ConversationID, Version string
-		PageToken                                      *string
-		PageSize                                       float64
-		Call                                           struct{ RequestID, Action, PluginID, Version, ConversationID string }
+	if violation != (result["type"] == "rejected" && result["reason"] == "limit") {
+		return errors.New("inconsistent resource violation")
 	}
-	if json.Unmarshal(q, &request) != nil {
-		return bad
-	}
-	var source struct{ ActorID, ConversationID, PluginID, Version string }
-	if json.Unmarshal(event, &source) != nil {
-		return bad
-	}
-	switch result["type"] {
-	case "rejected":
+	if result["type"] == "rejected" {
 		if len(result) == 2 {
 			switch result["reason"] {
 			case "invalid", "limit", "denied", "unavailable_slot", "conflict":
 				return nil
 			}
 		}
-	case "query.page":
-		if len(result) != 11 || request.Type != "query" || request.PluginID != source.PluginID || request.ConversationID != source.ConversationID || request.Version != source.Version ||
-			result["apiVersion"] != "1.0" || result["query"] != request.Query || result["pluginId"] != request.PluginID || result["conversationId"] != request.ConversationID || result["version"] != request.Version ||
-			request.PageToken == nil || result["requestPageToken"] != *request.PageToken || result["sideEffects"] != json.Number("0") {
+		return bad
+	}
+	callBytes := q
+	if result["type"] == "action.committed" {
+		// Action arguments may contain arbitrary JSON. Only the flat call
+		// envelope is needed to validate the receipt and its event binding.
+		var envelope map[string]json.RawMessage
+		if json.Unmarshal(q, &envelope) != nil || len(envelope) != 2 || envelope["args"] == nil {
 			return bad
 		}
+		callBytes = envelope["call"]
+	}
+	call, err := wireObject(callBytes)
+	if err != nil {
+		return err
+	}
+	var source struct{ ActorID, ConversationID, PluginID, Version string }
+	if json.Unmarshal(event, &source) != nil || call["apiVersion"] != "1.0" || call["pluginId"] != source.PluginID ||
+		call["conversationId"] != source.ConversationID || call["version"] != source.Version {
+		return bad
+	}
+	switch result["type"] {
+	case "query.page":
+		query := resultString(call, "query")
+		switch query {
+		case "conversation", "friendship", "messages", "members":
+		default:
+			return bad
+		}
+		pageToken, tokenOK := call["pageToken"].(string)
+		if len(result) != 11 || call["type"] != "query" ||
+			result["apiVersion"] != "1.0" || result["query"] != query || result["pluginId"] != source.PluginID || result["conversationId"] != source.ConversationID || result["version"] != source.Version ||
+			!tokenOK || result["requestPageToken"] != pageToken || result["sideEffects"] != json.Number("0") {
+			return bad
+		}
+		pageSize, ok := call["pageSize"].(json.Number)
+		if !ok {
+			return bad
+		}
+		size, err := pageSize.Float64()
 		items, ok := result["items"].([]any)
-		if !ok || float64(len(items)) > request.PageSize || len(items) > 100 {
+		if err != nil || size < 1 || size > 100 || size != float64(int(size)) || !ok || float64(len(items)) > size {
 			return bad
 		}
 		more, ok := result["hasMore"].(bool)
@@ -524,23 +549,23 @@ func validBridgeReply(q, b, event []byte) error {
 			return bad
 		}
 		next, ok := result["nextPageToken"].(string)
-		if !ok || more != (next != "") || more && (len(items) == 0 || next == *request.PageToken) {
+		if !ok || more != (next != "") || more && (len(items) == 0 || next == pageToken) {
 			return bad
 		}
-		if (request.Query == "conversation" || request.Query == "friendship") && (more || len(items) > 1) {
+		if (query == "conversation" || query == "friendship") && (more || len(items) > 1) {
 			return bad
 		}
 		for _, r := range items {
-			if !validRow(request.Query, source.ConversationID, source.ActorID, r) {
+			if !validRow(query, source.ConversationID, source.ActorID, r) {
 				return bad
 			}
 		}
 		return nil
 	case "action.committed":
-		if request.Call.PluginID != source.PluginID || request.Call.ConversationID != source.ConversationID || request.Call.Version != source.Version || !wireID.MatchString(request.Call.RequestID) || !strings.EqualFold(request.Call.RequestID, resultString(result, "requestId")) {
+		if call["type"] != "action" || !wireID.MatchString(resultString(call, "requestId")) || result["requestId"] != resultString(call, "requestId") {
 			return bad
 		}
-		switch request.Call.Action {
+		switch call["action"] {
 		case "send_message":
 			if len(result) == 4 && wireID.MatchString(resultString(result, "messageId")) && resultSeq(result["seq"]) {
 				return nil

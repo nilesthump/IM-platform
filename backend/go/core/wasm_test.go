@@ -266,7 +266,7 @@ func TestWasmTransactionAndRevocation(t *testing.T) {
 		t.Fatal("old grant", ok, err)
 	}
 	f.exec("UPDATE plugin_instances SET grants=$3 WHERE conversation_id=$1 AND plugin_id=$2", b.conversation, b.plugin, storedGrant)
-	call := guestCall{doc: regObject{"pluginId": b.plugin, "version": b.version, "conversationId": b.conversation}, action: "send_message", id: groupUUID(t), args: regObject{"text": "accepted"}}
+	call := guestCall{doc: regObject{"pluginId": b.plugin, "version": b.version, "conversationId": b.conversation}, action: "send_message", id: "ABCDABCD-ABCD-4000-8000-ABCDABCDABCD", args: regObject{"text": "accepted"}}
 	invoke := func(c guestCall) regObject {
 		r, v, e := f.s.wasmCall(ctx, b, c)
 		if e != nil || v {
@@ -275,8 +275,14 @@ func TestWasmTransactionAndRevocation(t *testing.T) {
 		return r
 	}
 	result := invoke(call)
-	if result["type"] != "action.committed" || !reflect.DeepEqual(invoke(call), result) {
-		t.Fatal("expected matching committed and replayed receipts", result)
+	if result["type"] != "action.committed" || result["requestId"] != call.id {
+		t.Fatal("expected receipt to echo request ID", result)
+	}
+	call.id = strings.ToLower(call.id)
+	replay := invoke(call)
+	result["requestId"] = call.id
+	if len(result) != 4 || result["messageId"] == nil || result["seq"] == nil || !reflect.DeepEqual(replay, result) {
+		t.Fatal("expected one message and a receipt echoing the replay request ID", replay)
 	}
 	call.args = regObject{"text": "different"}
 	if invoke(call)["reason"] != "conflict" {

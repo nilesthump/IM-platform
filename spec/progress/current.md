@@ -8,7 +8,7 @@ Current Batch: `LOOP1-PLUGIN-WASM-001`
 Batch Status: 双端产品完成本地验证，候选待独立审查
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `review`
-Execution Status: d59507bc 常规审查 FAIL，修复后的 HEAD 待两项全新独立审查
+Execution Status: c2b17bd5 常规审查 FAIL，宿主回复修复后的 HEAD 待两项全新独立审查
 Assigned Worktree: H:/.codex/worktrees/w-2228/IM-platform
 Task Branch: task/LOOP1-PLUGIN-WASM-001
 Coordinator: /root
@@ -19,16 +19,16 @@ Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 
 
 ## Current Blockers
 
-原候选 `d59507bc59cdb5433fcc183f443af19c8eb3414c` 常规独立审查发现 Go 重派、派发前事件检查及恢复格式三项问题。修复后的已提交候选待独立双审、托管验收和集成。[原始审查报告](evidence/LOOP1-PLUGIN-WASM-001/product-regular-d59507bc.json)
+候选 `c2b17bd5e728fe816d20a9d705b95001ef486c8a` 的常规独立审查发现 Java 成功回复未绑定事件、两端漏检资源标记两项问题。修复候选待独立双审、托管验收和集成。[原始审查报告](evidence/LOOP1-PLUGIN-WASM-001/product-regular-c2b17bd5.json)
 
 ## Verification
 
 - Command: `python -Xutf8 -B tests/e2e/parity.py`
-  - Result: 在产品提交 89c75bc2 通过，两端各 24 条消息均确认、送达、落库，Go P95 485 ms，Java P95 531 ms。Go 备份在 Java 恢复后核对了 12 个版本和两类故障。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity.txt`
+  - Result: 在 c2b17bd5 通过，两端各 24 条消息均确认、送达、落库，Go P95 469 ms，Java P95 516 ms。Go 备份在 Java 恢复后核对了 12 个版本和两类故障。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-c2b17bd5.txt`
 - Command: `go -C backend/go test -count=1 -v ./plugin-host ./core -run 'TestWasmHost|TestWasmBridge|TestWasmStorageRange'`
-  - Result: Go 宿主在启动前验证完整事件，桥接、槽位与存储向量通过。另在 PostgreSQL 16.14 重扫了真实已签名来源，并验证未知结果保留重试与两种已知失败的抑制范围。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix1.md`
+  - Result: Go 宿主通过冻结回复与故障向量。Java 宿主通过 117 项回复检查。PostgreSQL 16.14 验证了大小写不同的同一请求逐次回显与唯一消息。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix2.md`
 
 ## Changed Files or Migrations
 
@@ -52,7 +52,7 @@ Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 
 
 ## Uncommitted Changes / Ownership
 
-修复改动归 /root/product_fix1，提交后交还 /root 安排新候选双审。主目录的 782 项既有变更归原所有者。
+本轮宿主回复修复归 /root/product_fix2，提交后交还 /root 安排新候选双审。主目录的 782 项既有变更归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

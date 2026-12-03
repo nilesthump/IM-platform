@@ -104,11 +104,11 @@ func TestWasmBridgeReplyAndFrame(t *testing.T) {
 	source := []byte(fmt.Sprintf(`{"actorId":%q,"pluginId":%q,"version":"1","conversationId":%q}`, actor, fid, fid))
 	q := []byte(fmt.Sprintf(`{"type":"query","apiVersion":"1.0","pluginId":%q,"version":"1","conversationId":%q,"query":"members","pageSize":1,"pageToken":""}`, fid, fid))
 	page := fmt.Sprintf(`{"type":"query.page","apiVersion":"1.0","pluginId":%q,"version":"1","conversationId":%q,"query":"members","requestPageToken":"","items":[{"userId":%q}],"hasMore":false,"nextPageToken":"","sideEffects":0}`, fid, fid, actor)
-	if err := validBridgeReply(q, []byte(page), source); err != nil {
+	if err := validBridgeReply(q, []byte(page), source, false); err != nil {
 		t.Fatal(err)
 	}
 	for _, bad := range []string{strings.Replace(page, actor, "invalid", 1), strings.Replace(page, `"hasMore":false`, `"hasMore":null`, 1), strings.Replace(page, `"userId":`, `"userId":null,"userId":`, 1), strings.Replace(page, `"hasMore":false`, `"hasMore":true`, 1), `{"type":"rejected","reason":"bad\uD800"}`} {
-		if validBridgeReply(q, []byte(bad), source) == nil {
+		if validBridgeReply(q, []byte(bad), source, false) == nil {
 			t.Fatal("accepted malformed Core reply")
 		}
 	}
@@ -173,6 +173,77 @@ func TestWasmBridgeReplyAndFrame(t *testing.T) {
 	if err = <-done; err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestWasmBridgeTrustedResults(t *testing.T) {
+	raw, err := os.ReadFile("../../../contracts/fixtures/wasm-guest-v1/golden.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct {
+		Events    []json.RawMessage
+		Exchanges []struct {
+			Request, Result json.RawMessage
+			SourceEvent     int
+		}
+	}
+	if err = json.Unmarshal(raw, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	check := func(name string, q, b, source json.RawMessage, flag, want bool) {
+		t.Helper()
+		if err := validBridgeReply(q, b, source, flag); (err == nil) != want {
+			t.Fatalf("%s: flag=%t, want valid=%t, got %v", name, flag, want, err)
+		}
+	}
+	denied := json.RawMessage(`{"type":"rejected","reason":"denied"}`)
+	limit := json.RawMessage(`{"type":"rejected","reason":"limit"}`)
+	for _, exchange := range fixture.Exchanges {
+		q, b := exchange.Request, exchange.Result
+		event := fixture.Events[exchange.SourceEvent]
+		var result struct{ Type, Reason, Query string }
+		if err := json.Unmarshal(b, &result); err != nil {
+			t.Fatal(err)
+		}
+		check("frozen exchange", q, b, event, result.Reason == "limit", true)
+		if result.Type == "rejected" {
+			continue
+		}
+		check("success with violation", q, b, event, true, false)
+		var source map[string]json.RawMessage
+		if err := json.Unmarshal(event, &source); err != nil {
+			t.Fatal(err)
+		}
+		for _, key := range []string{"version", "conversationId", "pluginId"} {
+			original := source[key]
+			source[key] = source["actorId"]
+			other, err := json.Marshal(source)
+			if err != nil {
+				t.Fatal(err)
+			}
+			check("wrong "+key, q, b, other, false, false)
+			check("denied "+key, q, denied, other, false, true)
+			source[key] = original
+		}
+		if result.Query == "friendship" {
+			var reply map[string]json.RawMessage
+			if err := json.Unmarshal(b, &reply); err != nil {
+				t.Fatal(err)
+			}
+			reply["items"] = json.RawMessage(`[{"peerUserId":` + string(source["actorId"]) + `}]`)
+			self, err := json.Marshal(reply)
+			if err != nil {
+				t.Fatal(err)
+			}
+			check("friendship with actor", q, self, event, false, false)
+		}
+	}
+	q := fixture.Exchanges[0].Request
+	event := fixture.Events[0]
+	check("denied", q, denied, event, false, true)
+	check("denied with violation", q, denied, event, true, false)
+	check("limit", q, limit, event, true, true)
+	check("limit without violation", q, limit, event, false, false)
 }
 
 func TestWasmHostSlots(t *testing.T) {
