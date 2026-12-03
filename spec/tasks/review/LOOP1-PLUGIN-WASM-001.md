@@ -1,7 +1,7 @@
 ---
 task_id: LOOP1-PLUGIN-WASM-001
 title: 业务插件 WASM 宿主、权限、资源限制与熔断
-status: active
+status: review
 owner: /root
 stage: S4
 gate: S4
@@ -130,4 +130,6 @@ Human 明确批准把无法按 PostgreSQL 16 的 text/jsonb 值域原样保存�
 
 # Next Action
 
-双端 Core 和 Plugin Host 已接入并提交；运行同一签名制品的真实端到端测试。Go 旧测试清理实测遇到 0004 不可变来源的外键 23503。Human 于 2026-12-03 答复“批准调整这三个测试文件”，范围限上述三个既有 Go 测试夹具的数据清理。保留原业务断言和生产外键。修复后复验完整套件，随后进入最终 SHA 双审与托管验收。当前 S4 Gate OPEN。[产品接入与验证记录](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-integration.md)
+双端 Core、Plugin Host、真实 TLS 消息链与 4 MiB 存储边界已在产品提交 `89c75bc266e6fbec5ea0614300b5586a0d48ac6d` 上完成本地验证。Go 旧测试清理曾遇到 23503。Human 于 2026-12-03 答复“批准调整这三个测试文件”，范围限上述三个既有 Go 测试夹具的数据清理；对应修复与真实 PostgreSQL/NATS 整套复验已完成。[产品记录](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-integration.md) · [最终双端原始结果](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity.txt)
+
+下一步在已提交的 review 队列 HEAD，以同步基线 `05870afe28269ed5cfa2a40e535a27df515c09d8` 到 HEAD 的全部改动交给全新常规审查者。常规通过后，由另一名全新审查者完成错误处理专项。两项状态均为待审。产品分支尚未推送，托管验收、受保护集成、实际 main 验收和主目录同步均待完成。S4 Gate OPEN。
