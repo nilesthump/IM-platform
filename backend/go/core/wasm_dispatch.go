@@ -274,6 +274,14 @@ func (s *authService) wasmClaim(ctx context.Context, b wasmBinding) (reply regOb
 	if err != nil || !ok {
 		return nil, false, err
 	}
+	// The scan can see an eligible event just before another delivery records
+	// its result. Under the instance lock, a confirmed event is already complete.
+	var complete bool
+	err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM wasm_execution_results
+		WHERE conversation_id=$1 AND plugin_id=$2 AND event_id=$3)`, b.conversation, b.plugin, b.event).Scan(&complete)
+	if err != nil || complete {
+		return nil, false, err
+	}
 	var payload json.RawMessage
 	if b.kind == "message.created" {
 		var m storedMessage

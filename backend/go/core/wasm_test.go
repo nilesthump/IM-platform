@@ -228,6 +228,9 @@ func TestWasmTransactionAndRevocation(t *testing.T) {
 		if err = f.s.recordWasmResult(ctx, b, "limit"); err != nil {
 			t.Fatal(err)
 		}
+		if _, allowed, err := f.s.wasmClaim(ctx, b); err != nil || allowed {
+			t.Fatal("a stale scan reclaimed a confirmed invocation", allowed, err)
+		}
 		if err = f.s.recordWasmResult(ctx, b, "limit"); err != nil {
 			t.Fatal(err)
 		}
