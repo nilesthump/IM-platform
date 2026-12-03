@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -12,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -276,4 +278,140 @@ func (s *authService) regFetch(ctx context.Context, token string, c claims, id, 
 		return nil, err
 	}
 	return out, nil
+}
+
+// wasmGrant uses the same version/user/purpose eligibility rules as the Registry
+// read entrypoint. The scoped locks keep each positive decision valid until the
+// caller commits its operation and audit.
+func wasmGrant(ctx context.Context, tx pgx.Tx, b wasmBinding, capability, permission, slot string) (hash string, allowed bool, err error) {
+	var raw []byte
+	err = tx.QueryRow(ctx, `SELECT grants FROM plugin_instances WHERE conversation_id=$1 AND plugin_id=$2 AND active_version=$3 AND status='ENABLED' FOR UPDATE`, b.conversation, b.plugin, b.version).Scan(&raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	var stored any
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	if err = d.Decode(&stored); err != nil {
+		return "", false, err
+	}
+	grant, ok := stored.(regObject)
+	if !ok || len(grant) != 4 || grant["grantFormat"] != "1" || grant["pluginVersion"] != b.version {
+		return "", false, nil
+	}
+	purpose, ok := grant["purpose"].(string)
+	if !ok {
+		return "", false, nil
+	}
+	switch purpose {
+	case "PUBLIC", "TEST", "PREVIEW":
+	default:
+		return "", false, nil
+	}
+	gp, ok := grant["permissions"].([]any)
+	if !ok {
+		return "", false, nil
+	}
+	var format, renderer string
+	var backend *string
+	var manifestBytes []byte
+	err = tx.QueryRow(ctx, regReadSQL+" FOR SHARE OF a,m,g", b.actor, b.conversation, b.plugin, b.version, purpose).Scan(&format, &hash, &backend, &renderer, &manifestBytes)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	var manifest struct {
+		ExecutionType                    string
+		Permissions, Capabilities, Slots []string
+	}
+	if err = json.Unmarshal(manifestBytes, &manifest); err != nil {
+		return "", false, err
+	}
+	if format != "2.0" || manifest.ExecutionType != "BUSINESS" || !slices.Contains(manifest.Capabilities, capability) {
+		return "", false, nil
+	}
+	seen := map[string]bool{}
+	for _, p := range gp {
+		perm, ok := p.(string)
+		if !ok || seen[perm] || !slices.Contains(manifest.Permissions, perm) {
+			return "", false, nil
+		}
+		seen[perm] = true
+	}
+	if !seen[permission] || !seen["event."+b.kind] || !slices.Contains(manifest.Capabilities, "events") {
+		return "", false, nil
+	}
+	if slot != "" && (!seen["ui."+slot] || !slices.Contains(manifest.Slots, slot) || !slices.Contains(manifest.Capabilities, "ui")) {
+		return "", false, nil
+	}
+	var publisher string
+	var key []byte
+	err = tx.QueryRow(ctx, `SELECT publisher_id,signer_key FROM plugin_artifacts WHERE plugin_id=$1 AND version=$2`, b.plugin, b.version).Scan(&publisher, &key)
+	if err != nil {
+		return "", false, err
+	}
+	if err = regBinding(ctx, tx, publisher, b.plugin, key); err != nil {
+		var refusal apiError
+		if errors.As(err, &refusal) && refusal.Code == "AUTHORIZATION_DENIED" {
+			return "", false, nil
+		}
+		return "", false, err
+	}
+	var locked bool
+	switch purpose {
+	case "PUBLIC":
+		err = tx.QueryRow(ctx, `SELECT true FROM registry_version_access WHERE plugin_id=$1 AND version=$2 AND publisher_id=$3 AND approved_by<>publisher_id FOR SHARE`, b.plugin, b.version, publisher).Scan(&locked)
+	case "PREVIEW":
+		err = tx.QueryRow(ctx, `SELECT true FROM registry_preview_spaces WHERE conversation_id=$1 AND owner_id=$2 FOR SHARE`, b.conversation, b.actor).Scan(&locked)
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	return hash, err == nil, err
+}
+
+func wasmModule(hash string, b wasmBinding) ([]byte, error) {
+	raw, err := registryRead(hash)
+	if err != nil {
+		return nil, err
+	}
+	decoded, err := registryJSON(raw)
+	if err != nil {
+		return nil, err
+	}
+	pkg, ok := decoded.(regObject)
+	if !ok {
+		return nil, regDamaged()
+	}
+	schemas, err := registrySchemas()
+	if err != nil {
+		return nil, err
+	}
+	req := regObject{"requestId": b.event, "packageHash": hash, "package": pkg}
+	if !schemas.valid("Register", req) {
+		return nil, regDamaged()
+	}
+	verified, err := verifyRegistry(req, schemas)
+	if err != nil {
+		return nil, err
+	}
+	if verified.plugin != b.plugin || verified.version != b.version || verified.kind != "BUSINESS" || verified.backend == nil {
+		return nil, regDamaged()
+	}
+	for _, v := range pkg["payloads"].([]any) {
+		file := v.(regObject)
+		if file["path"] == verified.m["backendEntry"] {
+			data, ok := regBase64(file["base64"])
+			if !ok || digest(data) != *verified.backend {
+				return nil, regDamaged()
+			}
+			return data, nil
+		}
+	}
+	return nil, regDamaged()
 }

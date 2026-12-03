@@ -165,18 +165,32 @@ func (s *authService) commitMessage(ctx context.Context, c claims, v sendFrame) 
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return m, err
 	}
+	m, err = insertTextMessage(ctx, tx, conversation, c.UserID, request, next, v.Payload.Content)
+	if err != nil {
+		return m, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		err = newMessageCommitError(err)
+	}
+	return m, err
+}
+
+// The caller owns the conversation lock, authorization and commit.
+func insertTextMessage(ctx context.Context, tx pgx.Tx, conversation, sender, request string, next int64, content textContent) (m storedMessage, err error) {
+	m.ConversationID = conversation
+	m.RequestID = request
 	m.MessageID, err = uuid()
 	if err != nil {
 		return m, err
 	}
-	m.SenderID = c.UserID
+	m.SenderID = sender
 	m.Seq = next
-	m.Content = v.Payload.Content
+	m.Content = content
 	_, err = tx.Exec(ctx, `UPDATE conversations SET next_seq=next_seq+1 WHERE conversation_id=$1`, conversation)
 	if err != nil {
 		return m, err
 	}
-	err = tx.QueryRow(ctx, `INSERT INTO messages(server_message_id,conversation_id,sender_id,request_id,seq,kind,text_body) VALUES($1,$2,$3,$4,$5,'TEXT',$6) RETURNING created_at`, m.MessageID, conversation, c.UserID, request, next, m.Content.Text).Scan(&m.CreatedAt)
+	err = tx.QueryRow(ctx, `INSERT INTO messages(server_message_id,conversation_id,sender_id,request_id,seq,kind,text_body) VALUES($1,$2,$3,$4,$5,'TEXT',$6) RETURNING created_at`, m.MessageID, conversation, sender, request, next, m.Content.Text).Scan(&m.CreatedAt)
 	if err != nil {
 		return m, err
 	}
@@ -192,8 +206,6 @@ func (s *authService) commitMessage(ctx context.Context, c claims, v sendFrame) 
 	if err != nil {
 		return m, err
 	}
-	if err = tx.Commit(ctx); err != nil {
-		err = newMessageCommitError(err)
-	}
+	err = bindWasmSource(ctx, tx, event, conversation, sender)
 	return m, err
 }

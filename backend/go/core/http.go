@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"im-platform/backend/go/shared"
 	"net/http"
@@ -8,6 +9,14 @@ import (
 )
 
 func NewHandler(db *pgxpool.Pool, key []byte) http.Handler {
+	return coreHandler(nil, db, key)
+}
+
+func NewRuntimeHandler(ctx context.Context, db *pgxpool.Pool, key []byte) http.Handler {
+	return coreHandler(ctx, db, key)
+}
+
+func coreHandler(ctx context.Context, db *pgxpool.Pool, key []byte) http.Handler {
 	s := &authService{db: db, codec: &shared.Codec{Key: key, Now: time.Now}, now: time.Now}
 	m := shared.InfraMux("core")
 	m.Handle("/v1/", s.handler())
@@ -18,5 +27,11 @@ func NewHandler(db *pgxpool.Pool, key []byte) http.Handler {
 	m.HandleFunc("GET /v1/conversations", s.listConversations)
 	m.HandleFunc("POST /__core/message", s.sendMessage)
 	m.HandleFunc("POST /__core/history", s.conversationHistory)
+	if ctx != nil {
+		d := newWasmDispatcher(s)
+		m.HandleFunc("POST /__wasm/claim", d.endpoint)
+		m.HandleFunc("POST /__wasm/call", d.endpoint)
+		go d.loop(ctx)
+	}
 	return m
 }

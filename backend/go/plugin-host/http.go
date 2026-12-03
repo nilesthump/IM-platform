@@ -5,5 +5,8 @@ import (
 	"net/http"
 )
 
-// No plugin business is introduced in this Auth remediation.
-func NewHandler() http.Handler { return shared.InfraMux("plugin-host") }
+func NewHandler() http.Handler {
+	m := shared.InfraMux("plugin-host")
+	m.HandleFunc("POST /__wasm/run", newWorkerHost().run)
+	return m
+}
