@@ -60,6 +60,9 @@ Registry 已验收。PR119 冻结 Wasmtime 及配额，PR120 冻结来宾 ABI、
 - backend/go/core/wasm_bridge.go
 - backend/go/core/wasm_result.go
 - backend/go/core/wasm_test.go
+- backend/go/core/group_test.go
+- backend/go/core/message_test.go
+- backend/go/tests/message_test.go
 - backend/java/Dockerfile
 - backend/java/Main.java
 - backend/java/plugin-host/Health.java
@@ -127,4 +130,4 @@ Human 明确批准把无法按 PostgreSQL 16 的 text/jsonb 值域原样保存�
 
 # Next Action
 
-接入 Go、Java 的 Plugin Host 监督和 Core 的事件、授权与结果事务，随后测量两个真实 profile 的撤权、熔断与并行 IM。产品任务保持 active，S4 Gate OPEN。
+双端 Core 和 Plugin Host 已接入并提交；运行同一签名制品的真实端到端测试。Go 旧测试清理实测遇到 0004 不可变来源的外键 23503。Human 于 2026-12-03 答复“批准调整这三个测试文件”，范围限上述三个既有 Go 测试夹具的数据清理。保留原业务断言和生产外键。修复后复验完整套件，随后进入最终 SHA 双审与托管验收。当前 S4 Gate OPEN。[产品接入与验证记录](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-integration.md)

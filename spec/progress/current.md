@@ -5,7 +5,7 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: 共用 worker 已通过本地锁定构建和六项测试，待双端接入
+Batch Status: 双端 Core、Plugin Host 和签名制品端到端测试已提交，正在验证
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `active`
 Execution Status: 产品实现中
@@ -21,7 +21,7 @@ PR121 已冻结 Action 参数的存储值域和逐次拒绝审计。独立常规
 
 ## Current Blockers
 
-任务仍在 active。下一步由 Go 与 Java 的 Plugin Host 监督 worker，Core 负责当前授权、审计和持久化。
+Go 的旧测试夹具逐行清理 Outbox 时遇到不可变来源外键 23503。Human 已批准三个测试文件调整，修复后须重跑真实 PostgreSQL 与 NATS 集成测试。[产品接入与验证记录](evidence/LOOP1-PLUGIN-WASM-001/product-integration.md)
 
 ## Verification
 
@@ -31,7 +31,7 @@ PR121 已冻结 Action 参数的存储值域和逐次拒绝审计。独立常规
 
 ## Changed Files or Migrations
 
-共用 worker 的 Rust 源码、依赖锁与进程测试位于 `backend/plugin-host/worker/`。PR121 验收收据、产品验证记录和最新检查点已归档。
+Go 与 Java 镜像装入同一 Wasmtime 可执行文件，两端各自的 Core 负责授权、审计和事务，端到端测试经公开 Registry 和 WSS 驱动。提交见产品接入记录。
 
 ## Known Failures, Risks, and Assumptions
 
@@ -39,7 +39,7 @@ PR121 已冻结 Action 参数的存储值域和逐次拒绝审计。独立常规
 
 ## Next Exact Action
 
-把 Rust worker 装入两种 Plugin Host 镜像，接入逐实例调度、编译与桥接超时、进程回收和 Core 的事件、Query、Action 与结果事务。对两个 profile 用相同制品执行撤权与熔断验收。
+验证两个真实 profile 的签名制品，修复测试清理后执行完整回归。最终产品 SHA 的独立常规审查、错误专项、托管 CI 和主目录同步均待执行。
 
 ## Last Known Good Commit
 
@@ -51,7 +51,7 @@ PR121 已冻结 Action 参数的存储值域和逐次拒绝审计。独立常规
 
 ## Uncommitted Changes / Ownership
 
-本轮提交由 /root/worker 负责 worker、测试、此恢复记录与 PR121 归档。后续双端接入和主目录同步由 /root 协调。主目录已有变更归原所有者。
+已提交的 worker、Go、Java、端到端测试分别由 /root/worker、/root/go_design、/root/java_design、/root/e2e3 实现。协调者负责接入验证和同步。主目录已有 782 项变更归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

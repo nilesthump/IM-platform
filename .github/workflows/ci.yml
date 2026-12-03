@@ -238,7 +238,7 @@ jobs:
       - name: Independently migrate disposable database
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y postgresql-client
+          sudo apt-get install -y postgresql-client wabt
           python3 contracts/database/migrate.py up
           createdb "$JAVA_AUTH_ISSUER_DATABASE"
           PGDATABASE="$JAVA_AUTH_ISSUER_DATABASE" python3 contracts/database/migrate.py up
@@ -530,7 +530,10 @@ jobs:
       - name: Go public Sync strict TLS runtime
         run: python3 -B tools/verify_sync_runtime.py
       - name: Go S1 strict TLS messaging E2E
-        run: python3 -B tests/e2e/go_tls_messaging.py
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y wabt
+          python3 -B tests/e2e/go_tls_messaging.py
       - name: Java transport smoke
         shell: pwsh
         run: ./tests/infrastructure/smoke.ps1 -Profile java
