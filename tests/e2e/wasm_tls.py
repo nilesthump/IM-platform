@@ -9,6 +9,7 @@ import math
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 import uuid
@@ -38,10 +39,11 @@ def compile_guest(wat):
     compiler = shutil.which("wat2wasm")
     if compiler is None:
         raise RuntimeError("Wasm E2E requires wat2wasm (WABT) on PATH")
-    return subprocess.run(
-        [compiler, "-", "-o", "-"], input=wat.encode(), stdout=subprocess.PIPE,
-        check=True, timeout=15,
-    ).stdout
+    # Emscripten-based WABT launchers can truncate binary stdout after a newline.
+    with tempfile.TemporaryDirectory(prefix="im-wasm-guest-") as temp:
+        output = Path(temp) / "guest.wasm"
+        subprocess.run([compiler, "-", "-o", str(output)], input=wat.encode(), check=True, timeout=15)
+        return output.read_bytes()
 
 
 def scenario_guest():
@@ -220,7 +222,7 @@ def send(sender, receiver, conversation, text, name, actor, guest_messages=None)
 
 
 def exercise(profile, port, context, sql, call, bind, change_core, users, tokens, direct):
-    actor, _, owner = users
+    actor, peer, owner = users
     primary = signed_business(PLUGIN, scenario_guest(), PERMISSIONS)
     check(primary["packageHash"] == "80a0010ba02591a7f9cc31d20834500ec5fddee2e43dd715a0a1e1a53ec5c8e2",
           "signed E2E artifact differs from the shared fixed input")
@@ -305,11 +307,20 @@ def exercise(profile, port, context, sql, call, bind, change_core, users, tokens
         return eid
 
     def audit(eid, expected, action="plugin_state", rid=GOLDEN["exchanges"][2]["request"]["call"]["requestId"]):
-        rows = sql(f"""SELECT outcome FROM wasm_action_attempts WHERE {instance} AND event_id='{eid}'
-                   AND version='{VERSION}' AND action='{action}'
-                   AND request_id='{rid}'
-                   ORDER BY attempt_id""").splitlines()
-        check(rows == expected, f"{profile} per-attempt audit differs: {rows}")
+        rows = sql(f"""SELECT version,action,request_id,outcome FROM wasm_action_attempts
+                   WHERE {instance} AND event_id='{eid}' ORDER BY attempt_id""").splitlines()
+        prefix = f"{VERSION}|{action}|{rid}|"
+        check(all(row.startswith(prefix) for row in rows), f"{profile} audit identity differs: {rows}")
+        outcomes = [row.removeprefix(prefix) for row in rows]
+        # A completed guest performed both calls. Redelivery of an unconfirmed
+        # invocation may add authorized replays, but never commits another effect.
+        if expected == ["committed", "replayed"] and len(outcomes) > len(expected):
+            check(all(x == "replayed" for x in outcomes[len(expected):]),
+                  f"{profile} unexpected redelivery outcome: {outcomes}")
+            print(f"{profile} redelivery audit for {eid} {action}: {outcomes}", flush=True)
+        else:
+            check(len(outcomes) == len(expected), f"{profile} audit count differs: {outcomes}")
+        check(outcomes[:len(expected)] == expected, f"{profile} per-attempt audit differs: {outcomes}")
 
     def state(expected):
         actual = sql(f"SELECT status,consecutive_violations FROM plugin_instances WHERE {instance}")
@@ -340,6 +351,10 @@ def exercise(profile, port, context, sql, call, bind, change_core, users, tokens
                 AND m.server_message_id='{mid}' AND m.sender_id='{actor}' AND m.text_body='{text}'""") == "1"
           and sql(f"SELECT count(*) FROM messages WHERE conversation_id='{space}' AND text_body='{text}'") == "1",
           "guest send retry did not produce exactly one durable TEXT and one Outbox event")
+    # A plugin-originated TEXT can also be pushed to the actor's sockets.
+    # Start the next independent exchange after observing its receipt and fan-out.
+    sender.close()
+    sender = socket_for(bind, tokens[0])
     audit(run("WASM_RETRY", "granted-retry"), ["committed", "replayed"])
     audit(run("WASM_INVALID", "invalid-storage"), ["invalid", "invalid"])
 
@@ -382,14 +397,14 @@ def exercise(profile, port, context, sql, call, bind, change_core, users, tokens
         run("WASM_GROW", f"growth-{n}", "limit")
         state(f"ENABLED|{n}")
     notice_floor = int(sql("SELECT coalesce(max(cursor_id),0) FROM user_sync_events"))
-    peer_sender, peer_receiver = socket_for(bind, tokens[0]), socket_for(bind, tokens[1])
+    peer_sender, peer_receiver = socket_for(bind, tokens[1]), socket_for(bind, tokens[3])
     started = threading.Event()
 
     def ordinary_im():
         samples = []
         for n in range(24):
             start = time.monotonic()
-            _, duration = send(peer_sender, peer_receiver, direct, "independent TEXT", f"parallel-im-{n}", actor)
+            _, duration = send(peer_sender, peer_receiver, direct, "independent TEXT", f"parallel-im-{n}", peer)
             samples.append((start, start + duration))
             started.set()
             time.sleep(.025)
@@ -412,7 +427,7 @@ def exercise(profile, port, context, sql, call, bind, change_core, users, tokens
     keys = ",".join(f"'{rid}'" for rid in rids)
     durable = sql(f"""SELECT m.request_id FROM messages m JOIN outbox_events o ON o.message_id=m.server_message_id
                   AND o.conversation_id=m.conversation_id AND o.event_type='message.created'
-                  WHERE m.conversation_id='{direct}' AND m.sender_id='{actor}' AND m.request_id IN ({keys})
+                  WHERE m.conversation_id='{direct}' AND m.sender_id='{peer}' AND m.request_id IN ({keys})
                     AND m.kind='TEXT' AND m.text_body='independent TEXT'""").splitlines()
     check(sorted(durable) == sorted(rids), "independent WSS ACK+delivery missing matching durable TEXT/Outbox")
     disabled = emit("WASM_IDLE", "disabled")

@@ -455,7 +455,18 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
                 status, login = call('POST', '/v1/auth/login', credentials)
                 require(status == 200, 'Wasm E2E login failed')
                 wasm_tokens.append(login['tokens']['accessToken'])
-            exercise_wasm(profile, port, context, sql, call, bind, change_core, users, wasm_tokens, conv)
+            # The parallel DIRECT pair uses separate accounts from the plugin GROUP.
+            independent = dict(registration['request']['body'], username='wasm' + secrets.token_hex(8))
+            status, member = call('POST', '/v1/auth/register', independent)
+            require(status == registration['expected']['status'], 'independent IM registration failed')
+            credentials = dict(login_input, username=independent['username'], password=independent['password'])
+            status, login = call('POST', '/v1/auth/login', credentials)
+            require(status == 200, 'independent IM login failed')
+            wasm_tokens.append(login['tokens']['accessToken'])
+            status, pair = call('PUT', '/v1/friends/' + member['user']['userId'], token=wasm_tokens[1])
+            require(status == friend_steps[0]['expected']['status'], 'independent DIRECT setup failed')
+            exercise_wasm(profile, port, context, sql, call, bind, change_core, users, wasm_tokens,
+                          pair['directConversationId'])
             if registry_handoff is not None and profile == 'java':
                 recover(registry_handoff,Path(temp),command,docker,compose,config,call,port,context,
                         login_input,registration['request']['body']['password'],
