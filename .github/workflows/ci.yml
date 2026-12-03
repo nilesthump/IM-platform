@@ -175,6 +175,11 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Migrate canonical schema
         run: python3 contracts/database/migrate.py up
+      - name: Verify the shared Wasmtime execution process
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo/backend/plugin-host/worker \
+            -e CARGO_TARGET_DIR=/tmp/worker-target rust:1.97-slim-bookworm \
+            cargo test --locked -- --test-threads=1
       - name: Go Auth build, integration and contract verification
         run: |
           test -z "$(find backend/go -name '*.go' -type f -print0 | xargs -0 gofmt -l)"

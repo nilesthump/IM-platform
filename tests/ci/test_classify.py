@@ -12,6 +12,11 @@ spec.loader.exec_module(classify_module)
 
 
 class PathMatrixTests(unittest.TestCase):
+    def test_shared_wasm_runtime_builds_and_exercises_both_profiles(self):
+        for path in ("backend/plugin-host/worker/Cargo.lock", "backend/plugin-host/worker/src/main.rs",
+                     "tests/e2e/wasm_tls.py"):
+            self.assert_jobs(path, {"go", "java", "deploy", "architecture", "source_go", "source_java"})
+
     def test_registry_tls_matrix(self):
         for path in ("tests/e2e/registry_tls.py", "tests/e2e/registry_sign.mjs", "deploy/verify_registry_volume.py"):
             jobs = classify_module.classify([path])
