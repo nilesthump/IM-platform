@@ -31,6 +31,17 @@ def request_id(name):
     return str(uuid.uuid5(uuid.NAMESPACE_URL, "urn:im:wasm-e2e:" + name))
 
 
+QUOTA_SPACE = request_id("quota-space")
+# JSON null costs four bytes. Replacing it with "abc" adds exactly one.
+STORAGE_ACTIONS = {
+    "EXACT": {"op": "put", "key": "票", "value": None},
+    "OVER": {"op": "put", "key": "票", "value": "abc"},
+    "EVEN": {"op": "put", "key": "票", "value": None},
+    "SHRINK": {"op": "put", "key": "票", "value": 1},
+    "DELETE": {"op": "delete", "key": "seed"},
+}
+
+
 def canonical(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
 
@@ -101,10 +112,17 @@ def scenario_guest():
         (memory.copy (i32.const 0) (local.get $p) (i32.const 38))
         (if (call $contains (i32.const 38) (i32.const 90000) (i32.const 38)) (then unreachable))
     """
+    storage_code = []
+    for phase, args in STORAGE_ACTIONS.items():
+        header = dict(action["call"], conversationId=QUOTA_SPACE, requestId=request_id("storage-" + phase))
+        reply = "limit" if phase == "OVER" else "action.committed"
+        storage_code.append(f"""(if {contains("WASM_STORE_" + phase)} (then
+            {call(canonical({"call": header, "args": args}))} {expect(reply)} return))""")
     handler = f"""
       (func (export "im_v1_event") (param $n i32) (local $p i32) (local $size i32)
         (local $revoke i32)
         (if {contains("WASM_GROW")} (then (drop (memory.grow (i32.const 2))) return))
+        {''.join(storage_code)}
         (if {contains("WASM_PAGES")} (then {query_code} return))
         (if {contains("WASM_SEND")} (then
             {call(canonical(send_action))} {expect("action.committed")}
@@ -224,7 +242,7 @@ def send(sender, receiver, conversation, text, name, actor, guest_messages=None)
 def exercise(profile, port, context, sql, call, bind, change_core, users, tokens, direct):
     actor, peer, owner = users
     primary = signed_business(PLUGIN, scenario_guest(), PERMISSIONS)
-    check(primary["packageHash"] == "80a0010ba02591a7f9cc31d20834500ec5fddee2e43dd715a0a1e1a53ec5c8e2",
+    check(primary["packageHash"] == "1a10e4d08d81d23343c5891b52805645cf593ddb8c5aee463e5aeaccbc281b4c",
           "signed E2E artifact differs from the shared fixed input")
     control = signed_business(CONTROL, compile_guest("""
         (module (memory (export "memory") 1)
@@ -314,7 +332,7 @@ def exercise(profile, port, context, sql, call, bind, change_core, users, tokens
         outcomes = [row.removeprefix(prefix) for row in rows]
         # A completed guest performed both calls. Redelivery of an unconfirmed
         # invocation may add authorized replays, but never commits another effect.
-        if expected == ["committed", "replayed"] and len(outcomes) > len(expected):
+        if expected[0] == "committed" and len(outcomes) > len(expected):
             check(all(x == "replayed" for x in outcomes[len(expected):]),
                   f"{profile} unexpected redelivery outcome: {outcomes}")
             print(f"{profile} redelivery audit for {eid} {action}: {outcomes}", flush=True)
@@ -383,11 +401,42 @@ def exercise(profile, port, context, sql, call, bind, change_core, users, tokens
     check(outcome(revoked, PLUGIN) == "", "TEST eligibility substituted for revoked PUBLIC purpose")
     # Exercise quota isolation in a second installed instance of the same bytes.
     # PUBLIC remains revoked in the first space throughout.
-    space = request_id("quota-space")
+    space = QUOTA_SPACE
     instance = f"conversation_id='{space}' AND plugin_id='{PLUGIN}'"
     create_space(space)
-    for req in (primary, control):
-        install(space, req, 0, granted(["event.message.created"]))
+    install(space, primary, 0, granted(["event.message.created", "action.plugin_state"]))
+    install(space, control, 0, granted(["event.message.created"]))
+
+    cap = 4 * 1024 * 1024
+    # The seed row costs 4 key bytes plus two JSON quotes plus its ASCII content.
+    # Leave exactly 7 bytes for the three UTF-8 bytes of 票 and four of JSON null.
+    payload_size = cap - 4 - 2 - 7
+    sql(f"""INSERT INTO plugin_kv(conversation_id,plugin_id,key,value,schema_version)
+            VALUES ('{space}','{PLUGIN}','seed',to_jsonb(repeat('x',{payload_size})),1)""")
+    usage = f"SELECT sum(octet_length(key)+octet_length(value::text)) FROM plugin_kv WHERE {instance}"
+
+    def storage_step(phase, name, size, value):
+        denied = phase == "OVER"
+        eid = run("WASM_STORE_" + phase, name, "limit" if denied else "success")
+        rid = request_id("storage-" + phase)
+        audit(eid, ["limit" if denied else "committed"], rid=rid)
+        count = sql(f"SELECT count(*) FROM wasm_action_receipts WHERE {instance} AND request_id='{rid}'")
+        actual = sql(f"SELECT value::text FROM plugin_kv WHERE {instance} AND key='票'")
+        check(count == ("0" if denied else "1") and actual == value and int(sql(usage)) == size,
+              f"{profile} storage {name}: receipts={count}, value={actual}, expected {size} bytes")
+
+    check(int(sql(usage)) == cap - 7, "fixture usage before the boundary put")
+    storage_step("EXACT", "storage-at-cap", cap, "null")
+    storage_step("OVER", "storage-above-cap", cap, "null")
+    state("ENABLED|1")
+    # Pre-existing state may be over quota. Authorized operations can hold
+    # usage steady, reduce it while still over, or delete their private state.
+    sql(f"UPDATE plugin_kv SET value=to_jsonb(repeat('x',{payload_size + 10})) WHERE {instance} AND key='seed'")
+    storage_step("OVER", "storage-legacy-growth", cap + 10, "null")
+    storage_step("EVEN", "storage-legacy-equal", cap + 10, "null")
+    storage_step("SHRINK", "storage-legacy-shrink", cap + 7, "1")
+    storage_step("DELETE", "storage-legacy-delete", 4, "1")
+    state("ENABLED|0")
 
     run("WASM_GROW", "initial-growth", "limit")
     state("ENABLED|1")
@@ -457,6 +506,6 @@ def exercise(profile, port, context, sql, call, bind, change_core, users, tokens
         check(sql(f"SELECT count(*) FROM {table} WHERE {ui_scope}") == "0", f"pure UI produced {table}")
     print(f"PASS Wasm {profile} signed BUSINESS {primary['packageHash']}; "
           f"pages, grant replacement, reauthorized retry, denied/invalid audit, "
-          f"memory limit/reset/third disable, Owner Sync, pure UI; "
+          f"4 MiB storage boundary and legacy recovery, memory limit/reset/third disable, Owner Sync, pure UI; "
           f"{len(latencies)} independent WSS ACK+delivery samples (ms), P95={p95_ms:.2f}: "
           f"{[round(latency * 1000, 2) for latency in latencies]}", flush=True)
