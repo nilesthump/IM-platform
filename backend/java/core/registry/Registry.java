@@ -29,6 +29,16 @@ public final class Registry {
         this.validator = new RegistryPackage();
     }
 
+    private Registry(JdbcTemplate db, TransactionTemplate tx, RegistryPackage validator) {
+        this.db = db;
+        this.tx = tx;
+        this.validator = validator;
+    }
+
+    public Registry withDatabase(JdbcTemplate db, TransactionTemplate tx) {
+        return new Registry(db, tx, validator);
+    }
+
     public record Caller(UUID actor, Runnable check) {}
 
     private Map<String, Object> one(String sql, Object... args) {
@@ -218,33 +228,70 @@ public final class Registry {
         return p.receipt();
     }
 
+    public Map<String, Object> eligible(
+            UUID actor, UUID conv, String plugin, String version, String purpose) {
+        return one(
+                """
+                SELECT a.registry_format,a.package_hash,a.backend_hash,a.renderer_hash,a.manifest::text,a.execution_type
+                FROM plugin_artifacts a JOIN conversation_members m ON m.conversation_id=? AND m.user_id=? AND m.left_at IS NULL
+                JOIN registry_grants g ON g.actor_id=m.user_id AND g.conversation_id=m.conversation_id
+                    AND (g.plugin_id,g.version)=(a.plugin_id,a.version) AND g.purpose=? AND g.granted
+                LEFT JOIN LATERAL (SELECT * FROM registry_version_access va WHERE (va.plugin_id,va.version)=(a.plugin_id,a.version) FOR SHARE) v ON true
+                WHERE a.plugin_id=? AND a.version=? AND a.status='VERIFIED'
+                AND ((a.registry_format='1.0' AND v.publisher_id IS NOT NULL) OR (a.registry_format='2.0' AND EXISTS
+                    (SELECT 1 FROM registry_publishers p JOIN registry_keys k USING(public_key) WHERE p.plugin_id=a.plugin_id
+                    AND p.publisher_id=a.publisher_id AND p.public_key=a.signer_key AND p.active AND NOT k.revoked FOR SHARE OF p,k)))
+                AND ((g.purpose='TEST' AND g.invited AND g.consented) OR (g.purpose='PREVIEW'
+                    AND COALESCE(a.publisher_id,v.publisher_id)=m.user_id AND EXISTS (SELECT 1 FROM registry_preview_spaces s
+                    WHERE s.conversation_id=m.conversation_id AND s.owner_id=m.user_id FOR SHARE OF s)) OR (g.purpose='PUBLIC'
+                    AND v.publisher_id=COALESCE(a.publisher_id,v.publisher_id) AND v.approved_by<>v.publisher_id))
+                FOR SHARE OF a,m,g
+                """,
+                conv,
+                actor,
+                purpose,
+                plugin,
+                version);
+    }
+
+    public byte[] businessModule(Map<String, Object> row, UUID event, String plugin, String version)
+            throws IOException {
+        if (!"2.0".equals(row.get("registry_format")))
+            throw new IllegalArgumentException("Legacy archive has no verified module inventory");
+        var hash = row.get("package_hash").toString();
+        byte[] bytes = RegistryVolume.read(hash);
+        try {
+            var pkg = parse(bytes);
+            var request =
+                    JSON.createObjectNode()
+                            .put("requestId", event.toString())
+                            .put("packageHash", hash);
+            request.set("package", pkg);
+            if (!validator.matches("Register", request))
+                throw new IllegalStateException("Stored Registry package lost its verified shape");
+            var verified = validator.verify(request);
+            if (!plugin.equals(verified.plugin())
+                    || !version.equals(verified.version())
+                    || !"BUSINESS".equals(verified.kind())
+                    || !verified.backend().equals(row.get("backend_hash"))
+                    || !verified.manifest().equals(JSON.readTree(row.get("manifest").toString())))
+                throw new IllegalStateException(
+                        "Stored BUSINESS artifact differs from verified Registry metadata");
+            for (var file : pkg.required("payloads"))
+                if (file.required("path").equals(verified.manifest().required("backendEntry")))
+                    return base64(file.required("base64").textValue());
+        } catch (ApiFailure malformed) {
+            throw new IllegalStateException("Stored artifact failed verification", malformed);
+        }
+        throw new IllegalStateException("Verified backend missing");
+    }
+
     private Object fetch(
             Caller who, UUID conv, String plugin, String version, Map<String, String> q)
             throws IOException {
         who.check.run();
         String purpose = q.get("purpose");
-        var row =
-                one(
-                        """
-                        SELECT a.registry_format,a.package_hash,a.backend_hash,a.renderer_hash,a.manifest::text
-                        FROM plugin_artifacts a JOIN conversation_members m ON m.conversation_id=? AND m.user_id=? AND m.left_at IS NULL
-                        JOIN registry_grants g ON g.actor_id=m.user_id AND g.conversation_id=m.conversation_id
-                            AND (g.plugin_id,g.version)=(a.plugin_id,a.version) AND g.purpose=? AND g.granted
-                        LEFT JOIN registry_version_access v ON (v.plugin_id,v.version)=(a.plugin_id,a.version)
-                        WHERE a.plugin_id=? AND a.version=? AND a.status='VERIFIED'
-                        AND ((a.registry_format='1.0' AND v.publisher_id IS NOT NULL) OR (a.registry_format='2.0' AND EXISTS
-                            (SELECT 1 FROM registry_publishers p JOIN registry_keys k USING(public_key) WHERE p.plugin_id=a.plugin_id
-                            AND p.publisher_id=a.publisher_id AND p.public_key=a.signer_key AND p.active AND NOT k.revoked)))
-                        AND ((g.purpose='TEST' AND g.invited AND g.consented) OR (g.purpose='PREVIEW'
-                            AND COALESCE(a.publisher_id,v.publisher_id)=m.user_id AND EXISTS (SELECT 1 FROM registry_preview_spaces s
-                            WHERE s.conversation_id=m.conversation_id AND s.owner_id=m.user_id)) OR (g.purpose='PUBLIC'
-                            AND v.publisher_id=COALESCE(a.publisher_id,v.publisher_id) AND v.approved_by<>v.publisher_id))
-                        """,
-                        conv,
-                        who.actor,
-                        purpose,
-                        plugin,
-                        version);
+        var row = eligible(who.actor, conv, plugin, version, purpose);
         if (row == null) throw denied();
         String hash = (String) row.get("package_hash");
         if (q.containsKey("expectedHash") && !hash.equals(q.get("expectedHash"))) throw conflict();

@@ -51,10 +51,12 @@ public final class Messages {
             String json;
             try {json=JSON.writeValueAsString(event);}
             catch(com.fasterxml.jackson.core.JsonProcessingException failure){throw new IllegalStateException("Cannot serialize committed message event",failure);}
+            UUID eventId = UUID.randomUUID();
             db.update("""
                 INSERT INTO outbox_events(event_id,aggregate_type,aggregate_id,event_type,conversation_id,message_id,payload)
                 VALUES(?,'message',?,'message.created',?,?,?::jsonb)
-                """,UUID.randomUUID(),message,conv,message,json);
+                """,eventId,message,conv,message,json);
+            WasmDispatch.bindSource(db,eventId,conv,actor);
         } else {
             var row=rows.getFirst();
             if(!actor.equals(row.get("sender_id"))||!text.equals(row.get("text_body"))) throw new ApiFailure(409,"MESSAGE_REQUEST_CONFLICT","Request rejected");

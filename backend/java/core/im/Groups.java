@@ -103,6 +103,15 @@ public final class Groups {
             INSERT INTO group_operation_receipts(actor_id,operation,request_id,conversation_id,target_user_ids,added_member_user_ids)
             VALUES(?,?,?::uuid,?::uuid,?::uuid[],?::uuid[]) RETURNING created_at
             """,java.sql.Timestamp.class,actor,operation,request,conversation,normalized,"{"+String.join(",",added)+"}");
+        for (var member : added) {
+            UUID eventId = UUID.randomUUID();
+            UUID conv = UUID.fromString(conversation);
+            db.update("""
+                INSERT INTO outbox_events(event_id,aggregate_type,aggregate_id,event_type,conversation_id,payload)
+                VALUES (?,'conversation',?,'member.joined',?,jsonb_build_object('memberId',?::uuid))
+                """,eventId,conv,conv,UUID.fromString(member));
+            WasmDispatch.bindSource(db,eventId,conv,actor);
+        }
         if(!added.isEmpty()) for(var member:members(conversation)) {
             Social.event(db,UUID.fromString(member),"conversation.changed",UUID.fromString(conversation),true);
             Social.event(db,UUID.fromString(member),"membership.changed",UUID.fromString(conversation),true);
