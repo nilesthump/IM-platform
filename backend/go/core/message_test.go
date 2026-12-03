@@ -31,16 +31,20 @@ func newMessageFixture(t *testing.T, members int) *messageFixture {
 	if os.Getenv("DB_TEST_ENABLE") != "1" {
 		t.Skip("set DB_TEST_ENABLE=1 with migrated disposable PostgreSQL")
 	}
-	ctx := context.Background()
-	db, err := pgxpool.New(ctx, "")
+	cfg, err := pgxpool.ParseConfig("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = db.Ping(ctx); err != nil {
-		t.Fatal(err)
-	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = newFixtureSchema(t)
+	return addMessageFixture(t, groupPool(t, cfg), members)
+}
+
+// Two conversations in the idempotency case must use the same database tables.
+func addMessageFixture(t *testing.T, db *pgxpool.Pool, members int) *messageFixture {
+	t.Helper()
+	ctx := context.Background()
+	var err error
 	f := &messageFixture{db: db, s: &authService{db: db, codec: &shared.Codec{Key: []byte("test-only-signing-key-at-least-32-bytes"), Now: time.Now}, now: time.Now}}
-	t.Cleanup(func() { db.Close() })
 	for i := 0; i < members; i++ {
 		id, _ := uuid()
 		f.users = append(f.users, id)
@@ -63,16 +67,6 @@ func newMessageFixture(t *testing.T, members int) *messageFixture {
 			t.Fatal(err)
 		}
 	}
-	t.Cleanup(func() {
-		db.Exec(ctx, `DELETE FROM outbox_events WHERE conversation_id=$1`, f.conversation)
-		db.Exec(ctx, `DELETE FROM messages WHERE conversation_id=$1`, f.conversation)
-		db.Exec(ctx, `DELETE FROM conversation_members WHERE conversation_id=$1`, f.conversation)
-		db.Exec(ctx, `DELETE FROM conversations WHERE conversation_id=$1`, f.conversation)
-		for _, id := range f.users {
-			db.Exec(ctx, `DELETE FROM sessions WHERE user_id=$1`, id)
-			db.Exec(ctx, `DELETE FROM users WHERE user_id=$1`, id)
-		}
-	})
 	return f
 }
 func (f *messageFixture) send(request, text string) sendFrame {
@@ -178,7 +172,7 @@ func TestMessageAuthorizationAndIndependentConversations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	other := newMessageFixture(t, 2)
+	other := addMessageFixture(t, f.db, 2)
 	second, err := other.s.commitMessage(context.Background(), other.claims[0], other.send(id, "hello"))
 	if err != nil || second.MessageID == m.MessageID || second.Seq != 1 {
 		t.Fatal("Conversation independence failed")
@@ -213,9 +207,7 @@ func TestMessageRollbackAndACKAfterCommit(t *testing.T) {
 	if _, err := f.db.Exec(ctx, sql); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		f.db.Exec(ctx, fmt.Sprintf(`DROP TRIGGER IF EXISTS %s ON outbox_events; DROP FUNCTION IF EXISTS %s()`, name, name))
-	})
+
 	guard, err := f.db.Acquire(ctx)
 	if err != nil {
 		t.Fatal(err)

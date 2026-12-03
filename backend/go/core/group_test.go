@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"reflect"
 	"slices"
 	"sort"
@@ -25,8 +26,6 @@ import (
 	"im-platform/backend/go/shared"
 )
 
-// These tests use the existing CI disposable database. The local execution owner
-// additionally qualifies its server and supplies a newly owned, exact search_path.
 type groupFixture struct {
 	t      *testing.T
 	db     *pgxpool.Pool
@@ -45,6 +44,32 @@ func groupUUID(t *testing.T) string {
 	return id
 }
 
+// Remove the fixture's complete schema after its connections close. Event sources
+// and audit history remain subject to all canonical immutability constraints.
+func newFixtureSchema(t *testing.T) string {
+	t.Helper()
+	id, err := uuid()
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := "im_fixture_" + strings.ReplaceAll(id, "-", "")
+	ddl := func(sql string) {
+		t.Helper()
+		output, err := exec.Command("psql", "-X", "-v", "ON_ERROR_STOP=1", "-c", sql).CombinedOutput()
+		if err != nil {
+			t.Fatalf("fixture schema: %v: %s", err, output)
+		}
+	}
+	ddl("CREATE SCHEMA " + name)
+	t.Cleanup(func() { ddl("DROP SCHEMA " + name + " CASCADE") })
+	migrate := exec.Command("python3", "../../../contracts/database/migrate.py", "up")
+	migrate.Env = append(os.Environ(), "PGOPTIONS="+strings.TrimSpace(os.Getenv("PGOPTIONS")+" -c search_path="+name))
+	if output, err := migrate.CombinedOutput(); err != nil {
+		t.Fatalf("migrate fixture schema: %v: %s", err, output)
+	}
+	return name
+}
+
 func groupPool(t *testing.T, cfg *pgxpool.Config) *pgxpool.Pool {
 	t.Helper()
 	db, err := pgxpool.NewWithConfig(context.Background(), cfg)
@@ -55,12 +80,12 @@ func groupPool(t *testing.T, cfg *pgxpool.Config) *pgxpool.Pool {
 	if err = db.Ping(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if options := os.Getenv("PGOPTIONS"); strings.HasPrefix(options, "-c search_path=") {
+	if expected := cfg.ConnConfig.RuntimeParams["search_path"]; expected != "" {
 		var path string
 		if err = db.QueryRow(context.Background(), `SHOW search_path`).Scan(&path); err != nil {
 			t.Fatal(err)
 		}
-		if path != strings.TrimPrefix(options, "-c search_path=") {
+		if path != expected {
 			t.Fatalf("pool search_path %q differs from owned execution input", path)
 		}
 	}
@@ -76,33 +101,11 @@ func newGroupFixture(t *testing.T, n int) *groupFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = newFixtureSchema(t)
 	cfg.MaxConns = 20
 	cfg.ConnConfig.RuntimeParams["application_name"] = "group-test-" + groupUUID(t)
 	db := groupPool(t, cfg)
 	f := &groupFixture{t: t, db: db, s: &authService{db: db, codec: &shared.Codec{Key: []byte("group-test-only-signing-key-at-least-32-bytes"), Now: time.Now}, now: time.Now}}
-	// Register cleanup before inserting anything. All deletes are scoped to this
-	// fixture's UUID users and their conversations, including every receipt FK.
-	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		queries := []string{
-			`DELETE FROM outbox_events WHERE aggregate_type='session' AND aggregate_id IN (SELECT (payload->>'sessionId')::uuid FROM user_sync_events WHERE user_id=ANY($1::uuid[]) AND event_type='session.revoked')`,
-			`DELETE FROM outbox_events WHERE aggregate_id=ANY($1::uuid[]) OR conversation_id IN (SELECT conversation_id FROM conversations WHERE created_by=ANY($1::uuid[]))`,
-			`DELETE FROM user_sync_events WHERE user_id=ANY($1::uuid[])`,
-			`DELETE FROM group_operation_receipts WHERE actor_id=ANY($1::uuid[]) OR conversation_id IN (SELECT conversation_id FROM conversations WHERE created_by=ANY($1::uuid[]))`,
-			`DELETE FROM messages WHERE conversation_id IN (SELECT conversation_id FROM conversations WHERE created_by=ANY($1::uuid[]))`,
-			`DELETE FROM friendships WHERE user_low_id=ANY($1::uuid[]) OR user_high_id=ANY($1::uuid[])`,
-			`DELETE FROM conversation_members WHERE conversation_id IN (SELECT conversation_id FROM conversations WHERE created_by=ANY($1::uuid[]))`,
-			`DELETE FROM conversations WHERE created_by=ANY($1::uuid[])`,
-			`DELETE FROM sessions WHERE user_id=ANY($1::uuid[])`,
-			`DELETE FROM users WHERE user_id=ANY($1::uuid[])`,
-		}
-		for _, q := range queries {
-			if _, err := db.Exec(ctx, q, f.users); err != nil {
-				t.Errorf("fixture cleanup: %v", err)
-			}
-		}
-	})
 	for i := 0; i < n; i++ {
 		id := groupUUID(t)
 		f.users = append(f.users, id)
@@ -874,10 +877,8 @@ func (r *groupCutReader) Read(p []byte) (int, error) {
 func TestGroupServerCommittedButReplyLost(t *testing.T) {
 	f := newGroupFixture(t, 2)
 	f.friend(0, 1)
-	cfg, err := pgxpool.ParseConfig("")
-	if err != nil {
-		t.Fatal(err)
-	}
+	cfg := f.db.Config()
+	var err error
 	cfg.MaxConns = 1
 	cut := newGroupCommitCut()
 	defer cut.unblock()
