@@ -2,8 +2,8 @@ use std::io::{Cursor, Read, Write};
 use std::process::{Command, Output, Stdio};
 use serde_json::Value;
 use wasm_encoder::{
-    BlockType, CodeSection, ConstExpr, ExportKind, ExportSection, Function, FunctionSection,
-    GlobalSection, GlobalType, Instruction, MemorySection, MemoryType, Module, StartSection,
+    BlockType, CodeSection, ConstExpr, EntityType, ExportKind, ExportSection, Function, FunctionSection,
+    GlobalSection, GlobalType, ImportSection, Instruction, MemArg, MemorySection, MemoryType, Module, StartSection,
     TypeSection, ValType,
 };
 
@@ -68,19 +68,31 @@ fn registered_callback_uses_golden_query_and_action() {
 }
 
 fn guest(pages: u64, offset: i32, handler: &[Instruction], start: Option<&[Instruction]>) -> Vec<u8> {
+    guest_with_import(pages, offset, handler, start, None)
+}
+
+fn guest_with_import(pages: u64, offset: i32, handler: &[Instruction], start: Option<&[Instruction]>,
+                     import: Option<(&str, &str, EntityType)>) -> Vec<u8> {
     let mut module = Module::new();
     let mut types = TypeSection::new();
     types.ty().function([ValType::I32], []);
     types.ty().function([], []);
+    types.ty().function([ValType::I32], [ValType::I32]);
     module.section(&types);
 
+    if let Some((namespace, name, ty)) = import {
+        module.section(ImportSection::new().import(namespace, name, ty));
+    }
+    let handler_index = u32::from(matches!(import, Some((_, _, EntityType::Function(_)))));
     let mut functions = FunctionSection::new();
     functions.function(0);
     if start.is_some() { functions.function(1); }
     module.section(&functions);
-    module.section(MemorySection::new().memory(MemoryType {
-        minimum: pages, maximum: None, memory64: false, shared: false, page_size_log2: None
-    }));
+    if !matches!(import, Some((_, _, EntityType::Memory(_)))) {
+        module.section(MemorySection::new().memory(MemoryType {
+            minimum: pages, maximum: None, memory64: false, shared: false, page_size_log2: None
+        }));
+    }
     module.section(GlobalSection::new().global(
         GlobalType { val_type: ValType::I32, mutable: false, shared: false },
         &ConstExpr::i32_const(offset),
@@ -88,8 +100,8 @@ fn guest(pages: u64, offset: i32, handler: &[Instruction], start: Option<&[Instr
     module.section(ExportSection::new()
         .export("memory", ExportKind::Memory, 0)
         .export("im_v1_mailbox", ExportKind::Global, 0)
-        .export("im_v1_event", ExportKind::Func, 0));
-    if start.is_some() { module.section(&StartSection { function_index: 1 }); }
+        .export("im_v1_event", ExportKind::Func, handler_index));
+    if start.is_some() { module.section(&StartSection { function_index: handler_index + 1 }); }
     let mut code = CodeSection::new();
     for instructions in std::iter::once(handler).chain(start) {
         let mut function = Function::new([(1, ValType::I32)]);
@@ -134,6 +146,42 @@ fn rejects_incompatible_modules_and_recovers_for_next_request() {
     let valid = guest(1, 0, &[], None);
     let output = run(vec![frame(b'M', b"invalid"), frame(b'M', &valid), frame(b'E', &event())]);
     assert_eq!(results(output), [(b'I', vec![]), (b'R', vec![]), (b'S', vec![])]);
+}
+
+#[test]
+fn only_the_declared_bridge_can_be_imported() {
+    let bridge_signature = EntityType::Function(2);
+    let memory = EntityType::Memory(MemoryType {
+        minimum: 1, maximum: None, memory64: false, shared: false, page_size_log2: None,
+    });
+    // These are import declarations only. The handler does not call any of them.
+    for (namespace, name, ty) in [
+        ("database", "query", bridge_signature),
+        ("wasi_snapshot_preview1", "path_open", bridge_signature),
+        ("wasi:sockets/tcp", "connect", bridge_signature),
+        ("another_instance", "memory", memory),
+    ] {
+        let module = guest_with_import(1, 0, &[], None, Some((namespace, name, ty)));
+        assert_eq!(results(run(vec![frame(b'M', &module)])), [(b'I', vec![])], "{namespace}.{name}");
+    }
+    outcome(guest_with_import(1, 0, &[], None, Some(("im_v1", "call", bridge_signature))), b'S');
+}
+
+#[test]
+fn consecutive_instances_start_with_private_zeroed_memory() {
+    use Instruction::*;
+    let word = MemArg { offset: 0, align: 2, memory_index: 0 };
+    let private_word = 65_536;
+    let handler = [
+        I32Const(private_word), I32Load(word), If(BlockType::Empty), Unreachable, End,
+        I32Const(private_word), I32Const(37), I32Store(word),
+        I32Const(private_word), I32Load(word), I32Const(37), I32Ne,
+        If(BlockType::Empty), Unreachable, End,
+    ];
+    let module = guest(2, 0, &handler, None);
+    let events = run(vec![frame(b'M', &module), frame(b'E', &event()),
+                          frame(b'M', &module), frame(b'E', &event())]);
+    assert_eq!(results(events), [(b'R', vec![]), (b'S', vec![]), (b'R', vec![]), (b'S', vec![])]);
 }
 
 #[test]
