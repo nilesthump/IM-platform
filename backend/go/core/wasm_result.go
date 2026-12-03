@@ -9,7 +9,7 @@ import (
 )
 
 type wasmBinding struct {
-	event, conversation, actor, plugin, version, kind string
+	event, conversation, actor, plugin, version, kind, hash string
 }
 
 func bindWasmSource(ctx context.Context, tx pgx.Tx, event, conversation, actor string) error {

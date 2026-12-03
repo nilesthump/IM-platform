@@ -6,11 +6,16 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func wasmTestSchemas(t *testing.T) regSchemas {
@@ -127,6 +132,93 @@ func registerWasmTestArtifact(t *testing.T, f *groupFixture, b wasmBinding, sche
  VALUES($1,$2,$3,$4,'PUBLIC',true,false,false),($1,$2,$3,$4,'TEST',true,true,true)`, b.actor, b.conversation, b.plugin, b.version)
 	grant := regCanonical(regObject{"grantFormat": "1", "purpose": "PUBLIC", "permissions": perms, "pluginVersion": b.version})
 	f.exec(`INSERT INTO plugin_instances(conversation_id,plugin_id,active_version,grants,status) VALUES($1,$2,$3,$4::jsonb,'ENABLED')`, b.conversation, b.plugin, b.version, string(grant))
+}
+
+func TestWasmDispatchKnownOutcomes(t *testing.T) {
+	ctx := context.Background()
+	f := newGroupFixture(t, 2)
+	f.friend(0, 1)
+	b := wasmBinding{actor: f.users[0], conversation: f.create(0, 1).ConversationID, plugin: groupUUID(t), version: "1.0.0"}
+	registerWasmTestArtifact(t, f, b, wasmTestSchemas(t))
+	send := func() {
+		frame := sendFrame{RequestID: groupUUID(t)}
+		frame.Payload.ConversationID = b.conversation
+		frame.Payload.Content = textContent{Kind: "TEXT", Text: "committed source"}
+		if _, err := f.s.commitMessage(ctx, f.claims[0], frame); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d := newWasmDispatcher(f.s)
+	var attempts atomic.Int32
+	// Exercise the real token claim, including artifact verification and source
+	// binding. The Host stub controls which trusted outcome the scanner observes.
+	host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var run struct{ Token string }
+		if err := json.NewDecoder(r.Body).Decode(&run); err != nil {
+			t.Error(err)
+			w.WriteHeader(500)
+			return
+		}
+		req := httptest.NewRequest("POST", "/__wasm/claim", nil)
+		req.Header.Set("Authorization", "Bearer "+run.Token)
+		claim := httptest.NewRecorder()
+		d.endpoint(claim, req)
+		var data struct{ Module string }
+		// The Registry business vector exports only echo, without the guest ABI.
+		if claim.Code != 200 || json.Unmarshal(claim.Body.Bytes(), &data) != nil ||
+			data.Module != "AGFzbQEAAAABBQFgAAF/AwIBAAcIAQRlY2hvAAAKBgEEAEEqCw==" {
+			t.Error("expected the verified Registry module", claim.Code)
+			w.WriteHeader(500)
+			return
+		}
+		switch attempts.Add(1) {
+		case 1:
+			w.WriteHeader(503)
+		case 2:
+			fmt.Fprint(w, `{"outcome":"unknown"}`)
+		case 3:
+			fmt.Fprint(w, `{"outcome":"invalid"}`)
+		default:
+			fmt.Fprint(w, `{"outcome":"incompatible"}`)
+		}
+	}))
+	defer host.Close()
+	d.hostURL = host.URL
+	rescan := func(want int32) {
+		t.Helper()
+		if event, _ := d.scan(ctx, "", ""); event == "" {
+			t.Fatal("scan did not visit the committed source")
+		}
+		deadline := time.Now().Add(10 * time.Second)
+		for {
+			d.mu.Lock()
+			idle := len(d.running) == 0
+			d.mu.Unlock()
+			if idle {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("delivery did not finish")
+			}
+			time.Sleep(time.Millisecond)
+		}
+		if got := attempts.Load(); got != want {
+			t.Fatalf("Host saw %d attempts, want %d", got, want)
+		}
+	}
+	send()
+	rescan(1)
+	rescan(2)
+	rescan(3)
+	rescan(3) // invalid suppresses only this invocation.
+	send()
+	rescan(4)
+	send()
+	rescan(4) // incompatible covers even a new event for the same artifact.
+	rescan(4)
+	if n := f.count("SELECT count(*) FROM wasm_execution_results WHERE plugin_id=$1", b.plugin); n != 0 {
+		t.Fatal("unexpected durable completion or resource violation", n)
+	}
 }
 func TestWasmTransactionAndRevocation(t *testing.T) {
 	ctx := context.Background()

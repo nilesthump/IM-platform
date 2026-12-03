@@ -8,7 +8,7 @@ Current Batch: `LOOP1-PLUGIN-WASM-001`
 Batch Status: 双端产品完成本地验证，候选待独立审查
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `review`
-Execution Status: 待常规独立审查
+Execution Status: d59507bc 常规审查 FAIL，修复后的 HEAD 待两项全新独立审查
 Assigned Worktree: H:/.codex/worktrees/w-2228/IM-platform
 Task Branch: task/LOOP1-PLUGIN-WASM-001
 Coordinator: /root
@@ -19,11 +19,16 @@ Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 
 
 ## Current Blockers
 
-产品候选待独立审查和托管验收。
+原候选 `d59507bc59cdb5433fcc183f443af19c8eb3414c` 常规独立审查发现 Go 重派、派发前事件检查及恢复格式三项问题。修复后的已提交候选待独立双审、托管验收和集成。[原始审查报告](evidence/LOOP1-PLUGIN-WASM-001/product-regular-d59507bc.json)
 
 ## Verification
 
-产品提交 `89c75bc266e6fbec5ea0614300b5586a0d48ac6d` 的 `python -Xutf8 -B tests/e2e/parity.py` 通过。两个真实 profile 验证分页、撤权期间同键重试、逐次拒绝、私有存储边界、三次违规停用及 Owner Sync。每端 24 条并行消息均确认、送达及落库。本机 Go P95 为 485 ms，Java 为 531 ms。Go 备份在 Java 恢复后核对了 12 个版本和两类故障。[运行原文](evidence/LOOP1-PLUGIN-WASM-001/product-parity.txt)
+- Command: `python -Xutf8 -B tests/e2e/parity.py`
+  - Result: 在产品提交 89c75bc2 通过，两端各 24 条消息均确认、送达、落库，Go P95 485 ms，Java P95 531 ms。Go 备份在 Java 恢复后核对了 12 个版本和两类故障。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity.txt`
+- Command: `go -C backend/go test -count=1 -v ./plugin-host ./core -run 'TestWasmHost|TestWasmBridge|TestWasmStorageRange'`
+  - Result: Go 宿主在启动前验证完整事件，桥接、槽位与存储向量通过。另在 PostgreSQL 16.14 重扫了真实已签名来源，并验证未知结果保留重试与两种已知失败的抑制范围。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix1.md`
 
 ## Changed Files or Migrations
 
@@ -47,7 +52,7 @@ Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 
 
 ## Uncommitted Changes / Ownership
 
-协调者负责本次送审交接。任务修改随候选提交。主目录的 782 项既有变更归原所有者。
+修复改动归 /root/product_fix1，提交后交还 /root 安排新候选双审。主目录的 782 项既有变更归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

@@ -1,18 +1,104 @@
 package pluginhost
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
 const fid = "00000000-0000-4000-8000-000000000001"
 const actor = "00000000-0000-4000-8000-000000000002"
+
+func TestWasmHostValidatesClaimBeforeStartingWorker(t *testing.T) {
+	// On a valid claim the attempted launch must fail with 503. Every rejected
+	// claim must return 502 before reaching that same launch.
+	t.Setenv("IM_WASM_WORKER", filepath.Join(t.TempDir(), "missing-worker"))
+	raw, err := os.ReadFile("../../../contracts/fixtures/wasm-guest-v1/golden.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct{ Events []json.RawMessage }
+	if err := json.Unmarshal(raw, &fixture); err != nil || len(fixture.Events) < 3 {
+		t.Fatal("missing ABI events", err)
+	}
+	claim := func(event string) string { return `{"module":"AGFzbQEAAAA=","event":` + event + `}` }
+	check := func(t *testing.T, body string, want int) {
+		t.Helper()
+		core := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/__wasm/claim" || r.Header.Get("Authorization") != "Bearer "+fid {
+				t.Error("unexpected Core request", r.URL.Path)
+			}
+			fmt.Fprint(w, body)
+		}))
+		defer core.Close()
+		host := newWorkerHost()
+		host.coreURL = core.URL
+		rec := httptest.NewRecorder()
+		host.run(rec, httptest.NewRequest("POST", "/__wasm/run", strings.NewReader(`{"token":"`+fid+`"}`)))
+		if rec.Code != want {
+			t.Fatalf("HTTP %d, want %d", rec.Code, want)
+		}
+	}
+	events := make([]string, len(fixture.Events))
+	for i, event := range fixture.Events {
+		var compact bytes.Buffer
+		if err := json.Compact(&compact, event); err != nil {
+			t.Fatal(err)
+		}
+		events[i] = compact.String()
+		check(t, claim(events[i]), 503)
+	}
+	check(t, claim(strings.Replace(events[0], "你好 🌍", `\ud83c\udf0d`, 1)), 503)
+	check(t, claim(strings.Replace(events[0], "你好 🌍", strings.Repeat("🌍", 4096), 1)), 503)
+	for _, tc := range []struct {
+		name     string
+		index    int
+		from, to string
+	}{
+		{"duplicate module", 0, `"module":`, `"module":"QQ==","module":`},
+		{"module is array", 0, `"AGFzbQEAAAA="`, `[1]`},
+		{"unexpected claim field", 0, `"module":`, `"extra":0,"module":`},
+		{"duplicate event", 0, `"event":{`, `"event":null,"event":{`},
+		{"unexpected event field", 0, `"actorId":`, `"extra":null,"actorId":`},
+		{"case folded field", 0, `"actorId":`, `"ActorId":`},
+		{"unknown kind", 0, "message.created", "other"},
+		{"wrong actor ID", 0, `"actorId":"0`, `"actorId":"x`},
+		{"wrong version type", 0, `"version":"1.0.0"`, `"version":1`},
+		{"wrong sender", 0, `"senderId":"0`, `"senderId":"1`},
+		{"wrong conversation", 0, `"payload":{"conversationId":"0`, `"payload":{"conversationId":"1`},
+		{"missing request ID", 0, `"requestId":`, `"x":`},
+		{"wrong sequence", 0, `"seq":1`, `"seq":0`},
+		{"wrong message kind", 0, "TEXT", "OTHER"},
+		{"wrong timestamp", 0, "2026-12-02", "2026-02-31"},
+		{"invalid offset", 0, "01:00:00Z", "01:00:00+23:60"},
+		{"duplicate nested key", 0, `"text":`, `"t\u0065xt":0,"text":`},
+		{"empty text", 0, "你好 🌍", ""},
+		{"oversized text", 0, "你好 🌍", strings.Repeat("🌍", 4097)},
+		{"unpaired surrogate", 0, "你好 🌍", `\ud800`},
+		{"invalid UTF-8", 0, "你好 🌍", string([]byte{0xff})},
+		{"wrong member payload", 1, "memberId", "userId"},
+		{"bad lifecycle status", 2, "ENABLED", "OTHER"},
+		{"bad affected plugin", 2, `"payload":{"pluginId":"0`, `"payload":{"pluginId":"x`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := claim(events[tc.index])
+			if !strings.Contains(body, tc.from) {
+				t.Fatal("source fixture missing field")
+			}
+			check(t, strings.Replace(body, tc.from, tc.to, 1), 502)
+		})
+	}
+	check(t, claim(events[0])+" {}", 502)
+}
 
 func TestWasmBridgeReplyAndFrame(t *testing.T) {
 	source := []byte(fmt.Sprintf(`{"actorId":%q,"pluginId":%q,"version":"1","conversationId":%q}`, actor, fid, fid))

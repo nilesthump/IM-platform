@@ -3,6 +3,7 @@ package pluginhost
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -161,16 +162,13 @@ func (h *workerHost) run(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(502)
 		return
 	}
-	var claim struct {
-		Module []byte
-		Event  json.RawMessage
-	}
-	var event struct{ ConversationID, PluginID, Version, ActorID, EventID string }
-	if json.Unmarshal(data, &claim) != nil || len(claim.Module) == 0 || len(claim.Module) > moduleLimit || len(claim.Event) == 0 || len(claim.Event) > mailboxSize || json.Unmarshal(claim.Event, &event) != nil || event.ConversationID == "" || event.PluginID == "" || event.ActorID == "" || event.Version == "" || event.EventID == "" {
+	module, rawEvent, event, err := decodeClaim(data)
+	if err != nil {
+		log.Printf("Wasm claim failed validation: %v", err)
 		w.WriteHeader(502)
 		return
 	}
-	key := event.ConversationID + "/" + event.PluginID
+	key := resultString(event, "conversationId") + "/" + resultString(event, "pluginId")
 	slot, ok := h.reserve(key)
 	if !ok {
 		w.WriteHeader(429)
@@ -188,7 +186,7 @@ func (h *workerHost) run(w http.ResponseWriter, r *http.Request) {
 	p := h.processes[slot]
 	interrupted := make(chan struct{})
 	stop := context.AfterFunc(ctx, func() { p.interrupt(); close(interrupted) })
-	outcome, err := h.execute(ctx, p, command.Token, claim.Module, claim.Event)
+	outcome, err := h.execute(ctx, p, command.Token, module, rawEvent)
 	if !stop() {
 		<-interrupted
 		err = ctx.Err()
@@ -197,7 +195,7 @@ func (h *workerHost) run(w http.ResponseWriter, r *http.Request) {
 		p.interrupt()
 		waitErr := p.cmd.Wait()
 		h.processes[slot] = nil
-		log.Printf("Wasm worker failed for event %s: %v (termination: %v)", event.EventID, err, waitErr)
+		log.Printf("Wasm worker failed for event %s: %v (termination: %v)", resultString(event, "eventId"), err, waitErr)
 		w.WriteHeader(502)
 		return
 	}
@@ -274,6 +272,9 @@ func (h *workerHost) execute(ctx context.Context, p *workerProcess, token string
 }
 
 var wireID = regexp.MustCompile("(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
+
+// time.Parse also accepts single-digit hours, comma fractions and overflowing offsets.
+var wireDateTime = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$`)
 var surrogateEscape = regexp.MustCompile(`\\(?:\\|u[0-9a-fA-F]{4}|.)`)
 
 func validWireStrings(raw []byte) bool {
@@ -305,9 +306,8 @@ func validWireStrings(raw []byte) bool {
 	return previousHigh < 0
 }
 
-// Read a reply's narrow JSON tree, rejecting duplicate names before field
-// lookup. Its deepest legal path is a query page's items array and row object.
-func decodeReply(d *json.Decoder, depth int) (any, error) {
+// Events and bridge replies both have at most three levels below the root.
+func decodeWireValue(d *json.Decoder, depth int) (any, error) {
 	if depth > 3 {
 		return nil, errors.New("unexpected nested result")
 	}
@@ -330,7 +330,7 @@ func decodeReply(d *json.Decoder, depth int) (any, error) {
 			if _, ok = obj[key]; ok {
 				return nil, errors.New("duplicate result key")
 			}
-			obj[key], err = decodeReply(d, depth+1)
+			obj[key], err = decodeWireValue(d, depth+1)
 			if err != nil {
 				return nil, err
 			}
@@ -340,7 +340,7 @@ func decodeReply(d *json.Decoder, depth int) (any, error) {
 	case json.Delim('['):
 		arr := []any{}
 		for d.More() {
-			v, err := decodeReply(d, depth+1)
+			v, err := decodeWireValue(d, depth+1)
 			if err != nil {
 				return nil, err
 			}
@@ -351,6 +351,108 @@ func decodeReply(d *json.Decoder, depth int) (any, error) {
 	default:
 		return tok, nil
 	}
+}
+func wireObject(raw []byte) (map[string]any, error) {
+	if !json.Valid(raw) || !validWireStrings(raw) {
+		return nil, errors.New("invalid Wasm JSON")
+	}
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	value, err := decodeWireValue(d, 0)
+	if err != nil {
+		return nil, err
+	}
+	obj, ok := value.(map[string]any)
+	if !ok {
+		return nil, errors.New("expected Wasm object")
+	}
+	return obj, nil
+}
+
+// Keep the exact event bytes for the mailbox. Read the outer fields once so
+// duplicate or case-folded names cannot select a different module or event.
+func decodeClaim(raw []byte) ([]byte, json.RawMessage, map[string]any, error) {
+	bad := errors.New("invalid Wasm claim")
+	d := json.NewDecoder(bytes.NewReader(raw))
+	if token, err := d.Token(); err != nil || token != json.Delim('{') {
+		return nil, nil, nil, bad
+	}
+	var rawEvent json.RawMessage
+	var module []byte
+	for d.More() {
+		name, err := d.Token()
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		switch name {
+		case "event":
+			if rawEvent != nil || d.Decode(&rawEvent) != nil || len(rawEvent) > mailboxSize {
+				return nil, nil, nil, bad
+			}
+		case "module":
+			var encoded string
+			if module != nil || d.Decode(&encoded) != nil {
+				return nil, nil, nil, bad
+			}
+			module, err = base64.StdEncoding.DecodeString(encoded)
+			if err != nil || len(module) == 0 || len(module) > moduleLimit {
+				return nil, nil, nil, bad
+			}
+		default:
+			return nil, nil, nil, bad
+		}
+	}
+	if token, err := d.Token(); err != nil || token != json.Delim('}') || module == nil {
+		return nil, nil, nil, bad
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return nil, nil, nil, bad
+	}
+	event, err := wireObject(rawEvent)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	if !validEvent(event) {
+		return nil, nil, nil, bad
+	}
+	return module, rawEvent, event, nil
+}
+
+func validEvent(event map[string]any) bool {
+	id := func(obj map[string]any, name string) bool { return wireID.MatchString(resultString(obj, name)) }
+	if len(event) != 7 || !id(event, "eventId") || !id(event, "conversationId") ||
+		!id(event, "actorId") || !id(event, "pluginId") || resultString(event, "version") == "" {
+		return false
+	}
+	p, ok := event["payload"].(map[string]any)
+	if !ok {
+		return false
+	}
+	switch event["event"] {
+	case "message.created":
+		if len(p) != 7 || p["senderId"] != event["actorId"] || p["conversationId"] != event["conversationId"] ||
+			!id(p, "messageId") || !id(p, "requestId") || !resultSeq(p["seq"]) {
+			return false
+		}
+		content, ok := p["content"].(map[string]any)
+		if !ok || len(content) != 2 || content["kind"] != "TEXT" {
+			return false
+		}
+		length := utf8.RuneCountInString(resultString(content, "text"))
+		stamp := strings.ToUpper(resultString(p, "createdAt"))
+		_, err := time.Parse(time.RFC3339Nano, stamp)
+		return err == nil && wireDateTime.MatchString(stamp) && length >= 1 && length <= 4096
+	case "member.joined":
+		return len(p) == 1 && id(p, "memberId")
+	case "plugin.lifecycle":
+		if len(p) == 2 && id(p, "pluginId") {
+			switch p["status"] {
+			case "INSTALLING", "ENABLED", "DISABLED", "INSTALL_FAILED", "AUTO_DISABLED", "UNINSTALLED", "RETAINED", "PURGED":
+				return true
+			}
+		}
+	}
+	return false
 }
 func resultString(obj map[string]any, key string) string { s, _ := obj[key].(string); return s }
 func resultSeq(value any) bool {
@@ -382,18 +484,9 @@ func validRow(query, conversation, actor string, v any) bool {
 }
 func validBridgeReply(q, b, event []byte) error {
 	bad := errors.New("invalid Core bridge reply")
-	if !json.Valid(b) || !validWireStrings(b) {
-		return bad
-	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.UseNumber()
-	value, err := decodeReply(d, 0)
+	result, err := wireObject(b)
 	if err != nil {
 		return err
-	}
-	result, ok := value.(map[string]any)
-	if !ok {
-		return bad
 	}
 	var request struct {
 		Type, Query, PluginID, ConversationID, Version string

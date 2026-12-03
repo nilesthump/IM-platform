@@ -132,4 +132,6 @@ Human 明确批准把无法按 PostgreSQL 16 的 text/jsonb 值域原样保存�
 
 双端 Core、Plugin Host、真实 TLS 消息链与 4 MiB 存储边界已在产品提交 `89c75bc266e6fbec5ea0614300b5586a0d48ac6d` 上完成本地验证。Go 旧测试清理曾遇到 23503。Human 于 2026-12-03 答复“批准调整这三个测试文件”，范围限上述三个既有 Go 测试夹具的数据清理；对应修复与真实 PostgreSQL/NATS 整套复验已完成。[产品记录](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-integration.md) · [最终双端原始结果](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity.txt)
 
-下一步在已提交的 review 队列 HEAD，以同步基线 `05870afe28269ed5cfa2a40e535a27df515c09d8` 到 HEAD 的全部改动交给全新常规审查者。常规通过后，由另一名全新审查者完成错误处理专项。两项状态均为待审。产品分支尚未推送，托管验收、受保护集成、实际 main 验收和主目录同步均待完成。S4 Gate OPEN。
+候选 `d59507bc59cdb5433fcc183f443af19c8eb3414c` 常规独立审查 FAIL，未进入错误处理专项。/root/product_fix1 已修正 Go Core 的确定性失败重派、Go Plugin Host 启动前的完整事件验证，以及恢复记录的 Verification 格式。真实 PostgreSQL 扫描、授权回归及 Host 入口测试均已通过。[原审查报告](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-d59507bc.json) · [修复与验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix1.md)
+
+下一步在干净的修复候选 HEAD，以同步基线 `05870afe28269ed5cfa2a40e535a27df515c09d8` 到 HEAD 的全部改动交给全新常规审查者。常规通过后，由另一名全新审查者完成同一 SHA 的错误处理专项。修复后两项均待审。产品分支尚未推送，托管验收、受保护集成、实际 main 验收和主目录同步均待完成。S4 Gate OPEN。

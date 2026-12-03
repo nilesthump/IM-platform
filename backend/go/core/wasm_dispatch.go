@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -21,12 +22,13 @@ type wasmInvocation struct {
 	claimed, closed bool
 }
 type wasmDispatcher struct {
-	core    *authService
-	mu      sync.Mutex
-	tokens  map[string]*wasmInvocation
-	running map[string]bool
-	hostURL string
-	client  *http.Client
+	core     *authService
+	mu       sync.Mutex
+	tokens   map[string]*wasmInvocation
+	running  map[string]bool
+	rejected []wasmBinding
+	hostURL  string
+	client   *http.Client
 }
 
 func newWasmDispatcher(s *authService) *wasmDispatcher {
@@ -50,13 +52,18 @@ func (d *wasmDispatcher) loop(ctx context.Context) {
 			return
 		case <-ticker.C:
 		}
-		d.mu.Lock()
-		full := len(d.running) >= 2
-		d.mu.Unlock()
-		if full {
-			continue
-		}
-		rows, err := d.core.db.Query(ctx, `SELECT s.event_id,s.conversation_id,s.actor_id,i.plugin_id,i.active_version,o.event_type
+		cursorEvent, cursorPlugin = d.scan(ctx, cursorEvent, cursorPlugin)
+	}
+}
+
+func (d *wasmDispatcher) scan(ctx context.Context, cursorEvent, cursorPlugin string) (string, string) {
+	d.mu.Lock()
+	full := len(d.running) >= 2
+	d.mu.Unlock()
+	if full {
+		return cursorEvent, cursorPlugin
+	}
+	rows, err := d.core.db.Query(ctx, `SELECT s.event_id,s.conversation_id,s.actor_id,i.plugin_id,i.active_version,o.event_type,a.package_hash
    FROM wasm_event_sources s JOIN outbox_events o USING(event_id)
    JOIN plugin_instances i ON i.conversation_id=s.conversation_id AND i.status='ENABLED'
    JOIN plugin_artifacts a ON a.plugin_id=i.plugin_id AND a.version=i.active_version AND a.execution_type='BUSINESS'
@@ -65,54 +72,55 @@ func (d *wasmDispatcher) loop(ctx context.Context) {
    AND i.grants->>'pluginVersion'=i.active_version AND i.grants->'permissions' ? ('event.'||o.event_type)
    AND NOT EXISTS (SELECT 1 FROM wasm_execution_results r WHERE (r.event_id,r.conversation_id,r.plugin_id)=(s.event_id,s.conversation_id,i.plugin_id))
    ORDER BY s.event_id::text,i.plugin_id LIMIT 16`, cursorEvent, cursorPlugin)
-		if err != nil {
-			log.Printf("Wasm source scan failed: %v", err)
-			continue
-		}
-		count := 0
-		var candidates []wasmBinding
-		for rows.Next() {
-			var b wasmBinding
-			if err = rows.Scan(&b.event, &b.conversation, &b.actor, &b.plugin, &b.version, &b.kind); err != nil {
-				break
-			}
-			candidates = append(candidates, b)
-			count++
-		}
-		rows.Close()
-		if err == nil {
-			err = rows.Err()
-		}
-		if err != nil {
-			log.Printf("Wasm source scan failed: %v", err)
-			continue
-		}
-		for _, b := range candidates {
-			key := b.conversation + "/" + b.plugin
-			d.mu.Lock()
-			if len(d.running) >= 2 {
-				d.mu.Unlock()
-				break
-			}
-			cursorEvent, cursorPlugin = b.event, b.plugin
-			if d.running[key] {
-				d.mu.Unlock()
-				continue
-			}
-			d.running[key] = true
-			d.mu.Unlock()
-			go func() {
-				defer func() { d.mu.Lock(); delete(d.running, key); d.mu.Unlock() }()
-				if err := d.deliver(ctx, b); err != nil {
-					log.Printf("Wasm delivery for event %s plugin %s failed: %v", b.event, b.plugin, err)
-				}
-			}()
-		}
-		if count == 0 {
-			cursorEvent, cursorPlugin = "", ""
-		}
+	if err != nil {
+		log.Printf("Wasm source scan failed: %v", err)
+		return cursorEvent, cursorPlugin
 	}
+	count := 0
+	var candidates []wasmBinding
+	for rows.Next() {
+		var b wasmBinding
+		if err = rows.Scan(&b.event, &b.conversation, &b.actor, &b.plugin, &b.version, &b.kind, &b.hash); err != nil {
+			break
+		}
+		candidates = append(candidates, b)
+		count++
+	}
+	rows.Close()
+	if err == nil {
+		err = rows.Err()
+	}
+	if err != nil {
+		log.Printf("Wasm source scan failed: %v", err)
+		return cursorEvent, cursorPlugin
+	}
+	for _, b := range candidates {
+		key := b.conversation + "/" + b.plugin
+		d.mu.Lock()
+		if len(d.running) >= 2 {
+			d.mu.Unlock()
+			break
+		}
+		cursorEvent, cursorPlugin = b.event, b.plugin
+		if d.running[key] || slices.Contains(d.rejected, b) || slices.Contains(d.rejected, wasmBinding{hash: b.hash}) {
+			d.mu.Unlock()
+			continue
+		}
+		d.running[key] = true
+		d.mu.Unlock()
+		go func() {
+			defer func() { d.mu.Lock(); delete(d.running, key); d.mu.Unlock() }()
+			if err := d.deliver(ctx, b); err != nil {
+				log.Printf("Wasm delivery for event %s plugin %s failed: %v", b.event, b.plugin, err)
+			}
+		}()
+	}
+	if count == 0 {
+		cursorEvent, cursorPlugin = "", ""
+	}
+	return cursorEvent, cursorPlugin
 }
+
 func (s *authService) canDispatch(ctx context.Context, b wasmBinding) (allowed bool, err error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -170,7 +178,7 @@ func (d *wasmDispatcher) deliver(ctx context.Context, b wasmBinding) error {
 		return err
 	}
 	doc, ok := wasmObject(raw)
-	if !ok || !wasmKeys(doc, "outcome") {
+	if len(raw) > 256 || !ok || !wasmKeys(doc, "outcome") {
 		return errors.New("invalid Plugin Host reply")
 	}
 	inv.mu.Lock()
@@ -183,7 +191,20 @@ func (d *wasmDispatcher) deliver(ctx context.Context, b wasmBinding) error {
 	outcome := wasmString(doc, "outcome")
 	switch outcome {
 	case "incompatible", "invalid":
-		return fmt.Errorf("Wasm guest %s", outcome)
+		log.Printf("Wasm guest %s for event %s plugin %s", outcome, b.event, b.plugin)
+		if outcome == "incompatible" {
+			b = wasmBinding{hash: b.hash}
+		}
+		d.mu.Lock()
+		// Keep the same bounded, process-local failure history as the Java scanner.
+		if !slices.Contains(d.rejected, b) {
+			if len(d.rejected) == 256 {
+				d.rejected = slices.Delete(d.rejected, 0, 1)
+			}
+			d.rejected = append(d.rejected, b)
+		}
+		d.mu.Unlock()
+		return nil
 	default:
 		return d.core.recordWasmResult(ctx, b, outcome)
 	}
