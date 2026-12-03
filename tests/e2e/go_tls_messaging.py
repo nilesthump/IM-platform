@@ -448,6 +448,14 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
                 subprocess.run(['node', str(ROOT / 'tests/e2e/parity.mjs'), str(client_artifact),
                                 f'https://localhost:{port}'], check=True, timeout=120,
                                env=dict(env, NODE_EXTRA_CA_CERTS=str(ca)))
+            from wasm_tls import exercise as exercise_wasm
+            wasm_tokens = []
+            for name in names:
+                credentials = dict(login_input, username=name, password=registration['request']['body']['password'])
+                status, login = call('POST', '/v1/auth/login', credentials)
+                require(status == 200, 'Wasm E2E login failed')
+                wasm_tokens.append(login['tokens']['accessToken'])
+            exercise_wasm(profile, port, context, sql, call, bind, change_core, users, wasm_tokens, conv)
             if registry_handoff is not None and profile == 'java':
                 recover(registry_handoff,Path(temp),command,docker,compose,config,call,port,context,
                         login_input,registration['request']['body']['password'],
