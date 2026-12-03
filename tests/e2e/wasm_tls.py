@@ -330,15 +330,17 @@ def exercise(profile, port, context, sql, call, bind, change_core, users, tokens
         prefix = f"{VERSION}|{action}|{rid}|"
         check(all(row.startswith(prefix) for row in rows), f"{profile} audit identity differs: {rows}")
         outcomes = [row.removeprefix(prefix) for row in rows]
-        # A completed guest performed both calls. Redelivery of an unconfirmed
-        # invocation may add authorized replays, but never commits another effect.
-        if expected[0] == "committed" and len(outcomes) > len(expected):
-            check(all(x == "replayed" for x in outcomes[len(expected):]),
-                  f"{profile} unexpected redelivery outcome: {outcomes}")
-            print(f"{profile} redelivery audit for {eid} {action}: {outcomes}", flush=True)
-        else:
-            check(len(outcomes) == len(expected), f"{profile} audit count differs: {outcomes}")
         check(outcomes[:len(expected)] == expected, f"{profile} per-attempt audit differs: {outcomes}")
+        # The completed guest fixes the minimum number and order of calls.
+        # Redelivery can replay a receipt or repeat the same storage refusal.
+        # Revocation in the first replay's transaction prevents a new claim.
+        extra = outcomes[len(expected):]
+        if extra:
+            retry = {"committed": "replayed", "limit": "limit", "invalid": "invalid"}.get(expected[0])
+            check(retry is not None and all(outcome == retry for outcome in extra),
+                  f"{profile} unexpected additional audits for {eid}: {outcomes}")
+            print(f"{profile} {eid} {action}: {len(outcomes)} audits, {len(extra)} additional {retry}",
+                  flush=True)
 
     def state(expected):
         actual = sql(f"SELECT status,consecutive_violations FROM plugin_instances WHERE {instance}")
@@ -375,6 +377,7 @@ def exercise(profile, port, context, sql, call, bind, change_core, users, tokens
     sender = socket_for(bind, tokens[0])
     audit(run("WASM_RETRY", "granted-retry"), ["committed", "replayed"])
     audit(run("WASM_INVALID", "invalid-storage"), ["invalid", "invalid"])
+    state("ENABLED|0")
 
     # Revoke only PUBLIC at the first replay's actual transaction boundary.
     # The second guest call reuses the identical immutable event, Action and key.
@@ -427,13 +430,16 @@ def exercise(profile, port, context, sql, call, bind, change_core, users, tokens
 
     check(int(sql(usage)) == cap - 7, "fixture usage before the boundary put")
     storage_step("EXACT", "storage-at-cap", cap, "null")
+    state("ENABLED|0")
     storage_step("OVER", "storage-above-cap", cap, "null")
     state("ENABLED|1")
     # Pre-existing state may be over quota. Authorized operations can hold
     # usage steady, reduce it while still over, or delete their private state.
     sql(f"UPDATE plugin_kv SET value=to_jsonb(repeat('x',{payload_size + 10})) WHERE {instance} AND key='seed'")
     storage_step("OVER", "storage-legacy-growth", cap + 10, "null")
+    state("ENABLED|2")
     storage_step("EVEN", "storage-legacy-equal", cap + 10, "null")
+    state("ENABLED|0")
     storage_step("SHRINK", "storage-legacy-shrink", cap + 7, "1")
     storage_step("DELETE", "storage-legacy-delete", 4, "1")
     state("ENABLED|0")
