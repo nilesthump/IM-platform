@@ -5,45 +5,45 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: Action 参数冻结候选待独立验收
+Batch Status: 共用 worker 已通过本地锁定构建和六项测试，待双端接入
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `active`
-Execution Status: 首轮常规审查 FAIL，已修复嵌套参数的存储检查与重放比较；新提交的双审待执行
+Execution Status: 产品实现中
 Assigned Worktree: H:/.codex/worktrees/w-2228/IM-platform
 Task Branch: task/LOOP1-PLUGIN-WASM-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-PR120 已完成来宾 ABI、事件身份、实例 grants 和迁移 0004 的独立双审、托管 CI、受保护合入与主目录安全同步。产品任务由 backlog 经 ready 进入 active。
+PR121 已冻结 Action 参数的存储值域和逐次拒绝审计。独立常规、专项、候选与实际主线 CI、受保护集成和主目录同步均已核验。[独立收据](evidence/LOOP1-PLUGIN-WASM-001/pr121-main-audit.json)
+
+常驻 Rust worker 已运行冻结的 Wasm 来宾，按 ABI 透传一次成员查询和一次发送消息 Action。启动与处理函数共用 fuel 和时钟，超额的初始或增长内存按调用归类。
 
 ## Current Blockers
 
-本次人工批准了 Action 参数无法按值存储时逐次审计的 invalid 拒绝。产品接入取决于该契约冻结验收。S4 OPEN。
+任务仍在 active。下一步由 Go 与 Java 的 Plugin Host 监督 worker，Core 负责当前授权、审计和持久化。
 
 ## Verification
 
-- Command: `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`
-  - Result: 冻结候选在干净工作树通过恢复检查。PostgreSQL 16 的 15 个测试、账本故障回归与来宾和授权向量已通过。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr120-main-audit.json`
-
-- 本次冻结：ABI 校验、14 组存储向量、PostgreSQL 16 数据库测试（16/16）、既有 Plugin、Registry 和架构检查通过。[人工决定、命令和结果](evidence/LOOP1-PLUGIN-WASM-001/action-storage.md)
+- Command: `cargo test --locked --offline --target x86_64-unknown-linux-gnu -- --test-threads=1`
+  - Result: Wasmtime 50.0.1，六项子进程测试通过，包括初始五页拒绝、增长拒绝、启动与处理函数共用执行量，以及可信桥接超时明确失败。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/worker-verification.md`
 
 ## Changed Files or Migrations
 
-本冻结修改 Wasm 来宾契约说明、共享 Action 参数向量与校验、数据库集成测试，以及任务和证据。继续使用迁移 0004。
+共用 worker 的 Rust 源码、依赖锁与进程测试位于 `backend/plugin-host/worker/`。PR121 验收收据、产品验证记录和最新检查点已归档。
 
 ## Known Failures, Risks, and Assumptions
 
-未提交的 worker 在五页实例化拒绝时误报进程故障，恢复实现后须修复。旧授权缺失或不可识别时禁止运行。真实 Go 与 Java 双端的资源与故障验证尚待取得。PR120 首次 actual-main 容器构建故障及最终验收已归档。
+旧授权恢复、PUBLIC 撤权、逐次审计及连续三次违规后的停用和通知需要两个真实 profile 实测。并行 IM 正常收发、落库及尾延迟也待验证。
 
 ## Next Exact Action
 
-由新的审查者对修复提交依次进行独立常规审查、另一独立错误专项审查，通过后提交精确候选 CI、受保护集成、实际 main 验证及安全同步。随后恢复 worker 和双端接入。
+把 Rust worker 装入两种 Plugin Host 镜像，接入逐实例调度、编译与桥接超时、进程回收和 Core 的事件、Query、Action 与结果事务。对两个 profile 用相同制品执行撤权与熔断验收。
 
 ## Last Known Good Commit
 
-`baf923bfbadf075b0cd1359837c38e2180cf4651`（PR120 已同步 actual main）。
+`05870afe28269ed5cfa2a40e535a27df515c09d8`（PR121 已同步实际 main）。
 
 ## Latest Checkpoint
 
@@ -51,8 +51,8 @@ PR120 已完成来宾 ABI、事件身份、实例 grants 和迁移 0004 的独�
 
 ## Uncommitted Changes / Ownership
 
-激活提交 bb1ddb82 由协调者保留。首轮 Action 参数冻结归 /root/freeze，嵌套遍历修复归 /root/fix1；未跟踪的 backend/plugin-host/worker 属于原产品作者。主目录原有 782 条路径归原所有者。
+本轮提交由 /root/worker 负责 worker、测试、此恢复记录与 PR121 归档。后续双端接入和主目录同步由 /root 协调。主目录已有变更归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
-ADR-0017 和 ADR-0018 及已接受契约约束本任务。用户明确批准实例授权格式与两个真实 profile 的兼容、撤权验证。
+PR121 的冻结依据和批准原文见 [Action 存储值域决定](evidence/LOOP1-PLUGIN-WASM-001/action-storage.md)。当前 worker 使用 ADR-0017 的引擎及限额和 ADR-0018 的来宾 ABI。

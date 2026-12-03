@@ -113,7 +113,7 @@ Human 明确批准把无法按 PostgreSQL 16 的 text/jsonb 值域原样保存�
 
 `python -Xutf8 -B contracts/plugin-api/verify-instance-grants.py` 从同一组已安装实例向量核对结构、当前版本和选定用途下的授权。
 
-本冻结执行真实 PostgreSQL 16 的 `DB_TEST_ENABLE=1 python3 -Xutf8 -B -m unittest discover -s tests/database -v`（16/16 通过）及上述来宾、Plugin、Registry、架构校验。详情见[本次冻结证据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/action-storage.md)。首轮常规审查对 c0b67ff6 判定 FAIL，专项未启动。修复已在本地复验嵌套值存储、同键重放和逐次拒绝；修复提交的两项独立审查待执行。
+本冻结执行真实 PostgreSQL 16 的 `DB_TEST_ENABLE=1 python3 -Xutf8 -B -m unittest discover -s tests/database -v`（16/16 通过）及上述来宾、Plugin、Registry、架构校验。详情见[本次冻结证据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/action-storage.md)。首轮常规审查对 c0b67ff6 判定 FAIL。修复提交 c6c7e68a 已通过常规审查及另一独立专项审查，详见 PR121 主线验收收据。
 
 # Evidence
 
@@ -121,8 +121,10 @@ Human 明确批准把无法按 PostgreSQL 16 的 text/jsonb 值域原样保存�
 
 # Handoff
 
-工作树 H:/.codex/worktrees/w-2228/IM-platform，task/LOOP1-PLUGIN-WASM-001，稳定起点为 baf923bfbadf075b0cd1359837c38e2180cf4651。冻结收据 spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr120-main-audit.json。已在本地保全主目录的 782 条原有路径和索引。产品代码从受验收的 main 开始，协调者 /root 分配单一写权。
+分支 `task/LOOP1-PLUGIN-WASM-001`，工作树 `H:/.codex/worktrees/w-2228/IM-platform`。PR121 候选 `c6c7e68affdbc27cb6bad5f028a05b7bd5955efa` 已通过两项独立审查、托管验收和受保护集成；实际主线 `05870afe28269ed5cfa2a40e535a27df515c09d8` 已验证并安全同步。[PR121 原始收据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/pr121-main-audit.json)
+
+共用 Rust worker 在固定编译来宾上交付两次实际桥接，五页初始内存现能报告已确认的配额违规。`cargo test --locked --offline --target x86_64-unknown-linux-gnu -- --test-threads=1` 六项全过。实现及此交接归 /root/worker，双端产品和受保护同步由 /root 协调。[本地运行结果与待验事项](../../progress/evidence/LOOP1-PLUGIN-WASM-001/worker-verification.md)
 
 # Next Action
 
-协调者先对本次修复的确切提交启动新的独立常规审查，通过后再对同一 SHA 启动另一独立错误专项审查，再经托管 CI、受保护集成、实际主线验证及安全同步。产品恢复时修正 worker 五页实例化拒绝误分类，再完成 Go、Java 正常入口及双端实测。
+接入 Go、Java 的 Plugin Host 监督和 Core 的事件、授权与结果事务，随后测量两个真实 profile 的撤权、熔断与并行 IM。产品任务保持 active，S4 Gate OPEN。
