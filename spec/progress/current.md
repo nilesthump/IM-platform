@@ -5,10 +5,10 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: 两端消息时间戳已修复，等待新候选双审及集成
+Batch Status: Go Action 的嵌套 JSON 解析已修复，等待新候选双审及集成
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `review`
-Execution Status: c45d779b 的常规审查发现日期错误后中断，修复后的 HEAD 待两项全新独立审查
+Execution Status: 8ae8292b 常规独立审查 FAIL，修复后的 HEAD 待两项全新独立审查
 Assigned Worktree: H:/.codex/worktrees/w-2228/IM-platform
 Task Branch: task/LOOP1-PLUGIN-WASM-001
 Coordinator: /root
@@ -19,16 +19,16 @@ Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 
 
 ## Current Blockers
 
-候选 `c45d779b0ef955bff0c5b4dd72172393984aab47` 的常规审查实测 Java 对带符号五位年份和十位小数秒均作出错误判断，审查在形成完整结论前中断。修复后的候选等待新常规审查、另一名审查者的错误处理专项、托管验收及集成。[复现与修复](evidence/LOOP1-PLUGIN-WASM-001/product-fix4.md)
+候选 `8ae8292b01141730114319254e5ba3a219343f4d` 的常规独立审查发现 Go Core 在存储值域判断前错误拒绝嵌套的合法 Action。修复候选待两端 parity、常规独立审查、另一审查者的错误处理专项、托管验收与集成。[审查与修复](evidence/LOOP1-PLUGIN-WASM-001/product-fix5.md)
 
 ## Verification
 
 - Command: `python -Xutf8 -B tests/e2e/parity.py`
-  - Result: 在 c45d779b 通过，两端各 24 条消息均确认并送达，Go P95 468 ms，Java P95 562 ms。将 Go 备份恢复到 Java 后核对了 12 个版本和两类故障。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-c45d779b.txt`
-- Command: `go -C backend/go test -count=1 ./plugin-host`
-  - Result: 通过，宿主正常入口覆盖四位年份、十位小数秒、时区与日历。Wasm 与 WSS 校验器及编译后的 Java 宿主另通过 15 组日期样例。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix4.md`
+  - Result: 在 8ae8292b 两端各 24 条消息均确认并送达，Go P95 485 ms，Java P95 531 ms。Go 备份恢复至 Java 后核验 12 个版本和两类独立故障。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-8ae8292b.txt`
+- Command: `go -C backend/go test -count=1 ./core ./plugin-host -run TestWasm`
+  - Result: 本轮按证据中的正则分组通过 Core、Host 的离线验证，以及独立 PostgreSQL 16.14 容器中的派发、撤权优先、逐次审计、JSONB 写入与等价重放回归。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix5.md`
 
 ## Changed Files or Migrations
 
@@ -40,7 +40,7 @@ Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 
 
 ## Next Exact Action
 
-在修复后的干净提交运行两端 parity，核对新签名来宾的长字段名写入、拒绝、逐次审计和持久值。按顺序在同一 SHA 完成 fresh 常规独立审查与不同 fresh 审查者的错误处理专项。随后推送并验证精确候选 CI、受保护合入、实际 main 和主目录安全同步。
+在修复后的干净提交运行两端 parity，核对同一签名来宾的长字段名写入、拒绝、逐次审计和持久值。按顺序在同一 SHA 完成 fresh 常规独立审查与不同 fresh 审查者的错误处理专项。随后推送并验证精确候选 CI、受保护合入、实际 main 和主目录安全同步。
 
 ## Last Known Good Commit
 
@@ -52,7 +52,7 @@ Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 
 
 ## Uncommitted Changes / Ownership
 
-本轮修复归 /root/timestamp_fix，提交后交还 /root 运行两端 parity 并安排新候选双审。主目录的 782 项既有变更归原所有者。
+本轮修复归 /root/depth_fix，提交后交还 /root 运行两端 parity 并安排新候选双审。主目录的 782 项既有变更归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

@@ -140,4 +140,6 @@ Human 明确批准把无法按 PostgreSQL 16 的 text/jsonb 值域原样保存�
 
 候选 `c45d779b0ef955bff0c5b4dd72172393984aab47` 的双端 parity 已通过。独立常规审查在 Java 实测出 `createdAt` 五位年份误收及十位小数秒误拒，随后中断。/root/timestamp_fix 已按既有消息时间规则修复两个宿主，保留来宾收到的原始字符串。Go 宿主入口回归、Java 编译及两套冻结校验器的日期对照通过。[复现与修复验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix4.md) · [c45d779b 双端运行原文](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-c45d779b.txt)
 
-下一步由 /root 在干净的修复候选 HEAD 运行双端 parity，签名来宾为 `11d8dd59322b0d8e6bf195d8a7354e34645986fb0a685826466d2bf9a6ad596b`。将同步基线 `05870afe28269ed5cfa2a40e535a27df515c09d8` 到 HEAD 的全部改动交给全新常规审查者；通过后交另一名全新审查者完成同一 SHA 的错误处理专项。修复后两项均待审。产品分支尚未推送，托管验收、受保护集成、实际 main 验收和主目录同步均待完成。S4 Gate OPEN。
+候选 `8ae8292b01141730114319254e5ba3a219343f4d` 在相同签名来宾上通过双端 parity。常规独立审查发现，Go Core 的整树解码会提前拒绝部分邮箱内的合法 Action，导致遗漏逐次鉴权与审计。/root/depth_fix 修复了 Go Core 的请求解析和 Host 的回执核对。在本地离线解析与 PostgreSQL 16.14 正常业务回归中验证了值域、等价重放、已存值和逐次审计。[独立报告](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-8ae8292b.json) · [双端运行原文](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-8ae8292b.txt) · [本轮验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix5.md)
+
+下一步由 /root 在本修复的干净提交执行双端 parity。对已同步基线 `05870afe28269ed5cfa2a40e535a27df515c09d8` 至本候选的全部改动安排全新常规独立审查，常规通过后由不同的新审查者在同一 SHA 做错误处理专项。两项均待审。随后核验精确候选 CI、受保护集成、实际 main 和主目录同步。分支 `task/LOOP1-PLUGIN-WASM-001` 仍在 review，最后已接受并同步的版本为上述基线，S4 Gate OPEN。

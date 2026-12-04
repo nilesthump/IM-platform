@@ -15,12 +15,41 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// encoding/json accepts duplicate names and replaces isolated surrogate escapes.
-// The ABI requires rejecting either before a bridge operation is dispatched.
+// The mailbox bounds the complete input. Read one token at a time so the
+// arbitrary plugin_state value does not acquire encoding/json's tree depth limit.
 func wasmObject(raw []byte) (regObject, bool) {
-	if len(raw) == 0 || len(raw) > 65536 || !utf8.Valid(raw) || !json.Valid(raw) {
+	if len(raw) == 0 || len(raw) > 65536 || !utf8.Valid(raw) {
 		return nil, false
 	}
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	if token, err := d.Token(); err != nil || token != json.Delim('{') {
+		return nil, false
+	}
+	obj := regObject{}
+	for d.More() {
+		tok, err := d.Token()
+		key, ok := tok.(string)
+		if !ok || err != nil {
+			return nil, false
+		}
+		if _, duplicate := obj[key]; duplicate {
+			return nil, false
+		}
+		value, ok := wasmField(d, raw)
+		if !ok {
+			return nil, false
+		}
+		obj[key] = value
+	}
+	if token, err := d.Token(); err != nil || token != json.Delim('}') {
+		return nil, false
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return nil, false
+	}
+	// Token accepts isolated surrogate escapes. Syntax and lengths of all
+	// escapes are known valid at this point; check their Unicode pairing.
 	for i := 0; i < len(raw); i++ {
 		if raw[i] != '\\' {
 			continue
@@ -45,53 +74,55 @@ func wasmObject(raw []byte) (regObject, bool) {
 			i += 6
 		}
 	}
+	return obj, true
+}
+
+// Keep containers as slices of the original mailbox. Only call and args have
+// typed fields to unpack; a plugin_state value can pass through as JSON.
+func wasmField(d *json.Decoder, raw []byte) (any, bool) {
+	token, err := d.Token()
+	if err != nil {
+		return nil, false
+	}
+	delim, container := token.(json.Delim)
+	if !container {
+		return token, true
+	}
+	start := d.InputOffset() - 1
 	type level struct {
 		names    map[string]bool
 		wantName bool
 	}
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.UseNumber()
 	var stack []level
 	for {
-		token, err := d.Token()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			return nil, false
-		}
-		delim, _ := token.(json.Delim)
-		if delim == '}' || delim == ']' {
-			stack = stack[:len(stack)-1]
-			continue
-		}
-		if len(stack) > 0 {
-			head := &stack[len(stack)-1]
-			if head.names != nil {
-				if head.wantName {
-					k, ok := token.(string)
-					if !ok || head.names[k] {
-						return nil, false
-					}
-					head.names[k] = true
-				}
-				head.wantName = !head.wantName
-			}
-		}
 		switch delim {
 		case '{':
 			stack = append(stack, level{map[string]bool{}, true})
 		case '[':
 			stack = append(stack, level{})
+		case '}', ']':
+			stack = stack[:len(stack)-1]
+			if len(stack) == 0 {
+				return json.RawMessage(raw[start:d.InputOffset()]), true
+			}
+		}
+		token, err = d.Token()
+		if err != nil {
+			return nil, false
+		}
+		delim, _ = token.(json.Delim)
+		head := &stack[len(stack)-1]
+		if head.names != nil && delim != '}' {
+			if head.wantName {
+				key, ok := token.(string)
+				if !ok || head.names[key] {
+					return nil, false
+				}
+				head.names[key] = true
+			}
+			head.wantName = !head.wantName
 		}
 	}
-	var obj regObject
-	d = json.NewDecoder(bytes.NewReader(raw))
-	d.UseNumber()
-	if d.Decode(&obj) != nil || obj == nil {
-		return nil, false
-	}
-	return obj, true
 }
 
 func wasmNumeric(n json.Number) (json.Number, bool) {
@@ -121,51 +152,45 @@ func wasmNumeric(n json.Number) (json.Number, bool) {
 
 // Normalize numbers losslessly and visit nested keys as well as values.
 // PostgreSQL can reject an unnormalized spelling of a representable number.
-func storageJSON(args regObject) ([]byte, bool) {
-	pending := []any{args}
-	for len(pending) > 0 {
-		i := len(pending) - 1
-		item := pending[i]
-		pending = pending[:i]
-		switch v := item.(type) {
-		case regObject:
-			for k, entry := range v {
-				if strings.IndexByte(k, 0) >= 0 {
-					return nil, false
-				}
-				if n, ok := entry.(json.Number); ok {
-					n, ok = wasmNumeric(n)
-					if !ok {
-						return nil, false
-					}
-					v[k] = n
-				} else {
-					pending = append(pending, entry)
-				}
+func storageJSON(raw json.RawMessage) (string, bool) {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	var normalized []byte
+	var copied int64
+	for {
+		token, err := d.Token()
+		if err == io.EOF {
+			if normalized == nil {
+				return string(raw), true
 			}
-		case []any:
-			for index, entry := range v {
-				if n, ok := entry.(json.Number); ok {
-					n, ok = wasmNumeric(n)
-					if !ok {
-						return nil, false
-					}
-					v[index] = n
-				} else {
-					pending = append(pending, entry)
-				}
-			}
+			return string(append(normalized, raw[copied:]...)), true
+		}
+		if err != nil {
+			panic(fmt.Errorf("invalid previously validated Wasm arguments: %w", err))
+		}
+		switch v := token.(type) {
 		case string:
 			if strings.IndexByte(v, 0) >= 0 {
-				return nil, false
+				return "", false
+			}
+		case json.Number:
+			n, ok := wasmNumeric(v)
+			if !ok {
+				return "", false
+			}
+			if n != v {
+				end := d.InputOffset()
+				normalized = append(normalized, raw[copied:end-int64(len(v))]...)
+				normalized = append(normalized, n...)
+				copied = end
 			}
 		}
 	}
-	return regCanonical(args), true
 }
 
 type guestCall struct {
 	doc, args                      regObject
+	rawArgs                        json.RawMessage
 	action, query, slot, id, token string
 	size                           int
 }
@@ -214,11 +239,13 @@ func parseGuestCall(raw []byte, schemas regSchemas) (guestCall, bool) {
 		c.size = int(size)
 		return c, true
 	}
-	c.doc, ok = obj["call"].(regObject)
+	call, _ := obj["call"].(json.RawMessage)
+	c.doc, ok = wasmObject(call)
 	if !ok || !wasmKeys(obj, "call", "args") || !schemas.matches(c.doc, schemas["v1/Action"], "v1/") {
 		return c, false
 	}
-	c.args, ok = obj["args"].(regObject)
+	c.rawArgs, _ = obj["args"].(json.RawMessage)
+	c.args, ok = wasmObject(c.rawArgs)
 	if !ok {
 		return c, false
 	}
@@ -371,7 +398,7 @@ const wasmStateBytes = `CASE WHEN getdatabaseencoding()='UTF8'
 
 // A non-growing replacement is always allowed, including for an old instance
 // already over quota. Only growth needs the sum of the other keys.
-const wasmExceedsQuota = `WITH input(conversation_id,plugin_id,key,value) AS (VALUES ($1::uuid,$2::text,$3::text,$4::jsonb)),
+const wasmExceedsQuota = `WITH input(conversation_id,plugin_id,key,value) AS (VALUES ($1::uuid,$2::text,$3::text,$4::jsonb->'value')),
 proposed AS (SELECT input.*, ` + wasmStateBytes + ` AS bytes FROM input)
 SELECT CASE WHEN p.bytes <= (SELECT ` + wasmStateBytes + ` FROM plugin_kv k
          WHERE (k.conversation_id,k.plugin_id,k.key)=(p.conversation_id,p.plugin_id,p.key))
@@ -381,7 +408,7 @@ SELECT CASE WHEN p.bytes <= (SELECT ` + wasmStateBytes + ` FROM plugin_kv k
   END FROM proposed p`
 
 func wasmAction(ctx context.Context, tx pgx.Tx, b wasmBinding, c guestCall) (regObject, string, error) {
-	args, ok := storageJSON(c.args)
+	args, ok := storageJSON(c.rawArgs)
 	if !ok {
 		return rejected("invalid"), "invalid", nil
 	}
@@ -392,7 +419,7 @@ func wasmAction(ctx context.Context, tx pgx.Tx, b wasmBinding, c guestCall) (reg
 	err := tx.QueryRow(ctx, `SELECT (s.actor_id=$4 AND r.action=$5 AND r.arguments=$6::jsonb),r.message_id,m.seq
  FROM wasm_action_receipts r JOIN wasm_event_sources s USING(event_id,conversation_id)
  LEFT JOIN messages m ON m.server_message_id=r.message_id
- WHERE r.conversation_id=$1 AND r.plugin_id=$2 AND r.request_id=$3`, b.conversation, b.plugin, c.id, b.actor, c.action, string(args)).Scan(&matches, &messageID, &seq)
+ WHERE r.conversation_id=$1 AND r.plugin_id=$2 AND r.request_id=$3`, b.conversation, b.plugin, c.id, b.actor, c.action, args).Scan(&matches, &messageID, &seq)
 	if err == nil {
 		if !matches {
 			return rejected("conflict"), "conflict", nil
@@ -426,17 +453,16 @@ func wasmAction(ctx context.Context, tx pgx.Tx, b wasmBinding, c guestCall) (reg
 		if c.args["op"] == "delete" {
 			_, err = tx.Exec(ctx, `DELETE FROM plugin_kv WHERE conversation_id=$1 AND plugin_id=$2 AND key=$3`, b.conversation, b.plugin, key)
 		} else {
-			value := string(regCanonical(c.args["value"]))
 			var exceeds bool
-			err = tx.QueryRow(ctx, wasmExceedsQuota, b.conversation, b.plugin, key, value).Scan(&exceeds)
+			err = tx.QueryRow(ctx, wasmExceedsQuota, b.conversation, b.plugin, key, args).Scan(&exceeds)
 			if err != nil {
 				return nil, "", err
 			}
 			if exceeds {
 				return rejected("limit"), "limit", nil
 			}
-			_, err = tx.Exec(ctx, `INSERT INTO plugin_kv(conversation_id,plugin_id,key,value,schema_version) VALUES($1,$2,$3,$4::jsonb,1)
-    ON CONFLICT(conversation_id,plugin_id,key) DO UPDATE SET value=EXCLUDED.value`, b.conversation, b.plugin, key, value)
+			_, err = tx.Exec(ctx, `INSERT INTO plugin_kv(conversation_id,plugin_id,key,value,schema_version) VALUES($1,$2,$3,$4::jsonb->'value',1)
+    ON CONFLICT(conversation_id,plugin_id,key) DO UPDATE SET value=EXCLUDED.value`, b.conversation, b.plugin, key, args)
 		}
 		if err != nil {
 			return nil, "", err
@@ -448,6 +474,6 @@ func wasmAction(ctx context.Context, tx pgx.Tx, b wasmBinding, c guestCall) (reg
 		return nil, "", errors.New("unsupported validated action")
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO wasm_action_receipts(conversation_id,plugin_id,request_id,version,event_id,action,arguments,message_id)
- VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8)`, b.conversation, b.plugin, c.id, b.version, b.event, c.action, string(args), messageID)
+ VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8)`, b.conversation, b.plugin, c.id, b.version, b.event, c.action, args, messageID)
 	return committed, "committed", err
 }

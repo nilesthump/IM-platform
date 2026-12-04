@@ -1,0 +1,662 @@
+{
+  "task": "LOOP1-PLUGIN-WASM-001",
+  "stage": "S4 OPEN",
+  "role": "fresh independent regular pre-CI Review",
+  "reviewer": "/root/regular_8ae",
+  "independence": "Fresh review context, no candidate implementation, fixes, previous review, acceptance, push, integration, shared-repository or ref writes. All review-only fixtures, builds and evidence stored outside the repository. Read-only inspection of product and authority.",
+  "baseline": "05870afe28269ed5cfa2a40e535a27df515c09d8",
+  "candidate": "8ae8292b01141730114319254e5ba3a219343f4d",
+  "branch": "task/LOOP1-PLUGIN-WASM-001",
+  "range": "05870afe28269ed5cfa2a40e535a27df515c09d8..8ae8292b01141730114319254e5ba3a219343f4d",
+  "worktree": "H:/.codex/worktrees/wr/IM-platform",
+  "checkout": "Detached; task branch and clean checkout both resolved to reviewed SHA. Acceptance reported status_entries=0 and diff_lines=0. Final git status --porcelain=v1 --untracked-files=all produced empty stdout and git diff --exit-code HEAD returned 0.",
+  "result": "FAIL",
+  "findings": [
+    {
+      "priority": "P1",
+      "title": "Go rejects a valid in-mailbox Action before the required denied/invalid audit",
+      "locations": [
+        "backend/go/core/wasm_bridge.go:22",
+        "backend/go/core/wasm_bridge.go:185",
+        "backend/go/core/wasm_dispatch.go:268",
+        "backend/go/core/wasm_bridge.go:277",
+        "backend/java/core/im/WasmBridge.java:26",
+        "backend/java/core/im/WasmResult.java:60"
+      ],
+      "authority": [
+        "contracts/plugin-api/WASM-GUEST-V1.md (Documents and identity / typed Action storage and Failure boundary)",
+        "contracts/plugin-api/wasm-guest-v1.schema.json:268",
+        "contracts/plugin-api/verify-wasm-guest.py:53",
+        "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/action-storage.md",
+        "spec/acceptance/s0-sync-plugin.md SP-A-013",
+        "canonical §8.1, §8.3, §11.2"
+      ],
+      "measured": "Offline, using the exact same admitted plugin_state.put call and a single U+0000 scalar inside an array chain. At 317 bytes, Go and Java both parsed and classified storage as false. At 20,297 bytes, Go's production parseGuestCall returned false before storage classification; compiled Java WasmBridge.parse returned a valid Request with storable=false. Node successfully parsed both documents and checked the value and depth. For both equivalent parsed trees the frozen Request schema accepted them and the frozen storage_representable returned false. The affected Go standard library scanner's maximum is 10,000 total open arrays/objects. The 20,297-byte request satisfies the 65,536-byte mailbox limit.",
+      "consequence": "In the normal Core callback, the false shape result sends HTTP 400 before wasmCall. The supervisor converts 400 into invalid-guest B, and neither per-attempt authorization nor an Action audit executes. A currently authorized attempt requires audited rejected/invalid; an unauthorized one requires audited rejected/denied. No database or live service was sent this fixture. HTTP status, worker result, and missing audit follow directly from the observed production branch. The legitimate offline binary probe exits 0 because it records the two actual classifications; the independent review verdict is FAIL.",
+      "limits": "The default Python strict_message uses json.loads and reaches its runtime RecursionError on the raw deep document. The schema permits an arbitrary JSON value at the put leaf; the parsed-tree oracle validates the shape without a recursive walk of that leaf and its iterative storage check confirms U+0000. The raw parser limitation is independently disclosed. No frozen product depth limit is specified; the formal finding concerns the explicit any-depth U+0000 decision. No conclusion about persistence of arbitrary deep ordinary values by PostgreSQL, parser crashes, throughput, or live service availability is needed or claimed.",
+      "remedy": "Preserve mailbox bounds, strict syntax/Unicode/duplicate-key validation and the authorization-first audit for such typed requests. Review the adjacent Go reply parsing on repaired inputs; denied/invalid replies currently return before reply-side argument decoding. Maintain propagation for actual database, audit and commit failures. Recheck both current grant states, repeat attempts, damaged trusted replies and the existing storage vectors. No new public limit or architecture change is justified by this finding."
+    }
+  ],
+  "prior_rounds": [
+    {
+      "candidate": "d59507bc",
+      "status": "Previously identified Go deterministic non-retry behavior, event validation before worker start and recovery format resolved. Observed bounded incompatible/invalid cache and continued retry on unknown outcomes. Independent current-SHA Go Host tests and recovery Acceptance passed."
+    },
+    {
+      "candidate": "c2b17bd5",
+      "status": "Earlier success-reply matching, resource header/body consistency, and input requestId spelling are preserved. Reviewed both Host/Core paths, actual UUID-keyed receipt lookup and per-attempt response spelling. Go Host tests and compiled Java 303-case probe passed."
+    },
+    {
+      "candidate": "0120a13e",
+      "status": "Both supervisors reject the impossible storage-domain replies in existing fixtures. The original 50,001-character nested member case is handled by Java's updated Jackson limits. Both profile E2E includes valid then NUL under one key and checks previously stored value. Current Go Host/Java regression probes pass. The new finding is about the Go request parser's container nesting, independent of name length."
+    },
+    {
+      "candidate": "c45d779b",
+      "status": "Preserved interrupted review status, not a previous full verdict. Current Go normal host tests and the compiled Java supervisor pass the published timestamp regressions with original spellings. Current Java probe returned all 15 expected outcomes including signed five-digit year and ten-place fraction in the accepted PR107 rule."
+    }
+  ],
+  "scope": {
+    "queue": "unique review, 47 tasks checked",
+    "allowed": "62 before/after paths when queue renames are expanded; all Task Spec listed. No contract/database migration/architecture touched relative to accepted baseline. Three old Go test files confine edits to fixture schema setup, lifecycle and test connection selection for cleanup; no loosened business assertions observed.",
+    "canonical_sha256": "ae49a3a2724abe992da642ce3d705904400df320bdcc5ebd933fa6f589b14d31",
+    "pdf_sha256": "546915f639f30cd294f11390da3ade2ce6a85b620bf55727c2a90ca6017d7510",
+    "authority": "Reviewed canonical §§2,3,6.1,8,9,10 SRC-01..07,11,18.3,20, ADR-0015..0018, domain/invariants/acceptance, public contract files and 0001/0003/0004. Reviewed governance minimality, execution scope, independent review, technology selection and error handling.",
+    "responsibility": "Normal Go/Java entrypoints and role-specific Docker/Compose supervise the same Wasmtime 50.0.1 standalone Rust worker. Core owns committed event binding, Registry verification, membership/purpose/permission checks, row locks, effects, receipt and attempts, result/Owner Sync/Outbox transactions. HTTP bridges are internal, fixed destination, per-delivery token. Worker accepts only its frozen import and single unshared memory ABI, meters execution and emits bounded frames. Reviewed actual imports and checked architecture graph. Runtime dependencies have §§3,8,10 and ADR-0014,0017,0018 authority; worker test-only fixture dependencies are not production runtimes. No unjustified new future-stage mechanism or separate public interface identified.",
+    "acceptance": [
+      "1. Established prototype comparison, fixed inputs, raw calibration and limitations in intake/calibration/report and ADR-0017 reviewed. Previous evidence distinguished from this candidate's tests.",
+      "2. Dispatch, immutable Registry fetch, scope, reauthorization, read-only pagination/limits, idempotent receipt, negative/non-BUSINESS resources and audit checked in both product implementations. All four existing direct resource denial probes passed in the Rust suite. The new Go finding prevents complete equivalence and audit compliance.",
+      "3. Reviewed 4-million fuel, 50ms monotonic shared deadline, four 64KiB pages, host two-slot and instance serialization, 4MiB PostgreSQL transaction, success reset, third violation result, Owner Sync and independent IM. Re-ran eight worker tests. Runtime measurement and prior product qualification received separate provenance. No SLA extrapolation.",
+      "4. Independent regular verdict FAIL. No specialist, hosted verification, protected merge, actual-main or main sync for this candidate. S4 open.",
+      "5. Both frozen ABI runners passed; compiled frozen event/Query/TEXT Action round trip, identity checks, audited retry represented in current tests. No independent pre-freeze claim for this SHA.",
+      "6. An isolated read-only-mount PostgreSQL 16.14 instance passed 16/16 existing DB migration tests on this SHA, including upgrade, rollback, concurrency and transaction atomicity. Existing real product transactions and quota evidence reviewed.",
+      "7. Existing fixture checks 20 stored documents and 23 combinations. Actual Core scans/grants enforce legacy no-execution, explicit permission plus exact purpose and current Registry/actor status at dispatch and each retry. Prior dual-profile evidence and current-E2E assertions inspected; release coordinator owns the current exact-head parity run."
+    ]
+  },
+  "runtime_notes": [
+    "Architecture suite 99 tests, 1 platform skip. CI suite 43 tests, 4 platform skips. Existing separate ADR-0004 E2E deferral applies to friend-add authorization only.",
+    "Recovery Acceptance, Go Host and Core unit checks, 8 offline Rust worker tests, Maven 5 tests, Java 15 dates/303 bridge checks, offline Plugin/Registry/grants/guest checks, isolated DB16 16/16 passed. Default git diff --check flagged CRLF in retained evidence, rerun with cr-at-eol succeeded. Sandboxed Go cache access failed initially; approved same command passed. Unrecorded initial advisory tooling mistakes (PowerShell braced globs and summary argument) didn't change repository state or acceptance outcomes.",
+    "Prior c45d779b dual-profile 24/24 per backend, Go P95 468ms and Java 562ms, 12 restored versions/two faults; current-SHA coordinator reports Go passed, Java Maven dependency TLS interrupted first attempt and image rebuild succeeded. Coordinator owns the repeat parity; not attributed to this reviewer. Candidate review already fails independently."
+  ],
+  "recorder": {
+    "id": "R-WASM-REG-8AE",
+    "path": "C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/regular-8ae8292b-recorder/runs/R-WASM-REG-8AE",
+    "capture_mode": "prospective_resume; initial startup/early reads were before registration; report lists material separately. No external account operations.",
+    "validated": true,
+    "events": 72,
+    "final_event_hash": "c6e75eec604b55c4bb66a2191f11bfc97181a6a947c186565950ba8f5f3d6202"
+  },
+  "next": "Keep task in review. Fresh fix in assigned task worktree, then independent regular review and a different independent specialist on that exact committed candidate before CI.",
+  "commands": [
+    {
+      "stderr": "blobs/C-488825e4-05a3-46a0-bd3c-673a8a28ec82.stderr.txt",
+      "stderr_sha256": "6660b55d5ddc23a90bc143d59cd97ee8e2eac08138dcc650f30b3c781c0c994e",
+      "exit": 0,
+      "stdout_sha256": "ba051334ebc33f3162a4fd5be48615e03c8dac8ec7977e7c2752dbc1cf981841",
+      "duration_ms": 109.0,
+      "id": "C-488825e4-05a3-46a0-bd3c-673a8a28ec82",
+      "argv": [
+        "git",
+        "status",
+        "--short",
+        "--branch"
+      ],
+      "stdout": "blobs/C-488825e4-05a3-46a0-bd3c-673a8a28ec82.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-6f00a1c1-f001-4642-ae45-f7bd45cf27e3.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "duration_ms": 94.0,
+      "id": "C-6f00a1c1-f001-4642-ae45-f7bd45cf27e3",
+      "argv": [
+        "git",
+        "diff",
+        "--stat"
+      ],
+      "stdout": "blobs/C-6f00a1c1-f001-4642-ae45-f7bd45cf27e3.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-e5570dfe-c90e-42c8-8f82-970ea161ac40.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "25ee85082d9218b71324783d724a169b66e9b1f9ab3158016fa6f7572199aac9",
+      "duration_ms": 79.0,
+      "id": "C-e5570dfe-c90e-42c8-8f82-970ea161ac40",
+      "argv": [
+        "git",
+        "diff",
+        "--stat",
+        "05870afe28269ed5cfa2a40e535a27df515c09d8",
+        "HEAD"
+      ],
+      "stdout": "blobs/C-e5570dfe-c90e-42c8-8f82-970ea161ac40.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-477f1bde-316c-436f-999a-cc7f94441451.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "b8c40b430372b01286e71ba6a56e420f81930468f64ff33b00dcb5ba12bf84d2",
+      "duration_ms": 78.0,
+      "id": "C-477f1bde-316c-436f-999a-cc7f94441451",
+      "argv": [
+        "git",
+        "log",
+        "-7",
+        "--oneline"
+      ],
+      "stdout": "blobs/C-477f1bde-316c-436f-999a-cc7f94441451.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-e98d1a75-90ef-4f5d-847e-9b4d3846bb55.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "05640286aee656960091d45bd67f2cd2be6c8a9877f0cdc6c6824e8a6b07a38e",
+      "duration_ms": 344.0,
+      "id": "C-e98d1a75-90ef-4f5d-847e-9b4d3846bb55",
+      "argv": [
+        "C:\\Users\\21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "tools/verify_frozen_architecture.py"
+      ],
+      "stdout": "blobs/C-e98d1a75-90ef-4f5d-847e-9b4d3846bb55.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-c4082c6b-31f1-4f59-bfbd-91f18ce40869.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "b3d8ed10065d417d86e226bfd0943a115cd092942b2aca930333a49c87888c5d",
+      "duration_ms": 62.0,
+      "id": "C-c4082c6b-31f1-4f59-bfbd-91f18ce40869",
+      "argv": [
+        "git",
+        "rev-parse",
+        "--show-toplevel"
+      ],
+      "stdout": "blobs/C-c4082c6b-31f1-4f59-bfbd-91f18ce40869.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-cbb8d628-10a7-4709-a466-d1b068fef5f8.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "e3c28c73398b9bc9ad2aac4b3a1a34980f02624f307d0708dbb04518b3c59a8c",
+      "duration_ms": 47.0,
+      "id": "C-cbb8d628-10a7-4709-a466-d1b068fef5f8",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "stdout": "blobs/C-cbb8d628-10a7-4709-a466-d1b068fef5f8.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-8a702ea0-20bf-4abf-9cac-246007677b7b.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "e3c28c73398b9bc9ad2aac4b3a1a34980f02624f307d0708dbb04518b3c59a8c",
+      "duration_ms": 47.0,
+      "id": "C-8a702ea0-20bf-4abf-9cac-246007677b7b",
+      "argv": [
+        "git",
+        "rev-parse",
+        "task/LOOP1-PLUGIN-WASM-001"
+      ],
+      "stdout": "blobs/C-8a702ea0-20bf-4abf-9cac-246007677b7b.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-bbc41eb1-bfdd-498c-bac5-c72b71d85f13.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 2,
+      "stdout_sha256": "7c0975662da9f3c39230e3fbaefd6ea4826f36484656fa4b5db0b02a0770590d",
+      "duration_ms": 63.0,
+      "id": "C-bbc41eb1-bfdd-498c-bac5-c72b71d85f13",
+      "argv": [
+        "git",
+        "diff",
+        "--check",
+        "05870afe28269ed5cfa2a40e535a27df515c09d8",
+        "HEAD"
+      ],
+      "stdout": "blobs/C-bbc41eb1-bfdd-498c-bac5-c72b71d85f13.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-56f8ac8d-c727-4a29-b513-97528cd85c62.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "duration_ms": 94.0,
+      "id": "C-56f8ac8d-c727-4a29-b513-97528cd85c62",
+      "argv": [
+        "git",
+        "-c",
+        "core.whitespace=cr-at-eol",
+        "diff",
+        "--check",
+        "05870afe",
+        "HEAD"
+      ],
+      "stdout": "blobs/C-56f8ac8d-c727-4a29-b513-97528cd85c62.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-6a8ca6d0-2566-45d0-8f69-cd28f71c6c36.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "bd26813661336ad3f33fb2d7ef0c24ae8971679f4026820037c2ec5eb6dce5aa",
+      "duration_ms": 3000.0,
+      "id": "C-6a8ca6d0-2566-45d0-8f69-cd28f71c6c36",
+      "argv": [
+        "C:\\Users\\21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "ci/check_architecture.py",
+        "--scope",
+        "all",
+        "--json"
+      ],
+      "stdout": "blobs/C-6a8ca6d0-2566-45d0-8f69-cd28f71c6c36.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-8c8fc306-286b-4b0b-b7ed-a5940574115f.stderr.txt",
+      "stderr_sha256": "d5f49f92c50f95d356618ea7f6e53f6258ae4fd1538b78ef62b1fb24b5d2c677",
+      "exit": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "duration_ms": 47594.0,
+      "id": "C-8c8fc306-286b-4b0b-b7ed-a5940574115f",
+      "argv": [
+        "C:\\Users\\21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/architecture"
+      ],
+      "stdout": "blobs/C-8c8fc306-286b-4b0b-b7ed-a5940574115f.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-afb5e162-5ece-47d8-a34a-4008826eddf1.stderr.txt",
+      "stderr_sha256": "dc4cb2261ff6d17efc466bd22a6a6422e953bd23770b083b62d0f77b22ac26c8",
+      "exit": 0,
+      "stdout_sha256": "92c2b8c43bdb71a6e4ccb5c062e9afd9992fa86eee07cb3c1d4a543c1e687b52",
+      "duration_ms": 7438.0,
+      "id": "C-afb5e162-5ece-47d8-a34a-4008826eddf1",
+      "argv": [
+        "C:\\Users\\21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/ci"
+      ],
+      "stdout": "blobs/C-afb5e162-5ece-47d8-a34a-4008826eddf1.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-47000e54-4a18-4c1c-8326-e28940f09a77.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "1ebc963302a2587a60c0685b89613c10d25d2e1ee37bf6eff5ba50173f41083f",
+      "duration_ms": 94.0,
+      "id": "C-47000e54-4a18-4c1c-8326-e28940f09a77",
+      "argv": [
+        "C:\\Users\\21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "contracts/plugin-api/verify.py"
+      ],
+      "stdout": "blobs/C-47000e54-4a18-4c1c-8326-e28940f09a77.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-83a80007-5889-4c6d-8c33-52432a01c410.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "7d203fbd09184caa8d80b89d4aa3866b4eb1f0baeeb69e8b890c969c2c72fe07",
+      "duration_ms": 172.0,
+      "id": "C-83a80007-5889-4c6d-8c33-52432a01c410",
+      "argv": [
+        "node",
+        "contracts/plugin-api/verify-registry.mjs"
+      ],
+      "stdout": "blobs/C-83a80007-5889-4c6d-8c33-52432a01c410.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-37b507c7-e57a-407e-9ac5-fe75e4714ecc.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "bc029525be200a95b2c33bf16ad9cea3217ff02926d8cb59868b83ad801b3e26",
+      "duration_ms": 93.0,
+      "id": "C-37b507c7-e57a-407e-9ac5-fe75e4714ecc",
+      "argv": [
+        "C:\\Users\\21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "contracts/plugin-api/verify-instance-grants.py"
+      ],
+      "stdout": "blobs/C-37b507c7-e57a-407e-9ac5-fe75e4714ecc.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-5cc9a9e7-bb01-430b-b90d-45764b7ea1cf.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "7f7fde75ae92ef4ed73bfb460136d3dc184e4e6cc77e8954b196a29d0d6cc0b0",
+      "duration_ms": 110.0,
+      "id": "C-5cc9a9e7-bb01-430b-b90d-45764b7ea1cf",
+      "argv": [
+        "C:\\Users\\21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "contracts/plugin-api/verify-wasm-guest.py"
+      ],
+      "stdout": "blobs/C-5cc9a9e7-bb01-430b-b90d-45764b7ea1cf.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-7ca43cf9-ef5a-4c6a-8043-42c746dafc0a.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "d365e9fc9b0a624630f664b59d3e688a6276a51e99ac57e6d8378c2a9560f45f",
+      "duration_ms": 62.0,
+      "id": "C-7ca43cf9-ef5a-4c6a-8043-42c746dafc0a",
+      "argv": [
+        "node",
+        "contracts/plugin-api/verify-wasm-guest.mjs"
+      ],
+      "stdout": "blobs/C-7ca43cf9-ef5a-4c6a-8043-42c746dafc0a.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-66e84198-d13a-4c41-a1ea-e4d51671b4d3.stderr.txt",
+      "stderr_sha256": "4b968848236291cdf9ac3dff6d07edb0f95fc675f9d182e2c5a47f041c4d5cbb",
+      "exit": 1,
+      "stdout_sha256": "e75f21da08404e4e50d0e3fea4d7514da91a142cfb9be389921d1d057954451b",
+      "duration_ms": 110.0,
+      "id": "C-66e84198-d13a-4c41-a1ea-e4d51671b4d3",
+      "argv": [
+        "go",
+        "-C",
+        "backend/go",
+        "test",
+        "-count=1",
+        "./plugin-host"
+      ],
+      "stdout": "blobs/C-66e84198-d13a-4c41-a1ea-e4d51671b4d3.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-d34481fa-7239-487e-bee6-60c319574f6a.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "b8e98c728a0430910bf1affcc27802266aee6cc9bda34634be1f03b9a8e01c61",
+      "duration_ms": 3797.0,
+      "id": "C-d34481fa-7239-487e-bee6-60c319574f6a",
+      "argv": [
+        "go",
+        "-C",
+        "backend/go",
+        "test",
+        "-count=1",
+        "./plugin-host"
+      ],
+      "stdout": "blobs/C-d34481fa-7239-487e-bee6-60c319574f6a.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-ef6c6cd5-fa5f-4ad9-bb49-33c6c0e98ead.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "55ef8c51f2c6c236763175dd0facca23afba6f7b4988d309572a5d4f29d909f7",
+      "duration_ms": 41046.0,
+      "id": "C-ef6c6cd5-fa5f-4ad9-bb49-33c6c0e98ead",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "tools/verify-loop1-ctrl-002.ps1",
+        "-Mode",
+        "Acceptance"
+      ],
+      "stdout": "blobs/C-ef6c6cd5-fa5f-4ad9-bb49-33c6c0e98ead.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-10fb6044-f85a-4081-a182-681a428090e8.stderr.txt",
+      "stderr_sha256": "9bbef9a714788b6f7870651d8771d239c2a2ea0605c2eb306574dad948fdf766",
+      "exit": 0,
+      "stdout_sha256": "aace4f970faf9ad6f0c318d7cdd89f918a0388a86167d899444afb98709aa950",
+      "duration_ms": 34906.0,
+      "id": "C-10fb6044-f85a-4081-a182-681a428090e8",
+      "argv": [
+        "docker",
+        "run",
+        "--rm",
+        "--pull=never",
+        "--network",
+        "none",
+        "--cap-drop=ALL",
+        "--mount",
+        "type=bind,src=H:/.codex/worktrees/wr/IM-platform,dst=/repo,readonly",
+        "--mount",
+        "type=volume,src=wstudy-rust-cache-1201,dst=/cached-registry,readonly",
+        "-w",
+        "/repo/backend/plugin-host/worker",
+        "-e",
+        "CARGO_NET_OFFLINE=true",
+        "-e",
+        "CARGO_TARGET_DIR=/tmp/fresh-target",
+        "-e",
+        "RUSTFLAGS=-C target-feature=+crt-static",
+        "--entrypoint",
+        "sh",
+        "sha256:b146f25f7b86a32283e44ba0d693dbe266a761dd57cef5754bfd0d3e5ff37aaf",
+        "-ec",
+        "cp -a /cached-registry/cache/. /usr/local/cargo/registry/cache/ && cp -a /cached-registry/index/. /usr/local/cargo/registry/index/ && cargo test --locked --offline --target x86_64-unknown-linux-gnu -- --test-threads=1"
+      ],
+      "stdout": "blobs/C-10fb6044-f85a-4081-a182-681a428090e8.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-911cfd8a-ca06-4297-9371-d413ec87990f.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "ab7c01cb095671dc5d101c9b42135bcb61cad312fc3b1de49015e2c9caa52f00",
+      "duration_ms": 6969.0,
+      "id": "C-911cfd8a-ca06-4297-9371-d413ec87990f",
+      "argv": [
+        "H:\\apache-maven-3.9.15\\bin\\mvn.cmd",
+        "-B",
+        "-o",
+        "-f",
+        "backend/java/pom.xml",
+        "-Dmaven.repo.local=H:/apache-maven-3.9.15/repository",
+        "-Dim.build.dir=C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/regular-8ae8292b-java",
+        "test"
+      ],
+      "stdout": "blobs/C-911cfd8a-ca06-4297-9371-d413ec87990f.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-36473cf3-d6db-46c2-bc0f-7db3dd0a5bcf.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "dc62a60eb0a04f019082d928f5e4c8a1243883f1aa9cbb8f018046d55bcd0fb9",
+      "duration_ms": 1000.0,
+      "id": "C-36473cf3-d6db-46c2-bc0f-7db3dd0a5bcf",
+      "argv": [
+        "java",
+        "-cp",
+        "C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\regular-8ae8292b-java\\test-classes;C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\regular-8ae8292b-java\\classes;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-web\\3.5.16\\spring-boot-starter-web-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter\\3.5.16\\spring-boot-starter-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot\\3.5.16\\spring-boot-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-autoconfigure\\3.5.16\\spring-boot-autoconfigure-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-logging\\3.5.16\\spring-boot-starter-logging-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\ch\\qos\\logback\\logback-classic\\1.5.34\\logback-classic-1.5.34.jar;H:\\apache-maven-3.9.15\\repository\\ch\\qos\\logback\\logback-core\\1.5.34\\logback-core-1.5.34.jar;H:\\apache-maven-3.9.15\\repository\\org\\slf4j\\slf4j-api\\2.0.18\\slf4j-api-2.0.18.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\logging\\log4j\\log4j-to-slf4j\\2.24.3\\log4j-to-slf4j-2.24.3.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\logging\\log4j\\log4j-api\\2.24.3\\log4j-api-2.24.3.jar;H:\\apache-maven-3.9.15\\repository\\org\\slf4j\\jul-to-slf4j\\2.0.18\\jul-to-slf4j-2.0.18.jar;H:\\apache-maven-3.9.15\\repository\\jakarta\\annotation\\jakarta.annotation-api\\2.1.1\\jakarta.annotation-api-2.1.1.jar;H:\\apache-maven-3.9.15\\repository\\org\\yaml\\snakeyaml\\2.4\\snakeyaml-2.4.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-json\\3.5.16\\spring-boot-starter-json-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\core\\jackson-databind\\2.21.4\\jackson-databind-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\core\\jackson-annotations\\2.21\\jackson-annotations-2.21.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\core\\jackson-core\\2.21.4\\jackson-core-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\datatype\\jackson-datatype-jdk8\\2.21.4\\jackson-datatype-jdk8-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\datatype\\jackson-datatype-jsr310\\2.21.4\\jackson-datatype-jsr310-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\module\\jackson-module-parameter-names\\2.21.4\\jackson-module-parameter-names-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-tomcat\\3.5.16\\spring-boot-starter-tomcat-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\tomcat\\embed\\tomcat-embed-core\\10.1.55\\tomcat-embed-core-10.1.55.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\tomcat\\embed\\tomcat-embed-el\\10.1.55\\tomcat-embed-el-10.1.55.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\tomcat\\embed\\tomcat-embed-websocket\\10.1.55\\tomcat-embed-websocket-10.1.55.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-web\\6.2.19\\spring-web-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\io\\micrometer\\micrometer-observation\\1.15.12\\micrometer-observation-1.15.12.jar;H:\\apache-maven-3.9.15\\repository\\io\\micrometer\\micrometer-commons\\1.15.12\\micrometer-commons-1.15.12.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-webmvc\\6.2.19\\spring-webmvc-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-aop\\6.2.19\\spring-aop-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-context\\6.2.19\\spring-context-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-expression\\6.2.19\\spring-expression-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-websocket\\3.5.16\\spring-boot-starter-websocket-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-messaging\\6.2.19\\spring-messaging-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-websocket\\6.2.19\\spring-websocket-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-jdbc\\6.2.19\\spring-jdbc-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-beans\\6.2.19\\spring-beans-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-core\\6.2.19\\spring-core-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-jcl\\6.2.19\\spring-jcl-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-tx\\6.2.19\\spring-tx-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\postgresql\\postgresql\\42.7.11\\postgresql-42.7.11.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\security\\spring-security-crypto\\6.5.11\\spring-security-crypto-6.5.11.jar;H:\\apache-maven-3.9.15\\repository\\io\\nats\\jnats\\2.23.0\\jnats-2.23.0.jar;H:\\apache-maven-3.9.15\\repository\\org\\jspecify\\jspecify\\1.0.0\\jspecify-1.0.0.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\jupiter\\junit-jupiter\\5.12.2\\junit-jupiter-5.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\jupiter\\junit-jupiter-api\\5.12.2\\junit-jupiter-api-5.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\opentest4j\\opentest4j\\1.3.0\\opentest4j-1.3.0.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\platform\\junit-platform-commons\\1.12.2\\junit-platform-commons-1.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\apiguardian\\apiguardian-api\\1.1.2\\apiguardian-api-1.1.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\jupiter\\junit-jupiter-params\\5.12.2\\junit-jupiter-params-5.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\jupiter\\junit-jupiter-engine\\5.12.2\\junit-jupiter-engine-5.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\platform\\junit-platform-engine\\1.12.2\\junit-platform-engine-1.12.2.jar;",
+        "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/EventTimestampProbe.java",
+        "contracts/fixtures/wasm-guest-v1/golden.json",
+        "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/event-timestamps.json"
+      ],
+      "stdout": "blobs/C-36473cf3-d6db-46c2-bc0f-7db3dd0a5bcf.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-29c64adf-3f6f-40ef-8d6f-6745e74df52a.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "3200aa17416207b46776b338542ccbb37ef901285ba937acab88236989118c2c",
+      "duration_ms": 1265.0,
+      "id": "C-29c64adf-3f6f-40ef-8d6f-6745e74df52a",
+      "argv": [
+        "java",
+        "-cp",
+        "C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\regular-8ae8292b-java\\test-classes;C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\regular-8ae8292b-java\\classes;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-web\\3.5.16\\spring-boot-starter-web-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter\\3.5.16\\spring-boot-starter-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot\\3.5.16\\spring-boot-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-autoconfigure\\3.5.16\\spring-boot-autoconfigure-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-logging\\3.5.16\\spring-boot-starter-logging-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\ch\\qos\\logback\\logback-classic\\1.5.34\\logback-classic-1.5.34.jar;H:\\apache-maven-3.9.15\\repository\\ch\\qos\\logback\\logback-core\\1.5.34\\logback-core-1.5.34.jar;H:\\apache-maven-3.9.15\\repository\\org\\slf4j\\slf4j-api\\2.0.18\\slf4j-api-2.0.18.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\logging\\log4j\\log4j-to-slf4j\\2.24.3\\log4j-to-slf4j-2.24.3.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\logging\\log4j\\log4j-api\\2.24.3\\log4j-api-2.24.3.jar;H:\\apache-maven-3.9.15\\repository\\org\\slf4j\\jul-to-slf4j\\2.0.18\\jul-to-slf4j-2.0.18.jar;H:\\apache-maven-3.9.15\\repository\\jakarta\\annotation\\jakarta.annotation-api\\2.1.1\\jakarta.annotation-api-2.1.1.jar;H:\\apache-maven-3.9.15\\repository\\org\\yaml\\snakeyaml\\2.4\\snakeyaml-2.4.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-json\\3.5.16\\spring-boot-starter-json-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\core\\jackson-databind\\2.21.4\\jackson-databind-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\core\\jackson-annotations\\2.21\\jackson-annotations-2.21.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\core\\jackson-core\\2.21.4\\jackson-core-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\datatype\\jackson-datatype-jdk8\\2.21.4\\jackson-datatype-jdk8-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\datatype\\jackson-datatype-jsr310\\2.21.4\\jackson-datatype-jsr310-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\module\\jackson-module-parameter-names\\2.21.4\\jackson-module-parameter-names-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-tomcat\\3.5.16\\spring-boot-starter-tomcat-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\tomcat\\embed\\tomcat-embed-core\\10.1.55\\tomcat-embed-core-10.1.55.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\tomcat\\embed\\tomcat-embed-el\\10.1.55\\tomcat-embed-el-10.1.55.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\tomcat\\embed\\tomcat-embed-websocket\\10.1.55\\tomcat-embed-websocket-10.1.55.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-web\\6.2.19\\spring-web-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\io\\micrometer\\micrometer-observation\\1.15.12\\micrometer-observation-1.15.12.jar;H:\\apache-maven-3.9.15\\repository\\io\\micrometer\\micrometer-commons\\1.15.12\\micrometer-commons-1.15.12.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-webmvc\\6.2.19\\spring-webmvc-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-aop\\6.2.19\\spring-aop-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-context\\6.2.19\\spring-context-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-expression\\6.2.19\\spring-expression-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-websocket\\3.5.16\\spring-boot-starter-websocket-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-messaging\\6.2.19\\spring-messaging-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-websocket\\6.2.19\\spring-websocket-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-jdbc\\6.2.19\\spring-jdbc-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-beans\\6.2.19\\spring-beans-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-core\\6.2.19\\spring-core-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-jcl\\6.2.19\\spring-jcl-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-tx\\6.2.19\\spring-tx-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\postgresql\\postgresql\\42.7.11\\postgresql-42.7.11.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\security\\spring-security-crypto\\6.5.11\\spring-security-crypto-6.5.11.jar;H:\\apache-maven-3.9.15\\repository\\io\\nats\\jnats\\2.23.0\\jnats-2.23.0.jar;H:\\apache-maven-3.9.15\\repository\\org\\jspecify\\jspecify\\1.0.0\\jspecify-1.0.0.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\jupiter\\junit-jupiter\\5.12.2\\junit-jupiter-5.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\jupiter\\junit-jupiter-api\\5.12.2\\junit-jupiter-api-5.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\opentest4j\\opentest4j\\1.3.0\\opentest4j-1.3.0.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\platform\\junit-platform-commons\\1.12.2\\junit-platform-commons-1.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\apiguardian\\apiguardian-api\\1.1.2\\apiguardian-api-1.1.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\jupiter\\junit-jupiter-params\\5.12.2\\junit-jupiter-params-5.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\jupiter\\junit-jupiter-engine\\5.12.2\\junit-jupiter-engine-5.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\platform\\junit-platform-engine\\1.12.2\\junit-platform-engine-1.12.2.jar;",
+        "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/BridgeReplyProbe.java",
+        "contracts/fixtures/wasm-guest-v1/golden.json"
+      ],
+      "stdout": "blobs/C-29c64adf-3f6f-40ef-8d6f-6745e74df52a.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-a35b4119-51ee-4d4f-84b0-f1b69fcfa749.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "f33a1e825d5a9f6a1bf6682d93cb9837e79dd196d55b95c40d7178d94a9c780f",
+      "duration_ms": 3281.0,
+      "id": "C-a35b4119-51ee-4d4f-84b0-f1b69fcfa749",
+      "argv": [
+        "go",
+        "-C",
+        "backend/go",
+        "test",
+        "-count=1",
+        "./core",
+        "-run",
+        "TestWasm(Bridge|StorageRange)"
+      ],
+      "stdout": "blobs/C-a35b4119-51ee-4d4f-84b0-f1b69fcfa749.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-b6ebd99f-e3ab-483f-aebc-ec715e5b1050.stderr.txt",
+      "stderr_sha256": "22b311b156f4092383b68f6f6ebe3f68de55440082e991285b6c3ec16de48cd3",
+      "exit": 0,
+      "stdout_sha256": "fa78f36886c7130621dcc0d7a2fc39dfe80437f862d77ac3775d2d44350b2b15",
+      "duration_ms": 27875.0,
+      "id": "C-b6ebd99f-e3ab-483f-aebc-ec715e5b1050",
+      "argv": [
+        "docker",
+        "run",
+        "--rm",
+        "--pull=never",
+        "--network",
+        "none",
+        "--user",
+        "postgres",
+        "--entrypoint",
+        "sh",
+        "--mount",
+        "type=bind,src=H:/.codex/worktrees/wr/IM-platform,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "-e",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "-e",
+        "PGHOST=/tmp",
+        "-e",
+        "PGUSER=postgres",
+        "-e",
+        "PGDATABASE=postgres",
+        "-e",
+        "DB_TEST_ENABLE=1",
+        "im-db-review-runtime:latest",
+        "-ec",
+        "initdb -D /tmp/review-db -A trust --encoding=UTF8 --no-locale >/dev/null && pg_ctl -D /tmp/review-db -o '-k /tmp -c listen_addresses=' -l /tmp/review-log -w start && psql -XtAc 'show server_version' && python3 -Xutf8 -B -m unittest discover -s tests/database -v"
+      ],
+      "stdout": "blobs/C-b6ebd99f-e3ab-483f-aebc-ec715e5b1050.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-f473705b-6401-4408-9c39-682e414ae6c7.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "cf70bc6d60cde5ba9ee617fd856e1bec823ef7acc56a6c57003fb98696f26b7d",
+      "duration_ms": 188.0,
+      "id": "C-f473705b-6401-4408-9c39-682e414ae6c7",
+      "argv": [
+        "node",
+        "C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/regular-8ae8292b-shape/make.cjs",
+        "C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/regular-8ae8292b-shape"
+      ],
+      "stdout": "blobs/C-f473705b-6401-4408-9c39-682e414ae6c7.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-90dad654-cec5-456a-bcbe-ad90d590b43c.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "8e7694eaa61d521ab859cb03551c4b1f32bf6aad5586c486f6103200152d3968",
+      "duration_ms": 3328.0,
+      "id": "C-90dad654-cec5-456a-bcbe-ad90d590b43c",
+      "argv": [
+        "go",
+        "-C",
+        "backend/go",
+        "test",
+        "-overlay=C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/regular-8ae8292b-shape/overlay.json",
+        "-count=1",
+        "-v",
+        "./core",
+        "-run",
+        "^TestIndependentMailboxShape$"
+      ],
+      "stdout": "blobs/C-90dad654-cec5-456a-bcbe-ad90d590b43c.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-395d92af-525b-405b-af39-e8ef2751c2c8.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "228a572ec3588e802afe0ff83d7dc6ba346d614dc1a159e3efde87f73b6e6118",
+      "duration_ms": 1047.0,
+      "id": "C-395d92af-525b-405b-af39-e8ef2751c2c8",
+      "argv": [
+        "java",
+        "-cp",
+        "C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\regular-8ae8292b-java\\test-classes;C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\regular-8ae8292b-java\\classes;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-web\\3.5.16\\spring-boot-starter-web-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter\\3.5.16\\spring-boot-starter-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot\\3.5.16\\spring-boot-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-autoconfigure\\3.5.16\\spring-boot-autoconfigure-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-logging\\3.5.16\\spring-boot-starter-logging-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\ch\\qos\\logback\\logback-classic\\1.5.34\\logback-classic-1.5.34.jar;H:\\apache-maven-3.9.15\\repository\\ch\\qos\\logback\\logback-core\\1.5.34\\logback-core-1.5.34.jar;H:\\apache-maven-3.9.15\\repository\\org\\slf4j\\slf4j-api\\2.0.18\\slf4j-api-2.0.18.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\logging\\log4j\\log4j-to-slf4j\\2.24.3\\log4j-to-slf4j-2.24.3.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\logging\\log4j\\log4j-api\\2.24.3\\log4j-api-2.24.3.jar;H:\\apache-maven-3.9.15\\repository\\org\\slf4j\\jul-to-slf4j\\2.0.18\\jul-to-slf4j-2.0.18.jar;H:\\apache-maven-3.9.15\\repository\\jakarta\\annotation\\jakarta.annotation-api\\2.1.1\\jakarta.annotation-api-2.1.1.jar;H:\\apache-maven-3.9.15\\repository\\org\\yaml\\snakeyaml\\2.4\\snakeyaml-2.4.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-json\\3.5.16\\spring-boot-starter-json-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\core\\jackson-databind\\2.21.4\\jackson-databind-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\core\\jackson-annotations\\2.21\\jackson-annotations-2.21.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\core\\jackson-core\\2.21.4\\jackson-core-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\datatype\\jackson-datatype-jdk8\\2.21.4\\jackson-datatype-jdk8-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\datatype\\jackson-datatype-jsr310\\2.21.4\\jackson-datatype-jsr310-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\com\\fasterxml\\jackson\\module\\jackson-module-parameter-names\\2.21.4\\jackson-module-parameter-names-2.21.4.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-tomcat\\3.5.16\\spring-boot-starter-tomcat-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\tomcat\\embed\\tomcat-embed-core\\10.1.55\\tomcat-embed-core-10.1.55.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\tomcat\\embed\\tomcat-embed-el\\10.1.55\\tomcat-embed-el-10.1.55.jar;H:\\apache-maven-3.9.15\\repository\\org\\apache\\tomcat\\embed\\tomcat-embed-websocket\\10.1.55\\tomcat-embed-websocket-10.1.55.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-web\\6.2.19\\spring-web-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\io\\micrometer\\micrometer-observation\\1.15.12\\micrometer-observation-1.15.12.jar;H:\\apache-maven-3.9.15\\repository\\io\\micrometer\\micrometer-commons\\1.15.12\\micrometer-commons-1.15.12.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-webmvc\\6.2.19\\spring-webmvc-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-aop\\6.2.19\\spring-aop-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-context\\6.2.19\\spring-context-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-expression\\6.2.19\\spring-expression-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\boot\\spring-boot-starter-websocket\\3.5.16\\spring-boot-starter-websocket-3.5.16.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-messaging\\6.2.19\\spring-messaging-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-websocket\\6.2.19\\spring-websocket-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-jdbc\\6.2.19\\spring-jdbc-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-beans\\6.2.19\\spring-beans-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-core\\6.2.19\\spring-core-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-jcl\\6.2.19\\spring-jcl-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\spring-tx\\6.2.19\\spring-tx-6.2.19.jar;H:\\apache-maven-3.9.15\\repository\\org\\postgresql\\postgresql\\42.7.11\\postgresql-42.7.11.jar;H:\\apache-maven-3.9.15\\repository\\org\\springframework\\security\\spring-security-crypto\\6.5.11\\spring-security-crypto-6.5.11.jar;H:\\apache-maven-3.9.15\\repository\\io\\nats\\jnats\\2.23.0\\jnats-2.23.0.jar;H:\\apache-maven-3.9.15\\repository\\org\\jspecify\\jspecify\\1.0.0\\jspecify-1.0.0.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\jupiter\\junit-jupiter\\5.12.2\\junit-jupiter-5.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\jupiter\\junit-jupiter-api\\5.12.2\\junit-jupiter-api-5.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\opentest4j\\opentest4j\\1.3.0\\opentest4j-1.3.0.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\platform\\junit-platform-commons\\1.12.2\\junit-platform-commons-1.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\apiguardian\\apiguardian-api\\1.1.2\\apiguardian-api-1.1.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\jupiter\\junit-jupiter-params\\5.12.2\\junit-jupiter-params-5.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\jupiter\\junit-jupiter-engine\\5.12.2\\junit-jupiter-engine-5.12.2.jar;H:\\apache-maven-3.9.15\\repository\\org\\junit\\platform\\junit-platform-engine\\1.12.2\\junit-platform-engine-1.12.2.jar;",
+        "C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/regular-8ae8292b-shape/CompareMailbox.java",
+        "C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/regular-8ae8292b-shape"
+      ],
+      "stdout": "blobs/C-395d92af-525b-405b-af39-e8ef2751c2c8.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-8beeb3c3-9ff5-4acf-b501-0dc686c899f1.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "stdout_sha256": "0f2d5ac2f8c592ba526f41e594e0fad9304273434d7027a8c9804ace5a8ed815",
+      "duration_ms": 234.0,
+      "id": "C-8beeb3c3-9ff5-4acf-b501-0dc686c899f1",
+      "argv": [
+        "C:\\Users\\21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/regular-8ae8292b-shape/parsed.py",
+        "C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/regular-8ae8292b-shape"
+      ],
+      "stdout": "blobs/C-8beeb3c3-9ff5-4acf-b501-0dc686c899f1.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-efdf0ec2-0cb5-457d-b2e2-c7cf1d7e0948.stderr.txt",
+      "stderr_sha256": "6660b55d5ddc23a90bc143d59cd97ee8e2eac08138dcc650f30b3c781c0c994e",
+      "exit": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "duration_ms": 94.0,
+      "id": "C-efdf0ec2-0cb5-457d-b2e2-c7cf1d7e0948",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "stdout": "blobs/C-efdf0ec2-0cb5-457d-b2e2-c7cf1d7e0948.stdout.txt"
+    },
+    {
+      "stderr": "blobs/C-713e4e52-fc35-49c0-b897-8d76952205b3.stderr.txt",
+      "stderr_sha256": "95cb740410f9ec421920dfb1d22411bf2766b94dd49968ec99a6bb86882e237f",
+      "exit": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "duration_ms": 63.0,
+      "id": "C-713e4e52-fc35-49c0-b897-8d76952205b3",
+      "argv": [
+        "git",
+        "diff",
+        "--exit-code",
+        "HEAD"
+      ],
+      "stdout": "blobs/C-713e4e52-fc35-49c0-b897-8d76952205b3.stdout.txt"
+    }
+  ],
+  "completed_utc": "2026-12-04T02:52:30.3112992Z"
+}

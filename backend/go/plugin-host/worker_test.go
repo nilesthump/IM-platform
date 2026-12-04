@@ -289,6 +289,18 @@ func TestWasmBridgeTrustedResults(t *testing.T) {
 			check(name+" incorrect marker", q, reply, event, reason != "limit", false)
 		}
 	}
+	state := fixture.Exchanges[2]
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(state.Request, &envelope); err != nil {
+		t.Fatal(err)
+	}
+	nested := func(leaf string) []byte {
+		return []byte(`{"args":{"op":"put","key":"x","value":` + strings.Repeat("[", 10001) + leaf + strings.Repeat("]", 10001) + `},"call":` + string(envelope["call"]) + "}")
+	}
+	check("nested storable argument", nested("1"), state.Result, event, false, true)
+	check("nested unstorable argument", nested(`"\u0000"`), state.Result, event, false, false)
+	check("nested argument denied", nested(`"\u0000"`), denied, event, false, true)
+
 }
 
 func TestWasmHostSlots(t *testing.T) {

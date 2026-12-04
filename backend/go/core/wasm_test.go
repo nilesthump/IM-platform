@@ -45,28 +45,42 @@ func TestWasmStorageRange(t *testing.T) {
 	}
 	for name, sample := range fixture.Inputs {
 		t.Run(name, func(t *testing.T) {
-			obj, ok := wasmObject([]byte(sample.ArgsJSON))
+			_, ok := wasmObject([]byte(sample.ArgsJSON))
 			if !ok {
 				t.Fatal("valid mailbox arguments rejected")
 			}
-			_, ok = storageJSON(obj)
+			_, ok = storageJSON([]byte(sample.ArgsJSON))
 			if ok != (sample.SQLState == "" || sample.StorageAs != "") {
 				t.Fatal("wrong native storage range")
 			}
 		})
 	}
-	for _, bad := range []string{`{"a":{"b":1,"b":2}}`, `{"x":"\ud83c"}`, `{"x":"\udc00"}`} {
+	for _, bad := range []string{`{"a":{"b":1,"b":2}}`, `{"a":[{"b":1,"\u0062":2}]}`, `{"x":"\ud83c"}`, `{"x":"\udc00"}`, `{"x":[1}`, `{"x":[1,]}`, `{"x":`, `{"x":{}}{}`} {
 		if _, ok := wasmObject([]byte(bad)); ok {
-			t.Fatal("accepted malformed document")
+			t.Fatalf("accepted malformed document %q", bad)
 		}
 	}
-	deep := `{"value":` + strings.Repeat("[", 600) + `{"a":"\u0000"}` + strings.Repeat("]", 600) + "}"
-	obj, ok := wasmObject([]byte(deep))
-	if !ok {
-		t.Fatal("valid nested document rejected")
-	}
-	if _, ok = storageJSON(obj); ok {
-		t.Fatal("missed nested unrepresentable value")
+}
+
+func TestWasmNestedActionValue(t *testing.T) {
+	schemas := wasmTestSchemas(t)
+	const call = `{"apiVersion":"1.0","type":"action","action":"plugin_state","requestId":"00000000-0000-4000-8000-000000000001","pluginId":"00000000-0000-4000-8000-000000000002","version":"1","conversationId":"00000000-0000-4000-8000-000000000003"}`
+	// One offline mailbox. Only parsing and storage classification are exercised.
+	prefix := `{"op":"put","key":"x","value":` + strings.Repeat("[", 10001)
+	suffix := strings.Repeat("]", 10001) + "}"
+	for _, test := range []struct{ leaf, normalized string }{
+		{`{"a":"\u0000"}`, ""},
+		{`{"a":[10e-16384, -0e999999999999]}`, `{"a":[1e-16383, 0]}`},
+	} {
+		raw := []byte(`{"args":` + prefix + test.leaf + suffix + `,"call":` + call + `}`)
+		req, ok := parseGuestCall(raw, schemas)
+		if !ok {
+			t.Fatal("valid plugin_state request rejected")
+		}
+		args, ok := storageJSON(req.rawArgs)
+		if ok != (test.normalized != "") || ok && args != prefix+test.normalized+suffix {
+			t.Fatal("wrong classification or lossless number normalization")
+		}
 	}
 }
 
@@ -266,7 +280,12 @@ func TestWasmTransactionAndRevocation(t *testing.T) {
 		t.Fatal("old grant", ok, err)
 	}
 	f.exec("UPDATE plugin_instances SET grants=$3 WHERE conversation_id=$1 AND plugin_id=$2", b.conversation, b.plugin, storedGrant)
-	call := guestCall{doc: regObject{"pluginId": b.plugin, "version": b.version, "conversationId": b.conversation}, action: "send_message", id: "ABCDABCD-ABCD-4000-8000-ABCDABCDABCD", args: regObject{"text": "accepted"}}
+	call := guestCall{doc: regObject{"pluginId": b.plugin, "version": b.version, "conversationId": b.conversation}, action: "send_message", id: "ABCDABCD-ABCD-4000-8000-ABCDABCDABCD"}
+	setText := func(text string) {
+		call.args = regObject{"text": text}
+		call.rawArgs = regCanonical(call.args)
+	}
+	setText("accepted")
 	invoke := func(c guestCall) regObject {
 		r, v, e := f.s.wasmCall(ctx, b, c)
 		if e != nil || v {
@@ -284,7 +303,7 @@ func TestWasmTransactionAndRevocation(t *testing.T) {
 	if len(result) != 4 || result["messageId"] == nil || result["seq"] == nil || !reflect.DeepEqual(replay, result) {
 		t.Fatal("expected one message and a receipt echoing the replay request ID", replay)
 	}
-	call.args = regObject{"text": "different"}
+	setText("different")
 	if invoke(call)["reason"] != "conflict" {
 		t.Fatal("receipt content conflict")
 	}
@@ -292,7 +311,7 @@ func TestWasmTransactionAndRevocation(t *testing.T) {
 	if ok, err := f.s.canDispatch(ctx, b); err != nil || ok {
 		t.Fatal("revoked PUBLIC with remaining TEST", ok, err)
 	}
-	call.args = regObject{"text": "a\x00b"}
+	setText("a\x00b")
 	if invoke(call)["reason"] != "denied" {
 		t.Fatal("current authority takes precedence")
 	}
@@ -302,6 +321,24 @@ func TestWasmTransactionAndRevocation(t *testing.T) {
 	}
 	if n := f.count("SELECT count(*) FROM wasm_action_attempts WHERE plugin_id=$1", b.plugin); n != 6 {
 		t.Fatalf("got %d attempts", n)
+	}
+	// Read the put value and receipt arguments through PostgreSQL's JSONB
+	// operators, including JSON null and a replay with equivalent decimals.
+	stateDoc := regObject{"apiVersion": "1.0", "type": "action", "pluginId": b.plugin, "version": b.version, "conversationId": b.conversation, "requestId": groupUUID(t), "action": "plugin_state"}
+	put := func(value string) regObject {
+		raw := []byte(`{"call":` + string(regCanonical(stateDoc)) + `,"args":{"op":"put","key":"saved","value":` + value + `}}`)
+		req, ok := parseGuestCall(raw, schemas)
+		if !ok {
+			t.Fatal("invalid test put")
+		}
+		return invoke(req)
+	}
+	if put(`{"amount":1.200,"other":null}`)["type"] != "action.committed" ||
+		put(`{"other":null,"amount":12e-1}`)["type"] != "action.committed" {
+		t.Fatal("equivalent plugin state replay failed")
+	}
+	if n := f.count(`SELECT count(*) FROM plugin_kv WHERE plugin_id=$1 AND key='saved' AND value='{"other":null,"amount":1.2}'::jsonb`, b.plugin); n != 1 {
+		t.Fatal("incorrect persisted put value")
 	}
 	q := guestCall{doc: call.doc, query: "members", size: 1}
 	page := invoke(q)

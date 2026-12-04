@@ -487,25 +487,70 @@ func validRow(query, conversation, actor string, v any) bool {
 	return false
 }
 
-// Inspect original JSON tokens, including member names, without converting
-// numbers to float64 or constructing a second copy of the guest's value tree.
-func storableActionArgs(raw json.RawMessage) bool {
+// Core has validated the request shape. Keep its typed envelope fields for
+// binding the reply and scan the arbitrary Action args without decoding a tree.
+func bridgeRequestFields(raw []byte) (map[string]json.RawMessage, error) {
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.UseNumber()
+	if tok, err := d.Token(); err != nil || tok != json.Delim('{') {
+		return nil, errors.New("invalid Wasm request envelope")
+	}
+	fields := map[string]json.RawMessage{}
+	for d.More() {
+		token, err := d.Token()
+		key, ok := token.(string)
+		if err != nil || !ok {
+			return nil, errors.New("invalid Wasm request field")
+		}
+		if _, exists := fields[key]; exists {
+			return nil, errors.New("duplicate Wasm request field")
+		}
+		var value json.RawMessage
+		if key == "args" {
+			err = checkStorableArgs(d)
+		} else {
+			err = d.Decode(&value)
+		}
+		if err != nil {
+			return nil, err
+		}
+		fields[key] = value
+	}
+	if tok, err := d.Token(); err != nil || tok != json.Delim('}') {
+		return nil, errors.New("incomplete Wasm request envelope")
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return nil, errors.New("trailing Wasm request data")
+	}
+	return fields, nil
+}
+
+func checkStorableArgs(d *json.Decoder) error {
+	depth := 0
 	for {
 		token, err := d.Token()
 		if err != nil {
-			return errors.Is(err, io.EOF)
+			return err
 		}
 		switch v := token.(type) {
+		case json.Delim:
+			switch v {
+			case '{', '[':
+				depth++
+			case '}', ']':
+				depth--
+			}
 		case string:
 			if strings.IndexByte(v, 0) >= 0 {
-				return false
+				return errors.New("Core reply requires storable Action strings")
 			}
 		case json.Number:
 			if !storableNumber(v.String()) {
-				return false
+				return errors.New("Core reply requires storable Action numbers")
 			}
+		}
+		if depth == 0 {
+			return nil
 		}
 	}
 }
@@ -557,19 +602,16 @@ func validBridgeReply(q, b, event []byte, violation bool) error {
 			return bad
 		}
 	}
-	var envelope map[string]json.RawMessage
-	if err := json.Unmarshal(q, &envelope); err != nil {
+	envelope, err := bridgeRequestFields(q)
+	if err != nil {
 		return err
-	}
-	if args, ok := envelope["args"]; ok && !storableActionArgs(args) {
-		return bad
 	}
 	if rejected {
 		return nil
 	}
 	callBytes := q
 	if result["type"] == "action.committed" {
-		if len(envelope) != 2 || envelope["args"] == nil {
+		if _, hasArgs := envelope["args"]; len(envelope) != 2 || !hasArgs {
 			return bad
 		}
 		callBytes = envelope["call"]
