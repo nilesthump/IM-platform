@@ -59,6 +59,13 @@ func TestWasmHostValidatesClaimBeforeStartingWorker(t *testing.T) {
 	}
 	check(t, claim(strings.Replace(events[0], "你好 🌍", `\ud83c\udf0d`, 1)), 503)
 	check(t, claim(strings.Replace(events[0], "你好 🌍", strings.Repeat("🌍", 4096), 1)), 503)
+	stamp := "2026-12-02T01:00:00Z"
+	if !strings.Contains(events[0], stamp) {
+		t.Fatal("missing fixture timestamp")
+	}
+	for _, timestamp := range []string{"2026-12-02T01:00:00.1234567891Z", "2024-02-29t23:59:59.1234567891-23:59"} {
+		check(t, claim(strings.Replace(events[0], stamp, timestamp, 1)), 503)
+	}
 	for _, tc := range []struct {
 		name     string
 		index    int
@@ -79,6 +86,10 @@ func TestWasmHostValidatesClaimBeforeStartingWorker(t *testing.T) {
 		{"wrong sequence", 0, `"seq":1`, `"seq":0`},
 		{"wrong message kind", 0, "TEXT", "OTHER"},
 		{"wrong timestamp", 0, "2026-12-02", "2026-02-31"},
+		{"signed extended year", 0, "2026-12-02", "+12026-12-02"},
+		{"zero year", 0, "2026-12-02", "0000-12-02"},
+		{"end of day", 0, "01:00:00Z", "24:00:00Z"},
+		{"lowercase UTC suffix", 0, "01:00:00Z", "01:00:00z"},
 		{"invalid offset", 0, "01:00:00Z", "01:00:00+23:60"},
 		{"duplicate nested key", 0, `"text":`, `"t\u0065xt":0,"text":`},
 		{"empty text", 0, "你好 🌍", ""},

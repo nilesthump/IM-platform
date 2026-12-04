@@ -5,10 +5,10 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: 两端宿主与 Java 长字段名已修复，新候选待重跑 parity 及独立审查
+Batch Status: 两端消息时间戳已修复，等待新候选双审及集成
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `review`
-Execution Status: 0120a13e 常规审查 FAIL，修复后的 HEAD 待两项全新独立审查
+Execution Status: c45d779b 的常规审查发现日期错误后中断，修复后的 HEAD 待两项全新独立审查
 Assigned Worktree: H:/.codex/worktrees/w-2228/IM-platform
 Task Branch: task/LOOP1-PLUGIN-WASM-001
 Coordinator: /root
@@ -19,16 +19,16 @@ Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 
 
 ## Current Blockers
 
-候选 `0120a13e0657607515388f5ea09a890bcee5e667` 的常规审查发现两端可能交付与参数值域矛盾的回复，Java 还会提前拒绝邮箱内合法长字段名。修复候选等待常规审查、另一名审查者的错误处理专项、托管验收和集成。[原始审查报告](evidence/LOOP1-PLUGIN-WASM-001/product-regular-0120a13e.json)
+候选 `c45d779b0ef955bff0c5b4dd72172393984aab47` 的常规审查实测 Java 对带符号五位年份和十位小数秒均作出错误判断，审查在形成完整结论前中断。修复后的候选等待新常规审查、另一名审查者的错误处理专项、托管验收及集成。[复现与修复](evidence/LOOP1-PLUGIN-WASM-001/product-fix4.md)
 
 ## Verification
 
 - Command: `python -Xutf8 -B tests/e2e/parity.py`
-  - Result: 在 0120a13e 通过，两端各 24 条消息均确认、送达、落库，Go P95 484 ms，Java P95 532 ms。将 Go 备份恢复到 Java 后核对了 12 个版本和两类故障。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-0120a13e.txt`
-- Command: `go -C backend/go test -count=1 -v ./plugin-host ./core -run 'TestWasmHost|TestWasmBridge|TestWasmStorageRange'`
-  - Result: 通过冻结 Action 存储向量、回复原因和资源标记组合。Java 编译产物另通过 303 项宿主检查和两个长字段名 Core 解析用例。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix3.json`
+  - Result: 在 c45d779b 通过，两端各 24 条消息均确认并送达，Go P95 468 ms，Java P95 562 ms。将 Go 备份恢复到 Java 后核对了 12 个版本和两类故障。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-c45d779b.txt`
+- Command: `go -C backend/go test -count=1 ./plugin-host`
+  - Result: 通过，宿主正常入口覆盖四位年份、十位小数秒、时区与日历。Wasm 与 WSS 校验器及编译后的 Java 宿主另通过 15 组日期样例。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix4.md`
 
 ## Changed Files or Migrations
 
@@ -52,7 +52,7 @@ Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 
 
 ## Uncommitted Changes / Ownership
 
-本轮修复归 /root/product_fix3，提交后交还 /root 运行两端 parity 并安排新候选双审。主目录的 782 项既有变更归原所有者。
+本轮修复归 /root/timestamp_fix，提交后交还 /root 运行两端 parity 并安排新候选双审。主目录的 782 项既有变更归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

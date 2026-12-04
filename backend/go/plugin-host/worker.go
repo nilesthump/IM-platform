@@ -275,8 +275,7 @@ func (h *workerHost) execute(ctx context.Context, p *workerProcess, token string
 
 var wireID = regexp.MustCompile("(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
 
-// time.Parse also accepts single-digit hours, comma fractions and overflowing offsets.
-var wireDateTime = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$`)
+var wireDateTime = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$`)
 var surrogateEscape = regexp.MustCompile(`\\(?:\\|u[0-9a-fA-F]{4}|.)`)
 
 func validWireStrings(raw []byte) bool {
@@ -441,9 +440,12 @@ func validEvent(event map[string]any) bool {
 			return false
 		}
 		length := utf8.RuneCountInString(resultString(content, "text"))
-		stamp := strings.ToUpper(resultString(p, "createdAt"))
-		_, err := time.Parse(time.RFC3339Nano, stamp)
-		return err == nil && wireDateTime.MatchString(stamp) && length >= 1 && length <= 4096
+		stamp := resultString(p, "createdAt")
+		if !wireDateTime.MatchString(stamp) || strings.HasPrefix(stamp, "0000") {
+			return false
+		}
+		_, err := time.Parse(time.DateOnly, stamp[:10])
+		return err == nil && length >= 1 && length <= 4096
 	case "member.joined":
 		return len(p) == 1 && id(p, "memberId")
 	case "plugin.lifecycle":

@@ -17,6 +17,9 @@ import java.util.concurrent.*;
 final class WasmWorker implements AutoCloseable {
     private static final int MAILBOX = 65536;
     private static final int MODULE_LIMIT = 1048576;
+    private static final java.util.regex.Pattern WIRE_TIMESTAMP = java.util.regex.Pattern.compile(
+            "(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+                    + "(?:[.][0-9]+)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])");
     private static final ObjectMapper JSON =
             new ObjectMapper(
                             com.fasterxml.jackson.core.JsonFactory.builder()
@@ -202,8 +205,10 @@ final class WasmWorker implements AutoCloseable {
                         || !exact(p.get("content"), "kind", "text")
                         || !"TEXT".equals(p.path("content").path("kind").textValue())
                         || !scalarText(p.path("content").path("text"), 1, 4096)) yield false;
+                String stamp = p.path("createdAt").textValue();
+                if (stamp == null || !WIRE_TIMESTAMP.matcher(stamp).matches()) yield false;
                 try {
-                    java.time.OffsetDateTime.parse(p.path("createdAt").asText(""));
+                    java.time.LocalDate.parse(stamp.substring(0, 10));
                     yield true;
                 } catch (java.time.format.DateTimeParseException malformed) {
                     yield false;
