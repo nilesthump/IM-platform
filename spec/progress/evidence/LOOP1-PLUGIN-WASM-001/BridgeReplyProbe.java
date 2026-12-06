@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.io.*;
+import java.util.concurrent.TimeUnit;
 
 /** Standalone replay of the compiled Java supervisor against the frozen mailbox fixtures. */
 class BridgeReplyProbe {
@@ -37,10 +39,20 @@ class BridgeReplyProbe {
             check("frozen exchange", result, request, event, result.equals(limit), true);
             if (result.path("type").asText().equals("rejected")) continue;
             check("success with limit flag", result, request, event, true, false);
+            String action = request.path("call").path("action").asText("");
+            check("operation conflict", denied.deepCopy().put("reason", "conflict"), request, event,
+                    false, !action.isEmpty());
+            check("operation unavailable_slot", denied.deepCopy().put("reason", "unavailable_slot"),
+                    request, event, false, action.equals("ui"));
+            check("operation limit", limit, request, event, true, action.isEmpty()
+                    || (action.equals("plugin_state") && "put".equals(request.path("args").path("op").textValue())));
             for (String key : new String[]{"pluginId", "conversationId", "version"}) {
                 var other = event.deepCopy().set(key, event.get("actorId"));
                 check(key, result, request, other, false, false);
                 check("valid denial", denied, request, other, false, true);
+                for (String reason : new String[]{"invalid", "limit", "conflict", "unavailable_slot"})
+                    check("cross-binding " + reason, denied.deepCopy().put("reason", reason),
+                            request, other, reason.equals("limit"), false);
             }
             if (request.has("call")) {
                 var call = (ObjectNode) request.get("call");
@@ -70,6 +82,9 @@ class BridgeReplyProbe {
         check("unmarked limit", limit, query, event, false, false);
         check("denied", denied, query, event, false, true);
         check("marked denial", denied, query, event, true, false);
+        var invalid = denied.deepCopy().put("reason", "invalid");
+        check("eligible first page", invalid, ((ObjectNode)query).deepCopy().put("pageToken", ""), event, false, false);
+        check("invalid continuation", invalid, ((ObjectNode)query).deepCopy().put("pageToken", "unknown"), event, false, true);
         var storage = json.readTree(Path.of(args[0]).resolveSibling("action-storage.json").toFile());
         for (var input : storage.get("inputs")) {
             var exchange = fixture.get("exchanges").get(input.path("action").asText().equals("send_message") ? 1 : 2);
@@ -77,7 +92,10 @@ class BridgeReplyProbe {
             boolean storable = !input.has("sqlState") || input.has("storageAs");
             checkRaw("committed " + request, exchange.get("result"), request, event, false, storable);
             for (String reason : new String[]{"invalid", "denied", "limit", "conflict", "unavailable_slot", "unknown"}) {
-                boolean valid = !reason.equals("unknown") && (storable || reason.equals("invalid") || reason.equals("denied"));
+                boolean put = input.path("action").asText().equals("plugin_state")
+                        && input.get("argsJson").asText().contains("\"op\":\"put\"");
+                boolean valid = reason.equals("denied") || (reason.equals("invalid") && !storable)
+                        || (storable && (reason.equals("conflict") || (reason.equals("limit") && put)));
                 var reply = denied.deepCopy().put("reason", reason);
                 checkRaw(reason + " " + request, reply, request, event, reason.equals("limit"), valid);
                 checkRaw("incorrect marker", reply, request, event, !reason.equals("limit"), false);
@@ -102,5 +120,64 @@ class BridgeReplyProbe {
             checkRaw("long member denial", denied, request, event, false, true);
         }
         System.out.println("PASS Java supervisor: " + checked + " bridge result checks");
+        verifyCleanup();
+    }
+
+    static void verifyCleanup() throws Exception {
+        var type = Class.forName("im.platform.pluginhost.WasmWorker$Slot");
+        var create = type.getDeclaredConstructor();
+        create.setAccessible(true);
+        var process = type.getDeclaredField("process");
+        process.setAccessible(true);
+        var stop = type.getDeclaredMethod("stopAfterFailure", Throwable.class);
+        stop.setAccessible(true);
+        var hostType = Class.forName("im.platform.pluginhost.WasmWorker");
+        var newHost = hostType.getDeclaredConstructor();
+        newHost.setAccessible(true);
+        var host = (AutoCloseable)newHost.newInstance();
+        var slots = hostType.getDeclaredField("slots");
+        slots.setAccessible(true);
+        var children = (java.util.List<?>)slots.get(host);
+        for (String outcome : new String[]{"exited", "still running", "interrupted"}) {
+            var slot = create.newInstance();
+            var child = new Process() {
+                public OutputStream getOutputStream() { throw new AssertionError(); }
+                public InputStream getInputStream() { throw new AssertionError(); }
+                public InputStream getErrorStream() { throw new AssertionError(); }
+                public int waitFor() { throw new AssertionError("unbounded wait"); }
+                public int exitValue() { throw new AssertionError(); }
+                public void destroy() { }
+                public boolean waitFor(long time, TimeUnit unit) throws InterruptedException {
+                    if (time <= 0 || unit.toSeconds(time) > 2) throw new AssertionError("unexpected deadline");
+                    if (outcome.equals("interrupted")) throw new InterruptedException("cleanup interrupted");
+                    return outcome.equals("exited");
+                }
+            };
+            process.set(slot, child);
+            if (outcome.equals("still running")) process.set(children.get(0), child);
+            if (outcome.equals("interrupted")) process.set(children.get(1), child);
+            var primary = new IOException("exchange failed");
+            boolean confirmed = outcome.equals("exited");
+            if (!stop.invoke(slot, primary).equals(confirmed) || (process.get(slot) == null) != confirmed
+                    || primary.getSuppressed().length != (confirmed ? 0 : 1))
+                throw new AssertionError("termination and both causes: " + outcome);
+            if (Thread.interrupted() != outcome.equals("interrupted")) throw new AssertionError("interrupt lost");
+            if (!confirmed && !(primary.getSuppressed()[0] instanceof IllegalStateException
+                    || primary.getSuppressed()[0] instanceof InterruptedException))
+                throw new AssertionError(primary);
+        }
+        try {
+            host.close();
+            throw new AssertionError("unconfirmed child accepted");
+        } catch (IllegalStateException primary) {
+            if (primary.getSuppressed().length != 1
+                    || !(primary.getSuppressed()[0] instanceof InterruptedException))
+                throw new AssertionError("second child shutdown failure missing", primary);
+        }
+        var watchdog = hostType.getDeclaredField("watchdog");
+        watchdog.setAccessible(true);
+        if (!((java.util.concurrent.ExecutorService)watchdog.get(host)).isShutdown())
+            throw new AssertionError("watchdog left running after child cleanup failed");
+        System.out.println("PASS Java failed-exchange cleanup: confirmed, unconfirmed, interrupted");
     }
 }

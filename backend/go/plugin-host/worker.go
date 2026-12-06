@@ -54,10 +54,16 @@ func startWorker() (*workerProcess, error) {
 	}
 	return &workerProcess{cmd, in, out}, nil
 }
-func (p *workerProcess) interrupt() {
-	p.in.Close()
-	p.out.Close()
-	_ = p.cmd.Process.Kill()
+func (p *workerProcess) interrupt() error {
+	inErr, outErr := p.in.Close(), p.out.Close()
+	if p.cmd.ProcessState != nil {
+		return errors.Join(inErr, outErr)
+	}
+	killErr := p.cmd.Process.Kill()
+	if errors.Is(killErr, os.ErrProcessDone) {
+		killErr = nil // Wait still confirms the child's exit.
+	}
+	return errors.Join(inErr, outErr, killErr)
 }
 func (p *workerProcess) send(tag byte, data []byte) error {
 	var h [5]byte
@@ -179,34 +185,78 @@ func (h *workerHost) run(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(429)
 		return
 	}
-	defer func() { h.mu.Lock(); delete(h.instances, key); h.busy[slot] = false; h.mu.Unlock() }()
 	if h.processes[slot] == nil {
 		h.processes[slot], err = startWorker()
 		if err != nil {
+			h.release(slot, key)
 			log.Printf("Wasm worker startup failed: %v", err)
 			w.WriteHeader(503)
 			return
 		}
 	}
 	p := h.processes[slot]
-	interrupted := make(chan struct{})
-	stop := context.AfterFunc(ctx, func() { p.interrupt(); close(interrupted) })
-	outcome, err := h.execute(ctx, p, command.Token, module, rawEvent)
-	if !stop() {
-		<-interrupted
-		err = ctx.Err()
-	}
+	outcome, err := supervise(ctx, p.interrupt, func() (string, error) {
+		return h.execute(ctx, p, command.Token, module, rawEvent)
+	})
 	if err != nil {
-		p.interrupt()
-		waitErr := p.cmd.Wait()
-		h.processes[slot] = nil
+		waitErr := h.reap(slot, key, 2*time.Second)
 		log.Printf("Wasm worker failed for event %s: %v (termination: %v)", resultString(event, "eventId"), err, waitErr)
 		w.WriteHeader(502)
 		return
 	}
+	h.release(slot, key)
 	w.Header().Set("Content-Type", "application/json")
 	if err = json.NewEncoder(w).Encode(map[string]string{"outcome": outcome}); err != nil {
 		log.Printf("Wasm result delivery failed (%T)", err)
+	}
+}
+
+func supervise(ctx context.Context, interrupt func() error, exchange func() (string, error)) (string, error) {
+	interrupted := make(chan error, 1)
+	stop := context.AfterFunc(ctx, func() { interrupted <- interrupt() })
+	outcome, err := exchange()
+	if !stop() {
+		return "", errors.Join(err, ctx.Err(), <-interrupted)
+	}
+	if err != nil || ctx.Err() != nil {
+		return "", errors.Join(err, ctx.Err(), interrupt())
+	}
+	return outcome, nil
+}
+
+func (h *workerHost) release(slot int, key string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	delete(h.instances, key)
+	h.busy[slot] = false
+}
+
+// Wait once per failed child. A late exit releases both reservations only
+// after the OS has confirmed termination, even if the HTTP request has ended.
+func (h *workerHost) reap(slot int, key string, timeout time.Duration) error {
+	p := h.processes[slot]
+	done := make(chan error)
+	deadline := make(chan struct{})
+	go func() {
+		err := p.cmd.Wait()
+		if p.cmd.ProcessState != nil {
+			h.processes[slot] = nil
+			h.release(slot, key)
+		} else {
+			log.Printf("Cannot confirm Wasm worker termination for %s: %v", key, err)
+		}
+		select {
+		case done <- err:
+		case <-deadline:
+			log.Printf("Late Wasm worker reap for %s: %v", key, err)
+		}
+	}()
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(timeout):
+		close(deadline)
+		return errors.New("Wasm worker termination not confirmed before deadline")
 	}
 }
 func (h *workerHost) execute(ctx context.Context, p *workerProcess, token string, module, event []byte) (string, error) {
@@ -489,7 +539,12 @@ func validRow(query, conversation, actor string, v any) bool {
 
 // Core has validated the request shape. Keep its typed envelope fields for
 // binding the reply and scan the arbitrary Action args without decoding a tree.
-func bridgeRequestFields(raw []byte) (map[string]json.RawMessage, error) {
+type replyArgs struct {
+	op       string
+	storable bool
+}
+
+func bridgeRequestFields(raw []byte, args *replyArgs) (map[string]json.RawMessage, error) {
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.UseNumber()
 	if tok, err := d.Token(); err != nil || tok != json.Delim('{') {
@@ -507,7 +562,7 @@ func bridgeRequestFields(raw []byte) (map[string]json.RawMessage, error) {
 		}
 		var value json.RawMessage
 		if key == "args" {
-			err = checkStorableArgs(d)
+			err = args.read(d)
 		} else {
 			err = d.Decode(&value)
 		}
@@ -525,7 +580,29 @@ func bridgeRequestFields(raw []byte) (map[string]json.RawMessage, error) {
 	return fields, nil
 }
 
-func checkStorableArgs(d *json.Decoder) error {
+func (args *replyArgs) read(d *json.Decoder) error {
+	if tok, err := d.Token(); err != nil || tok != json.Delim('{') {
+		return errors.New("invalid Wasm Action args")
+	}
+	args.storable = true
+	for d.More() {
+		key, err := d.Token()
+		if err != nil {
+			return err
+		}
+		if key == "op" {
+			if err := d.Decode(&args.op); err != nil {
+				return err
+			}
+		} else if err := args.readValue(d); err != nil {
+			return err
+		}
+	}
+	_, err := d.Token()
+	return err
+}
+
+func (args *replyArgs) readValue(d *json.Decoder) error {
 	depth := 0
 	for {
 		token, err := d.Token()
@@ -542,11 +619,11 @@ func checkStorableArgs(d *json.Decoder) error {
 			}
 		case string:
 			if strings.IndexByte(v, 0) >= 0 {
-				return errors.New("Core reply requires storable Action strings")
+				args.storable = false
 			}
 		case json.Number:
 			if !storableNumber(v.String()) {
-				return errors.New("Core reply requires storable Action numbers")
+				args.storable = false
 			}
 		}
 		if depth == 0 {
@@ -590,62 +667,104 @@ func validBridgeReply(q, b, event []byte, violation bool) error {
 		return errors.New("inconsistent resource violation")
 	}
 	rejected := result["type"] == "rejected"
-	if rejected {
-		if len(result) != 2 {
-			return bad
-		}
-		switch result["reason"] {
-		case "invalid", "denied":
-			return nil
-		case "limit", "unavailable_slot", "conflict":
-		default:
-			return bad
-		}
+	if rejected && len(result) != 2 {
+		return bad
 	}
-	envelope, err := bridgeRequestFields(q)
+	var args replyArgs
+	envelope, err := bridgeRequestFields(q, &args)
 	if err != nil {
 		return err
 	}
-	if rejected {
-		return nil
-	}
-	callBytes := q
-	if result["type"] == "action.committed" {
+	callBytes, action := envelope["call"]
+	if action {
 		if _, hasArgs := envelope["args"]; len(envelope) != 2 || !hasArgs {
 			return bad
 		}
-		callBytes = envelope["call"]
+	} else {
+		callBytes = q
 	}
 	call, err := wireObject(callBytes)
 	if err != nil {
 		return err
 	}
 	var source struct{ ActorID, ConversationID, PluginID, Version string }
-	if json.Unmarshal(event, &source) != nil || call["apiVersion"] != "1.0" || call["pluginId"] != source.PluginID ||
-		call["conversationId"] != source.ConversationID || call["version"] != source.Version {
+	if json.Unmarshal(event, &source) != nil || call["apiVersion"] != "1.0" || resultString(call, "version") == "" ||
+		!wireID.MatchString(resultString(call, "pluginId")) || !wireID.MatchString(resultString(call, "conversationId")) {
+		return bad
+	}
+	var size float64
+	pageToken, tokenOK := call["pageToken"].(string)
+	if action {
+		if len(call) != 7 || call["type"] != "action" || !wireID.MatchString(resultString(call, "requestId")) {
+			return bad
+		}
+		switch call["action"] {
+		case "plugin_state":
+			if args.op != "put" && args.op != "delete" {
+				return bad
+			}
+		case "send_message", "ui":
+		default:
+			return bad
+		}
+	} else {
+		pageSize, ok := call["pageSize"].(json.Number)
+		if len(call) != 8 || call["type"] != "query" || !tokenOK || !ok {
+			return bad
+		}
+		size, err = pageSize.Float64()
+		if err != nil || size < 1 || size > 100 || size != float64(int(size)) {
+			return bad
+		}
+		switch call["query"] {
+		case "conversation", "friendship", "messages", "members":
+		default:
+			return bad
+		}
+	}
+	if rejected && result["reason"] == "denied" {
+		return nil
+	}
+	if call["pluginId"] != source.PluginID || call["conversationId"] != source.ConversationID || call["version"] != source.Version {
+		return bad
+	}
+	if action && !args.storable {
+		if rejected && result["reason"] == "invalid" {
+			return nil
+		}
+		return bad
+	}
+	if rejected {
+		switch result["reason"] {
+		case "invalid":
+			if !action && pageToken != "" {
+				return nil
+			}
+		case "conflict":
+			if action {
+				return nil
+			}
+		case "limit":
+			if !action || call["action"] == "plugin_state" && args.op == "put" {
+				return nil
+			}
+		case "unavailable_slot":
+			if action && call["action"] == "ui" {
+				return nil
+			}
+		}
 		return bad
 	}
 	switch result["type"] {
 	case "query.page":
 		query := resultString(call, "query")
-		switch query {
-		case "conversation", "friendship", "messages", "members":
-		default:
-			return bad
-		}
-		pageToken, tokenOK := call["pageToken"].(string)
-		if len(result) != 11 || call["type"] != "query" ||
+		if len(result) != 11 || action ||
 			result["apiVersion"] != "1.0" || result["query"] != query || result["pluginId"] != source.PluginID || result["conversationId"] != source.ConversationID || result["version"] != source.Version ||
-			!tokenOK || result["requestPageToken"] != pageToken || result["sideEffects"] != json.Number("0") {
+			result["requestPageToken"] != pageToken || result["sideEffects"] != json.Number("0") {
 			return bad
 		}
-		pageSize, ok := call["pageSize"].(json.Number)
-		if !ok {
-			return bad
-		}
-		size, err := pageSize.Float64()
 		items, ok := result["items"].([]any)
-		if err != nil || size < 1 || size > 100 || size != float64(int(size)) || !ok || float64(len(items)) > size {
+		if !ok || float64(len(items)) > size {
 			return bad
 		}
 		more, ok := result["hasMore"].(bool)
@@ -666,7 +785,7 @@ func validBridgeReply(q, b, event []byte, violation bool) error {
 		}
 		return nil
 	case "action.committed":
-		if call["type"] != "action" || !wireID.MatchString(resultString(call, "requestId")) || result["requestId"] != resultString(call, "requestId") {
+		if !action || result["requestId"] != resultString(call, "requestId") {
 			return bad
 		}
 		switch call["action"] {

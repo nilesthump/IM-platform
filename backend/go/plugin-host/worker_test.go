@@ -5,14 +5,17 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 const fid = "00000000-0000-4000-8000-000000000001"
@@ -221,6 +224,21 @@ func TestWasmBridgeTrustedResults(t *testing.T) {
 			continue
 		}
 		check("success with violation", q, b, event, true, false)
+		var request struct {
+			Call struct{ Action string }
+			Args struct{ Op string }
+		}
+		if err := json.Unmarshal(q, &request); err != nil {
+			t.Fatal(err)
+		}
+		for reason, want := range map[string]bool{
+			"conflict":         request.Call.Action != "",
+			"unavailable_slot": request.Call.Action == "ui",
+			"limit":            result.Query != "" || request.Call.Action == "plugin_state" && request.Args.Op == "put",
+		} {
+			reply := []byte(fmt.Sprintf(`{"type":"rejected","reason":%q}`, reason))
+			check("operation "+reason, q, reply, event, reason == "limit", want)
+		}
 		var source map[string]json.RawMessage
 		if err := json.Unmarshal(event, &source); err != nil {
 			t.Fatal(err)
@@ -234,6 +252,10 @@ func TestWasmBridgeTrustedResults(t *testing.T) {
 			}
 			check("wrong "+key, q, b, other, false, false)
 			check("denied "+key, q, denied, other, false, true)
+			for _, reason := range []string{"invalid", "limit", "conflict", "unavailable_slot"} {
+				reply := []byte(fmt.Sprintf(`{"type":"rejected","reason":%q}`, reason))
+				check("mismatched "+key+" "+reason, q, reply, other, reason == "limit", false)
+			}
 			source[key] = original
 		}
 		if result.Query == "friendship" {
@@ -255,6 +277,19 @@ func TestWasmBridgeTrustedResults(t *testing.T) {
 	check("denied with violation", q, denied, event, true, false)
 	check("limit", q, limit, event, true, true)
 	check("limit without violation", q, limit, event, false, false)
+	invalid := json.RawMessage(`{"type":"rejected","reason":"invalid"}`)
+	var query map[string]any
+	if err := json.Unmarshal(q, &query); err != nil {
+		t.Fatal(err)
+	}
+	for _, token := range []string{"", "unknown"} {
+		query["pageToken"] = token
+		page, err := json.Marshal(query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		check("invalid continuation", page, invalid, event, false, token != "")
+	}
 
 	raw, err = os.ReadFile("../../../contracts/fixtures/wasm-guest-v1/action-storage.json")
 	if err != nil {
@@ -281,10 +316,15 @@ func TestWasmBridgeTrustedResults(t *testing.T) {
 			t.Fatal(err)
 		}
 		storable := input.SQLState == "" || input.StorageAs != ""
+		var stateOp struct{ Op string }
+		if err := json.Unmarshal([]byte(input.ArgsJSON), &stateOp); err != nil {
+			t.Fatal(err)
+		}
 		check(name+" committed", q, exchange.Result, event, false, storable)
 		for _, reason := range []string{"invalid", "denied", "limit", "conflict", "unavailable_slot", "unknown"} {
 			reply := json.RawMessage(fmt.Sprintf(`{"type":"rejected","reason":"%s"}`, reason))
-			valid := reason != "unknown" && (storable || reason == "invalid" || reason == "denied")
+			valid := reason == "denied" || reason == "invalid" && !storable ||
+				storable && (reason == "conflict" || reason == "limit" && input.Action == "plugin_state" && stateOp.Op == "put")
 			check(name+" "+reason, q, reply, event, reason == "limit", valid)
 			check(name+" incorrect marker", q, reply, event, reason != "limit", false)
 		}
@@ -301,6 +341,99 @@ func TestWasmBridgeTrustedResults(t *testing.T) {
 	check("nested unstorable argument", nested(`"\u0000"`), state.Result, event, false, false)
 	check("nested argument denied", nested(`"\u0000"`), denied, event, false, true)
 
+}
+
+func TestWasmWorkerSupervision(t *testing.T) {
+	primary := errors.New("Core exchange failed")
+	kill := errors.New("kill failed")
+	for _, tc := range []struct {
+		primary, signal error
+		cancel          bool
+	}{
+		{primary, nil, false}, {nil, nil, true}, {primary, kill, true},
+	} {
+		ctx, cancel := context.WithCancel(context.Background())
+		interrupted := make(chan struct{})
+		result, err := supervise(ctx, func() error { close(interrupted); return tc.signal }, func() (string, error) {
+			if tc.cancel {
+				cancel()
+				<-interrupted
+			}
+			return "success", tc.primary
+		})
+		cancel()
+		if result != "" || err == nil || errors.Is(err, context.Canceled) != tc.cancel ||
+			errors.Is(err, primary) != (tc.primary != nil) || errors.Is(err, kill) != (tc.signal != nil) {
+			t.Fatalf("lost supervision cause: %q, %v", result, err)
+		}
+	}
+}
+
+func TestWasmWorkerReap(t *testing.T) {
+	// The child stays alive until the parent closes its pipe.
+	if os.Getenv("IM_TEST_WAIT_FOR_STDIN") == "1" {
+		_, err := io.Copy(io.Discard, os.Stdin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	for _, delayed := range []bool{false, true} {
+		h := newWorkerHost()
+		slot, _ := h.reserve("instance")
+		cmd := exec.Command(os.Args[0], "-test.run=^TestWasmWorkerReap$")
+		cmd.Env = append(os.Environ(), "IM_TEST_WAIT_FOR_STDIN=1")
+		in, err := cmd.StdinPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { in.Close() })
+		h.processes[slot] = &workerProcess{cmd: cmd}
+		if delayed {
+			if err := h.reap(slot, "instance", 10*time.Millisecond); err == nil {
+				t.Fatal("unconfirmed termination reported as success")
+			}
+			if _, reused := h.reserve("instance"); reused {
+				t.Fatal("unconfirmed instance reused")
+			}
+			if other, ok := h.reserve("other"); !ok || other == slot {
+				t.Fatal("wrong slot retained")
+			}
+			if _, ok := h.reserve("third"); ok {
+				t.Fatal("unconfirmed slot reused")
+			}
+		}
+		if err := in.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if !delayed {
+			if err := h.reap(slot, "instance", 5*time.Second); err != nil {
+				t.Fatal(err)
+			}
+			// Fresh closers isolate the already-reaped process signal result.
+			r, w := io.Pipe()
+			exited := &workerProcess{cmd: cmd, in: w, out: r}
+			if err := exited.interrupt(); err != nil {
+				t.Fatalf("already exited child: %v", err)
+			}
+		}
+		deadline := time.Now().Add(5 * time.Second)
+		for {
+			if acquired, ok := h.reserve("instance"); ok {
+				if acquired != slot || h.processes[slot] != nil {
+					t.Fatal("reaped child still reserved")
+				}
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("confirmed exit did not release the slot")
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+	}
 }
 
 func TestWasmHostSlots(t *testing.T) {

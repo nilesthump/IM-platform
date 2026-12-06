@@ -50,7 +50,7 @@ final class WasmWorker implements AutoCloseable {
         idle.addAll(slots);
     }
 
-    private static final class Slot {
+    private static final class Slot implements AutoCloseable {
         Process process;
         boolean closed;
         DataInputStream in;
@@ -71,7 +71,8 @@ final class WasmWorker implements AutoCloseable {
             return process;
         }
 
-        synchronized void shutdown() throws InterruptedException {
+        @Override
+        public synchronized void close() throws InterruptedException {
             closed = true;
             stop();
         }
@@ -82,6 +83,17 @@ final class WasmWorker implements AutoCloseable {
             if (!process.waitFor(2, TimeUnit.SECONDS))
                 throw new IllegalStateException("Cannot confirm worker termination");
             process = null;
+        }
+
+        boolean stopAfterFailure(Throwable failure) {
+            try {
+                stop();
+                return true;
+            } catch (Throwable cleanup) {
+                if (cleanup instanceof InterruptedException) Thread.currentThread().interrupt();
+                failure.addSuppressed(cleanup);
+                return false;
+            }
         }
 
         void write(int tag, byte[] bytes) throws IOException {
@@ -252,8 +264,12 @@ final class WasmWorker implements AutoCloseable {
 
     // Core has already processed the call. For success and other refusals inspect
     // the original args, including exact numeric tokens, before trusting its reply.
-    private static JsonNode replyRequest(byte[] bytes) throws IOException {
+    private record ReplyRequest(JsonNode fields, boolean storable, String op) {}
+
+    private static ReplyRequest replyRequest(byte[] bytes) throws IOException {
         var request = JSON.createObjectNode();
+        boolean storable = true;
+        String op = "";
         var fieldReader = JSON.reader().without(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
         try (var p = JSON.getFactory().createParser(bytes)) {
             p.nextToken();
@@ -272,10 +288,12 @@ final class WasmWorker implements AutoCloseable {
                         case START_ARRAY, START_OBJECT -> depth++;
                         case END_ARRAY, END_OBJECT -> depth--;
                         case FIELD_NAME, VALUE_STRING -> {
-                            if (p.getText().indexOf(0) >= 0) return null;
+                            if (p.getText().indexOf(0) >= 0) storable = false;
+                            if (depth == 1 && p.currentToken().isScalarValue()
+                                    && "op".equals(p.currentName())) op = p.getText();
                         }
                         case VALUE_NUMBER_INT, VALUE_NUMBER_FLOAT -> {
-                            if (!storableNumber(p.getText())) return null;
+                            if (!storableNumber(p.getText())) storable = false;
                         }
                     }
                 }
@@ -283,7 +301,7 @@ final class WasmWorker implements AutoCloseable {
             }
             if (p.nextToken() != null) return null;
         }
-        return request;
+        return new ReplyRequest(request, storable, op);
     }
 
     private static boolean validResult(
@@ -293,28 +311,49 @@ final class WasmWorker implements AutoCloseable {
         boolean limit =
                 kind.equals("rejected") && "limit".equals(result.path("reason").textValue());
         if (violation != limit) return false;
-        if (kind.equals("rejected")) {
-            if (!exact(result, "type", "reason")) return false;
-            return switch (result.path("reason").asText("")) {
-                case "denied", "invalid" -> true;
-                case "conflict", "limit", "unavailable_slot" -> replyRequest(requestBytes) != null;
+        boolean rejected = kind.equals("rejected");
+        if (rejected && !exact(result, "type", "reason")) return false;
+        var parsed = replyRequest(requestBytes);
+        if (parsed == null) return false;
+        var request = parsed.fields();
+        boolean action = request.has("call");
+        var call = action ? request.path("call") : request;
+        if (!"1.0".equals(call.path("apiVersion").textValue())
+                || !id(call, "pluginId") || !id(call, "conversationId")
+                || !scalarText(call.path("version"), 1, MAILBOX)
+                || !(action ? "action" : "query").equals(call.path("type").textValue()))
+            return false;
+        String operation = call.path(action ? "action" : "query").asText("");
+        var pageSize = call.path("pageSize");
+        if (action) {
+            if (!exact(request, "call", "args") || call.size() != 7 || !id(call, "requestId")
+                    || !Set.of("send_message", "plugin_state", "ui").contains(operation)
+                    || (operation.equals("plugin_state") && !Set.of("put", "delete").contains(parsed.op())))
+                return false;
+        } else if (call.size() != 8 || !scalarText(call.path("pageToken"), 0, MAILBOX)
+                || !pageSize.canConvertToExactIntegral() || !pageSize.canConvertToInt()
+                || pageSize.intValue() < 1 || pageSize.intValue() > 100
+                || !Set.of("conversation", "friendship", "members", "messages").contains(operation))
+            return false;
+        String reason = result.path("reason").asText("");
+        if (rejected && reason.equals("denied")) return true;
+        for (String key : List.of("pluginId", "version", "conversationId"))
+            if (!event.get(key).equals(call.path(key))) return false;
+        if (action && !parsed.storable()) return rejected && reason.equals("invalid");
+        if (rejected) {
+            return switch (reason) {
+                case "invalid" -> !action && !call.path("pageToken").asText("").isEmpty();
+                case "conflict" -> action;
+                case "limit" -> !action || (operation.equals("plugin_state") && parsed.op().equals("put"));
+                case "unavailable_slot" -> action && operation.equals("ui");
                 default -> false;
             };
         }
-        JsonNode request = replyRequest(requestBytes);
-        if (request == null) return false;
-        boolean action = kind.equals("action.committed");
-        var call = action ? request.path("call") : request;
-        if (!"1.0".equals(call.path("apiVersion").textValue())
-                || !(action ? "action" : "query").equals(call.path("type").textValue()))
-            return false;
-        for (String key : List.of("pluginId", "version", "conversationId"))
-            if (!event.get(key).equals(call.path(key))) return false;
         if (action) {
-            if (!exact(request, "call", "args")
+            if (!kind.equals("action.committed")
                     || !id(result, "requestId")
                     || !result.get("requestId").equals(call.path("requestId"))) return false;
-            return switch (call.path("action").asText("")) {
+            return switch (operation) {
                 case "send_message" ->
                         exact(result, "type", "requestId", "messageId", "seq")
                                 && id(result, "messageId")
@@ -323,14 +362,8 @@ final class WasmWorker implements AutoCloseable {
                 default -> false;
             };
         }
-        String query = request.path("query").asText("");
-        var pageSize = request.path("pageSize");
+        String query = operation;
         if (!kind.equals("query.page")
-                || !Set.of("conversation", "friendship", "members", "messages").contains(query)
-                || !pageSize.canConvertToExactIntegral()
-                || !pageSize.canConvertToInt()
-                || pageSize.intValue() < 1
-                || pageSize.intValue() > 100
                 || !exact(
                         result,
                         "apiVersion",
@@ -440,10 +473,14 @@ final class WasmWorker implements AutoCloseable {
             } finally {
                 guard.cancel(false);
             }
+        } catch (Throwable failure) {
+            if (!safe) safe = slot.stopAfterFailure(failure);
+            throw failure;
         } finally {
-            if (!safe) slot.stop();
-            if (key != null) active.remove(key);
-            idle.add(slot);
+            if (safe) {
+                if (key != null) active.remove(key);
+                idle.add(slot);
+            }
         }
     }
 
@@ -486,7 +523,10 @@ final class WasmWorker implements AutoCloseable {
 
     @Override
     public void close() throws InterruptedException {
-        for (Slot slot : slots) slot.shutdown();
-        watchdog.shutdownNow();
+        // Stop scheduling before reaping both children. Each cleanup is
+        // attempted, and later failures are suppressed on the first one.
+        try (Slot second = slots.get(1); Slot first = slots.get(0)) {
+            watchdog.shutdownNow();
+        }
     }
 }
