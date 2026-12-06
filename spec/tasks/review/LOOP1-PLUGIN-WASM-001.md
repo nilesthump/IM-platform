@@ -144,4 +144,6 @@ Human 明确批准把无法按 PostgreSQL 16 的 text/jsonb 值域原样保存�
 
 候选 `2b7ac7a4f6f30bff1877bfa3556bda0f820f9193` 通过双端 parity 和常规独立审查，错误处理专项判定 FAIL。/root/reply_fix6 修复了宿主对拒绝原因的校验、Go 子进程回收期限及两端同时失败时的错误保留。Java 关闭时也会处理全部子进程。[常规审查](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-2b7ac7a4.json) · [错误处理专项](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-error-2b7ac7a4.json) · [修复与本地验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix6.md)
 
+候选 `2bae343440471852139749aac9c131580961a4f7` 通过两端 parity 和常规独立审查。错误处理专项发现 Java 宿主在截止时无法保证请求返回，正在终止的子进程也可能被复用。/root/java_deadline_fix7 修复正常入口的等待、错误归因和回收。Go、Java、架构、Plugin/Registry 与 ABI 的本地检查详见本轮记录。[常规审查](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-2bae3434.json) · [错误专项](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-error-2bae3434.json) · [修复及验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix7.md)
+
 下一步由 /root 在本修复的干净提交执行双端 parity。对已同步基线 `05870afe28269ed5cfa2a40e535a27df515c09d8` 至本候选的全部改动安排全新常规独立审查，常规通过后由不同的新审查者在同一 SHA 做错误处理专项。两项均待审。随后核验精确候选 CI、受保护集成、实际 main 和主目录同步。分支 `task/LOOP1-PLUGIN-WASM-001` 仍在 review，最后已接受并同步的版本为上述基线，S4 Gate OPEN。

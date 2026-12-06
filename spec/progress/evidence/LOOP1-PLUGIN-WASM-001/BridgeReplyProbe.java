@@ -5,7 +5,7 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.io.*;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 
 /** Standalone replay of the compiled Java supervisor against the frozen mailbox fixtures. */
 class BridgeReplyProbe {
@@ -120,64 +120,221 @@ class BridgeReplyProbe {
             checkRaw("long member denial", denied, request, event, false, true);
         }
         System.out.println("PASS Java supervisor: " + checked + " bridge result checks");
-        verifyCleanup();
+        verifyCleanup(event);
     }
 
-    static void verifyCleanup() throws Exception {
-        var type = Class.forName("im.platform.pluginhost.WasmWorker$Slot");
-        var create = type.getDeclaredConstructor();
-        create.setAccessible(true);
-        var process = type.getDeclaredField("process");
-        process.setAccessible(true);
-        var stop = type.getDeclaredMethod("stopAfterFailure", Throwable.class);
-        stop.setAccessible(true);
-        var hostType = Class.forName("im.platform.pluginhost.WasmWorker");
-        var newHost = hostType.getDeclaredConstructor();
-        newHost.setAccessible(true);
-        var host = (AutoCloseable)newHost.newInstance();
-        var slots = hostType.getDeclaredField("slots");
-        slots.setAccessible(true);
-        var children = (java.util.List<?>)slots.get(host);
-        for (String outcome : new String[]{"exited", "still running", "interrupted"}) {
-            var slot = create.newInstance();
-            var child = new Process() {
-                public OutputStream getOutputStream() { throw new AssertionError(); }
-                public InputStream getInputStream() { throw new AssertionError(); }
-                public InputStream getErrorStream() { throw new AssertionError(); }
-                public int waitFor() { throw new AssertionError("unbounded wait"); }
-                public int exitValue() { throw new AssertionError(); }
-                public void destroy() { }
-                public boolean waitFor(long time, TimeUnit unit) throws InterruptedException {
-                    if (time <= 0 || unit.toSeconds(time) > 2) throw new AssertionError("unexpected deadline");
-                    if (outcome.equals("interrupted")) throw new InterruptedException("cleanup interrupted");
-                    return outcome.equals("exited");
-                }
-            };
-            process.set(slot, child);
-            if (outcome.equals("still running")) process.set(children.get(0), child);
-            if (outcome.equals("interrupted")) process.set(children.get(1), child);
-            var primary = new IOException("exchange failed");
-            boolean confirmed = outcome.equals("exited");
-            if (!stop.invoke(slot, primary).equals(confirmed) || (process.get(slot) == null) != confirmed
-                    || primary.getSuppressed().length != (confirmed ? 0 : 1))
-                throw new AssertionError("termination and both causes: " + outcome);
-            if (Thread.interrupted() != outcome.equals("interrupted")) throw new AssertionError("interrupt lost");
-            if (!confirmed && !(primary.getSuppressed()[0] instanceof IllegalStateException
-                    || primary.getSuppressed()[0] instanceof InterruptedException))
-                throw new AssertionError(primary);
+    static java.lang.reflect.Field field(Object target, String name) throws Exception {
+        var f = target.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f;
+    }
+
+    static class Child extends Process {
+        final CountDownLatch signalled = new CountDownLatch(1);
+        final CountDownLatch signalReturns = new CountDownLatch(1);
+        final CountDownLatch exited = new CountDownLatch(1);
+        RuntimeException signalFailure;
+
+        public OutputStream getOutputStream() { throw new AssertionError(); }
+        public InputStream getInputStream() { throw new AssertionError(); }
+        public InputStream getErrorStream() { throw new AssertionError(); }
+        public int exitValue() { throw new AssertionError(); }
+        public void destroy() { throw new AssertionError(); }
+        public Process destroyForcibly() {
+            signalled.countDown();
+            try {
+                signalReturns.await();
+            } catch (InterruptedException unexpected) {
+                throw new AssertionError(unexpected);
+            }
+            if (signalFailure != null) throw signalFailure;
+            return this;
         }
+        public int waitFor() throws InterruptedException { exited.await(); return 0; }
+    }
+
+    static org.springframework.http.ResponseEntity<?> run(Object host, String token) throws Exception {
+        var body = new ByteArrayInputStream(("{\"token\":\"" + token + "\"}").getBytes(StandardCharsets.UTF_8));
+        var input = new jakarta.servlet.ServletInputStream() {
+            public int read() { return body.read(); }
+            public boolean isFinished() { return body.available() == 0; }
+            public boolean isReady() { return true; }
+            public void setReadListener(jakarta.servlet.ReadListener listener) { throw new AssertionError(); }
+        };
+        var type = jakarta.servlet.http.HttpServletRequest.class;
+        var req = java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("getInputStream")) return input;
+                    throw new AssertionError(method);
+                });
+        var run = host.getClass().getDeclaredMethod("run", type);
+        run.setAccessible(true);
+        try {
+            return (org.springframework.http.ResponseEntity<?>)run.invoke(host, req);
+        } catch (java.lang.reflect.InvocationTargetException failed) {
+            if (failed.getCause() instanceof Error error) throw error;
+            throw (Exception)failed.getCause();
+        }
+    }
+
+    static AutoCloseable newHost() throws Exception {
+        var ctor = Class.forName("im.platform.pluginhost.WasmWorker").getDeclaredConstructor();
+        ctor.setAccessible(true);
+        return (AutoCloseable)ctor.newInstance();
+    }
+
+    static void verifyCleanup(JsonNode event) throws Exception {
+        var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        String token = java.util.UUID.randomUUID().toString();
+        server.createContext("/__wasm/claim", http -> {
+            var selected = (ObjectNode)event.deepCopy();
+            if (!("Bearer " + token).equals(http.getRequestHeaders().getFirst("Authorization")))
+                selected.put("pluginId", "00000000-0000-4000-8000-000000000011");
+            var json = new ObjectMapper().createObjectNode().put("module", "AA==");
+            json.set("event", selected);
+            byte[] claim = json.toString().getBytes(StandardCharsets.UTF_8);
+            http.sendResponseHeaders(200, claim.length);
+            try (var stream = http.getResponseBody()) { stream.write(claim); }
+        });
+        server.start();
+        var caller = Executors.newSingleThreadExecutor();
+        var slow = new Child();
+        slow.signalFailure = new IllegalStateException("signal failure");
+        var healthy = new Child();
+        healthy.signalReturns.countDown();
+        healthy.exited.countDown();
+        var finishRead = new CountDownLatch(1);
+        var startedRead = new CountDownLatch(1);
+        var readError = new IOException("late exchange failure");
+        try (var host = newHost()) {
+            field(host, "core").set(host, java.net.URI.create("http://127.0.0.1:" + server.getAddress().getPort()));
+            var slots = (java.util.List<?>)field(host, "slots").get(host);
+            var idle = (java.util.Queue<?>)field(host, "idle").get(host);
+            var active = (java.util.Set<?>)field(host, "active").get(host);
+            for (var slot : slots) field(slot, "out").set(slot, new DataOutputStream(OutputStream.nullOutputStream()));
+            field(slots.get(0), "process").set(slots.get(0), slow);
+            field(slots.get(0), "in").set(slots.get(0), new DataInputStream(new InputStream() {
+                public int read() throws IOException {
+                    startedRead.countDown();
+                    try { finishRead.await(); } catch (InterruptedException e) { throw new AssertionError(e); }
+                    throw readError;
+                }
+            }));
+            field(slots.get(1), "process").set(slots.get(1), healthy);
+            field(slots.get(1), "in").set(slots.get(1), new DataInputStream(
+                    new ByteArrayInputStream(new byte[]{'R', 0, 0, 0, 0, 'S', 0, 0, 0, 0})));
+            var pending = caller.submit(() -> run(host, token));
+            if (!startedRead.await(4, TimeUnit.SECONDS)) throw new AssertionError("exchange never started");
+            if (run(host, token).getStatusCode().value() != 429) throw new AssertionError("duplicate instance admitted");
+            var other = run(host, java.util.UUID.randomUUID().toString());
+            if (!java.util.Map.of("outcome", "success").equals(other.getBody())) throw new AssertionError(other);
+            if (!slow.signalled.await(10, TimeUnit.SECONDS)) throw new AssertionError("deadline never signalled");
+            Throwable primary;
+            try {
+                pending.get(4, TimeUnit.SECONDS);
+                throw new AssertionError("unconfirmed child returned success");
+            } catch (ExecutionException failed) {
+                primary = failed.getCause();
+                if (!(primary instanceof TimeoutException) || primary.getSuppressed().length != 1
+                        || !(primary.getSuppressed()[0].getCause() instanceof TimeoutException))
+                    throw new AssertionError("missing exchange deadline or cleanup timeout", primary);
+            }
+            slow.exited.countDown();
+            slow.signalReturns.countDown();
+            long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            while (!java.util.Arrays.asList(primary.getSuppressed()).contains(slow.signalFailure)
+                    && System.nanoTime() < end) Thread.sleep(5);
+            if (!java.util.Arrays.asList(primary.getSuppressed()).contains(slow.signalFailure)
+                    || run(host, token).getStatusCode().value() != 429 || idle.size() != 1)
+                throw new AssertionError("signal failure or old exchange reservation lost", primary);
+            finishRead.countDown();
+            end = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            while (idle.size() != 2 && System.nanoTime() < end) Thread.sleep(5);
+            if (!active.isEmpty() || idle.size() != 2 || field(slots.get(0), "process").get(slots.get(0)) != null
+                    || !java.util.Arrays.asList(primary.getSuppressed()).contains(readError))
+                throw new AssertionError("late exchange failure or confirmed release missing", primary);
+
+            // A trusted terminal frame racing an already-issued stop cannot win the deadline.
+            var racing = new Child();
+            var delayed = new PipedInputStream();
+            try (var frames = new DataOutputStream(new PipedOutputStream(delayed))) {
+                var next = idle.peek();
+                field(next, "process").set(next, racing);
+                field(next, "in").set(next, new DataInputStream(delayed));
+                frames.writeByte('R');
+                frames.writeInt(0);
+                frames.flush();
+                var late = caller.submit(() -> run(host, token));
+                try {
+                    if (!racing.signalled.await(10, TimeUnit.SECONDS))
+                        throw new AssertionError("late-frame deadline never signalled");
+                    frames.writeByte('S');
+                    frames.writeInt(0);
+                    frames.flush();
+                    racing.signalReturns.countDown();
+                    if (run(host, token).getStatusCode().value() != 429)
+                        throw new AssertionError("late terminal released live child");
+                    racing.exited.countDown();
+                    try {
+                        late.get(3, TimeUnit.SECONDS);
+                        throw new AssertionError("late terminal accepted");
+                    } catch (ExecutionException failed) {
+                        if (!(failed.getCause() instanceof TimeoutException)) throw failed;
+                    }
+                    if (idle.size() != 2 || field(next, "process").get(next) != null)
+                        throw new AssertionError("terminated child retained after late terminal");
+                } finally {
+                    racing.signalReturns.countDown();
+                    racing.exited.countDown();
+                }
+            }
+        } finally {
+            slow.signalReturns.countDown();
+            slow.exited.countDown();
+            finishRead.countDown();
+            caller.shutdownNow();
+            server.stop(0);
+        }
+
+        var host = newHost();
+        var slots = (java.util.List<?>)field(host, "slots").get(host);
+        var first = new Child();
+        var second = new Child();
+        for (var child : java.util.List.of(first, second)) {
+            child.signalFailure = new IllegalStateException("independent signal failure");
+            child.signalReturns.countDown();
+            child.exited.countDown();
+        }
+        field(slots.get(0), "process").set(slots.get(0), first);
+        field(slots.get(1), "process").set(slots.get(1), second);
+        field(slots.get(0), "started").set(slots.get(0), CompletableFuture.completedFuture(first));
+        field(slots.get(1), "started").set(slots.get(1), CompletableFuture.completedFuture(second));
         try {
             host.close();
-            throw new AssertionError("unconfirmed child accepted");
-        } catch (IllegalStateException primary) {
-            if (primary.getSuppressed().length != 1
-                    || !(primary.getSuppressed()[0] instanceof InterruptedException))
-                throw new AssertionError("second child shutdown failure missing", primary);
+            throw new AssertionError("failed shutdown accepted");
+        } catch (IOException failure) {
+            var errors = failure.getSuppressed();
+            if (errors.length != 2 || errors[0] != first.signalFailure
+                    || errors[1].getSuppressed()[0] != second.signalFailure)
+                throw new AssertionError("both child shutdown failures required", failure);
         }
-        var watchdog = hostType.getDeclaredField("watchdog");
-        watchdog.setAccessible(true);
-        if (!((java.util.concurrent.ExecutorService)watchdog.get(host)).isShutdown())
-            throw new AssertionError("watchdog left running after child cleanup failed");
-        System.out.println("PASS Java failed-exchange cleanup: confirmed, unconfirmed, interrupted");
+
+        host = newHost();
+        var waiting = new Child();
+        slots = (java.util.List<?>)field(host, "slots").get(host);
+        field(slots.get(0), "process").set(slots.get(0), waiting);
+        field(slots.get(0), "started").set(slots.get(0), CompletableFuture.completedFuture(waiting));
+        Thread.currentThread().interrupt();
+        try {
+            host.close();
+            throw new AssertionError("interrupted shutdown accepted");
+        } catch (IOException failure) {
+            if (!Thread.interrupted() || !(failure.getSuppressed()[0] instanceof InterruptedException))
+                throw new AssertionError("shutdown interruption lost", failure);
+        } finally {
+            waiting.signalReturns.countDown();
+            waiting.exited.countDown();
+        }
+        System.out.println("PASS Java run: bounded deadline, independent slot, two late failures, confirmed release and shutdown");
     }
 }

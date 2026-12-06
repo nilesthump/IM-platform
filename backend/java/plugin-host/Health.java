@@ -12,6 +12,6 @@ public class Health {
     public org.springframework.http.ResponseEntity<?> run(jakarta.servlet.http.HttpServletRequest request) throws Exception {
         return worker.run(request);
     }
-    @jakarta.annotation.PreDestroy public void stop() throws InterruptedException { worker.close(); }
+    @jakarta.annotation.PreDestroy public void stop() throws java.io.IOException { worker.close(); }
     @GetMapping("/__infra/health") public String health(){return "profile=java role=plugin-host";}
 }

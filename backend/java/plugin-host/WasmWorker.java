@@ -42,12 +42,56 @@ final class WasmWorker implements AutoCloseable {
     private final List<Slot> slots = List.of(new Slot(), new Slot());
     private final ArrayBlockingQueue<Slot> idle = new ArrayBlockingQueue<>(2);
     private final Set<String> active = ConcurrentHashMap.newKeySet();
-    private final ScheduledExecutorService watchdog =
-            Executors.newSingleThreadScheduledExecutor(
-                    Thread.ofPlatform().daemon(true).name("wasm-watchdog").factory());
 
     WasmWorker() {
         idle.addAll(slots);
+    }
+
+    // Admission is bounded by the two slots. No task is cancelled: completion
+    // means that its underlying exchange, signal or wait has actually returned.
+    private static <T> CompletableFuture<T> workerTask(Callable<T> task) {
+        var done = new CompletableFuture<T>();
+        Thread.ofPlatform().daemon(true).name("wasm-worker").start(() -> {
+            try {
+                done.complete(task.call());
+            } catch (Throwable failure) {
+                done.completeExceptionally(failure);
+            }
+        });
+        return done;
+    }
+
+    private record Termination(CompletableFuture<?> signal, CompletableFuture<?> exit,
+                               CompletableFuture<?> exchange) {
+        private static CompletableFuture<Void> observe(CompletableFuture<?> step, Throwable primary) {
+            return step.handle((unused, error) -> {
+                Throwable cause = error instanceof CompletionException ? error.getCause() : error;
+                if (cause != null && cause != primary) {
+                    primary.addSuppressed(cause);
+                    // A failure can arrive after the request's cleanup deadline.
+                    System.getLogger(WasmWorker.class.getName())
+                            .log(System.Logger.Level.ERROR, "Wasm worker shutdown", cause);
+                }
+                return null;
+            });
+        }
+
+        void await(Throwable failure, Runnable release) {
+            var done = CompletableFuture.allOf(observe(signal, failure), observe(exit, failure),
+                    observe(exchange, failure)).thenRun(() -> {
+                        if (!exit.isCompletedExceptionally()) release.run();
+                    });
+            try {
+                done.get(2, TimeUnit.SECONDS);
+            } catch (InterruptedException interrupted) {
+                failure.addSuppressed(interrupted);
+                Thread.currentThread().interrupt();
+            } catch (TimeoutException deadline) {
+                failure.addSuppressed(new IOException("Worker termination not confirmed before deadline", deadline));
+            } catch (ExecutionException cleanup) {
+                failure.addSuppressed(cleanup.getCause());
+            }
+        }
     }
 
     private static final class Slot implements AutoCloseable {
@@ -55,10 +99,12 @@ final class WasmWorker implements AutoCloseable {
         boolean closed;
         DataInputStream in;
         DataOutputStream out;
+        CompletableFuture<Process> started = CompletableFuture.completedFuture(null);
+        CompletableFuture<String> exchange = CompletableFuture.completedFuture(null);
+        Termination stopping;
 
-        synchronized Process start() throws IOException {
-            if (closed) throw new IOException("Plugin Host is shutting down");
-            if (process != null) return process;
+        private void start() throws IOException {
+            if (process != null) return;
             var builder =
                     new ProcessBuilder(
                             System.getenv()
@@ -68,32 +114,48 @@ final class WasmWorker implements AutoCloseable {
             process = builder.redirectError(ProcessBuilder.Redirect.INHERIT).start();
             in = new DataInputStream(new BufferedInputStream(process.getInputStream()));
             out = new DataOutputStream(new BufferedOutputStream(process.getOutputStream()));
-            return process;
+        }
+
+        synchronized CompletableFuture<String> begin(Callable<String> operation) throws IOException {
+            if (closed) throw new IOException("Plugin Host is shutting down");
+            var child = new CompletableFuture<Process>();
+            started = child;
+            exchange = workerTask(() -> {
+                try {
+                    start();
+                } finally {
+                    // A child created before stream setup failed still needs reaping.
+                    child.complete(process);
+                }
+                return operation.call();
+            });
+            return exchange;
+        }
+
+        synchronized Termination terminate() {
+            if (stopping == null) {
+                var signal = started.thenCompose(child -> child == null
+                        ? CompletableFuture.completedFuture(null) : workerTask(child::destroyForcibly));
+                var exit = started.thenCompose(child -> child == null
+                        ? CompletableFuture.completedFuture(null) : workerTask(child::waitFor));
+                stopping = new Termination(signal, exit, exchange);
+            }
+            return stopping;
+        }
+
+        synchronized void reset() {
+            process = null;
+            stopping = null;
+            started = CompletableFuture.completedFuture(null);
+            exchange = CompletableFuture.completedFuture(null);
         }
 
         @Override
-        public synchronized void close() throws InterruptedException {
-            closed = true;
-            stop();
-        }
-
-        synchronized void stop() throws InterruptedException {
-            if (process == null) return;
-            process.destroyForcibly();
-            if (!process.waitFor(2, TimeUnit.SECONDS))
-                throw new IllegalStateException("Cannot confirm worker termination");
-            process = null;
-        }
-
-        boolean stopAfterFailure(Throwable failure) {
-            try {
-                stop();
-                return true;
-            } catch (Throwable cleanup) {
-                if (cleanup instanceof InterruptedException) Thread.currentThread().interrupt();
-                failure.addSuppressed(cleanup);
-                return false;
-            }
+        public void close() throws IOException {
+            synchronized (this) { closed = true; }
+            var failure = new IOException("Cannot finish Plugin Host shutdown");
+            terminate().await(failure, () -> {});
+            if (failure.getSuppressed().length > 0) throw failure;
         }
 
         void write(int tag, byte[] bytes) throws IOException {
@@ -462,19 +524,30 @@ final class WasmWorker implements AutoCloseable {
             if (!active.add(instance)) return ResponseEntity.status(429).build();
             key = instance;
             safe = false;
-            Process child = slot.start();
-            var guard = watchdog.schedule(child::destroyForcibly, 8, TimeUnit.SECONDS);
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
+            var exchange = slot.begin(() -> {
+                String outcome = exchange(slot, token, module, eventBytes, event, deadline);
+                checkDeadline(deadline);
+                return outcome;
+            });
             try {
-                String outcome = exchange(slot, token, module, eventBytes, event);
-                if (!guard.cancel(false))
-                    throw new IOException("Worker supervision deadline expired");
+                String outcome = exchange.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
                 safe = true;
                 return ResponseEntity.ok(Map.of("outcome", outcome));
-            } finally {
-                guard.cancel(false);
+            } catch (ExecutionException failed) {
+                if (failed.getCause() instanceof Error error) throw error;
+                throw (Exception) failed.getCause();
             }
         } catch (Throwable failure) {
-            if (!safe) safe = slot.stopAfterFailure(failure);
+            if (!safe) {
+                String instance = key;
+                slot.terminate().await(failure, () -> {
+                    slot.reset();
+                    active.remove(instance);
+                    idle.add(slot);
+                });
+            }
+            if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
             throw failure;
         } finally {
             if (safe) {
@@ -484,14 +557,21 @@ final class WasmWorker implements AutoCloseable {
         }
     }
 
+    private static void checkDeadline(long deadline) throws TimeoutException {
+        if (System.nanoTime() - deadline >= 0)
+            throw new TimeoutException("Worker exchange exceeded supervision deadline");
+    }
+
     private String exchange(
-            Slot slot, String token, byte[] module, byte[] eventBytes, JsonNode event)
-            throws IOException {
+            Slot slot, String token, byte[] module, byte[] eventBytes, JsonNode event, long deadline)
+            throws IOException, TimeoutException {
+        checkDeadline(deadline);
         slot.write('M', module);
         int ready = slot.tag();
         slot.payload(0, 0);
         if (ready == 'I') return "incompatible";
         if (ready != 'R') throw new IOException("Unexpected compilation response");
+        checkDeadline(deadline);
         slot.write('E', eventBytes);
         while (true) {
             int tag = slot.tag();
@@ -507,6 +587,7 @@ final class WasmWorker implements AutoCloseable {
                 };
             }
             byte[] request = slot.payload(1, MAILBOX);
+            checkDeadline(deadline);
             Reply result = post("/__wasm/call", token, request, MAILBOX);
             if (result.status == 400) {
                 slot.write('B', new byte[0]);
@@ -522,11 +603,9 @@ final class WasmWorker implements AutoCloseable {
     }
 
     @Override
-    public void close() throws InterruptedException {
-        // Stop scheduling before reaping both children. Each cleanup is
-        // attempted, and later failures are suppressed on the first one.
+    public void close() throws IOException {
         try (Slot second = slots.get(1); Slot first = slots.get(0)) {
-            watchdog.shutdownNow();
+            // Close both slots even if terminating the first child fails.
         }
     }
 }

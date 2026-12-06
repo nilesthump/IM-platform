@@ -5,10 +5,10 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: 双端桥接回复及子进程清理已修复，等待新候选双审及集成
+Batch Status: Java 宿主截止时间与进程回收修复已通过本地验证，待新候选双审及集成
 Current Task: `LOOP1-PLUGIN-WASM-001`
 Current Task State: `review`
-Execution Status: 2b7ac7a4 常规独立审查 PASS、错误处理专项 FAIL，修复后的 HEAD 待两项全新独立审查
+Execution Status: 2bae3434 常规独立审查 PASS、错误处理专项 FAIL，修复后的 HEAD 待两项全新独立审查
 Assigned Worktree: H:/.codex/worktrees/w-2228/IM-platform
 Task Branch: task/LOOP1-PLUGIN-WASM-001
 Coordinator: /root
@@ -19,16 +19,16 @@ Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 
 
 ## Current Blockers
 
-候选 `2b7ac7a4f6f30bff1877bfa3556bda0f820f9193` 的错误处理专项发现两端宿主误收与调用不相容的拒绝回复，Go 回收等待无界，以及两端清理会覆盖原始错误。修复候选待两端 parity、全新常规独立审查、不同审查者的错误处理专项及后续集成。[审查与修复](evidence/LOOP1-PLUGIN-WASM-001/product-fix6.md)
+候选 `2bae343440471852139749aac9c131580961a4f7` 的专项审查发现，Java 交换阻塞时请求可能越过宿主期限，计时器竞争也可能导致复用正在终止的进程。修复后的分支 HEAD 待两端 parity、全新常规独立审查、不同审查者的错误处理专项及集成。[修复及验证](evidence/LOOP1-PLUGIN-WASM-001/product-fix7.md)
 
 ## Verification
 
 - Command: `python -Xutf8 -B tests/e2e/parity.py`
-  - Result: 在 2b7ac7a4，两端各 24 条消息均确认并送达，Go P95 484 ms，Java P95 578 ms。恢复对照核验 12 个版本和两类独立故障。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-2b7ac7a4.json`
-- Command: `go -C backend/go test -count=1 ./plugin-host`
-  - Result: 通过 Go 宿主的调用与回复绑定、错误保留、受限等待和真实子进程退出回归。两端本地验证命令见本轮证据。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix6.md`
+  - Result: 在 2bae3434，两端各 24 条消息均确认并送达，Go P95 485 ms，Java P95 547 ms。恢复对照核验 12 个版本和两类独立故障。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-2bae3434-receipt.json`
+- Command: `java -cp <Surefire java.class.path> spec/progress/evidence/LOOP1-PLUGIN-WASM-001/BridgeReplyProbe.java contracts/fixtures/wasm-guest-v1/golden.json`
+  - Result: 修复后的 Java 正常请求入口通过有界等待、迟到终帧、异步故障、实例背压、独立实例成功及确认回收测试，455 条桥接回复检查通过。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix7.md`
 
 ## Changed Files or Migrations
 
@@ -52,7 +52,7 @@ Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 
 
 ## Uncommitted Changes / Ownership
 
-本轮修复归 /root/reply_fix6，提交后交还 /root 运行两端 parity 并安排新候选双审。主目录既有变更归原所有者。
+本轮 Java 修复归 /root/java_deadline_fix7，提交后交还 /root 运行两端 parity 并安排新候选双审。主目录既有变更归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
