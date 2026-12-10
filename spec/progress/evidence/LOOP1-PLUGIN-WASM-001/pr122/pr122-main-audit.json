@@ -1,0 +1,548 @@
+{
+  "task": "LOOP1-PLUGIN-WASM-001",
+  "scope": "Dual-profile signed BUSINESS Wasm worker, host, Core bridge and product acceptance on protected PR 122.",
+  "reviewer": "/root/integration_audit6",
+  "signedBy": "/root/integration_audit6",
+  "result": "PASS",
+  "independence": "Read-only hosted acceptance and actual-main auditor. Separate from implementation, fixes, both pre-CI reviewers and the coordinator who merged and synchronized. Same auditor checked the candidate hosted runs.",
+  "recordedAt": "2026-12-10T16:19:14.261429+00:00",
+  "base": "05870afe28269ed5cfa2a40e535a27df515c09d8",
+  "candidate": "7513c5699c3238bc21561bed4737afb4d6a6eeac",
+  "actualMain": "bc9f2c07255fcfe30281cec94b92080465b78c40",
+  "taskBranch": "task/LOOP1-PLUGIN-WASM-001",
+  "pr": 122,
+  "integration": {
+    "repo": "nilesthump/IM-platform",
+    "prUrl": "https://github.com/nilesthump/IM-platform/pull/122",
+    "mergedAt": "2026-12-10T15:52:07Z",
+    "mergedBy": "nilesthump",
+    "protected": true,
+    "protection": {
+      "enabled": true,
+      "required_status_checks": {
+        "enforcement_level": "everyone",
+        "contexts": [
+          "gate"
+        ],
+        "checks": [
+          {
+            "context": "gate",
+            "app_id": 15368
+          }
+        ]
+      }
+    },
+    "signature": "valid",
+    "parents": [
+      "05870afe28269ed5cfa2a40e535a27df515c09d8",
+      "7513c5699c3238bc21561bed4737afb4d6a6eeac"
+    ],
+    "tree": "e96600051bddb0dc589c3b9c20c9b2419dfe5b96",
+    "mergeObjectVerifiedAgainstLocalBytes": true,
+    "remoteMain": "bc9f2c07255fcfe30281cec94b92080465b78c40",
+    "reviews": [
+      {
+        "role": "regular",
+        "reviewer": "/root/regular_7513",
+        "signedAt": "2026-12-06T09:55:13.504566+00:00",
+        "result": "PASS",
+        "file": "product-regular-7513c569.json",
+        "sha256": "0f9f2d54306be4aa8af3c50a60d7ef90ea663a88ce2326ebfb648411b2ce3538"
+      },
+      {
+        "role": "error",
+        "reviewer": "/root/error_7513",
+        "signedAt": "2026-12-06T10:06:40.643649+00:00",
+        "result": "PASS",
+        "file": "product-error-7513c569.json",
+        "sha256": "e94176ecc11967d95b513fadfe85007de18dc7169b8d11bea4ae4f202d60ca6f"
+      }
+    ],
+    "boundPRGates": {
+      "push": 146044927990,
+      "pullRequest": 146044817981
+    },
+    "candidateHostedAuditRecorder": "R-20261210T154711Z-b75af98e-1077-4f16-bc6e-158c101b992d"
+  },
+  "actualMainWasmParity": {
+    "job": 149301830795,
+    "logSha256": "a5b875852ca2c652bf21b67fb17bc316151496a1a37120616166664cf33c8ce8",
+    "observations": [
+      "PASS Wasm go signed BUSINESS 11d8dd59322b0d8e6bf195d8a7354e34645986fb0a685826466d2bf9a6ad596b; pages, grant replacement, reauthorized retry, denied/invalid audit, 4 MiB storage boundary and legacy recovery, memory limit/reset/third disable, Owner Sync, pure UI; 24 independent WSS ACK+delivery samples (ms), P95=475.38: [82.06, 475.32, 474.7, 474.52, 474.99, 474.09, 475.38, 475.25, 474.53, 474.41, 475.02, 475.1, 475.26, 474.87, 474.9, 474.51, 474.33, 475.46, 475.08, 475.1, 474.67, 474.25, 475.25, 475.26]",
+      "PASS Wasm java signed BUSINESS 11d8dd59322b0d8e6bf195d8a7354e34645986fb0a685826466d2bf9a6ad596b; pages, grant replacement, reauthorized retry, denied/invalid audit, 4 MiB storage boundary and legacy recovery, memory limit/reset/third disable, Owner Sync, pure UI; 24 independent WSS ACK+delivery samples (ms), P95=516.35: [120.93, 457.47, 485.93, 515.77, 453.5, 484.55, 512.18, 457.11, 484.77, 519.2, 450.4, 485.29, 511.71, 458.05, 485.0, 510.16, 458.03, 484.51, 516.35, 453.55, 484.97, 510.46, 458.81, 486.22]",
+      "PASS restored Go PostgreSQL and A01 backup into Java, verified 12 versions and two independent faults"
+    ]
+  },
+  "hosted": [
+    {
+      "phase": "push",
+      "event": "push",
+      "id": 47636733116,
+      "attempt": 1,
+      "sha": "7513c5699c3238bc21561bed4737afb4d6a6eeac",
+      "eventBase": "c6c7e68affdbc27cb6bad5f028a05b7bd5955efa",
+      "result": "success",
+      "branch": "task/LOOP1-PLUGIN-WASM-001",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/47636733116",
+      "file": "hosted-push-47636733116-attempt1.json",
+      "receiptSha256": "09b617840d59943f542102a9ed5f9dfc9c3073eed0aa73f75f33e03ca7dfdbe3",
+      "classifierLogSha256": "18cae75b54d83bc601bffb35298176d6f32836626d3ba965113a8a46a1fec11e",
+      "jobs": [
+        {
+          "id": 146041543437,
+          "name": "classify",
+          "conclusion": "success",
+          "stepCount": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041748104,
+          "name": "web",
+          "conclusion": "success",
+          "stepCount": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041748105,
+          "name": "source_java",
+          "conclusion": "success",
+          "stepCount": 5,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041748115,
+          "name": "go",
+          "conclusion": "success",
+          "stepCount": 12,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041748128,
+          "name": "deploy",
+          "conclusion": "success",
+          "stepCount": 17,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041748131,
+          "name": "java",
+          "conclusion": "success",
+          "stepCount": 20,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041748132,
+          "name": "desktop (ubuntu-latest)",
+          "conclusion": "success",
+          "stepCount": 9,
+          "expectedPlatformSkips": [
+            "Approved Windows GUI assembly and auth controls"
+          ]
+        },
+        {
+          "id": 146041748151,
+          "name": "architecture",
+          "conclusion": "success",
+          "stepCount": 12,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041748156,
+          "name": "desktop (windows-latest)",
+          "conclusion": "success",
+          "stepCount": 9,
+          "expectedPlatformSkips": [
+            "Native Tauri prerequisites and approved Rust compiler",
+            "Actual TypeScript Repository on SQLx SQLite"
+          ]
+        },
+        {
+          "id": 146041748170,
+          "name": "mobile",
+          "conclusion": "success",
+          "stepCount": 9,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041748178,
+          "name": "compatibility",
+          "conclusion": "success",
+          "stepCount": 11,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041748229,
+          "name": "source_go",
+          "conclusion": "success",
+          "stepCount": 7,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041748232,
+          "name": "shared",
+          "conclusion": "success",
+          "stepCount": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146044927990,
+          "name": "gate",
+          "conclusion": "success",
+          "stepCount": 5,
+          "expectedPlatformSkips": []
+        }
+      ]
+    },
+    {
+      "phase": "pr",
+      "event": "pull_request",
+      "id": 47636764553,
+      "attempt": 1,
+      "sha": "7513c5699c3238bc21561bed4737afb4d6a6eeac",
+      "eventBase": "05870afe28269ed5cfa2a40e535a27df515c09d8",
+      "result": "success",
+      "branch": "task/LOOP1-PLUGIN-WASM-001",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/47636764553",
+      "file": "hosted-pr-47636764553-attempt1.json",
+      "receiptSha256": "9703d651eb5993187d5cba741cc00a51655b7eb8be7906cce9420c691b511146",
+      "classifierLogSha256": "854117baacd1ad9049a80c5d7f608927f44f50db0b6b4f360aa7dca595cea220",
+      "jobs": [
+        {
+          "id": 146041641934,
+          "name": "classify",
+          "conclusion": "success",
+          "stepCount": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041861582,
+          "name": "java",
+          "conclusion": "success",
+          "stepCount": 20,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041861600,
+          "name": "source_go",
+          "conclusion": "success",
+          "stepCount": 7,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041861607,
+          "name": "source_java",
+          "conclusion": "success",
+          "stepCount": 5,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041861617,
+          "name": "web",
+          "conclusion": "success",
+          "stepCount": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041861625,
+          "name": "desktop (windows-latest)",
+          "conclusion": "success",
+          "stepCount": 9,
+          "expectedPlatformSkips": [
+            "Native Tauri prerequisites and approved Rust compiler",
+            "Actual TypeScript Repository on SQLx SQLite"
+          ]
+        },
+        {
+          "id": 146041861638,
+          "name": "compatibility",
+          "conclusion": "success",
+          "stepCount": 11,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041861644,
+          "name": "desktop (ubuntu-latest)",
+          "conclusion": "success",
+          "stepCount": 9,
+          "expectedPlatformSkips": [
+            "Approved Windows GUI assembly and auth controls"
+          ]
+        },
+        {
+          "id": 146041861658,
+          "name": "go",
+          "conclusion": "success",
+          "stepCount": 12,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041861667,
+          "name": "mobile",
+          "conclusion": "success",
+          "stepCount": 9,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041861676,
+          "name": "architecture",
+          "conclusion": "success",
+          "stepCount": 12,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041861689,
+          "name": "shared",
+          "conclusion": "success",
+          "stepCount": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146041861722,
+          "name": "deploy",
+          "conclusion": "success",
+          "stepCount": 17,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 146044817981,
+          "name": "gate",
+          "conclusion": "success",
+          "stepCount": 5,
+          "expectedPlatformSkips": []
+        }
+      ]
+    },
+    {
+      "phase": "main",
+      "event": "push",
+      "id": 48585512070,
+      "attempt": 2,
+      "sha": "bc9f2c07255fcfe30281cec94b92080465b78c40",
+      "eventBase": "05870afe28269ed5cfa2a40e535a27df515c09d8",
+      "result": "success",
+      "branch": "main",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/48585512070",
+      "file": "hosted-main-48585512070-attempt2.json",
+      "receiptSha256": "f99e3cc0d82a04c13086eb1391dbb7be109580719b1b3c55385feddeef7062d4",
+      "classifierLogSha256": "921b62ddadaeeaa2d5133981d81e26b0c277fc10624c3f82669af9d2fc61dc86",
+      "jobs": [
+        {
+          "id": 149301202714,
+          "name": "classify",
+          "conclusion": "success",
+          "stepCount": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 149301830678,
+          "name": "architecture",
+          "conclusion": "success",
+          "stepCount": 12,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 149301830686,
+          "name": "web",
+          "conclusion": "success",
+          "stepCount": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 149301830786,
+          "name": "mobile",
+          "conclusion": "success",
+          "stepCount": 9,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 149301830795,
+          "name": "java",
+          "conclusion": "success",
+          "stepCount": 20,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 149301830803,
+          "name": "desktop (windows-latest)",
+          "conclusion": "success",
+          "stepCount": 9,
+          "expectedPlatformSkips": [
+            "Native Tauri prerequisites and approved Rust compiler",
+            "Actual TypeScript Repository on SQLx SQLite"
+          ]
+        },
+        {
+          "id": 149301830808,
+          "name": "go",
+          "conclusion": "success",
+          "stepCount": 12,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 149301830816,
+          "name": "deploy",
+          "conclusion": "success",
+          "stepCount": 17,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 149301830819,
+          "name": "desktop (ubuntu-latest)",
+          "conclusion": "success",
+          "stepCount": 9,
+          "expectedPlatformSkips": [
+            "Approved Windows GUI assembly and auth controls"
+          ]
+        },
+        {
+          "id": 149301830858,
+          "name": "compatibility",
+          "conclusion": "success",
+          "stepCount": 11,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 149301830875,
+          "name": "source_java",
+          "conclusion": "success",
+          "stepCount": 5,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 149301830905,
+          "name": "source_go",
+          "conclusion": "success",
+          "stepCount": 7,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 149301830920,
+          "name": "shared",
+          "conclusion": "success",
+          "stepCount": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "id": 149309344343,
+          "name": "gate",
+          "conclusion": "success",
+          "stepCount": 5,
+          "expectedPlatformSkips": []
+        }
+      ]
+    }
+  ],
+  "previousMainAttempts": [
+    {
+      "attempt": 1,
+      "result": "FAIL",
+      "file": "hosted-main-48585512070-attempt1-failure.json",
+      "sha256": "7151a618cbe05c527567681fee8f4567e8402a72cc0fbbe2159b472d3c4d2a96",
+      "failedJobs": [
+        "mobile",
+        "gate"
+      ],
+      "cause": "Gradle classpath dependency resolution from Maven Central returned HTTP 429."
+    }
+  ],
+  "safeSync": {
+    "result": "PASS",
+    "gitRoot": "H:\\IM-platform",
+    "localHead": "bc9f2c07255fcfe30281cec94b92080465b78c40",
+    "localOriginMain": "bc9f2c07255fcfe30281cec94b92080465b78c40",
+    "preserved": {
+      "status": "7737c2e881455d6211d305f21ce414eb8f208a3af0930674b9528d1822f6e4c2",
+      "branch": "recovery/s1-handoff-20261001",
+      "staged": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unstaged": "d29d604a7c2e2d6c0ec0b7b68ad490431a84415b5db960edd4bcd6b9362d6625",
+      "localContents": "ae4efaf63ed03ef11723403db0212372476547898d1a8a757c6ede9ca67bf023",
+      "localFileCount": 782,
+      "otherIndex": "bfd00cde2003e663b97bc3fd810d80174869f490290b52ba90e629b7a2061c2a"
+    },
+    "syncReceiptSha256": "fca043063453365bf6af350949bb43ee10335e3be29074c71205905523d8c27d",
+    "beforeReceiptSha256": "9a6c69163e50059ff939f13f1928ca4ca07ccd2baeb93ea10ef67adcce687211",
+    "scopeManifestSha256": "865f4b27a974ad19e19f5475e25d90a58a72b66cdf85ed20fc14491ffa95760d",
+    "incomingPaths": [
+      ".github/workflows/ci.yml",
+      "backend/go/Dockerfile",
+      "backend/go/core/group.go",
+      "backend/go/core/group_test.go",
+      "backend/go/core/http.go",
+      "backend/go/core/message.go",
+      "backend/go/core/message_test.go",
+      "backend/go/core/registry.go",
+      "backend/go/core/wasm_bridge.go",
+      "backend/go/core/wasm_dispatch.go",
+      "backend/go/core/wasm_result.go",
+      "backend/go/core/wasm_test.go",
+      "backend/go/main.go",
+      "backend/go/plugin-host/http.go",
+      "backend/go/plugin-host/worker.go",
+      "backend/go/plugin-host/worker_test.go",
+      "backend/go/tests/message_test.go",
+      "backend/java/Dockerfile",
+      "backend/java/core/auth/CoreAuth.java",
+      "backend/java/core/im/Groups.java",
+      "backend/java/core/im/Messages.java",
+      "backend/java/core/im/WasmBridge.java",
+      "backend/java/core/im/WasmDispatch.java",
+      "backend/java/core/im/WasmResult.java",
+      "backend/java/core/registry/Registry.java",
+      "backend/java/plugin-host/Health.java",
+      "backend/java/plugin-host/WasmWorker.java",
+      "backend/plugin-host/worker/Cargo.lock",
+      "backend/plugin-host/worker/Cargo.toml",
+      "backend/plugin-host/worker/src/engine.rs",
+      "backend/plugin-host/worker/src/main.rs",
+      "backend/plugin-host/worker/src/protocol.rs",
+      "backend/plugin-host/worker/tests/execution.rs",
+      "ci/classify.py",
+      "deploy/compose.yaml",
+      "spec/progress/checkpoints/2026-12-02-wasm-guest-freeze.md",
+      "spec/progress/current.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/BridgeReplyProbe.java",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/EventTimestampProbe.java",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/event-timestamps.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr121-main-audit.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-error-2b7ac7a4.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-error-2bae3434.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix1.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix2.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix3.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix4.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix5.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix6.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix7.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-integration.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-0120a13e.txt",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-2bae3434-receipt.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-2bae3434.txt",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-8ae8292b.txt",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-c2b17bd5.txt",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-c45d779b.txt",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity.txt",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-0120a13e.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-2b7ac7a4.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-2bae3434.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-8ae8292b.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-c2b17bd5.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-d59507bc.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/quota-postgres16.sql",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/quota-postgres16.txt",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/runtime-qualification.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/worker-verification.md",
+      "spec/tasks/active/LOOP1-PLUGIN-WASM-001.md",
+      "spec/tasks/review/LOOP1-PLUGIN-WASM-001.md",
+      "tests/ci/test_classify.py",
+      "tests/e2e/go_tls_messaging.py",
+      "tests/e2e/wasm_tls.py"
+    ]
+  },
+  "productTaskState": "PR122 product integration and primary synchronization independently accepted. Task queue records still require administrative closure.",
+  "stageGate": "S4 OPEN",
+  "recorder": "R-20261210T155308Z-57d83fb4-9d72-40b6-b35a-f16c38edf426",
+  "capture": "prospective_resume",
+  "limitations": [
+    "Initial startup documents preceded the Recorder. GitHub access errors cleared on authenticated read-only requests. A first auxiliary log-extraction command could not take piped input through the Recorder; the UTF-8 repeat with Python -c succeeded. Product task closure metadata is maintained by the coordinator."
+  ]
+}

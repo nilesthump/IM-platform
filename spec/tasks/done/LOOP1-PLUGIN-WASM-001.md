@@ -1,7 +1,7 @@
 ---
 task_id: LOOP1-PLUGIN-WASM-001
 title: 业务插件 WASM 宿主、权限、资源限制与熔断
-status: review
+status: done
 owner: /root
 stage: S4
 gate: S4
@@ -120,30 +120,18 @@ Human 明确批准把无法按 PostgreSQL 16 的 text/jsonb 值域原样保存�
 
 # Evidence
 
+2026-12-03 Human 答复“批准调整这三个测试文件”，范围限任务所列三个 Go 测试夹具的数据清理。真实 PostgreSQL 与 NATS 上的整套复验见[产品接入记录](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-integration.md)。
+
 [领取记录与基线](../../progress/evidence/LOOP1-PLUGIN-WASM-001/intake.md)；[PR118 收尾验收与已同步主线](../../progress/evidence/LOOP1-PLUGIN-WASM-001/pr118-main-audit.json)。[ADR-0017 送审草案](../../progress/evidence/LOOP1-PLUGIN-WASM-001/calibration/ADR-0017-wasmtime-worker-draft.md)及[校准方法、结果和重放包](../../progress/evidence/LOOP1-PLUGIN-WASM-001/calibration/report.md)包含 794 条执行、6,912 条调度结果、存储事务对照与 344 条并行 IM 消息。
+
+PR119、PR120 和 PR121 依次冻结执行限额、来宾 ABI / 实例授权、Action 存储值域。运行时确认的 Core 重派语义、Java 宿主最后一次修复及此前候选的回归记录可在任务证据目录恢复。[产品接入](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-integration.md) · [运行时证据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/runtime-qualification.json) · [Java 截止时间与进程回收](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix7.md)
 
 # Handoff
 
-分支 `task/LOOP1-PLUGIN-WASM-001`，工作树 `H:/.codex/worktrees/w-2228/IM-platform`。PR121 候选 `c6c7e68affdbc27cb6bad5f028a05b7bd5955efa` 已通过两项独立审查、托管验收和受保护集成；实际主线 `05870afe28269ed5cfa2a40e535a27df515c09d8` 已验证并安全同步。[PR121 原始收据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/pr121-main-audit.json)
+产品分支 `task/LOOP1-PLUGIN-WASM-001`，工作树 `H:/.codex/worktrees/w-2228/IM-platform`。从已同步的 PR121 基线 `05870afe28269ed5cfa2a40e535a27df515c09d8` 到最终产品候选 `7513c5699c3238bc21561bed4737afb4d6a6eeac`，/root/regular_7513 常规审查 PASS，随后 /root/error_7513 错误处理专项 PASS。两个真实部署使用同一签名 BUSINESS 制品，覆盖授权与撤权、Action 幂等和逐次审计、配额、熔断及 Owner 通知。两端各 24 条并行 IM 消息均确认并送达。[常规审查](../../progress/evidence/LOOP1-PLUGIN-WASM-001/pr122/product-regular-7513c569.json) · [错误专项](../../progress/evidence/LOOP1-PLUGIN-WASM-001/pr122/product-error-7513c569.json) · [双端实测收据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/pr122/product-parity-7513c569-receipt.json)
 
-共用 Rust worker 在固定编译来宾上交付两次实际桥接，五页初始内存现能报告已确认的配额违规。`cargo test --locked --offline --target x86_64-unknown-linux-gnu -- --test-threads=1` 六项全过。实现及此交接归 /root/worker，双端产品和受保护同步由 /root 协调。[本地运行结果与待验事项](../../progress/evidence/LOOP1-PLUGIN-WASM-001/worker-verification.md)
+PR122 候选 push 47636733116、PR 47636764553 均为 14/14 成功。受保护合入后的实际 main 为 `bc9f2c07255fcfe30281cec94b92080465b78c40`。主线运行 48585512070 首次因 Maven Central HTTP 429 导致 mobile、gate 失败，第二次在相同 SHA 上 14/14 成功。/root/integration_audit6 核对合入父提交、树、实际主线测试与 `H:/IM-platform` 安全同步。该 SHA 为本任务最后已验收并同步的提交。主目录保全原分支、索引和 782 条本地路径。[首次失败收据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/pr122/hosted-main-48585512070-attempt1-failure.json) · [独立主线验收](../../progress/evidence/LOOP1-PLUGIN-WASM-001/pr122/pr122-main-audit.json) · [同步收据](../../progress/evidence/LOOP1-PLUGIN-WASM-001/pr122/sync-bc9f2c07255fcfe30281cec94b92080465b78c40.json)
 
 # Next Action
 
-双端 Core、Plugin Host、真实 TLS 消息链与 4 MiB 存储边界已在产品提交 `89c75bc266e6fbec5ea0614300b5586a0d48ac6d` 上完成本地验证。Go 旧测试清理曾遇到 23503。Human 于 2026-12-03 答复“批准调整这三个测试文件”，范围限上述三个既有 Go 测试夹具的数据清理；对应修复与真实 PostgreSQL/NATS 整套复验已完成。[产品记录](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-integration.md) · [最终双端原始结果](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity.txt)
-
-候选 `d59507bc59cdb5433fcc183f443af19c8eb3414c` 常规独立审查 FAIL，未进入错误处理专项。/root/product_fix1 已修正 Go Core 的确定性失败重派、Go Plugin Host 启动前的完整事件验证，以及恢复记录的 Verification 格式。真实 PostgreSQL 扫描、授权回归及 Host 入口测试均已通过。[原审查报告](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-d59507bc.json) · [修复与验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix1.md)
-
-候选 `c2b17bd5e728fe816d20a9d705b95001ef486c8a` 常规独立审查 FAIL，未进入专项。/root/product_fix2 已修复 Java 成功回复绑定及双端资源标记校验，Go 保留每次 Action 请求的 UUID 拼写。Go、Java 宿主向量和 PostgreSQL 幂等审计回归均通过。[独立报告](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-c2b17bd5.json) · [原候选双端原始结果](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-c2b17bd5.txt) · [修复与验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix2.md)
-
-候选 `0120a13e0657607515388f5ea09a890bcee5e667` 常规独立审查 FAIL，未进入专项。/root/product_fix3 已修复两端宿主对不可保存参数的回复校验，以及 Java Core 与宿主邮箱内长字段名解析。两端宿主均已验证冻结 Action 存储向量与资源标记。E2E 新来宾在同一幂等键下先提交具有 50001 字符成员名的有效值，再尝试带 U+0000 的值，核对独立审计及先前的持久结果。[独立报告](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-0120a13e.json) · [原候选两端结果](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-0120a13e.txt) · [本轮本地验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix3.json)
-
-候选 `c45d779b0ef955bff0c5b4dd72172393984aab47` 的双端 parity 已通过。独立常规审查在 Java 实测出 `createdAt` 五位年份误收及十位小数秒误拒，随后中断。/root/timestamp_fix 已按既有消息时间规则修复两个宿主，保留来宾收到的原始字符串。Go 宿主入口回归、Java 编译及两套冻结校验器的日期对照通过。[复现与修复验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix4.md) · [c45d779b 双端运行原文](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-c45d779b.txt)
-
-候选 `8ae8292b01141730114319254e5ba3a219343f4d` 在相同签名来宾上通过双端 parity。常规独立审查发现，Go Core 的整树解码会提前拒绝部分邮箱内的合法 Action，导致遗漏逐次鉴权与审计。/root/depth_fix 修复了 Go Core 的请求解析和 Host 的回执核对。在本地离线解析与 PostgreSQL 16.14 正常业务回归中验证了值域、等价重放、已存值和逐次审计。[独立报告](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-8ae8292b.json) · [双端运行原文](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-8ae8292b.txt) · [本轮验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix5.md)
-
-候选 `2b7ac7a4f6f30bff1877bfa3556bda0f820f9193` 通过双端 parity 和常规独立审查，错误处理专项判定 FAIL。/root/reply_fix6 修复了宿主对拒绝原因的校验、Go 子进程回收期限及两端同时失败时的错误保留。Java 关闭时也会处理全部子进程。[常规审查](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-2b7ac7a4.json) · [错误处理专项](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-error-2b7ac7a4.json) · [修复与本地验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix6.md)
-
-候选 `2bae343440471852139749aac9c131580961a4f7` 通过两端 parity 和常规独立审查。错误处理专项发现 Java 宿主在截止时无法保证请求返回，正在终止的子进程也可能被复用。/root/java_deadline_fix7 修复正常入口的等待、错误归因和回收。Go、Java、架构、Plugin/Registry 与 ABI 的本地检查详见本轮记录。[常规审查](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-2bae3434.json) · [错误专项](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-error-2bae3434.json) · [修复及验证](../../progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix7.md)
-
-下一步由 /root 在本修复的干净提交执行双端 parity。对已同步基线 `05870afe28269ed5cfa2a40e535a27df515c09d8` 至本候选的全部改动安排全新常规独立审查，常规通过后由不同的新审查者在同一 SHA 做错误处理专项。两项均待审。随后核验精确候选 CI、受保护集成、实际 main 和主目录同步。分支 `task/LOOP1-PLUGIN-WASM-001` 仍在 review，最后已接受并同步的版本为上述基线，S4 Gate OPEN。
+产品任务已完成，S4 Gate OPEN。收尾记录由 /root/closure_author 编制，/root 负责对其提交安排全新常规审查、另一独立错误专项及适用的精确 SHA 托管 CI、受保护合入、实际 main 验收和主目录安全同步。

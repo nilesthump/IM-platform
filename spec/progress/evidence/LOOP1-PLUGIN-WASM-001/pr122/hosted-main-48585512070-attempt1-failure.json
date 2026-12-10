@@ -1,0 +1,122 @@
+{
+  "phase": "main",
+  "result": "FAIL",
+  "run": 48585512070,
+  "attempt": 1,
+  "sha": "bc9f2c07255fcfe30281cec94b92080465b78c40",
+  "url": "https://github.com/nilesthump/IM-platform/actions/runs/48585512070",
+  "jobs": [
+    {
+      "name": "architecture",
+      "id": 149291364174,
+      "conclusion": "success",
+      "failedSteps": []
+    },
+    {
+      "name": "classify",
+      "id": 149290686546,
+      "conclusion": "success",
+      "failedSteps": []
+    },
+    {
+      "name": "compatibility",
+      "id": 149291364238,
+      "conclusion": "success",
+      "failedSteps": []
+    },
+    {
+      "name": "deploy",
+      "id": 149291364165,
+      "conclusion": "success",
+      "failedSteps": []
+    },
+    {
+      "name": "desktop (ubuntu-latest)",
+      "id": 149291364145,
+      "conclusion": "success",
+      "failedSteps": []
+    },
+    {
+      "name": "desktop (windows-latest)",
+      "id": 149291364326,
+      "conclusion": "success",
+      "failedSteps": []
+    },
+    {
+      "name": "gate",
+      "id": 149299458285,
+      "conclusion": "failure",
+      "failedSteps": [
+        "Require every selected job to pass"
+      ]
+    },
+    {
+      "name": "go",
+      "id": 149291364753,
+      "conclusion": "success",
+      "failedSteps": []
+    },
+    {
+      "name": "java",
+      "id": 149291364135,
+      "conclusion": "success",
+      "failedSteps": []
+    },
+    {
+      "name": "mobile",
+      "id": 149291364045,
+      "conclusion": "failure",
+      "failedSteps": [
+        "Run reactivecircus/android-emulator-runner@v2"
+      ]
+    },
+    {
+      "name": "shared",
+      "id": 149291364755,
+      "conclusion": "success",
+      "failedSteps": []
+    },
+    {
+      "name": "source_go",
+      "id": 149291364309,
+      "conclusion": "success",
+      "failedSteps": []
+    },
+    {
+      "name": "source_java",
+      "id": 149291364652,
+      "conclusion": "success",
+      "failedSteps": []
+    },
+    {
+      "name": "web",
+      "id": 149291364496,
+      "conclusion": "success",
+      "failedSteps": []
+    }
+  ],
+  "mobileFailure": {
+    "id": 149291364045,
+    "step": "Run reactivecircus/android-emulator-runner@v2",
+    "logSha256": "2f8db53ae9a790294aed56fe8e36517d04dd32bff8f0091a1e48bde62461de83",
+    "cause": "Gradle :classpath dependency resolution received HTTP 429 Too Many Requests from repo.maven.apache.org for multiple Maven POM files, including jdom2, commons-codec, javawriter and jsr305. Gradle exited 1."
+  },
+  "successfulWasmChecks": [
+    {
+      "job": 149291364165,
+      "logSha256": "ce4403a70158b21d7ac0a8c2431cd93c29d35190ed6442c8c82c9010a5ea2cf6",
+      "observations": [
+        "go signed BUSINESS 11d8dd59322b0d8e6bf195d8a7354e34645986fb0a685826466d2bf9a6ad596b; pages, grant replacement, reauthorized retry, denied/invalid audit, 4 MiB storage boundary and legacy recovery, memory limit/reset/third disable, Owner Sync, pure UI; 24 independent WSS ACK+delivery samples (ms), P95=475.59: [45.37, 473.69, 474.97, 474.69, 475.59, 474.68, 475.03, 474.65, 474.41, 475.59, 474.24, 475.46, 474.6, 474.34, 475.39, 474.46, 474.6, 475.55, 474.57, 474.67, 475.4, 474.43, 474.58, 475.64]"
+      ]
+    },
+    {
+      "job": 149291364135,
+      "logSha256": "a48bb11cb1a7d3fbcb87a30b8b3a845830baa13c87355318a523a65e9a5a5311",
+      "observations": [
+        "PASS Wasm go signed BUSINESS 11d8dd59322b0d8e6bf195d8a7354e34645986fb0a685826466d2bf9a6ad596b; pages, grant replacement, reauthorized retry, denied/invalid audit, 4 MiB storage boundary and legacy recovery, memory limit/reset/third disable, Owner Sync, pure UI; 24 independent WSS ACK+delivery samples (ms), P95=475.48: [49.09, 474.11, 474.8, 474.86, 474.28, 475.35, 475.16, 474.74, 474.49, 475.48, 474.63, 475.17, 474.38, 474.37, 475.33, 475.47, 474.54, 474.6, 474.35, 475.47, 474.24, 475.55, 475.06, 474.68]",
+        "PASS Wasm java signed BUSINESS 11d8dd59322b0d8e6bf195d8a7354e34645986fb0a685826466d2bf9a6ad596b; pages, grant replacement, reauthorized retry, denied/invalid audit, 4 MiB storage boundary and legacy recovery, memory limit/reset/third disable, Owner Sync, pure UI; 24 independent WSS ACK+delivery samples (ms), P95=522.55: [70.08, 457.25, 486.48, 514.55, 459.81, 523.31, 452.75, 484.84, 522.55, 454.12, 486.92, 513.31, 457.19, 484.91, 521.34, 450.22, 485.27, 512.98, 456.9, 484.61, 519.16, 452.38, 485.57, 515.41]",
+        "PASS restored Go PostgreSQL and A01 backup into Java, verified 12 versions and two independent faults"
+      ]
+    }
+  ]
+}
