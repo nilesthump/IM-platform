@@ -4,47 +4,47 @@ Current Loop: `Loop 1`
 Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
-Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: WASM 产品已完成并同步，收尾提交待独立验收
-Current Task: `LOOP1-PLUGIN-WASM-001`
-Current Task State: `done`
-Execution Status: PR122 受保护合入、实际 main 验收和主目录安全同步已完成
-Assigned Worktree: H:/.codex/worktrees/w-2228/IM-platform
-Task Branch: task/LOOP1-PLUGIN-WASM-001
+Current Batch: `LOOP1-PLUGIN-UI-001`
+Batch Status: 新版契约准备与三端原型已获准
+Current Task: `LOOP1-PLUGIN-UI-001`
+Current Task State: `active`
+Execution Status: 已领取，原型和契约建议待验证
+Assigned Worktree: H:/.codex/worktrees/u/IM-platform
+Task Branch: task/LOOP1-PLUGIN-UI-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-Go 与 Java 的 Plugin Host 执行同一获准的签名 BUSINESS 制品，两端验证了权限、幂等、逐次审计、资源限制、第三次连续违规后停用及 Owner 通知。产品候选 `7513c5699c3238bc21561bed4737afb4d6a6eeac` 已通过 /root/regular_7513 常规独立审查及 /root/error_7513 错误处理专项。[常规报告](evidence/LOOP1-PLUGIN-WASM-001/pr122/product-regular-7513c569.json) · [专项报告](evidence/LOOP1-PLUGIN-WASM-001/pr122/product-error-7513c569.json)
+PR123 的 WASM 收尾已通过双审、托管验收、受保护合入及主目录安全同步。[独立收据](evidence/LOOP1-PLUGIN-UI-001/pr123-main-audit.json)已归档。当前任务已核对 Registry 及三端宿主依赖，记录了新版契约准备与三端原型的人工授权。
 
 ## Current Blockers
 
-产品验收已闭环。收尾提交的独立审查及集成待执行。
+原型和契约准备可执行。正式产品接入须待新插槽、授权和来源隔离边界冻结并经独立验收。
 
 ## Verification
 
-- Command: `git show -s --format=%P bc9f2c07255fcfe30281cec94b92080465b78c40`
-  - Result: 合并父提交依次为 PR121 主线和已审产品候选。候选 push 47636733116、PR 47636764553 及实际 main 48585512070 第 2 次运行各 14 项成功。第 1 次运行中 mobile 解析 Maven 依赖遇到 HTTP 429，gate 失败。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr122/pr122-main-audit.json`
-- Command: `python -Xutf8 -B tests/e2e/parity.py`
-  - Result: 在产品候选上两端各 24 条独立 WSS 消息完成确认和送达，Go P95 469 ms、Java P95 516 ms。Go 备份恢复到 Java 后验证了 12 个版本和两类独立故障。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr122/product-parity-7513c569-receipt.json`
+- Command: `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`
+  - Result: 领取前的干净 PR123 基线通过，共 5 队列、47 个任务、0 条工作树变动。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/intake.md`
+- Command: `python -Xutf8 -B tools/verify_frozen_architecture.py`
+  - Result: v1.1 规范及历史 PDF 来源核验通过。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/intake.md`
 
 ## Changed Files or Migrations
 
-产品变更涉及 Rust worker、Go / Java Core 和 Plugin Host、部署及验收。产品沿用 Plugin API v1、Registry 2.0、来宾 ABI v1、实例授权 v1 和数据库迁移 0004。收尾变更限任务卡、进度、检查点与验收证据。
+本切片包含 UI 任务卡、本进度文件、领取记录与 PR123 原始验收收据。未修改产品、架构、契约或数据库。
 
 ## Known Failures, Risks, and Assumptions
 
-可信回复超出 50 ms 时，Core 可能以原身份重派，每次尝试均需审计。S4 Gate 保持 OPEN。[运行时实测](evidence/LOOP1-PLUGIN-WASM-001/runtime-qualification.json)
+既有七种插槽与对应权限无法声明独立群会话呈现。沿用旧包身份和注册约束，新格式的增量迁移与兼容在契约准备阶段论证。三端原型尚无执行结果。
 
 ## Next Exact Action
 
-/root 先安排收尾提交的全新常规独立审查，随后由不同的独立审查者做错误处理专项。两项通过后验证该提交的适用托管 CI、受保护合入、实际 main 和主目录安全同步。
+在任务证据目录准备相同样例，验证 Web、无宿主 IPC 的 Windows 桌面隔离文档和 Android 模拟器的授权来源、宿主权限隔离及撤权行为，以实测提出新版插槽与授权契约。候选常规独立审查和另一位独立错误专项均待执行；两项均通过后才提交适用 CI。
 
 ## Last Known Good Commit
 
-`bc9f2c07255fcfe30281cec94b92080465b78c40` 是 PR122 已验收并安全同步的实际 main。[独立验收收据](evidence/LOOP1-PLUGIN-WASM-001/pr122/pr122-main-audit.json)
+`1b90b9e058d802053f30bf642d9687873d3a5532` 为已验收并同步的实际 main。
 
 ## Latest Checkpoint
 
@@ -52,8 +52,8 @@ Go 与 Java 的 Plugin Host 执行同一获准的签名 BUSINESS 制品，两端
 
 ## Uncommitted Changes / Ownership
 
-任务分支的收尾记录归 /root/closure_author，审查与集成归 /root。主目录保全原分支 recovery/s1-handoff-20261001、索引和原所有者的 782 条本地路径。[同步收据](evidence/LOOP1-PLUGIN-WASM-001/pr122/sync-bc9f2c07255fcfe30281cec94b92080465b78c40.json)
+/root/ui_intake_writer 负责本次领取文件，/root 负责原型委派与后续独立验收。主目录原有改动仍归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
-沿用已接受的 ADR-0015 至 ADR-0018 和 Action 存储值域。当前无待决架构事项。
+用户已批准新版契约准备与三端原型，保留旧版和现有 Web 存储限制。[答复与依据](evidence/LOOP1-PLUGIN-UI-001/intake.md)可复核。尚无新版机器契约或产品选型生效。
