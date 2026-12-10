@@ -5,46 +5,46 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: Java 宿主截止时间与进程回收修复已通过本地验证，待新候选双审及集成
+Batch Status: WASM 产品已完成并同步，收尾提交待独立验收
 Current Task: `LOOP1-PLUGIN-WASM-001`
-Current Task State: `review`
-Execution Status: 2bae3434 常规独立审查 PASS、错误处理专项 FAIL，修复后的 HEAD 待两项全新独立审查
+Current Task State: `done`
+Execution Status: PR122 受保护合入、实际 main 验收和主目录安全同步已完成
 Assigned Worktree: H:/.codex/worktrees/w-2228/IM-platform
 Task Branch: task/LOOP1-PLUGIN-WASM-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 制品。Core 对每次回调重新检查成员资格、实例授权和 Registry 用途，保存 Action 回执、独立审计、资源结果及 Owner 通知。PR121 的已同步契约基线是本次产品审查起点。[产品接入及验证记录](evidence/LOOP1-PLUGIN-WASM-001/product-integration.md)
+Go 与 Java 的 Plugin Host 执行同一获准的签名 BUSINESS 制品，两端验证了权限、幂等、逐次审计、资源限制、第三次连续违规后停用及 Owner 通知。产品候选 `7513c5699c3238bc21561bed4737afb4d6a6eeac` 已通过 /root/regular_7513 常规独立审查及 /root/error_7513 错误处理专项。[常规报告](evidence/LOOP1-PLUGIN-WASM-001/pr122/product-regular-7513c569.json) · [专项报告](evidence/LOOP1-PLUGIN-WASM-001/pr122/product-error-7513c569.json)
 
 ## Current Blockers
 
-候选 `2bae343440471852139749aac9c131580961a4f7` 的专项审查发现，Java 交换阻塞时请求可能越过宿主期限，计时器竞争也可能导致复用正在终止的进程。修复后的分支 HEAD 待两端 parity、全新常规独立审查、不同审查者的错误处理专项及集成。[修复及验证](evidence/LOOP1-PLUGIN-WASM-001/product-fix7.md)
+产品验收已闭环。收尾提交的独立审查及集成待执行。
 
 ## Verification
 
+- Command: `git show -s --format=%P bc9f2c07255fcfe30281cec94b92080465b78c40`
+  - Result: 合并父提交依次为 PR121 主线和已审产品候选。候选 push 47636733116、PR 47636764553 及实际 main 48585512070 第 2 次运行各 14 项成功。第 1 次运行中 mobile 解析 Maven 依赖遇到 HTTP 429，gate 失败。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr122/pr122-main-audit.json`
 - Command: `python -Xutf8 -B tests/e2e/parity.py`
-  - Result: 在 2bae3434，两端各 24 条消息均确认并送达，Go P95 485 ms，Java P95 547 ms。恢复对照核验 12 个版本和两类独立故障。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-2bae3434-receipt.json`
-- Command: `java -cp <Surefire java.class.path> spec/progress/evidence/LOOP1-PLUGIN-WASM-001/BridgeReplyProbe.java contracts/fixtures/wasm-guest-v1/golden.json`
-  - Result: 修复后的 Java 正常请求入口通过有界等待、迟到终帧、异步故障、实例背压、独立实例成功及确认回收测试，455 条桥接回复检查通过。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix7.md`
+  - Result: 在产品候选上两端各 24 条独立 WSS 消息完成确认和送达，Go P95 469 ms、Java P95 516 ms。Go 备份恢复到 Java 后验证了 12 个版本和两类独立故障。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr122/product-parity-7513c569-receipt.json`
 
 ## Changed Files or Migrations
 
-共用 Rust worker、Go 与 Java 的 Core/Plugin Host、生产镜像、CI 及端到端测试。现行数据库使用已冻结的迁移 0004。
+产品变更涉及 Rust worker、Go / Java Core 和 Plugin Host、部署及验收。产品沿用 Plugin API v1、Registry 2.0、来宾 ABI v1、实例授权 v1 和数据库迁移 0004。收尾变更限任务卡、进度、检查点与验收证据。
 
 ## Known Failures, Risks, and Assumptions
 
-可信回复越过 50 ms 时，Core 可能以原身份重派；每次实际尝试都记审计。已有一次真实 Java 运行核对了提交、回复超时、重放和唯一成功结果的时间顺序。[运行时证据](evidence/LOOP1-PLUGIN-WASM-001/runtime-qualification.json)
+可信回复超出 50 ms 时，Core 可能以原身份重派，每次尝试均需审计。S4 Gate 保持 OPEN。[运行时实测](evidence/LOOP1-PLUGIN-WASM-001/runtime-qualification.json)
 
 ## Next Exact Action
 
-在修复后的干净提交运行两端 parity，核对同一签名来宾的长字段名写入、拒绝、逐次审计和持久值。按顺序在同一 SHA 完成 fresh 常规独立审查与不同 fresh 审查者的错误处理专项。随后推送并验证精确候选 CI、受保护合入、实际 main 和主目录安全同步。
+/root 先安排收尾提交的全新常规独立审查，随后由不同的独立审查者做错误处理专项。两项通过后验证该提交的适用托管 CI、受保护合入、实际 main 和主目录安全同步。
 
 ## Last Known Good Commit
 
-`05870afe28269ed5cfa2a40e535a27df515c09d8` 是已接受并同步的 PR121 实际 main。[PR121 收据](evidence/LOOP1-PLUGIN-WASM-001/pr121-main-audit.json)
+`bc9f2c07255fcfe30281cec94b92080465b78c40` 是 PR122 已验收并安全同步的实际 main。[独立验收收据](evidence/LOOP1-PLUGIN-WASM-001/pr122/pr122-main-audit.json)
 
 ## Latest Checkpoint
 
@@ -52,8 +52,8 @@ Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 
 
 ## Uncommitted Changes / Ownership
 
-本轮 Java 修复归 /root/java_deadline_fix7，提交后交还 /root 运行两端 parity 并安排新候选双审。主目录既有变更归原所有者。
+任务分支的收尾记录归 /root/closure_author，审查与集成归 /root。主目录保全原分支 recovery/s1-handoff-20261001、索引和原所有者的 782 条本地路径。[同步收据](evidence/LOOP1-PLUGIN-WASM-001/pr122/sync-bc9f2c07255fcfe30281cec94b92080465b78c40.json)
 
 ## Architecture Conflicts / ACP / ADR
 
-采用 ADR-0017、ADR-0018 和经批准的 Action 存储值域。S4 Gate 待独立任务验收。
+沿用已接受的 ADR-0015 至 ADR-0018 和 Action 存储值域。当前无待决架构事项。
