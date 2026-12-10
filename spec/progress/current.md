@@ -5,45 +5,46 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-WASM-001`
-Batch Status: Action 参数冻结候选待独立验收
+Batch Status: Java 宿主截止时间与进程回收修复已通过本地验证，待新候选双审及集成
 Current Task: `LOOP1-PLUGIN-WASM-001`
-Current Task State: `active`
-Execution Status: 首轮常规审查 FAIL，已修复嵌套参数的存储检查与重放比较；新提交的双审待执行
+Current Task State: `review`
+Execution Status: 2bae3434 常规独立审查 PASS、错误处理专项 FAIL，修复后的 HEAD 待两项全新独立审查
 Assigned Worktree: H:/.codex/worktrees/w-2228/IM-platform
 Task Branch: task/LOOP1-PLUGIN-WASM-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-PR120 已完成来宾 ABI、事件身份、实例 grants 和迁移 0004 的独立双审、托管 CI、受保护合入与主目录安全同步。产品任务由 backlog 经 ready 进入 active。
+Go 与 Java 的 Plugin Host 在各自正常部署中执行同一签名 BUSINESS 制品。Core 对每次回调重新检查成员资格、实例授权和 Registry 用途，保存 Action 回执、独立审计、资源结果及 Owner 通知。PR121 的已同步契约基线是本次产品审查起点。[产品接入及验证记录](evidence/LOOP1-PLUGIN-WASM-001/product-integration.md)
 
 ## Current Blockers
 
-本次人工批准了 Action 参数无法按值存储时逐次审计的 invalid 拒绝。产品接入取决于该契约冻结验收。S4 OPEN。
+候选 `2bae343440471852139749aac9c131580961a4f7` 的专项审查发现，Java 交换阻塞时请求可能越过宿主期限，计时器竞争也可能导致复用正在终止的进程。修复后的分支 HEAD 待两端 parity、全新常规独立审查、不同审查者的错误处理专项及集成。[修复及验证](evidence/LOOP1-PLUGIN-WASM-001/product-fix7.md)
 
 ## Verification
 
-- Command: `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`
-  - Result: 冻结候选在干净工作树通过恢复检查。PostgreSQL 16 的 15 个测试、账本故障回归与来宾和授权向量已通过。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr120-main-audit.json`
-
-- 本次冻结：ABI 校验、14 组存储向量、PostgreSQL 16 数据库测试（16/16）、既有 Plugin、Registry 和架构检查通过。[人工决定、命令和结果](evidence/LOOP1-PLUGIN-WASM-001/action-storage.md)
+- Command: `python -Xutf8 -B tests/e2e/parity.py`
+  - Result: 在 2bae3434，两端各 24 条消息均确认并送达，Go P95 485 ms，Java P95 547 ms。恢复对照核验 12 个版本和两类独立故障。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-2bae3434-receipt.json`
+- Command: `java -cp <Surefire java.class.path> spec/progress/evidence/LOOP1-PLUGIN-WASM-001/BridgeReplyProbe.java contracts/fixtures/wasm-guest-v1/golden.json`
+  - Result: 修复后的 Java 正常请求入口通过有界等待、迟到终帧、异步故障、实例背压、独立实例成功及确认回收测试，455 条桥接回复检查通过。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix7.md`
 
 ## Changed Files or Migrations
 
-本冻结修改 Wasm 来宾契约说明、共享 Action 参数向量与校验、数据库集成测试，以及任务和证据。继续使用迁移 0004。
+共用 Rust worker、Go 与 Java 的 Core/Plugin Host、生产镜像、CI 及端到端测试。现行数据库使用已冻结的迁移 0004。
 
 ## Known Failures, Risks, and Assumptions
 
-未提交的 worker 在五页实例化拒绝时误报进程故障，恢复实现后须修复。旧授权缺失或不可识别时禁止运行。真实 Go 与 Java 双端的资源与故障验证尚待取得。PR120 首次 actual-main 容器构建故障及最终验收已归档。
+可信回复越过 50 ms 时，Core 可能以原身份重派；每次实际尝试都记审计。已有一次真实 Java 运行核对了提交、回复超时、重放和唯一成功结果的时间顺序。[运行时证据](evidence/LOOP1-PLUGIN-WASM-001/runtime-qualification.json)
 
 ## Next Exact Action
 
-由新的审查者对修复提交依次进行独立常规审查、另一独立错误专项审查，通过后提交精确候选 CI、受保护集成、实际 main 验证及安全同步。随后恢复 worker 和双端接入。
+在修复后的干净提交运行两端 parity，核对同一签名来宾的长字段名写入、拒绝、逐次审计和持久值。按顺序在同一 SHA 完成 fresh 常规独立审查与不同 fresh 审查者的错误处理专项。随后推送并验证精确候选 CI、受保护合入、实际 main 和主目录安全同步。
 
 ## Last Known Good Commit
 
-`baf923bfbadf075b0cd1359837c38e2180cf4651`（PR120 已同步 actual main）。
+`05870afe28269ed5cfa2a40e535a27df515c09d8` 是已接受并同步的 PR121 实际 main。[PR121 收据](evidence/LOOP1-PLUGIN-WASM-001/pr121-main-audit.json)
 
 ## Latest Checkpoint
 
@@ -51,8 +52,8 @@ PR120 已完成来宾 ABI、事件身份、实例 grants 和迁移 0004 的独�
 
 ## Uncommitted Changes / Ownership
 
-激活提交 bb1ddb82 由协调者保留。首轮 Action 参数冻结归 /root/freeze，嵌套遍历修复归 /root/fix1；未跟踪的 backend/plugin-host/worker 属于原产品作者。主目录原有 782 条路径归原所有者。
+本轮 Java 修复归 /root/java_deadline_fix7，提交后交还 /root 运行两端 parity 并安排新候选双审。主目录既有变更归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
-ADR-0017 和 ADR-0018 及已接受契约约束本任务。用户明确批准实例授权格式与两个真实 profile 的兼容、撤权验证。
+采用 ADR-0017、ADR-0018 和经批准的 Action 存储值域。S4 Gate 待独立任务验收。

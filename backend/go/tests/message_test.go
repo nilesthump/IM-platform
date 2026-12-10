@@ -12,6 +12,7 @@ import (
 	"im-platform/backend/go/shared"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"reflect"
 	"strings"
 	"testing"
@@ -82,19 +83,48 @@ func (n *messageNormalizer) check(t *testing.T, want, got any) {
 		}
 	}
 }
+
+// Remove the fixture's complete schema after its connections close. Event sources
+// and audit history remain subject to all canonical immutability constraints.
+func newFixtureSchema(t *testing.T) string {
+	t.Helper()
+	id, err := shared.UUID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := "im_fixture_" + strings.ReplaceAll(id, "-", "")
+	ddl := func(sql string) {
+		t.Helper()
+		output, err := exec.Command("psql", "-X", "-v", "ON_ERROR_STOP=1", "-c", sql).CombinedOutput()
+		if err != nil {
+			t.Fatalf("fixture schema: %v: %s", err, output)
+		}
+	}
+	ddl("CREATE SCHEMA " + name)
+	t.Cleanup(func() { ddl("DROP SCHEMA " + name + " CASCADE") })
+	migrate := exec.Command("python3", "../../../contracts/database/migrate.py", "up")
+	migrate.Env = append(os.Environ(), "PGOPTIONS="+strings.TrimSpace(os.Getenv("PGOPTIONS")+" -c search_path="+name))
+	if output, err := migrate.CombinedOutput(); err != nil {
+		t.Fatalf("migrate fixture schema: %v: %s", err, output)
+	}
+	return name
+}
+
 func newMessagingHarness(t *testing.T) *messagingHarness {
 	t.Helper()
 	if os.Getenv("DB_TEST_ENABLE") != "1" {
 		t.Skip("set DB_TEST_ENABLE=1 with migrated disposable PostgreSQL/NATS")
 	}
-	db, err := pgxpool.New(context.Background(), "")
+	schema := newFixtureSchema(t)
+	db, err := pgxpool.New(context.Background(), "search_path="+schema)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = db.Ping(context.Background()); err != nil {
-		t.Fatal(err)
-	}
 	t.Cleanup(db.Close)
+	var path string
+	if err = db.QueryRow(context.Background(), "SHOW search_path").Scan(&path); err != nil || path != schema {
+		t.Fatalf("fixture search_path %q, expected %q: %v", path, schema, err)
+	}
 	h := &messagingHarness{db: db, service: newService(db, []byte("test-only-signing-key-at-least-32-bytes")), nc: testNATS(t), normal: &messageNormalizer{ids: map[string]string{}, times: map[string]string{}}}
 	for i := 0; i < 3; i++ {
 		id, _ := shared.UUID()
@@ -143,22 +173,6 @@ func newMessagingHarness(t *testing.T) *messagingHarness {
 	h.other = bind(h.tokens[1])
 	h.receiver = bind(h.tokens[2])
 	h.outsider = bind(h.tokens[3])
-	t.Cleanup(func() {
-		ctx := context.Background()
-		for _, conv := range h.conversations {
-			db.Exec(ctx, `DELETE FROM outbox_events WHERE conversation_id=$1`, conv)
-			db.Exec(ctx, `DELETE FROM messages WHERE conversation_id=$1`, conv)
-			db.Exec(ctx, `DELETE FROM friendships WHERE direct_conversation_id=$1`, conv)
-			db.Exec(ctx, `DELETE FROM conversation_members WHERE conversation_id=$1`, conv)
-			db.Exec(ctx, `DELETE FROM conversations WHERE conversation_id=$1`, conv)
-		}
-		for _, user := range h.users {
-			db.Exec(ctx, `DELETE FROM outbox_events WHERE aggregate_id=$1 OR aggregate_id IN (SELECT session_id FROM sessions WHERE user_id=$1)`, user)
-			db.Exec(ctx, `DELETE FROM user_sync_events WHERE user_id=$1`, user)
-			db.Exec(ctx, `DELETE FROM sessions WHERE user_id=$1`, user)
-			db.Exec(ctx, `DELETE FROM users WHERE user_id=$1`, user)
-		}
-	})
 	return h
 }
 func readMessageFrame(t *testing.T, c *websocket.Conn) map[string]any {
@@ -259,9 +273,7 @@ func TestCanonicalLiveMessageSendFixtures(t *testing.T) {
 				if _, err := h.db.Exec(context.Background(), q); err != nil {
 					t.Fatal(err)
 				}
-				t.Cleanup(func() {
-					h.db.Exec(context.Background(), fmt.Sprintf(`DROP TRIGGER IF EXISTS %s ON outbox_events;DROP FUNCTION IF EXISTS %s()`, name, name))
-				})
+
 			}
 			socket := h.sender
 			if id == "non-member-send" {

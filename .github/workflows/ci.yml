@@ -175,6 +175,11 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Migrate canonical schema
         run: python3 contracts/database/migrate.py up
+      - name: Verify the shared Wasmtime execution process
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo/backend/plugin-host/worker \
+            -e CARGO_TARGET_DIR=/tmp/worker-target rust:1.97-slim-bookworm \
+            cargo test --locked -- --test-threads=1
       - name: Go Auth build, integration and contract verification
         run: |
           test -z "$(find backend/go -name '*.go' -type f -print0 | xargs -0 gofmt -l)"
@@ -233,7 +238,7 @@ jobs:
       - name: Independently migrate disposable database
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y postgresql-client
+          sudo apt-get install -y postgresql-client wabt
           python3 contracts/database/migrate.py up
           createdb "$JAVA_AUTH_ISSUER_DATABASE"
           PGDATABASE="$JAVA_AUTH_ISSUER_DATABASE" python3 contracts/database/migrate.py up
@@ -524,6 +529,10 @@ jobs:
         run: python3 -B tests/clients/sync/go_smoke.py
       - name: Go public Sync strict TLS runtime
         run: python3 -B tools/verify_sync_runtime.py
+      - name: Install the Wasm test compiler
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y wabt
       - name: Go S1 strict TLS messaging E2E
         run: python3 -B tests/e2e/go_tls_messaging.py
       - name: Java transport smoke

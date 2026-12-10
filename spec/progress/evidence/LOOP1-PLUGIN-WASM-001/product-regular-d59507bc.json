@@ -1,0 +1,527 @@
+{
+  "task": "LOOP1-PLUGIN-WASM-001",
+  "role": "fresh independent regular review",
+  "reviewer": "/root/product_regular1",
+  "result": "FAIL",
+  "branch": "task/LOOP1-PLUGIN-WASM-001",
+  "range": "05870afe28269ed5cfa2a40e535a27df515c09d8..d59507bc59cdb5433fcc183f443af19c8eb3414c",
+  "checkout": "H:/.codex/worktrees/wr/IM-platform",
+  "independence": "Fresh reviewer context. I did not implement or fix any candidate source or perform the special error-handling review. Read-only detached checkout, identical reviewed SHA before and at close, no modified or untracked paths reported. User global gitignore read warning preserved in Recorder. No repository writes, ref updates, remote publishing or CI dispatch.",
+  "scope": "48 diff entries including queue rename. All 49 literal old/new paths match task allowed_paths. Reviewed Go and Java event sources, Core dispatch and per-call authorization, transactions, receipt/audit/instance state, Rust Wasmtime process, Host supervision and response validation, migration 0004, Dockerfiles, Compose, CI selectors/jobs, E2E harness and submitted runtime evidence. ADR-0017 and ADR-0018 authorize the Rust worker, Go/Java supervision and Core ownership. No frozen authority edits in candidate range.",
+  "authority": {
+    "canonical": "ae49a3a2724abe992da642ce3d705904400df320bdcc5ebd933fa6f589b14d31",
+    "historicalPdf": "546915f639f30cd294f11390da3ade2ce6a85b620bf55727c2a90ca6017d7510"
+  },
+  "findings": [
+    {
+      "priority": "P1",
+      "file": "backend/go/core/wasm_dispatch.go",
+      "line": 185,
+      "title": "已确认的不兼容制品和无效调用被反复重派",
+      "evidence": "分支仅返回错误，随后 loop 删除 running。第 66 行只排除已有 wasm_execution_results 的项，而第 112 行在到尾后重置扫描游标。同一已签名且不能加载的不可变制品在每次扫描中重新领取、重新验证、重新编译。无效来宾在结果确定前已完成的合法 Action 也将被复调，造成额外 replayed 审计。Java 第 178、247 行按制品或调用区分并抑制已知结果。这里的结论来自生产控制流检查。",
+      "required": "区分确定性不兼容/无效与结果未知的重试，限定前者重复派发，同时保留原身份的真实不确定交付恢复。用已知不兼容的本地夹具验证多次扫描不会重复执行。"
+    },
+    {
+      "priority": "P1",
+      "file": "backend/go/plugin-host/worker.go",
+      "line": 169,
+      "title": "Go Plugin Host 在完整事件校验前执行 worker",
+      "evidence": "claim 只解出五个字符串并检查非空；未验证事件种类、该种类的 payload、ID 格式或权威 senderId/conversationId 一致性。第 191 行将原始 claim.Event 传入 execute，Rust 入口仅检查事件 UTF-8。Go Core 的构造不能替收件端验证损坏的可信回复。WASM-GUEST-V1.md 第 50 行要求派发前检查完整事件；Java WasmWorker.java 第 160、319 行已在相同边界执行完整事件检查。此项为静态生产路径检查。",
+      "required": "在 Go 的 worker 启动/执行前校验完整、类型匹配的事件及身份，损坏的可信回复应由宿主报告失败，并以现行契约向量覆盖。"
+    },
+    {
+      "priority": "P1",
+      "file": "spec/progress/current.md",
+      "line": 26,
+      "title": "强制恢复验收脚本退出 1",
+      "evidence": "pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance 报告 Verification 缺少 exact command、non-empty result、durable evidence path。脚本第 128–132 行的既有解析格式与当前单段中文说明不匹配。Recorder C-30644f93-6d53-4453-b775-9fdcc2fc3382，30938 ms，exit 1。",
+      "required": "将实际命令、结果及仓库中存在的证据路径写入当前恢复工具识别的 Verification 格式，并复跑原验收命令。"
+    }
+  ],
+  "verification": "Frozen architecture, architecture all, Plugin v1, Registry 2.0, installed grants and both Wasm guest validators passed independently. Offline Go tests for the real server supervisor and Core storage passed. Original checked-in dual-profile parity stdout SHA-256 6241f42f75ca15a49b1e80a3ed40d2ee61a070b77ff19ba0bb2086288f756b0b matches the cited receipt. It covers product commit 89c75bc2; range from that commit to HEAD contains recovery/evidence files only. The independent reviewer did not rerun full live parity or PostgreSQL E2E, and does not claim exact-head CI or product acceptance.",
+  "limitations": [
+    "Native Windows PowerShell 5 verifier attempt lacked Get-FileHash. Retried using repository CI's pwsh and reached the three real governance assertions.",
+    "The default Docker API is sandboxed. An authorized read-only network-isolated worker test reached Cargo (recorded exit 101) but the local image lacks itoa v1.0.19. Automatic approval review rejected a retry permitting registry downloads, because it could send candidate dependency/build information to an external registry not explicitly approved. No networked workaround was used; earlier implementation Rust results were inspected only.",
+    "An initially empty Go module cache could not resolve pgx. Offline tests subsequently passed using the existing local Go module cache.",
+    "Optional git diff --check reports trailing whitespace/CRLF on submitted evidence. This is advisory, not counted as a blocker, and raw evidence was preserved.",
+    "Review Recorder used a coordinator-scope prompt summary; startup pre-recording marked incomplete. A supplementary review_finished event was rejected for supplying decision instead of result. The run was finished with actual result FAIL and validated (62 events), with no changes to immutable evidence."
+  ],
+  "research": {
+    "root": "C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/regular-d59507bc-recorder",
+    "run_id": "R-20261203T091949Z-d290a40b-7779-4a8b-9a48-9af26da2e8c3",
+    "final_event_hash": "812aaf01cc9ecab3e82ac4cfbb88516d17023d9a92cc66aa4797aaf58390e568",
+    "status": "finished, validate-run exit 0"
+  },
+  "next": "Keep current task in review. Fresh Fix and then both new independent reviews on the resulting final SHA before candidate CI.",
+  "commands": [
+    {
+      "command": [
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        "Get-Content -Encoding utf8 spec/architecture/decisions/ADR-0015*,spec/architecture/decisions/ADR-0016*,spec/governance/minimality.md,spec/governance/execution-boundaries.md,spec/governance/independent-review.md,spec/governance/technology-selection.md,spec/governance/error-handling.md,spec/domain/sync-plugin.md,spec/invariants/sync-plugin.md,spec/acceptance/s0-sync-plugin.md; Get-Content -Encoding UTF8 spec/architecture/frozen-architecture.md | Select-Object -Index (200..348 + 481..502 + 908..1158 + 1451..1464 + 1508..1551)"
+      ],
+      "command_id": "C-e8c2b9de-8305-4b84-9d1e-8de348373fc1",
+      "exit_code": 0,
+      "duration_ms": 2391.0,
+      "stdout_blob": "blobs/C-e8c2b9de-8305-4b84-9d1e-8de348373fc1.stdout.txt",
+      "stderr_blob": "blobs/C-e8c2b9de-8305-4b84-9d1e-8de348373fc1.stderr.txt",
+      "stdout_sha256": "56e74702a34686519ead2f1cef535bd684796146c8209af61ba8dc458cbd4b1c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        "Get-Content -Encoding UTF8 contracts/plugin-api/v1.schema.json,contracts/plugin-api/policy-v1.json,contracts/plugin-api/registry-v2.schema.json,contracts/plugin-api/registry-policy-v2.json,contracts/http/registry.openapi.json,contracts/fixtures/sync-plugin/golden.json,contracts/fixtures/registry/golden.json,contracts/database/migrations/000[134]*sql,contracts/plugin-api/instance-grants-v1.schema.json,spec/progress/evidence/LOOP1-PLUGIN-WASM-001/intake.md,spec/progress/evidence/LOOP1-PLUGIN-WASM-001/instance-grants-approval.md"
+      ],
+      "command_id": "C-7e04b637-e43e-4afc-8ea4-227f56b22f86",
+      "exit_code": 0,
+      "duration_ms": 1953.0,
+      "stdout_blob": "blobs/C-7e04b637-e43e-4afc-8ea4-227f56b22f86.stdout.txt",
+      "stderr_blob": "blobs/C-7e04b637-e43e-4afc-8ea4-227f56b22f86.stderr.txt",
+      "stdout_sha256": "d5a2247cdd0874ce4b712302757c605dac9be4630742e9f01ffd5d607834c90b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--branch"
+      ],
+      "command_id": "C-5018810f-3e8e-47f1-9bfe-70d32e7311cf",
+      "exit_code": 0,
+      "duration_ms": 78.0,
+      "stdout_blob": "blobs/C-5018810f-3e8e-47f1-9bfe-70d32e7311cf.stdout.txt",
+      "stderr_blob": "blobs/C-5018810f-3e8e-47f1-9bfe-70d32e7311cf.stderr.txt",
+      "stdout_sha256": "ba051334ebc33f3162a4fd5be48615e03c8dac8ec7977e7c2752dbc1cf981841",
+      "stderr_sha256": "6660b55d5ddc23a90bc143d59cd97ee8e2eac08138dcc650f30b3c781c0c994e"
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--stat",
+        "05870afe28269ed5cfa2a40e535a27df515c09d8..HEAD"
+      ],
+      "command_id": "C-f07e9082-ffca-4124-ba0f-c3fee2690273",
+      "exit_code": 0,
+      "duration_ms": 78.0,
+      "stdout_blob": "blobs/C-f07e9082-ffca-4124-ba0f-c3fee2690273.stdout.txt",
+      "stderr_blob": "blobs/C-f07e9082-ffca-4124-ba0f-c3fee2690273.stderr.txt",
+      "stdout_sha256": "3cf241b11adaa612122576cc507faa33975bbf155a257a9447fa61e3254f0ae4",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "log",
+        "-5",
+        "--format=oneline"
+      ],
+      "command_id": "C-3adb3a4c-793a-4f64-8c70-4ce24b9488dc",
+      "exit_code": 0,
+      "duration_ms": 47.0,
+      "stdout_blob": "blobs/C-3adb3a4c-793a-4f64-8c70-4ce24b9488dc.stdout.txt",
+      "stderr_blob": "blobs/C-3adb3a4c-793a-4f64-8c70-4ce24b9488dc.stderr.txt",
+      "stdout_sha256": "b630fc20ab8f7de6b1461bfeed29b5d7af69643db52d51669cf533abbcbe87e8",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/Users/21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "tools/verify_frozen_architecture.py"
+      ],
+      "command_id": "C-19d7eaf0-eccc-4a05-96d9-8b029abdf2d0",
+      "exit_code": 0,
+      "duration_ms": 125.0,
+      "stdout_blob": "blobs/C-19d7eaf0-eccc-4a05-96d9-8b029abdf2d0.stdout.txt",
+      "stderr_blob": "blobs/C-19d7eaf0-eccc-4a05-96d9-8b029abdf2d0.stderr.txt",
+      "stdout_sha256": "05640286aee656960091d45bd67f2cd2be6c8a9877f0cdc6c6824e8a6b07a38e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/Users/21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "ci/check_architecture.py",
+        "--scope",
+        "all",
+        "--json"
+      ],
+      "command_id": "C-defa3e98-913b-4798-8a91-600fedd4b36a",
+      "exit_code": 0,
+      "duration_ms": 1875.0,
+      "stdout_blob": "blobs/C-defa3e98-913b-4798-8a91-600fedd4b36a.stdout.txt",
+      "stderr_blob": "blobs/C-defa3e98-913b-4798-8a91-600fedd4b36a.stderr.txt",
+      "stdout_sha256": "0ca03977a8e296adb64e71dd87f09a545401ad48d9b7bca286b670f17117aa39",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/Users/21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "contracts/plugin-api/verify.py"
+      ],
+      "command_id": "C-7566fe89-70de-4e54-a174-4862e9a959bd",
+      "exit_code": 0,
+      "duration_ms": 94.0,
+      "stdout_blob": "blobs/C-7566fe89-70de-4e54-a174-4862e9a959bd.stdout.txt",
+      "stderr_blob": "blobs/C-7566fe89-70de-4e54-a174-4862e9a959bd.stderr.txt",
+      "stdout_sha256": "1ebc963302a2587a60c0685b89613c10d25d2e1ee37bf6eff5ba50173f41083f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "node",
+        "contracts/plugin-api/verify-registry.mjs"
+      ],
+      "command_id": "C-3a1ad510-3ffd-4de8-b764-38a951292968",
+      "exit_code": 0,
+      "duration_ms": 125.0,
+      "stdout_blob": "blobs/C-3a1ad510-3ffd-4de8-b764-38a951292968.stdout.txt",
+      "stderr_blob": "blobs/C-3a1ad510-3ffd-4de8-b764-38a951292968.stderr.txt",
+      "stdout_sha256": "7d203fbd09184caa8d80b89d4aa3866b4eb1f0baeeb69e8b890c969c2c72fe07",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/Users/21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "contracts/plugin-api/verify-instance-grants.py"
+      ],
+      "command_id": "C-1b2b6661-449f-4fc9-8b8a-e5858677448e",
+      "exit_code": 0,
+      "duration_ms": 78.0,
+      "stdout_blob": "blobs/C-1b2b6661-449f-4fc9-8b8a-e5858677448e.stdout.txt",
+      "stderr_blob": "blobs/C-1b2b6661-449f-4fc9-8b8a-e5858677448e.stderr.txt",
+      "stdout_sha256": "bc029525be200a95b2c33bf16ad9cea3217ff02926d8cb59868b83ad801b3e26",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/Users/21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "contracts/plugin-api/verify-wasm-guest.py"
+      ],
+      "command_id": "C-f13b1d3d-8931-43b0-b433-bd5b456ee53c",
+      "exit_code": 0,
+      "duration_ms": 94.0,
+      "stdout_blob": "blobs/C-f13b1d3d-8931-43b0-b433-bd5b456ee53c.stdout.txt",
+      "stderr_blob": "blobs/C-f13b1d3d-8931-43b0-b433-bd5b456ee53c.stderr.txt",
+      "stdout_sha256": "7f7fde75ae92ef4ed73bfb460136d3dc184e4e6cc77e8954b196a29d0d6cc0b0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "node",
+        "contracts/plugin-api/verify-wasm-guest.mjs"
+      ],
+      "command_id": "C-b771adff-9329-49ea-b1a3-891384e1c229",
+      "exit_code": 0,
+      "duration_ms": 62.0,
+      "stdout_blob": "blobs/C-b771adff-9329-49ea-b1a3-891384e1c229.stdout.txt",
+      "stderr_blob": "blobs/C-b771adff-9329-49ea-b1a3-891384e1c229.stderr.txt",
+      "stdout_sha256": "d365e9fc9b0a624630f664b59d3e688a6276a51e99ac57e6d8378c2a9560f45f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "powershell",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "tools/verify-loop1-ctrl-002.ps1",
+        "-Mode",
+        "Acceptance"
+      ],
+      "command_id": "C-cb82c542-ed5a-45ed-9e38-9baee2acbb7d",
+      "exit_code": 1,
+      "duration_ms": 2234.0,
+      "stdout_blob": "blobs/C-cb82c542-ed5a-45ed-9e38-9baee2acbb7d.stdout.txt",
+      "stderr_blob": "blobs/C-cb82c542-ed5a-45ed-9e38-9baee2acbb7d.stderr.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "b9c8578b93c8598eedf621360be2379b5d949f79b0ee86ac02ce0f004a4bfe62"
+    },
+    {
+      "command": [
+        "docker",
+        "version",
+        "--format",
+        "{{.Server.Version}}"
+      ],
+      "command_id": "C-2298bfa8-b0c2-4bfe-80d4-a990a8e3349a",
+      "exit_code": 1,
+      "duration_ms": 63.0,
+      "stdout_blob": "blobs/C-2298bfa8-b0c2-4bfe-80d4-a990a8e3349a.stdout.txt",
+      "stderr_blob": "blobs/C-2298bfa8-b0c2-4bfe-80d4-a990a8e3349a.stderr.txt",
+      "stdout_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "stderr_sha256": "f1c685da24b3ee153e3ee8147c22f997955bc0267b4c8d03914e5a829c2cd376"
+    },
+    {
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "tools/verify-loop1-ctrl-002.ps1",
+        "-Mode",
+        "Acceptance"
+      ],
+      "command_id": "C-30644f93-6d53-4453-b775-9fdcc2fc3382",
+      "exit_code": 1,
+      "duration_ms": 30938.0,
+      "stdout_blob": "blobs/C-30644f93-6d53-4453-b775-9fdcc2fc3382.stdout.txt",
+      "stderr_blob": "blobs/C-30644f93-6d53-4453-b775-9fdcc2fc3382.stderr.txt",
+      "stdout_sha256": "aefdb78587594100ab4293bce3ecf763d65e94d9d4900a0b72e81f2097696f0b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "docker",
+        "run",
+        "--pull=never",
+        "--rm",
+        "--network=none",
+        "-v",
+        "H:/.codex/worktrees/wr/IM-platform:/repo:ro",
+        "-w",
+        "/repo/backend/plugin-host/worker",
+        "-e",
+        "CARGO_TARGET_DIR=/worker/target",
+        "-e",
+        "RUSTFLAGS=-C target-feature=+crt-static",
+        "im-wasm-runtime-qualification-2228:build",
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--target",
+        "x86_64-unknown-linux-gnu",
+        "--",
+        "--test-threads=1"
+      ],
+      "command_id": "C-a0871504-d403-4c34-9eb9-fff516273e16",
+      "exit_code": 101,
+      "duration_ms": 782.0,
+      "stdout_blob": "blobs/C-a0871504-d403-4c34-9eb9-fff516273e16.stdout.txt",
+      "stderr_blob": "blobs/C-a0871504-d403-4c34-9eb9-fff516273e16.stderr.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "a31d6d255c823cce32193a4d092b80b5c96c6251c14c5db41d436bcd3579be4b"
+    },
+    {
+      "command": [
+        "go",
+        "-C",
+        "backend/go",
+        "test",
+        "-count=1",
+        "./plugin-host"
+      ],
+      "command_id": "C-f5c6123f-a745-4c72-8673-7d0531029ec0",
+      "exit_code": 1,
+      "duration_ms": 42625.0,
+      "stdout_blob": "blobs/C-f5c6123f-a745-4c72-8673-7d0531029ec0.stdout.txt",
+      "stderr_blob": "blobs/C-f5c6123f-a745-4c72-8673-7d0531029ec0.stderr.txt",
+      "stdout_sha256": "afe4f27116bbb06e93800fa304dd8e5955f1073ebc18061ff524335d1dbee1f2",
+      "stderr_sha256": "1f7b8658fbc0037697c0288b99b76341fad5d8d7c46e15a2009bf42e20cfab1b"
+    },
+    {
+      "command": [
+        "go",
+        "-C",
+        "backend/go",
+        "test",
+        "-count=1",
+        "./plugin-host/worker.go",
+        "./plugin-host/worker_test.go"
+      ],
+      "command_id": "C-4a3c858d-8977-42e6-b711-bfce8cb6c3a8",
+      "exit_code": 0,
+      "duration_ms": 9547.0,
+      "stdout_blob": "blobs/C-4a3c858d-8977-42e6-b711-bfce8cb6c3a8.stdout.txt",
+      "stderr_blob": "blobs/C-4a3c858d-8977-42e6-b711-bfce8cb6c3a8.stderr.txt",
+      "stdout_sha256": "d9d45bb5c3c6838be93681cd9e13b30cb28f81269c75bf379fba76c2341c04cb",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "05870afe..d59507bc"
+      ],
+      "command_id": "C-5fef8043-7d20-4f2b-a5cf-db2c6c0b3865",
+      "exit_code": 2,
+      "duration_ms": 47.0,
+      "stdout_blob": "blobs/C-5fef8043-7d20-4f2b-a5cf-db2c6c0b3865.stdout.txt",
+      "stderr_blob": "blobs/C-5fef8043-7d20-4f2b-a5cf-db2c6c0b3865.stderr.txt",
+      "stdout_sha256": "053ce22099f4bac5e15cfb1d61e7e643a7e7846d3ec238fe5c19973b31406e07",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "rev-parse",
+        "--show-toplevel",
+        "HEAD"
+      ],
+      "command_id": "C-83b694cc-00c3-4a2a-95b5-148adbd9d7a4",
+      "exit_code": 0,
+      "duration_ms": 47.0,
+      "stdout_blob": "blobs/C-83b694cc-00c3-4a2a-95b5-148adbd9d7a4.stdout.txt",
+      "stderr_blob": "blobs/C-83b694cc-00c3-4a2a-95b5-148adbd9d7a4.stderr.txt",
+      "stdout_sha256": "30b2ec4470bc53a8ab70935e1fe4b862e4015ed13a08732d25322842b03dd4c2",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--branch"
+      ],
+      "command_id": "C-370f3259-3cd0-4404-80eb-93b514c5bf70",
+      "exit_code": 0,
+      "duration_ms": 94.0,
+      "stdout_blob": "blobs/C-370f3259-3cd0-4404-80eb-93b514c5bf70.stdout.txt",
+      "stderr_blob": "blobs/C-370f3259-3cd0-4404-80eb-93b514c5bf70.stderr.txt",
+      "stdout_sha256": "ba051334ebc33f3162a4fd5be48615e03c8dac8ec7977e7c2752dbc1cf981841",
+      "stderr_sha256": "6660b55d5ddc23a90bc143d59cd97ee8e2eac08138dcc650f30b3c781c0c994e"
+    },
+    {
+      "command": [
+        "rg",
+        "-n",
+        "var event struct|json.Unmarshal\\(claim.Event|h.execute\\(",
+        "backend/go/plugin-host/worker.go"
+      ],
+      "command_id": "C-c6314cab-2550-41d8-b066-adbe167546c3",
+      "exit_code": 0,
+      "duration_ms": 16.0,
+      "stdout_blob": "blobs/C-c6314cab-2550-41d8-b066-adbe167546c3.stdout.txt",
+      "stderr_blob": "blobs/C-c6314cab-2550-41d8-b066-adbe167546c3.stderr.txt",
+      "stdout_sha256": "55f15e8c40c2ec02b3b1fa59f56a686a3f8b953caafe4b5aee82b4330ffb0e2e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "rg",
+        "-n",
+        "NOT EXISTS|cursorEvent, cursorPlugin =|incompatible|recordWasmResult",
+        "backend/go/core/wasm_dispatch.go"
+      ],
+      "command_id": "C-1cbbe204-1c0f-4f62-b919-c2c173871ec8",
+      "exit_code": 0,
+      "duration_ms": 15.0,
+      "stdout_blob": "blobs/C-1cbbe204-1c0f-4f62-b919-c2c173871ec8.stdout.txt",
+      "stderr_blob": "blobs/C-1cbbe204-1c0f-4f62-b919-c2c173871ec8.stderr.txt",
+      "stdout_sha256": "d9d90ed4747c0cb4f8bcbaf4b0ca6322d69ab01cd50abba79cba261122e707db",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "rg",
+        "-n",
+        "validEvent\\(data|boolean validEvent",
+        "backend/java/plugin-host/WasmWorker.java"
+      ],
+      "command_id": "C-5417701e-3ac2-4a7e-9811-2c030a9f44c4",
+      "exit_code": 0,
+      "duration_ms": 15.0,
+      "stdout_blob": "blobs/C-5417701e-3ac2-4a7e-9811-2c030a9f44c4.stdout.txt",
+      "stderr_blob": "blobs/C-5417701e-3ac2-4a7e-9811-2c030a9f44c4.stderr.txt",
+      "stdout_sha256": "d1fd1de96e11a4422959824cf9bb4a7ae6fc52c27c7cbebe45affecb70f4f007",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "rg",
+        "-n",
+        "invalid.put|invalid.containsKey|incompatible",
+        "backend/java/core/im/WasmDispatch.java"
+      ],
+      "command_id": "C-ac7542d6-c0a6-48d7-8c8a-d8d757068a17",
+      "exit_code": 0,
+      "duration_ms": 32.0,
+      "stdout_blob": "blobs/C-ac7542d6-c0a6-48d7-8c8a-d8d757068a17.stdout.txt",
+      "stderr_blob": "blobs/C-ac7542d6-c0a6-48d7-8c8a-d8d757068a17.stderr.txt",
+      "stdout_sha256": "ec388ccb4c2acc97cf0834712fc16a1ce936e0bf5a75a479cb490b8a3a0633cc",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "rg",
+        "-n",
+        "is missing an exact command|is missing a non-empty result|is missing a durable evidence path",
+        "tools/verify-loop1-ctrl-002.ps1"
+      ],
+      "command_id": "C-19e58bbf-66eb-4150-9fde-bc4f3ed04311",
+      "exit_code": 0,
+      "duration_ms": 16.0,
+      "stdout_blob": "blobs/C-19e58bbf-66eb-4150-9fde-bc4f3ed04311.stdout.txt",
+      "stderr_blob": "blobs/C-19e58bbf-66eb-4150-9fde-bc4f3ed04311.stderr.txt",
+      "stdout_sha256": "df3e6d165764b1531ba663daf957add21b40aa467ffeb7eb1408af9f938adb39",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "go",
+        "-C",
+        "backend/go",
+        "test",
+        "-count=1",
+        "./plugin-host",
+        "./core",
+        "-run",
+        "TestWasmBridgeReplyAndFrame|TestWasmHostSlots|TestWasmStorageRange"
+      ],
+      "command_id": "C-d9e141c6-f943-4654-ae30-483c65175292",
+      "exit_code": 0,
+      "duration_ms": 13859.0,
+      "stdout_blob": "blobs/C-d9e141c6-f943-4654-ae30-483c65175292.stdout.txt",
+      "stderr_blob": "blobs/C-d9e141c6-f943-4654-ae30-483c65175292.stderr.txt",
+      "stdout_sha256": "79a6989495dd75e7a749ef2d715525c57030e69a06302f60c95ea4f2065991fd",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/Users/21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "-c",
+        "import hashlib,pathlib,subprocess,fnmatch; root=pathlib.Path('.'); scope=root.joinpath('spec/tasks/review/LOOP1-PLUGIN-WASM-001.md').read_text(encoding='utf8').split('# Allowed Paths')[1].split('# Error Handling Review')[0]; allowed=[x[2:] for x in scope.splitlines() if x.startswith('- ')]; changed=subprocess.check_output(['git','diff','--no-renames','--name-only','05870afe..d59507bc'],text=True).splitlines(); outside=[f for f in changed if not any(fnmatch.fnmatchcase(f,a) for a in allowed)]; print('changed paths including both sides of queue move',len(changed),'outside',outside); paths=['spec/architecture/frozen-architecture.md','scalable-distributed-im-architecture.pdf','spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity.txt']; print([(p,hashlib.sha256(root.joinpath(p).read_bytes()).hexdigest()) for p in paths]); assert not outside"
+      ],
+      "command_id": "C-fb512c25-46d1-4b8a-9728-a2666ad3f5c7",
+      "exit_code": 0,
+      "duration_ms": 828.0,
+      "stdout_blob": "blobs/C-fb512c25-46d1-4b8a-9728-a2666ad3f5c7.stdout.txt",
+      "stderr_blob": "blobs/C-fb512c25-46d1-4b8a-9728-a2666ad3f5c7.stderr.txt",
+      "stdout_sha256": "ced32af6221fd140345dcc909c3567f5a74e4fa1b4e024062f3cdff4436eeb40",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--branch"
+      ],
+      "command_id": "C-cece6bb8-d79f-4d9c-a0c8-0a6b868addbc",
+      "exit_code": 0,
+      "duration_ms": 94.0,
+      "stdout_blob": "blobs/C-cece6bb8-d79f-4d9c-a0c8-0a6b868addbc.stdout.txt",
+      "stderr_blob": "blobs/C-cece6bb8-d79f-4d9c-a0c8-0a6b868addbc.stderr.txt",
+      "stdout_sha256": "ba051334ebc33f3162a4fd5be48615e03c8dac8ec7977e7c2752dbc1cf981841",
+      "stderr_sha256": "6660b55d5ddc23a90bc143d59cd97ee8e2eac08138dcc650f30b3c781c0c994e"
+    }
+  ]
+}

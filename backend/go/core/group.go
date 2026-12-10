@@ -411,6 +411,11 @@ func (s *authService) groupAttempt(ctx context.Context, token string, c claims, 
 	if err != nil {
 		return
 	}
+	for _, added := range result.Added {
+		if err = recordMemberJoined(ctx, tx, result.ConversationID, c.UserID, added); err != nil {
+			return
+		}
+	}
 	if len(result.Added) > 0 {
 		var recipients []string
 		recipients, err = groupMembers(ctx, tx, result.ConversationID)

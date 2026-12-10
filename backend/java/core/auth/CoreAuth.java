@@ -34,6 +34,22 @@ public class CoreAuth {
         return registry;
     }
     public CoreAuth(Config config){this.config=config;db=new JdbcTemplate(config.database());tx=new TransactionTemplate(new DataSourceTransactionManager(config.database()));tokens=new Tokens(config.signingKey());}
+    private WasmDispatch wasm;
+    @jakarta.annotation.PostConstruct public void startWasm() throws java.io.IOException {
+        wasm = new WasmDispatch(db,tx,this::registry);
+        wasm.start();
+    }
+    @jakarta.annotation.PreDestroy public void stopWasm() throws InterruptedException {
+        if (wasm != null) wasm.close();
+    }
+    @PostMapping("/__wasm/claim")
+    public ResponseEntity<?> claimWasm(HttpServletRequest request) throws java.io.IOException {
+        return wasm.claim(request);
+    }
+    @PostMapping("/__wasm/call")
+    public ResponseEntity<?> callWasm(HttpServletRequest request) throws java.io.IOException {
+        return wasm.call(request);
+    }
     @ExceptionHandler(ApiFailure.class)
     public ResponseEntity<?> rejection(ApiFailure error,HttpServletRequest request){return ResponseEntity.status(error.status).header("Cache-Control","no-store").body(Map.of("error",Map.of("code",error.code,"message",error.publicMessage),"requestId",Objects.requireNonNullElseGet(request.getAttribute("im.correlation"),()->UUID.randomUUID().toString())));}
     private static ApiFailure invalid(String message){return new ApiFailure(400,"VALIDATION_FAILED",message);}

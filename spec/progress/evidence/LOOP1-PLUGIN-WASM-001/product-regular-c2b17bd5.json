@@ -1,0 +1,783 @@
+{
+  "task": "LOOP1-PLUGIN-WASM-001",
+  "role": "fresh independent regular pre-CI review",
+  "reviewer": "/root/product_regular2",
+  "independence": "First participation in this candidate. No implementation, repair, previous review, special review, integration or acceptance role. Read-only detached checkout; external observer report and Recorder only.",
+  "result": "FAIL",
+  "candidate": "c2b17bd5e728fe816d20a9d705b95001ef486c8a",
+  "branch": "task/LOOP1-PLUGIN-WASM-001",
+  "baseline": "05870afe28269ed5cfa2a40e535a27df515c09d8",
+  "range": "05870afe28269ed5cfa2a40e535a27df515c09d8..c2b17bd5e728fe816d20a9d705b95001ef486c8a",
+  "review_worktree": "H:\\.codex\\worktrees\\wr\\IM-platform",
+  "checkout": "Detached at committed candidate; independently resolved task branch at identical SHA. Start and finish porcelain stdout empty; recovery Acceptance status_entries=0 diff_lines=0.",
+  "task_state": "review (unique), S4 OPEN",
+  "reviewed_at_utc": "2026-12-03T09:57:46.034805+00:00",
+  "findings": [
+    {
+      "priority": "P1",
+      "file": "backend/java/plugin-host/WasmWorker.java",
+      "line": 282,
+      "title": "Java supervisor does not validate a successful bridge response against the bound event",
+      "evidence": "validResult takes only result and guest request (224). At 282, every one-field peerUserId with UUID shape passes the friendship item test, including the initiating actor. No subsequent check can distinguish that case: exchange calls validResult at 382 then passes the result bytes into the worker at 387. This disagrees with the explicit rejected canonical fixture verify-wasm-guest.py:296–299 and Go worker.go:475–476. The same missing event input leaves successful query/action replies compared to the request without validating plugin/version/conversation against the bound source, as required by verifier line 158. Normal Core authorization correctly returns a denial for an out-of-scope call. The failure is the supervisor accepting a damaged trusted success reply.",
+      "required": "Pass the existing trusted event binding to the success-result validator; check identity and friendship peer against that binding. Preserve valid audited refusals, including legitimate denials. Cover the frozen negative friendship row and mismatched success identity using ordinary unit fixtures.",
+      "verification": "Recorded read-only source comparisons and the frozen ABI verifier. Finding is a static control-flow proof; no live instance or unauthorized data accessed."
+    },
+    {
+      "priority": "P1",
+      "file": "backend/go/plugin-host/worker.go",
+      "line": 255,
+      "also": "backend/java/plugin-host/WasmWorker.java:382",
+      "title": "A known resource refusal can be reported as a successful execution",
+      "evidence": "Both Core implementations set X-Wasm-Violation=1 on rejected/limit; both supervisors require the body to say rejected/limit when the flag is present. Neither requires the flag or otherwise propagates a resource refusal when the body says rejected/limit and the flag is absent. Go defaults to A at worker.go:246; Java sends A at WasmWorker.java:387. In Rust engine.rs:97 only L sets denied, and normal return at line 142 becomes S. Thus a partial trusted response can clear the consecutive-violations counter although the Core body already reports a known resource refusal. The golden happy-path runs supply the header and do not cover this disagreement.",
+      "required": "Make the consumed result and trusted resource classification consistent in both directions. Contradictory trusted replies must be surfaced, or use one authoritative classification for a confirmed limit. Test normal limit, normal denial and both directions of inconsistent signaling. Preserve unknown infrastructure outcomes.",
+      "authority": "contracts/plugin-api/WASM-GUEST-V1.md, Failure boundary; ADR-0017; canonical §8.3.",
+      "verification": "Static transport and metering dataflow in Go/Java supervisors, both Core producers and the shared Rust worker. Relevant source location commands are in checks."
+    }
+  ],
+  "previous_findings": {
+    "go_redelivery": "Resolved. After a claimed and validated outcome, incompatible stores only the immutable package hash, invalid stores the full source binding; bounded set 256, unknown replies/transport never enter suppression. SQL excludes completed events and claim rechecks under instance lock; actual PostgreSQL re-scan and retry evidence inspected.",
+    "go_event": "Resolved for the originally identified missing shape, payload, and sender checks. decodeClaim/wireObject/validEvent execute before reserving/starting the worker; strict JSON and bound message payload verified. Existing Go frozen-vector and claim-entrypoint tests independently passed.",
+    "recovery": "Resolved. Exact pwsh Acceptance passed on this SHA, 5 queues, 47 specs, clean status/diff."
+  },
+  "scope": {
+    "verified_allowed": true,
+    "diff": [
+      ".github/workflows/ci.yml",
+      "backend/go/Dockerfile",
+      "backend/go/core/group.go",
+      "backend/go/core/group_test.go",
+      "backend/go/core/http.go",
+      "backend/go/core/message.go",
+      "backend/go/core/message_test.go",
+      "backend/go/core/registry.go",
+      "backend/go/core/wasm_bridge.go",
+      "backend/go/core/wasm_dispatch.go",
+      "backend/go/core/wasm_result.go",
+      "backend/go/core/wasm_test.go",
+      "backend/go/main.go",
+      "backend/go/plugin-host/http.go",
+      "backend/go/plugin-host/worker.go",
+      "backend/go/plugin-host/worker_test.go",
+      "backend/go/tests/message_test.go",
+      "backend/java/Dockerfile",
+      "backend/java/core/auth/CoreAuth.java",
+      "backend/java/core/im/Groups.java",
+      "backend/java/core/im/Messages.java",
+      "backend/java/core/im/WasmBridge.java",
+      "backend/java/core/im/WasmDispatch.java",
+      "backend/java/core/im/WasmResult.java",
+      "backend/java/core/registry/Registry.java",
+      "backend/java/plugin-host/Health.java",
+      "backend/java/plugin-host/WasmWorker.java",
+      "backend/plugin-host/worker/Cargo.lock",
+      "backend/plugin-host/worker/Cargo.toml",
+      "backend/plugin-host/worker/src/engine.rs",
+      "backend/plugin-host/worker/src/main.rs",
+      "backend/plugin-host/worker/src/protocol.rs",
+      "backend/plugin-host/worker/tests/execution.rs",
+      "ci/classify.py",
+      "deploy/compose.yaml",
+      "spec/progress/checkpoints/2026-12-02-wasm-guest-freeze.md",
+      "spec/progress/current.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr121-main-audit.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix1.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-integration.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity.txt",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-d59507bc.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/quota-postgres16.sql",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/quota-postgres16.txt",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/runtime-qualification.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/worker-verification.md",
+      "spec/tasks/active/LOOP1-PLUGIN-WASM-001.md",
+      "spec/tasks/review/LOOP1-PLUGIN-WASM-001.md",
+      "tests/ci/test_classify.py",
+      "tests/e2e/go_tls_messaging.py",
+      "tests/e2e/wasm_tls.py"
+    ],
+    "summary": "The three older Go tests change fixture setup/teardown to private, migrated schemas and reuse a schema for cross-conversation preconditions. Existing behavioral assertions retained. Product range does not edit contracts, SQL migrations or architecture. No unrelated source, client, lifecycle API or S4 Gate closure.",
+    "architecture_hash": "ae49a3a2724abe992da642ce3d705904400df320bdcc5ebd933fa6f589b14d31",
+    "historical_pdf_hash": "546915f639f30cd294f11390da3ade2ce6a85b620bf55727c2a90ca6017d7510",
+    "architecture": "Reviewed ADR-0015 through ADR-0018, §§2/3/6.1/8/9/10 SRC-01..07/11/18.3/20, task references, governance including minimality, checked prior acceptance. Core owns permission checks, transactionally bound Outbox sources, Action receipts/attempts, state sizing and owner changes. The internal Host adapters supervise, and the shared worker contains only engine/metering/internal frames. No reverse service imports or new public API. Wasmtime 50.0.1, libc RLIMIT, test-only fixture encoders and single-process ABI are scoped to the approved execution responsibility.",
+    "minimality": "Single synchronous bridge and existing signed artifacts/SQL/action mechanisms; one invocation per instance, two per Host, bounded local rejection history. Identified fixes can reuse the existing binding and result schema."
+  },
+  "checks": [
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--branch",
+        "--untracked-files=all"
+      ],
+      "command_id": "C-ca9e84fd-e131-4c5c-a4d6-4fe34a52f57f",
+      "duration_ms": 94.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-ca9e84fd-e131-4c5c-a4d6-4fe34a52f57f.stderr.txt",
+      "stderr_sha256": "6660b55d5ddc23a90bc143d59cd97ee8e2eac08138dcc650f30b3c781c0c994e",
+      "stdout_blob": "blobs/C-ca9e84fd-e131-4c5c-a4d6-4fe34a52f57f.stdout.txt",
+      "stdout_sha256": "ba051334ebc33f3162a4fd5be48615e03c8dac8ec7977e7c2752dbc1cf981841"
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "HEAD",
+        "--stat"
+      ],
+      "command_id": "C-ce139fbe-1c3e-4144-a1be-1e51dbbb46df",
+      "duration_ms": 78.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-ce139fbe-1c3e-4144-a1be-1e51dbbb46df.stderr.txt",
+      "stderr_sha256": "95cb740410f9ec421920dfb1d22411bf2766b94dd49968ec99a6bb86882e237f",
+      "stdout_blob": "blobs/C-ce139fbe-1c3e-4144-a1be-1e51dbbb46df.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "05870afe28269ed5cfa2a40e535a27df515c09d8..HEAD",
+        "--stat"
+      ],
+      "command_id": "C-24f2f769-d64a-42b3-a589-4371149c0125",
+      "duration_ms": 62.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-24f2f769-d64a-42b3-a589-4371149c0125.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-24f2f769-d64a-42b3-a589-4371149c0125.stdout.txt",
+      "stdout_sha256": "10db8eae814fdee788ef63b9f8ecddc0a1f745a3dbcd0fbc9bf15ad2ff98bacf"
+    },
+    {
+      "argv": [
+        "git",
+        "log",
+        "-10",
+        "--oneline",
+        "--decorate"
+      ],
+      "command_id": "C-e1988c59-d281-46e5-bbe4-69ad0d545527",
+      "duration_ms": 47.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-e1988c59-d281-46e5-bbe4-69ad0d545527.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-e1988c59-d281-46e5-bbe4-69ad0d545527.stdout.txt",
+      "stdout_sha256": "04f3d1be09a4177ffab3ebaca72dce0ee01cd9a49301f40d0e91cff8bd6379e6"
+    },
+    {
+      "argv": [
+        "powershell",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "tools/verify-loop1-ctrl-002.ps1",
+        "-Mode",
+        "Acceptance"
+      ],
+      "command_id": "C-5fa8b040-ba2e-4764-8bcb-59ff7d66d278",
+      "duration_ms": 2281.0,
+      "exit_code": 1,
+      "result": "FAIL",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-5fa8b040-ba2e-4764-8bcb-59ff7d66d278.stderr.txt",
+      "stderr_sha256": "b9c8578b93c8598eedf621360be2379b5d949f79b0ee86ac02ce0f004a4bfe62",
+      "stdout_blob": "blobs/C-5fa8b040-ba2e-4764-8bcb-59ff7d66d278.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "tools/verify-loop1-ctrl-002.ps1",
+        "-Mode",
+        "Acceptance"
+      ],
+      "command_id": "C-9d8b30a9-3044-4f3b-b737-dbacfa34c163",
+      "duration_ms": 32984.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-9d8b30a9-3044-4f3b-b737-dbacfa34c163.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-9d8b30a9-3044-4f3b-b737-dbacfa34c163.stdout.txt",
+      "stdout_sha256": "55ef8c51f2c6c236763175dd0facca23afba6f7b4988d309572a5d4f29d909f7"
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "--show-toplevel"
+      ],
+      "command_id": "C-f6e03b32-d6a8-4542-9d34-34a46ac0145d",
+      "duration_ms": 62.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-f6e03b32-d6a8-4542-9d34-34a46ac0145d.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-f6e03b32-d6a8-4542-9d34-34a46ac0145d.stdout.txt",
+      "stdout_sha256": "b3d8ed10065d417d86e226bfd0943a115cd092942b2aca930333a49c87888c5d"
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "command_id": "C-dc7609d9-fada-46a2-a70a-ac61771220f8",
+      "duration_ms": 47.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-dc7609d9-fada-46a2-a70a-ac61771220f8.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-dc7609d9-fada-46a2-a70a-ac61771220f8.stdout.txt",
+      "stdout_sha256": "6dc64595b219adda2d03c3bb3a12dd44407a17b90a0e72a5075e719b9a8e7851"
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--check",
+        "05870afe28269ed5cfa2a40e535a27df515c09d8..HEAD"
+      ],
+      "command_id": "C-c7d76350-8729-43d3-a0c7-0a351ed8ffd8",
+      "duration_ms": 62.0,
+      "exit_code": 2,
+      "result": "FAIL",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-c7d76350-8729-43d3-a0c7-0a351ed8ffd8.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-c7d76350-8729-43d3-a0c7-0a351ed8ffd8.stdout.txt",
+      "stdout_sha256": "31bba98925ddbae5ed4850b0f653294e50cb1a88e3a230796bd0ed43b30bf6bf"
+    },
+    {
+      "argv": [
+        "python",
+        "-Xutf8",
+        "-B",
+        "tools/verify_frozen_architecture.py"
+      ],
+      "command_id": "C-30d97aae-8383-4a9f-adab-3a4a6c23e90e",
+      "duration_ms": 125.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-30d97aae-8383-4a9f-adab-3a4a6c23e90e.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-30d97aae-8383-4a9f-adab-3a4a6c23e90e.stdout.txt",
+      "stdout_sha256": "05640286aee656960091d45bd67f2cd2be6c8a9877f0cdc6c6824e8a6b07a38e"
+    },
+    {
+      "argv": [
+        "python",
+        "-Xutf8",
+        "-B",
+        "ci/check_architecture.py",
+        "--scope",
+        "all",
+        "--json"
+      ],
+      "command_id": "C-a09921c5-6f62-4b89-a097-7e6413dbd948",
+      "duration_ms": 1781.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": true,
+      "stderr_blob": "blobs/C-a09921c5-6f62-4b89-a097-7e6413dbd948.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-a09921c5-6f62-4b89-a097-7e6413dbd948.stdout.txt",
+      "stdout_sha256": "1046ac75c7b5c3ad82beddc60cdcf296008515deab7cfebd9d847f024bea7331"
+    },
+    {
+      "argv": [
+        "python",
+        "-Xutf8",
+        "-B",
+        "contracts/plugin-api/verify.py"
+      ],
+      "command_id": "C-86070b82-daa1-4ee5-b4ba-2b414ebca85a",
+      "duration_ms": 94.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-86070b82-daa1-4ee5-b4ba-2b414ebca85a.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-86070b82-daa1-4ee5-b4ba-2b414ebca85a.stdout.txt",
+      "stdout_sha256": "1ebc963302a2587a60c0685b89613c10d25d2e1ee37bf6eff5ba50173f41083f"
+    },
+    {
+      "argv": [
+        "node",
+        "contracts/plugin-api/verify-registry.mjs"
+      ],
+      "command_id": "C-e5997cee-6a4c-4345-b8bf-0a4034acf97a",
+      "duration_ms": 141.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-e5997cee-6a4c-4345-b8bf-0a4034acf97a.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-e5997cee-6a4c-4345-b8bf-0a4034acf97a.stdout.txt",
+      "stdout_sha256": "7d203fbd09184caa8d80b89d4aa3866b4eb1f0baeeb69e8b890c969c2c72fe07"
+    },
+    {
+      "argv": [
+        "python",
+        "-Xutf8",
+        "-B",
+        "contracts/plugin-api/verify-wasm-guest.py"
+      ],
+      "command_id": "C-3ecf7173-4b9c-44c0-86d2-469a50124671",
+      "duration_ms": 94.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-3ecf7173-4b9c-44c0-86d2-469a50124671.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-3ecf7173-4b9c-44c0-86d2-469a50124671.stdout.txt",
+      "stdout_sha256": "7f7fde75ae92ef4ed73bfb460136d3dc184e4e6cc77e8954b196a29d0d6cc0b0"
+    },
+    {
+      "argv": [
+        "node",
+        "contracts/plugin-api/verify-wasm-guest.mjs"
+      ],
+      "command_id": "C-47a7151a-575f-4ebf-aaef-55b7727a1d38",
+      "duration_ms": 62.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-47a7151a-575f-4ebf-aaef-55b7727a1d38.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-47a7151a-575f-4ebf-aaef-55b7727a1d38.stdout.txt",
+      "stdout_sha256": "d365e9fc9b0a624630f664b59d3e688a6276a51e99ac57e6d8378c2a9560f45f"
+    },
+    {
+      "argv": [
+        "python",
+        "-Xutf8",
+        "-B",
+        "contracts/plugin-api/verify-instance-grants.py"
+      ],
+      "command_id": "C-f663f6ee-9816-4b06-9750-f762e1760405",
+      "duration_ms": 93.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-f663f6ee-9816-4b06-9750-f762e1760405.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-f663f6ee-9816-4b06-9750-f762e1760405.stdout.txt",
+      "stdout_sha256": "bc029525be200a95b2c33bf16ad9cea3217ff02926d8cb59868b83ad801b3e26"
+    },
+    {
+      "argv": [
+        "python",
+        "-Xutf8",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/architecture"
+      ],
+      "command_id": "C-983b9d5f-e7d8-486c-8de5-b65bdfcb5642",
+      "duration_ms": 30235.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-983b9d5f-e7d8-486c-8de5-b65bdfcb5642.stderr.txt",
+      "stderr_sha256": "9a68c2b2b178d93e9f0e4f09bbd7e1d411fb196682c7501b85fdc4a656855b20",
+      "stdout_blob": "blobs/C-983b9d5f-e7d8-486c-8de5-b65bdfcb5642.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "python",
+        "-Xutf8",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/ci"
+      ],
+      "command_id": "C-e5f402ec-c7ee-43d6-a74f-4ade2aaff165",
+      "duration_ms": 8625.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-e5f402ec-c7ee-43d6-a74f-4ade2aaff165.stderr.txt",
+      "stderr_sha256": "e27a2502aee61e975fb8798bbc2fdded7e2359b6d58ac443907161bc9603b88e",
+      "stdout_blob": "blobs/C-e5f402ec-c7ee-43d6-a74f-4ade2aaff165.stdout.txt",
+      "stdout_sha256": "92c2b8c43bdb71a6e4ccb5c062e9afd9992fa86eee07cb3c1d4a543c1e687b52"
+    },
+    {
+      "argv": [
+        "go",
+        "-C",
+        "backend/go",
+        "test",
+        "-count=1",
+        "-v",
+        "./plugin-host",
+        "./core",
+        "-run",
+        "TestWasmHost|TestWasmBridge|TestWasmStorageRange"
+      ],
+      "command_id": "C-8114881c-9d44-462a-abaa-207284ce5d1b",
+      "duration_ms": 13297.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-8114881c-9d44-462a-abaa-207284ce5d1b.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-8114881c-9d44-462a-abaa-207284ce5d1b.stdout.txt",
+      "stdout_sha256": "b43a17bb1499106a1e50f9ca88e2214d99c667b61dbfc46176b400e5c3ce7f46"
+    },
+    {
+      "argv": [
+        "H:/apache-maven-3.9.15/bin/mvn.cmd",
+        "-o",
+        "-B",
+        "-f",
+        "backend/java/pom.xml",
+        "-Dmaven.repo.local=H:/apache-maven-3.9.15/repository",
+        "-Dim.build.dir=C:\\Users\\21441\\AppData\\Local\\Temp/regular-c2b17bd5-java",
+        "test"
+      ],
+      "command_id": "C-4c97d967-59d9-4772-bb79-72f341deecd7",
+      "duration_ms": 4000.0,
+      "exit_code": 1,
+      "result": "FAIL",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-4c97d967-59d9-4772-bb79-72f341deecd7.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-4c97d967-59d9-4772-bb79-72f341deecd7.stdout.txt",
+      "stdout_sha256": "4ffc181c7cff4910e30934c8f54b9a43bb12fdf36b16c6e09ee7db7b78586a8b"
+    },
+    {
+      "argv": [
+        "H:/apache-maven-3.9.15/bin/mvn.cmd",
+        "-o",
+        "-B",
+        "-f",
+        "backend/java/pom.xml",
+        "-Dmaven.repo.local=H:/apache-maven-3.9.15/repository",
+        "-Dim.build.dir=C:/Users/21441/AppData/Local/Temp/regular-c2b17bd5-java",
+        "-Dmaven",
+        ".compiler.fork=true",
+        "test"
+      ],
+      "command_id": "C-57952654-e086-4b20-809d-9530579d2c74",
+      "duration_ms": 953.0,
+      "exit_code": 1,
+      "result": "FAIL",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-57952654-e086-4b20-809d-9530579d2c74.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-57952654-e086-4b20-809d-9530579d2c74.stdout.txt",
+      "stdout_sha256": "0b7cb3377bdfe4771ccf8623dc4d281430f0c0e534d6091e302dd52bd8c22cf4"
+    },
+    {
+      "argv": [
+        "H:/apache-maven-3.9.15/bin/mvn.cmd",
+        "-o",
+        "-B",
+        "-f",
+        "backend/java/pom.xml",
+        "-Dmaven.repo.local=H:/apache-maven-3.9.15/repository",
+        "-Dim.build.dir=C:/Users/21441/AppData/Local/Temp/regular-c2b17bd5-java-fork",
+        "-Dmaven.compiler.fork=true",
+        "test"
+      ],
+      "command_id": "C-d1a4c887-d95f-4846-a4cc-ecf190e6a21d",
+      "duration_ms": 4219.0,
+      "exit_code": 1,
+      "result": "FAIL",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-d1a4c887-d95f-4846-a4cc-ecf190e6a21d.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-d1a4c887-d95f-4846-a4cc-ecf190e6a21d.stdout.txt",
+      "stdout_sha256": "e8adf8d1051e1404af252a80f980238f2e65c13459f46f6d4bbacc3946f6d122"
+    },
+    {
+      "argv": [
+        "H:/apache-maven-3.9.15/bin/mvn.cmd",
+        "-o",
+        "-B",
+        "-f",
+        "backend/java/pom.xml",
+        "-Dmaven.repo.local=H:/apache-maven-3.9.15/repository",
+        "-Dim.build.dir=C:/Users/21441/AppData/Local/Temp/regular-c2b17bd5-java-fork",
+        "compile"
+      ],
+      "command_id": "C-ac1aa299-c860-43b0-98ec-41e0923f4a43",
+      "duration_ms": 2875.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-ac1aa299-c860-43b0-98ec-41e0923f4a43.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-ac1aa299-c860-43b0-98ec-41e0923f4a43.stdout.txt",
+      "stdout_sha256": "64c5ff97f67986ae6e7e1974c2c77f068e8d7fc1116eb70ca8d98a54d04b3438"
+    },
+    {
+      "argv": [
+        "H:/apache-maven-3.9.15/bin/mvn.cmd",
+        "-o",
+        "-B",
+        "-f",
+        "backend/java/pom.xml",
+        "-Dmaven.repo.local=H:/apache-maven-3.9.15/repository",
+        "-Dim.build.dir=C:/Users/21441/AppData/Local/Temp/regular-c2b17bd5-java",
+        "test"
+      ],
+      "command_id": "C-dd58cde7-c367-40b7-8f89-2c11aa0fe53e",
+      "duration_ms": 4891.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-dd58cde7-c367-40b7-8f89-2c11aa0fe53e.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-dd58cde7-c367-40b7-8f89-2c11aa0fe53e.stdout.txt",
+      "stdout_sha256": "816f7ee5a666127fcbf0a21ca4006356a74721f28aa23ce4e131195a31a39af1"
+    },
+    {
+      "argv": [
+        "rg",
+        "-n",
+        "validResult|peerUserId|slot.write\\(result",
+        "backend/java/plugin-host/WasmWorker.java"
+      ],
+      "command_id": "C-8fbb2b55-736c-4445-9c60-2e791f94e259",
+      "duration_ms": 16.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-8fbb2b55-736c-4445-9c60-2e791f94e259.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-8fbb2b55-736c-4445-9c60-2e791f94e259.stdout.txt",
+      "stdout_sha256": "be0edff8e29a022e0843238360a57788a92885585650655640c8afffddeab9f8"
+    },
+    {
+      "argv": [
+        "rg",
+        "-n",
+        "same_keys\\(call, event|row\\[\"peerUserId\"\\]|friendship\\[\"result\"\\]",
+        "contracts/plugin-api/verify-wasm-guest.py"
+      ],
+      "command_id": "C-c2236b98-7f08-48a5-ba2f-1620a4ddfdd3",
+      "duration_ms": 16.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-c2236b98-7f08-48a5-ba2f-1620a4ddfdd3.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-c2236b98-7f08-48a5-ba2f-1620a4ddfdd3.stdout.txt",
+      "stdout_sha256": "1e3c51fa96d61fe2e7c83b3649f34e88f11f75eb641307fe8f12cc9a552f5465"
+    },
+    {
+      "argv": [
+        "rg",
+        "-n",
+        "X-Wasm-Violation|inconsistent resource violation|result.violation|caller.data_mut\\(\\).denied|Ok\\(\\(\\)\\) => Ok",
+        "backend/go/plugin-host/worker.go",
+        "backend/java/plugin-host/WasmWorker.java",
+        "backend/plugin-host/worker/src/engine.rs"
+      ],
+      "command_id": "C-fe96ce8e-3a61-4dc7-90cc-07a6315103e0",
+      "duration_ms": 32.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-fe96ce8e-3a61-4dc7-90cc-07a6315103e0.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-fe96ce8e-3a61-4dc7-90cc-07a6315103e0.stdout.txt",
+      "stdout_sha256": "cbeb1d9415fd19eb09651e58f265c64cdb11fb731aeb7e6749865087dbc02d80"
+    },
+    {
+      "argv": [
+        "git",
+        "-c",
+        "core.whitespace=cr-at-eol",
+        "diff",
+        "--check",
+        "05870afe28269ed5cfa2a40e535a27df515c09d8..HEAD"
+      ],
+      "command_id": "C-fc04e329-c6b8-4239-8c98-c2fbda3f1f1c",
+      "duration_ms": 63.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-fc04e329-c6b8-4239-8c98-c2fbda3f1f1c.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-fc04e329-c6b8-4239-8c98-c2fbda3f1f1c.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "command_id": "C-24ffc24a-765b-4cc3-9e87-6adea6d47ede",
+      "duration_ms": 78.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "secret_redaction_applied": false,
+      "stderr_blob": "blobs/C-24ffc24a-765b-4cc3-9e87-6adea6d47ede.stderr.txt",
+      "stderr_sha256": "6660b55d5ddc23a90bc143d59cd97ee8e2eac08138dcc650f30b3c781c0c994e",
+      "stdout_blob": "blobs/C-24ffc24a-765b-4cc3-9e87-6adea6d47ede.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "recorder": {
+    "path": "C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\regular-c2b17bd5-recorder\\runs\\R-REGULAR-C2B17BD5",
+    "metadata": {
+      "event_count": 62,
+      "final_event_hash": "8ddf9481247f96bd3cac979fd9bfe408d124386f91544b13875ad72d7fe5b745",
+      "first_event_hash": "7697e5f23548a7c82bf12593bda2fce1c047a1ff41d85e9f033561e9033e53dc",
+      "manifest_hash": "0f53500b3c43c6872b00583942c797a7a217c3a99fbf7a69cb77285af01fcd74",
+      "recorder_schema_version": "1.0.0",
+      "result": "FAIL",
+      "run_id": "R-REGULAR-C2B17BD5",
+      "status": "finished"
+    },
+    "validation": "validate-run exit 0. Mandatory startup discovery preceded register/start; prospective captured commands begin after that discovery."
+  },
+  "notes": [
+    "Native Windows PowerShell fallback could not resolve Get-FileHash. The prescribed PowerShell 7 pwsh Acceptance passed.",
+    "Plain git diff --check flags CRs in the recorded raw parity output. Git with core.whitespace=cr-at-eol reports no changes requiring whitespace fixes. No raw evidence was edited.",
+    "Offline Maven test compilation could not resolve externally generated classes inside the sandbox. One retry misquoted a PowerShell option. The identical offline Maven test invocation outside the sandbox compiled and passed all 5 tests. Architecture suite 99 with one platform skip; CI suite 43 with four platform skips."
+  ],
+  "supporting_evidence": {
+    "parity": {
+      "provider": "coordinator, exact candidate, independently verified original stdout SHA256",
+      "command": {
+        "argv": [
+          "C:\\Users\\21441\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+          "-Xutf8",
+          "-B",
+          "tests/e2e/parity.py"
+        ],
+        "command_id": "C-2d662ee1-6804-4088-a529-1c0953801b54",
+        "duration_ms": 324907.0,
+        "exit_code": 0,
+        "result": "PASS",
+        "secret_redaction_applied": false,
+        "stderr_blob": "blobs/C-2d662ee1-6804-4088-a529-1c0953801b54.stderr.txt",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_blob": "blobs/C-2d662ee1-6804-4088-a529-1c0953801b54.stdout.txt",
+        "stdout_sha256": "0f4d1ce2c2dfd23f3356242dfb7d167b406b53501879b774db2f3bbe2403f81f"
+      },
+      "file": "C:\\Users\\21441\\AppData\\Local\\Temp\\wasm-coordinator-1203-2228\\runs\\R-WASM-CONTINUE-03\\blobs\\C-2d662ee1-6804-4088-a529-1c0953801b54.stdout.txt"
+    },
+    "rust": {
+      "provider": "coordinator isolated read-only offline Rust run; inspected original results: 8 passed",
+      "command": {
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--pull=never",
+          "--network",
+          "none",
+          "--cap-drop=ALL",
+          "--mount",
+          "type=bind,src=H:/.codex/worktrees/wr/IM-platform,dst=/repo,readonly",
+          "--mount",
+          "type=volume,src=wstudy-rust-cache-1201,dst=/cached-registry,readonly",
+          "-w",
+          "/repo/backend/plugin-host/worker",
+          "-e",
+          "CARGO_NET_OFFLINE=true",
+          "-e",
+          "CARGO_TARGET_DIR=/tmp/fresh-target",
+          "-e",
+          "RUSTFLAGS=-C target-feature=+crt-static",
+          "--entrypoint",
+          "sh",
+          "sha256:b146f25f7b86a32283e44ba0d693dbe266a761dd57cef5754bfd0d3e5ff37aaf",
+          "-ec",
+          "cp -a /cached-registry/cache/. /usr/local/cargo/registry/cache/ && cp -a /cached-registry/index/. /usr/local/cargo/registry/index/ && cargo test --locked --offline --target x86_64-unknown-linux-gnu -- --test-threads=1"
+        ],
+        "command_id": "C-7f4c8fc4-4e7d-4b30-b5dd-f195d6771df2",
+        "duration_ms": 33031.0,
+        "exit_code": 0,
+        "result": "PASS",
+        "secret_redaction_applied": false,
+        "stderr_blob": "blobs/C-7f4c8fc4-4e7d-4b30-b5dd-f195d6771df2.stderr.txt",
+        "stderr_sha256": "654ef776874eadadc7770f043708ff6d56283250cb284a76e1173903ac0174ca",
+        "stdout_blob": "blobs/C-7f4c8fc4-4e7d-4b30-b5dd-f195d6771df2.stdout.txt",
+        "stdout_sha256": "590a811febba2bf0e733357ca024569d3e95520d3d44718add2b8aa85a7ed7d2"
+      },
+      "file": "C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\product-release-recorder\\runs\\R-WASM-RUST-OFFLINE-PROBE-01\\blobs\\C-7f4c8fc4-4e7d-4b30-b5dd-f195d6771df2.stdout.txt"
+    },
+    "postgres": {
+      "provider": "fresh fixer PostgreSQL 16.14 actual regression evidence; not reviewer rerun",
+      "command": {
+        "argv": [
+          "docker",
+          "run",
+          "--pull=never",
+          "--rm",
+          "--network=none",
+          "--user",
+          "postgres",
+          "--mount",
+          "type=bind,source=C:\\Users\\21441\\AppData\\Local\\Temp/wasm-fixture-2228-tests,target=/binaries,readonly",
+          "--mount",
+          "type=bind,source=H:/.codex/worktrees/w-2228/IM-platform,target=/repo,readonly",
+          "--entrypoint",
+          "bash",
+          "-e",
+          "PGHOST=/tmp",
+          "-e",
+          "PGUSER=postgres",
+          "-e",
+          "PGDATABASE=postgres",
+          "-e",
+          "DB_TEST_ENABLE=1",
+          "im-db-review-runtime:latest",
+          "-c",
+          "set -eu",
+          "initdb -D /tmp/fix1-db -A trust --encoding=UTF8 --no-locale >/dev/null",
+          "pg_ctl -D /tmp/fix1-db -o '-k /tmp -c listen_addresses=' -l /tmp/fix1-log -w start",
+          "psql -XtAc 'show server_version'",
+          "cd /repo/backend/go/core",
+          "/binaries/fix1-core.test -test.run '^TestWasm(DispatchKnownOutcomes|TransactionAndRevocation)$' -test.v",
+          "pg_ctl -D /tmp/fix1-db -m fast -w stop"
+        ],
+        "command_id": "C-582850f9-9efc-491d-a3ba-1fac56010f77",
+        "duration_ms": 3781.0,
+        "exit_code": 0,
+        "result": "PASS",
+        "secret_redaction_applied": false,
+        "stderr_blob": "blobs/C-582850f9-9efc-491d-a3ba-1fac56010f77.stderr.txt",
+        "stderr_sha256": "daee0218c87fc0e175cea46a6f367db3638331794b0f9fcbd6b66a6ae65361c0",
+        "stdout_blob": "blobs/C-582850f9-9efc-491d-a3ba-1fac56010f77.stdout.txt",
+        "stdout_sha256": "7933650135e1d134df473101ee182df3b1cd5f43e2a0a42c97de0402169ce98a"
+      },
+      "file": "C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\product-fix1-recorder\\runs\\R-20261203T093322Z-57c44ff9-f390-42df-9693-ace593d10dee\\blobs\\C-582850f9-9efc-491d-a3ba-1fac56010f77.stdout.txt"
+    },
+    "frozen_records": {
+      "product-parity.txt": "6241f42f75ca15a49b1e80a3ed40d2ee61a070b77ff19ba0bb2086288f756b0b",
+      "product-integration.md": "e97c8cda91532e20367636683bccfe271616d9f7f28397d4d20955b28dad8507",
+      "product-fix1.md": "0eaec6f7469ae070eb45a6aa6d06b315ad34bd29a41f0e79bda82cd3f1b0a265",
+      "runtime-qualification.json": "86fcbcecd11ec4cb1f36b6235127dc9a94bf27dad9c659fcd3e19d63bc5c8a13",
+      "product-regular-d59507bc.json": "914b92d05c648a7edcc15ba7ba8f799103b822c64dabeb78b70a22ebc75df187",
+      "pr121-main-audit.json": "6d9a207727ab3aed6ccefab0ac2c190579e1afcac2d5d02be70201ae6fe116a5"
+    }
+  },
+  "next": "Keep review unfinished, assign fresh Fix Agent. Fresh regular review and then different fresh error-handling review at the corrected SHA precede hosted CI. No candidate upload, integration, task acceptance, or S4 Gate decision by reviewer."
+}

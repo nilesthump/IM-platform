@@ -1,0 +1,480 @@
+{
+  "task": "LOOP1-PLUGIN-WASM-001",
+  "reviewer": "/root/main121",
+  "signedBy": "/root/main121",
+  "result": "PASS",
+  "recordedAt": "2026-12-02T14:07:12.445365+00:00",
+  "scope": "Activation and approved Wasm Action storage-domain freeze: otherwise valid authorized arguments outside the PostgreSQL 16 text/jsonb value domain produce rejected/invalid and a separate audit per attempt.",
+  "independence": "Fresh actual-main audit context independent of implementation, fixes, regular review, specialist review and synchronization. GitHub queried read-only. Clean detached candidate verified locally.",
+  "base": "baf923bfbadf075b0cd1359837c38e2180cf4651",
+  "candidate": "c6c7e68affdbc27cb6bad5f028a05b7bd5955efa",
+  "actualMain": "05870afe28269ed5cfa2a40e535a27df515c09d8",
+  "taskBranch": "task/LOOP1-PLUGIN-WASM-001",
+  "pr": 121,
+  "integration": {
+    "repo": "nilesthump/IM-platform",
+    "pr": 121,
+    "prUrl": "https://github.com/nilesthump/IM-platform/pull/121",
+    "mergedBy": "nilesthump",
+    "mergedAt": "2026-12-02T13:54:50Z",
+    "protected": true,
+    "protection": {
+      "enabled": true,
+      "required_status_checks": {
+        "enforcement_level": "everyone",
+        "contexts": [
+          "gate"
+        ],
+        "checks": [
+          {
+            "context": "gate",
+            "app_id": 15368
+          }
+        ]
+      }
+    },
+    "signature": "valid",
+    "parents": [
+      "baf923bfbadf075b0cd1359837c38e2180cf4651",
+      "c6c7e68affdbc27cb6bad5f028a05b7bd5955efa"
+    ],
+    "tree": "e7b55dfd25301fd1c735bafd00191a9b30499ba8",
+    "remoteMain": "05870afe28269ed5cfa2a40e535a27df515c09d8",
+    "reviews": [
+      {
+        "role": "regular",
+        "actor": "/root/regular2",
+        "result": "PASS",
+        "sha256": "c5557baa7de94502c3394a755b1cf169b3604664835b7288c97a2743a8a4aa16",
+        "signedAt": "2026-12-02T13:31:36.8912633Z"
+      },
+      {
+        "role": "error-handling",
+        "actor": "/root/error2",
+        "result": "PASS",
+        "sha256": "b2d6784eb4028d69e1e6ff14341d32901d2be72b75345e29e79f7642945d4eee",
+        "signedAt": "2026-12-02T13:40:44.403893+00:00"
+      }
+    ],
+    "pushCreated": "2026-12-02T13:42:11Z",
+    "scopePaths": [
+      "contracts/fixtures/wasm-guest-v1/action-storage.json",
+      "contracts/plugin-api/WASM-GUEST-V1.md",
+      "contracts/plugin-api/verify-wasm-guest.py",
+      "spec/progress/checkpoints/2026-12-02-wasm-guest-freeze.md",
+      "spec/progress/current.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/action-storage.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr120-main-audit.json",
+      "spec/tasks/active/LOOP1-PLUGIN-WASM-001.md",
+      "spec/tasks/backlog/LOOP1-PLUGIN-WASM-001.md",
+      "tests/database/test_migrations.py"
+    ],
+    "approval": "批准冻结为 rejected/invalid，保留拒绝审计"
+  },
+  "hosted": [
+    {
+      "phase": "push",
+      "id": 46894317264,
+      "attempt": 1,
+      "sha": "c6c7e68affdbc27cb6bad5f028a05b7bd5955efa",
+      "eventBase": "ad869de809afc9f04c2bc58fd1f0762742aaa414",
+      "event": "push",
+      "branch": "task/LOOP1-PLUGIN-WASM-001",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/46894317264",
+      "result": "success",
+      "jobs": [
+        {
+          "name": "architecture",
+          "id": 143507003159,
+          "conclusion": "success",
+          "steps": 12,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "classify",
+          "id": 143506484390,
+          "conclusion": "success",
+          "steps": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "compatibility",
+          "id": 143507003188,
+          "conclusion": "success",
+          "steps": 11,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "deploy",
+          "id": 143507005986,
+          "conclusion": "skipped",
+          "steps": 0,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "desktop (ubuntu-latest)",
+          "id": 143507003247,
+          "conclusion": "success",
+          "steps": 9,
+          "expectedPlatformSkips": [
+            "Approved Windows GUI assembly and auth controls"
+          ]
+        },
+        {
+          "name": "desktop (windows-latest)",
+          "id": 143507003179,
+          "conclusion": "success",
+          "steps": 9,
+          "expectedPlatformSkips": [
+            "Actual TypeScript Repository on SQLx SQLite",
+            "Native Tauri prerequisites and approved Rust compiler"
+          ]
+        },
+        {
+          "name": "gate",
+          "id": 143513232506,
+          "conclusion": "success",
+          "steps": 5,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "go",
+          "id": 143507003025,
+          "conclusion": "success",
+          "steps": 11,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "java",
+          "id": 143507003287,
+          "conclusion": "success",
+          "steps": 20,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "mobile",
+          "id": 143507003079,
+          "conclusion": "success",
+          "steps": 9,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "shared",
+          "id": 143507003355,
+          "conclusion": "success",
+          "steps": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "source_go",
+          "id": 143507003031,
+          "conclusion": "success",
+          "steps": 7,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "source_java",
+          "id": 143507003187,
+          "conclusion": "success",
+          "steps": 5,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "web",
+          "id": 143507003123,
+          "conclusion": "success",
+          "steps": 8,
+          "expectedPlatformSkips": []
+        }
+      ],
+      "receiptSha256": "a4ad7129842c2de05f7a4ad06061aec6c26df42045a57ed4b96ecd039407e0e9",
+      "logHashes": {
+        "classify": "f455e5b143a4f19cefcaa05e1ad705968b2dc6cc709a4484d2782290808c173f",
+        "compatibility": "e802170dff7b3f3c9b29be7a6f561bc04a428fc0cce52d11fc08f71aeb6ea80d"
+      },
+      "postgresql16Tests": 16
+    },
+    {
+      "phase": "pr",
+      "id": 46894407175,
+      "attempt": 1,
+      "sha": "c6c7e68affdbc27cb6bad5f028a05b7bd5955efa",
+      "eventBase": "baf923bfbadf075b0cd1359837c38e2180cf4651",
+      "event": "pull_request",
+      "branch": "task/LOOP1-PLUGIN-WASM-001",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/46894407175",
+      "result": "success",
+      "jobs": [
+        {
+          "name": "architecture",
+          "id": 143507268696,
+          "conclusion": "success",
+          "steps": 12,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "classify",
+          "id": 143506798229,
+          "conclusion": "success",
+          "steps": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "compatibility",
+          "id": 143507269091,
+          "conclusion": "success",
+          "steps": 11,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "deploy",
+          "id": 143507270832,
+          "conclusion": "skipped",
+          "steps": 0,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "desktop (ubuntu-latest)",
+          "id": 143507268887,
+          "conclusion": "success",
+          "steps": 9,
+          "expectedPlatformSkips": [
+            "Approved Windows GUI assembly and auth controls"
+          ]
+        },
+        {
+          "name": "desktop (windows-latest)",
+          "id": 143507268905,
+          "conclusion": "success",
+          "steps": 9,
+          "expectedPlatformSkips": [
+            "Actual TypeScript Repository on SQLx SQLite",
+            "Native Tauri prerequisites and approved Rust compiler"
+          ]
+        },
+        {
+          "name": "gate",
+          "id": 143513459993,
+          "conclusion": "success",
+          "steps": 5,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "go",
+          "id": 143507268625,
+          "conclusion": "success",
+          "steps": 11,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "java",
+          "id": 143507268604,
+          "conclusion": "success",
+          "steps": 20,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "mobile",
+          "id": 143507268745,
+          "conclusion": "success",
+          "steps": 9,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "shared",
+          "id": 143507268834,
+          "conclusion": "success",
+          "steps": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "source_go",
+          "id": 143507268668,
+          "conclusion": "success",
+          "steps": 7,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "source_java",
+          "id": 143507268690,
+          "conclusion": "success",
+          "steps": 5,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "web",
+          "id": 143507268741,
+          "conclusion": "success",
+          "steps": 8,
+          "expectedPlatformSkips": []
+        }
+      ],
+      "receiptSha256": "39deadc49c30f69b3e818a613bace092b7599ff901a2cf51debf0d3b2152c947",
+      "logHashes": {
+        "classify": "452e46c2b07305be12f65f9538b48480166e54f73b232b80aca1c7f5a7da1c77",
+        "compatibility": "e2f4715b654c65b57d66b76a6791f68690dfbda44fc21ebefda74480a6f20ba2"
+      },
+      "postgresql16Tests": 16
+    },
+    {
+      "phase": "main",
+      "id": 46896636479,
+      "attempt": 1,
+      "sha": "05870afe28269ed5cfa2a40e535a27df515c09d8",
+      "eventBase": "baf923bfbadf075b0cd1359837c38e2180cf4651",
+      "event": "push",
+      "branch": "main",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/46896636479",
+      "result": "success",
+      "jobs": [
+        {
+          "name": "architecture",
+          "id": 143515218892,
+          "conclusion": "success",
+          "steps": 12,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "classify",
+          "id": 143514706185,
+          "conclusion": "success",
+          "steps": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "compatibility",
+          "id": 143515219033,
+          "conclusion": "success",
+          "steps": 11,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "deploy",
+          "id": 143515222444,
+          "conclusion": "skipped",
+          "steps": 0,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "desktop (ubuntu-latest)",
+          "id": 143515219309,
+          "conclusion": "success",
+          "steps": 9,
+          "expectedPlatformSkips": [
+            "Approved Windows GUI assembly and auth controls"
+          ]
+        },
+        {
+          "name": "desktop (windows-latest)",
+          "id": 143515219316,
+          "conclusion": "success",
+          "steps": 9,
+          "expectedPlatformSkips": [
+            "Actual TypeScript Repository on SQLx SQLite",
+            "Native Tauri prerequisites and approved Rust compiler"
+          ]
+        },
+        {
+          "name": "gate",
+          "id": 143520672402,
+          "conclusion": "success",
+          "steps": 5,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "go",
+          "id": 143515218778,
+          "conclusion": "success",
+          "steps": 11,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "java",
+          "id": 143515219064,
+          "conclusion": "success",
+          "steps": 20,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "mobile",
+          "id": 143515219112,
+          "conclusion": "success",
+          "steps": 9,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "shared",
+          "id": 143515219235,
+          "conclusion": "success",
+          "steps": 8,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "source_go",
+          "id": 143515219097,
+          "conclusion": "success",
+          "steps": 7,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "source_java",
+          "id": 143515219037,
+          "conclusion": "success",
+          "steps": 5,
+          "expectedPlatformSkips": []
+        },
+        {
+          "name": "web",
+          "id": 143515219147,
+          "conclusion": "success",
+          "steps": 8,
+          "expectedPlatformSkips": []
+        }
+      ],
+      "receiptSha256": "f8497483686049656b5a9e43db6191719214080fd2e5745e5fe174343a4b77cd",
+      "logHashes": {
+        "classify": "7d31ae3dca3cceac2e323d10f46d97a77ff4504c35671504a7e625ea6984d37d",
+        "compatibility": "fdce9f11e6e86e193d75e73f532bffcfec36bb5699ccc4f10773c35fc187aa3c"
+      },
+      "postgresql16Tests": 16
+    }
+  ],
+  "safeSync": {
+    "result": "PASS",
+    "gitRoot": "H:\\IM-platform",
+    "localHead": "05870afe28269ed5cfa2a40e535a27df515c09d8",
+    "localOriginMain": "05870afe28269ed5cfa2a40e535a27df515c09d8",
+    "preserved": {
+      "status": "7737c2e881455d6211d305f21ce414eb8f208a3af0930674b9528d1822f6e4c2",
+      "branch": "recovery/s1-handoff-20261001",
+      "staged": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unstaged": "d29d604a7c2e2d6c0ec0b7b68ad490431a84415b5db960edd4bcd6b9362d6625",
+      "otherIndex": "998e9b337ea8904d3434a9ad27aa16a68e19f0861fd1d51a0b1e66e8a4b72484",
+      "localFileCount": 782,
+      "localContents": "ae4efaf63ed03ef11723403db0212372476547898d1a8a757c6ede9ca67bf023"
+    },
+    "syncReceiptSha256": "bd83b0d7246fd17b1bcdcd0bcb10ed53f0fd3c45be56bec26151badceffb007f",
+    "beforeReceiptSha256": "82f87b21f2f97707267384b1fe67c1e146c3afd572aa62278783ff7ad8a81f6f",
+    "scopeManifestSha256": "554fbc97db4a33c6c00e92e87e9e5c2d7ae8ce160e31c22f1b46f0006aad5c01",
+    "incomingPaths": [
+      "contracts/fixtures/wasm-guest-v1/action-storage.json",
+      "contracts/plugin-api/WASM-GUEST-V1.md",
+      "contracts/plugin-api/verify-wasm-guest.py",
+      "spec/progress/checkpoints/2026-12-02-wasm-guest-freeze.md",
+      "spec/progress/current.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/action-storage.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr120-main-audit.json",
+      "spec/tasks/active/LOOP1-PLUGIN-WASM-001.md",
+      "spec/tasks/backlog/LOOP1-PLUGIN-WASM-001.md",
+      "tests/database/test_migrations.py"
+    ]
+  },
+  "productTaskState": "active",
+  "stageGate": "S4 OPEN",
+  "remaining": "Real Go/Java Wasm execution, resource/fault classification and dual-profile grant/revocation acceptance remain open.",
+  "recorder": "R-PR121-ACTUAL-MAIN-AUDIT",
+  "capture": "prospective_resume",
+  "limitations": [
+    "Initial ordered recovery and runtime discovery preceded the recorder start. The first run-start command used a conflicting PowerShell variable name and was retried with the registered prompt. Shell default Python 2 and absent py launcher were replaced with bundled Python 3. The sandboxed GH job-log request returned HTTP 403; read-only local authenticated retrieval succeeded."
+  ]
+}

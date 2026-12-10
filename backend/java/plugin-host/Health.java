@@ -7,5 +7,11 @@ import org.springframework.web.bind.annotation.*;
 @EnableAutoConfiguration(exclude=DataSourceAutoConfiguration.class)
 @RestController
 public class Health {
+    private final WasmWorker worker = new WasmWorker();
+    @PostMapping("/__wasm/run")
+    public org.springframework.http.ResponseEntity<?> run(jakarta.servlet.http.HttpServletRequest request) throws Exception {
+        return worker.run(request);
+    }
+    @jakarta.annotation.PreDestroy public void stop() throws java.io.IOException { worker.close(); }
     @GetMapping("/__infra/health") public String health(){return "profile=java role=plugin-host";}
 }

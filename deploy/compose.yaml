@@ -83,6 +83,9 @@ services:
     profiles: [go]
     build:
       context: ../backend/go
+      target: plugin-host
+      additional_contexts:
+        worker-source: ../backend/plugin-host/worker
     command: ["plugin-host"]
     depends_on:
       migrate:
@@ -131,6 +134,9 @@ services:
     profiles: [java]
     build:
       context: ../backend/java
+      target: plugin-host
+      additional_contexts:
+        worker-source: ../backend/plugin-host/worker
     command: ["plugin-host"]
     depends_on:
       migrate:

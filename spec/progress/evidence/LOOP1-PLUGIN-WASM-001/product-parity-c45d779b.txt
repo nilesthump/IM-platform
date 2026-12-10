@@ -1,0 +1,33 @@
+RUN H:\node.js\npm.cmd --prefix C:\Users\21441\AppData\Local\Temp\wasm-parity-c45d779b\im-parity-rdp0izm3\clients\web ci --ignore-scripts --no-audit --no-fund
+
+added 10 packages in 2s
+RUN H:\node.js\npm.cmd --prefix C:\Users\21441\AppData\Local\Temp\wasm-parity-c45d779b\im-parity-rdp0izm3\clients\web run build
+
+> im-web@0.1.0 build
+> tsc -p tsconfig.json && node src/ui/build.config.mjs
+
+PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected
+PASS Registry go TLS directory damage, grant denial and unavailable volume
+PASS Registry go: signed validation, registration, authorization, durability and v1/v2
+PASS fixtures: HTTPS register/login/search/friend unique DIRECT; WSS hello/SQL durable ACK/one Outbox/NATS recipient; retry/conflict/nonmember/deferred COMMIT rollback; no duplicates/wrong recipient
+PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips
+PASS unchanged WebClient login, friend, DIRECT, group, delivery, Sync and logout
+PASS Wasm go signed BUSINESS 11d8dd59322b0d8e6bf195d8a7354e34645986fb0a685826466d2bf9a6ad596b; pages, grant replacement, reauthorized retry, denied/invalid audit, 4 MiB storage boundary and legacy recovery, memory limit/reset/third disable, Owner Sync, pure UI; 24 independent WSS ACK+delivery samples (ms), P95=468.00: [15.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0, 468.0]
+DEFERRED_BY_HUMAN: friend-add-authorization-denied only (ADR-0004); not counted PASS
+PASS cleanup: inspected owned Compose containers/volumes removed
+PASS go Web artifact SHA-256 58bc0ef831639eecea2a71fec77db588a5b32a93e13efe05b96aebcb6b017577
+PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected
+PASS Registry java TLS directory damage, grant denial and unavailable volume
+PASS Registry java: signed validation, registration, authorization, durability and v1/v2
+PASS fixtures: HTTPS register/login/search/friend unique DIRECT; WSS hello/SQL durable ACK/one Outbox/NATS recipient; retry/conflict/nonmember/deferred COMMIT rollback; no duplicates/wrong recipient
+PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips
+PASS unchanged WebClient login, friend, DIRECT, group, delivery, Sync and logout
+java a1d82336-b836-4845-a522-fdcfa87937a3 plugin_state: 2 audits, 1 additional replayed
+java 79bd4f6e-f97b-42a1-8372-07280a91c1ea plugin_state: 21 audits, 20 additional limit
+java 9ce6a283-422e-47c5-9461-017d4758cf9f plugin_state: 4 audits, 3 additional limit
+PASS Wasm java signed BUSINESS 11d8dd59322b0d8e6bf195d8a7354e34645986fb0a685826466d2bf9a6ad596b; pages, grant replacement, reauthorized retry, denied/invalid audit, 4 MiB storage boundary and legacy recovery, memory limit/reset/third disable, Owner Sync, pure UI; 24 independent WSS ACK+delivery samples (ms), P95=562.00: [469.0, 500.0, 547.0, 438.0, 500.0, 547.0, 453.0, 500.0, 547.0, 454.0, 500.0, 563.0, 422.0, 485.0, 562.0, 422.0, 484.0, 547.0, 453.0, 500.0, 562.0, 422.0, 484.0, 547.0]
+PASS restored directory reported as damaged and subsequent healthy references verified
+PASS restored Go PostgreSQL and A01 backup into Java, verified 12 versions and two independent faults
+DEFERRED_BY_HUMAN: friend-add-authorization-denied only (ADR-0004); not counted PASS
+PASS cleanup: inspected owned Compose containers/volumes removed
+PASS java Web artifact SHA-256 58bc0ef831639eecea2a71fec77db588a5b32a93e13efe05b96aebcb6b017577

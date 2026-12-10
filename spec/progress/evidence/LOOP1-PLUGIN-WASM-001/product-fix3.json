@@ -1,0 +1,133 @@
+{
+  "task": "LOOP1-PLUGIN-WASM-001",
+  "branch": "task/LOOP1-PLUGIN-WASM-001",
+  "fixer": "/root/product_fix3",
+  "reviewed_parent": "0120a13e0657607515388f5ea09a890bcee5e667",
+  "accepted_main": "05870afe28269ed5cfa2a40e535a27df515c09d8",
+  "prior_regular_review": {
+    "result": "FAIL",
+    "file": "product-regular-0120a13e.json",
+    "sha256": "65bc73083f107d763286d5ed918a9e8b2d52755b8bb042030fa700457b1eb970"
+  },
+  "prior_parity": {
+    "exit_code": 0,
+    "duration_s": 838.734,
+    "file": "product-parity-0120a13e.txt",
+    "sha256": "bc3d1bebe313cf9e828de4724f047938c0b90260d2760fc4a6567e09fffde421"
+  },
+  "changes": [
+    "Go and Java inspect Action arguments for wire-level reply consistency after a single call to Core. Known denied and invalid refusals remain valid. Both hosts inspect decoded member names, strings and exact decimal values at every depth.",
+    "Java Core and Plugin Host accept nested member names within the 65536-byte mailbox. The compiled probe exercises the two handlers with a 50001-character member and a boolean or NUL-bearing value.",
+    "The updated parity guest commits the long member then attempts an unrepresentable value with the same request ID. The harness checks both audits, one receipt and the original JSONB value."
+  ],
+  "scope": "Local implementation verification. Fresh regular and distinct error-handling reviews, final candidate parity, hosted acceptance and integration pending.",
+  "compiled_java": "5 Maven tests passed. 303 supervisor checks passed. Both Core long-name storable flags matched.",
+  "architecture_suite": "99 tests, one pre-existing skip",
+  "signed_parity_guest": "11d8dd59322b0d8e6bf195d8a7354e34645986fb0a685826466d2bf9a6ad596b",
+  "recorder": {
+    "run": "R-WASM-FIX3-1203",
+    "observations": [
+      "The Windows default GBK console could not display Maven and architecture output on the first attempts. These recorder command starts lack a finish event. Repeats used PYTHONIOENCODING=utf-8. No recorder evidence was edited.",
+      "Local sandbox Maven compiled production classes but could not resolve those generated classes in test compilation. The same offline command passed with authorized access to the temporary build directory.",
+      "The architecture checker interpreted a Jackson core wildcard import as a service dependency. Restored the existing fully qualified external Jackson naming convention and reverified the final sources."
+    ]
+  },
+  "checks": [
+    {
+      "command": "python -Xutf8 -B contracts/plugin-api/verify-wasm-guest.py",
+      "command_id": "C-3b4707a9-ce80-4d48-a524-d2f3e5788475",
+      "duration_ms": 281,
+      "exit_code": 0,
+      "stdout_sha256": "7f7fde75ae92ef4ed73bfb460136d3dc184e4e6cc77e8954b196a29d0d6cc0b0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "Compute signed_business(PLUGIN, scenario_guest(), PERMISSIONS)['packageHash'] using WABT 1.0.42",
+      "command_id": "C-70ecbaf3-9b6a-472f-ab8b-53dffee5c9c1",
+      "duration_ms": 1187,
+      "exit_code": 0,
+      "stdout_sha256": "8c49ab3cfced3bcdc2a600a4b157f7e02ddd190ecb66a5356c7b81cc9948de86",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "go -C backend/go test -count=1 -v ./plugin-host ./core -run 'TestWasmHost|TestWasmBridge|TestWasmStorageRange'",
+      "command_id": "C-b33e2935-23b2-4ad7-ba9c-095225c1a649",
+      "duration_ms": 7625,
+      "exit_code": 0,
+      "stdout_sha256": "fbc184e446fa8c0676842d404910f284f8eb442a6140d769fd31d50f2c277ddf",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "node contracts/plugin-api/verify-registry.mjs",
+      "command_id": "C-88733432-11f3-485e-8833-8b251e95f2ed",
+      "duration_ms": 1235,
+      "exit_code": 0,
+      "stdout_sha256": "7d203fbd09184caa8d80b89d4aa3866b4eb1f0baeeb69e8b890c969c2c72fe07",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "python -Xutf8 -B tools/verify_frozen_architecture.py",
+      "command_id": "C-5fc741f7-3fee-441e-b42b-c3f10e4b0384",
+      "duration_ms": 1094,
+      "exit_code": 0,
+      "stdout_sha256": "05640286aee656960091d45bd67f2cd2be6c8a9877f0cdc6c6824e8a6b07a38e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "python -Xutf8 -B contracts/plugin-api/verify.py",
+      "command_id": "C-c596d7c9-e260-4a17-9f4d-d863839e09ce",
+      "duration_ms": 1234,
+      "exit_code": 0,
+      "stdout_sha256": "1ebc963302a2587a60c0685b89613c10d25d2e1ee37bf6eff5ba50173f41083f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "node contracts/plugin-api/verify-wasm-guest.mjs",
+      "command_id": "C-7cdcd1c1-45cc-4076-a1c4-8b3bc7c90fb4",
+      "duration_ms": 219,
+      "exit_code": 0,
+      "stdout_sha256": "d365e9fc9b0a624630f664b59d3e688a6276a51e99ac57e6d8378c2a9560f45f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "python -Xutf8 -B contracts/plugin-api/verify-instance-grants.py",
+      "command_id": "C-901298a3-708a-4fce-a5f2-1a1f5cfa6208",
+      "duration_ms": 2000,
+      "exit_code": 0,
+      "stdout_sha256": "bc029525be200a95b2c33bf16ad9cea3217ff02926d8cb59868b83ad801b3e26",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "mvn -o -B -f backend/java/pom.xml -Dmaven.repo.local=H:/apache-maven-3.9.15/repository -Dim.build.dir=%TEMP%/wasm-fix3-java-test test",
+      "command_id": "C-4b3a7aee-c6d0-4c45-ae89-82034aef3309",
+      "duration_ms": 11782,
+      "exit_code": 0,
+      "stdout_sha256": "fe4840bc814cd62b71f8862a94d412df172da35338fbbea8f2fb8232742345ba",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "python -Xutf8 -B ci/check_architecture.py --scope all --json",
+      "command_id": "C-45c57603-c6d4-4527-aaf2-aadf450b6c9f",
+      "duration_ms": 4625,
+      "exit_code": 0,
+      "stdout_sha256": "8c216b93ca6c0263b47e2f4a3784dce3123cac3aefa44a9773dbe10bf7481c96",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "java -cp <java.class.path from the same build's Surefire report> spec/progress/evidence/LOOP1-PLUGIN-WASM-001/BridgeReplyProbe.java contracts/fixtures/wasm-guest-v1/golden.json",
+      "command_id": "C-4722bc8c-322f-486a-b148-5394466d96bf",
+      "duration_ms": 2359,
+      "exit_code": 0,
+      "stdout_sha256": "3200aa17416207b46776b338542ccbb37ef901285ba937acab88236989118c2c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "python -Xutf8 -B -m unittest discover -s tests/architecture",
+      "command_id": "C-8ce05598-a847-46b6-9588-6518e67df61e",
+      "duration_ms": 49015,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "0ed7fc4fa90d15b55db3b7f3085cadca8e80ca71d8c2b58b239c7bbaba1e97a2"
+    }
+  ]
+}

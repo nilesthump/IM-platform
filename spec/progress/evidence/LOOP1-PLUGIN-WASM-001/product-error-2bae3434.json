@@ -1,0 +1,1167 @@
+{
+  "task": "LOOP1-PLUGIN-WASM-001",
+  "role": "Independent pre-CI error-handling specialist",
+  "reviewer": "/root/error_2bae",
+  "signedBy": "/root/error_2bae",
+  "result": "FAIL",
+  "candidate": "2bae343440471852139749aac9c131580961a4f7",
+  "baseline": "05870afe28269ed5cfa2a40e535a27df515c09d8",
+  "range": "05870afe28269ed5cfa2a40e535a27df515c09d8..2bae343440471852139749aac9c131580961a4f7",
+  "branch": "task/LOOP1-PLUGIN-WASM-001",
+  "worktree": "H:/.codex/worktrees/wr/IM-platform",
+  "clean_method": "Detached exact-head worktree; clean index, worktree and untracked status at recovery and final check. Candidate tree and working-copy bytes independently hashed. All reviewer artifacts external.",
+  "independence": "Fresh delegated context with no participation in implementation, previous fixes or regular review. This review began after the independent regular PASS on the same SHA. No product or repository writes; no push, PR or CI.",
+  "authority": "Frozen Markdown ae49a3a2724abe992da642ce3d705904400df320bdcc5ebd933fa6f589b14d31, historical PDF 546915f639f30cd294f11390da3ade2ce6a85b620bf55727c2a90ca6017d7510. Task sections 2.1–2.3, 3, 6.1, 8, 9, 10 SRC-01..07, 11, 18.3 and 20; approved ADR 0015–0018; plugin domain/invariants/acceptance, frozen v1 guest ABI, Plugin v1/Registry v2 policies/schemas, grant format, HTTP, fixtures and database migrations 0001,0003,0004. Repository execution, independence, minimality, technology and error-handling governance.",
+  "previous_findings": {
+    "EH-1": "Typed refusal cases verified in both host sources and existing Go/Java tests. Approved authorization-first storage refusal remains distinct from protocol failure.",
+    "EH-2": "Go signal failures are collected; a single waiter releases reservations only after evidence of exit. Caller wait has a finite cutoff.",
+    "EH-3": "Go joins primary/cancellation/signal errors. Java preserves primary exception, suppresses failed stop and attempts both children at close. That fix covers failure after exchange yields; independent EH-4 concerns the interval before it yields and timer/result ordering."
+  },
+  "findings": [
+    {
+      "id": "EH-4",
+      "severity": "blocking",
+      "path": "backend/java/plugin-host/WasmWorker.java",
+      "locations": [
+        106,
+        114,
+        466,
+        468,
+        469,
+        471,
+        474,
+        476,
+        479
+      ],
+      "trigger": "The Java supervision deadline arrives while exchange waits for worker IPC, or the trusted terminal frame arrives while the timer callback is already running.",
+      "observed": "The watchdog only schedules child.destroyForcibly. A kill request is asynchronous; if it fails or exit is delayed the same request thread stays inside the synchronous pipe exchange. The two-second stop/wait and failure reporting lie after the exchange. A thrown signal error stays on an unobserved ScheduledFuture. Also cancel(false) can return true for a previously started callback, so a terminal frame racing the timer can mark the slot safe and return a process already being destroyed to idle.",
+      "authority": "Frozen §8.3 at lines 983, 985, 987 requires separate bounds and attribution on bridge waiting/termination/reap, release after trusted outcome or confirmed termination, and explicit failure on infrastructure timeout. ADR-0017, Wasm guest ABI v1 failure boundary and error-handling.md require preserving cleanup/root cause.",
+      "minimal_fix": "Give normal completion and deadline an explicit winner. Bound the request independently of whether the pipe exchange returns or the OS signal has completed. Preserve signal/wait and exchange causes; quarantine unconfirmed child/instance until confirmed and prevent a timed-out child's reuse. Keep host timeout out of guest violation accounting.",
+      "verification": "Code inspection of actual production call chain. Stock JDK 25 deterministic latch test SchedulerSemantics2bae.java confirms cancel(false) can succeed after a scheduled command has entered and that completed callback errors reside on the future. No target fault injection. Existing two-slot and stopped/failed-child tests run after exchange returns, and both still pass. Follow-up regression: use controlled latches/Process doubles for deadline while exchange pending and timer-vs-completion ordering; require bounded caller failure and correct slot ownership."
+    }
+  ],
+  "inventory": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "29f9fa8d79c7dd7e709206533b101663267591679afa63a727a6fc43bf34ca85",
+      "worktree_sha256": "29f9fa8d79c7dd7e709206533b101663267591679afa63a727a6fc43bf34ca85",
+      "responsibility": "CI",
+      "review": "Reviewed the new plain locked worker test step and WABT installations in active jobs; step failures are propagated by the shell runner."
+    },
+    {
+      "path": "backend/go/Dockerfile",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "7c1c322d35a283195b873eaf0e04b54329ef759e8e866dedfc2152d0d9a8c9db",
+      "worktree_sha256": "7c1c322d35a283195b873eaf0e04b54329ef759e8e866dedfc2152d0d9a8c9db",
+      "responsibility": "Go packaging",
+      "review": "Target/plugin-host copies the result of mandatory locked Cargo build; failed compilation or install aborts the layer."
+    },
+    {
+      "path": "backend/go/core/group.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "6571d08e205fd993d22194a92d01ebe21b7538042ce880273a9706819a29018e",
+      "worktree_sha256": "6571d08e205fd993d22194a92d01ebe21b7538042ce880273a9706819a29018e",
+      "responsibility": "Group membership source",
+      "review": "Only committed additions are bound; allocation/insertion failure returns through the existing transaction. groupRollback suppresses only pgx.ErrTxClosed and joins any other rollback error."
+    },
+    {
+      "path": "backend/go/core/group_test.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "1f5cac72fd2e9f14b15f1cc6805912666d5f62f370be4a4ba17f8a67ec15b5b7",
+      "worktree_sha256": "1f5cac72fd2e9f14b15f1cc6805912666d5f62f370be4a4ba17f8a67ec15b5b7",
+      "responsibility": "Isolated group fixture",
+      "review": "Unique schema migration and deletion check exit codes and pool search_path; changed rollback/unknown-commit scenario reuses same schema."
+    },
+    {
+      "path": "backend/go/core/http.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "0d0329e1b6ed41ea9e8dfa946df308da9108d7f30c9a9a62547ead3ce5a6d050",
+      "worktree_sha256": "0d0329e1b6ed41ea9e8dfa946df308da9108d7f30c9a9a62547ead3ce5a6d050",
+      "responsibility": "Core startup wiring",
+      "review": "Existing isolated handler has no scanner; production startup installs both internal paths with same dispatcher, loop tied to context."
+    },
+    {
+      "path": "backend/go/core/message.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "59705b7934f84f73eb6a9d2251e7496215d787646665173b03653fc935a5c808",
+      "worktree_sha256": "59705b7934f84f73eb6a9d2251e7496215d787646665173b03653fc935a5c808",
+      "responsibility": "Message persistence",
+      "review": "Conversation seq, text, Outbox, and bound actor are written in the same transaction. Allocation/write errors abort, ambiguous commit reports message commit error."
+    },
+    {
+      "path": "backend/go/core/message_test.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "01e7efb742b4043cb1433874691311c3386b74056dd10110366044323de9b0cf",
+      "worktree_sha256": "01e7efb742b4043cb1433874691311c3386b74056dd10110366044323de9b0cf",
+      "responsibility": "Message fixture",
+      "review": "Isolated migrated pool, shared same-schema second conversation for authorization/idempotency; prior live ACK/rollback assertions retained."
+    },
+    {
+      "path": "backend/go/core/registry.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "d5e07fc0bf3a59c63f2b5a49f45e3df3956e8300c2f7bb9cc7bf1439c8b8ed33",
+      "worktree_sha256": "d5e07fc0bf3a59c63f2b5a49f45e3df3956e8300c2f7bb9cc7bf1439c8b8ed33",
+      "responsibility": "Eligibility and verified payload",
+      "review": "ErrNoRows on scoped instance, artifact, approval or space means no current authority. Only AUTHORIZATION_DENIED from regBinding is projected to refusal; other errors propagate. Unknown grant version/shape/duplicates fail closed with historical records intact. Archive read/JSON/hash/package/module disagreement is an explicit failure."
+    },
+    {
+      "path": "backend/go/core/wasm_bridge.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "26dc77be30888c8fd8b94d988d20313ec65fc5534aa5bab6c62f33058148928f",
+      "worktree_sha256": "26dc77be30888c8fd8b94d988d20313ec65fc5534aa5bab6c62f33058148928f",
+      "responsibility": "Core bridge",
+      "review": "Full bytes, duplicate fields and scalar validity checked before effects. Revalidation uses the transaction, confirmed syntax cannot silently become storage failure, unrepresentable args get audited invalid only after authorization. Read only projection detects DB iteration errors before producing empty/page/limit; invalid cursor is an ABI refusal. First write requires ErrNoRows, replay requires same actor/operation/args. All write/attempt/commit errors escape and rollback errors join."
+    },
+    {
+      "path": "backend/go/core/wasm_dispatch.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "0544da5b59c159081da25e7b693a3b8e248ff239fb5546faa4636c05ae64998e",
+      "worktree_sha256": "0544da5b59c159081da25e7b693a3b8e248ff239fb5546faa4636c05ae64998e",
+      "responsibility": "Committed-source dispatch",
+      "review": "Source scan/row failures abort current scan and keep cursor; busy/currently ineligible work is deferred. Token retired and invocation mutex serializes callbacks; unsupported terminal outcomes fail. Invalid/incompatible cached by binding/hash only after claim. Bad token/claim, syntax and SQL/commit error use distinct paths. Failed delivery keeps source pending; response write failure cannot authorize a second side effect."
+    },
+    {
+      "path": "backend/go/core/wasm_result.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "1b426fefd963c3df5bea0162fd4141bd55e5cbb88c735be3268456ba0ee0b202",
+      "worktree_sha256": "1b426fefd963c3df5bea0162fd4141bd55e5cbb88c735be3268456ba0ee0b202",
+      "responsibility": "Durable result and Owner notice",
+      "review": "Only four recognized outcomes; ErrNoRows is first result. Conflict or stale enabled version aborts transaction; counter, result, Owner notice commit together, SQL failures roll back."
+    },
+    {
+      "path": "backend/go/core/wasm_test.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "efa29b0711a841a3f1503f97e05a5a74a9e8133474fb9ffadcae13d004bc4e20",
+      "worktree_sha256": "efa29b0711a841a3f1503f97e05a5a74a9e8133474fb9ffadcae13d004bc4e20",
+      "responsibility": "Go ledger regressions",
+      "review": "Nested values, deterministic outcome suppression, receipt/audit, revocation, bounded prior-result reclaims and third fault counters actually checked. DB tests require external PG; same-head regular report details its execution."
+    },
+    {
+      "path": "backend/go/main.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "d3a87020a3436242fdf302b08b1868cd6bc0173a8144f7779a488d2743add3c3",
+      "worktree_sha256": "d3a87020a3436242fdf302b08b1868cd6bc0173a8144f7779a488d2743add3c3",
+      "responsibility": "Role assembly",
+      "review": "Changed Core call supplies running context and chooses production dispatcher. Existing plugin role excludes Core DB setup."
+    },
+    {
+      "path": "backend/go/plugin-host/http.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "07f6b413657556155b07cb9b963906f2d4b1b2ae06ab75ab3cc77073b43dcecf",
+      "worktree_sha256": "07f6b413657556155b07cb9b963906f2d4b1b2ae06ab75ab3cc77073b43dcecf",
+      "responsibility": "Internal host routing",
+      "review": "Only POST run delegates to single workerHost; no data or business decisions in router."
+    },
+    {
+      "path": "backend/go/plugin-host/worker.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "b1a325c39b517b9745d9545d1125c6e6a27845ceb0db3d727a544651d8275191",
+      "worktree_sha256": "b1a325c39b517b9745d9545d1125c6e6a27845ceb0db3d727a544651d8275191",
+      "responsibility": "Go worker supervision",
+      "review": "Sized frames, pipes and bounded internal HTTP. Capacity backpressure uses 429. Confirmed denial may bind to stale grant/current invocation, other typed refusal and trusted success require relevant request/event and actual quota flag. Prior failed-exchange overwrites removed: supervise joins cancellation, close/kill and exchange error; ErrProcessDone only omits redundant signal. reap performs a single Wait with two-second caller bound, quarantines until ProcessState confirms exit, logs late result. Reviewed slot/release ordering."
+    },
+    {
+      "path": "backend/go/plugin-host/worker_test.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "8c5220bec7d34a805f39aa9e8367dde9e9dd05b5108de8d5e8c7ad924112d072",
+      "worktree_sha256": "8c5220bec7d34a805f39aa9e8367dde9e9dd05b5108de8d5e8c7ad924112d072",
+      "responsibility": "Go supervisor regressions",
+      "review": "Checks accepted/rejected combinations, result flag consistency, approved storage vectors, joins original errors on cancellation and exercises real child cleanup/release. Independent suite passed."
+    },
+    {
+      "path": "backend/go/tests/message_test.go",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "09b3cf088438a17d7eef90c4dae7eaeb3f74b0f781cc0ddae18707d45f53171c",
+      "worktree_sha256": "09b3cf088438a17d7eef90c4dae7eaeb3f74b0f781cc0ddae18707d45f53171c",
+      "responsibility": "Gateway/Core fixture",
+      "review": "Private migrated schema with search_path verification; cleanup drops only generated schema after pool close. No weaker product invariant or audit mutation."
+    },
+    {
+      "path": "backend/java/Dockerfile",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "f87d637c48d991819ceeab699a8ca03bef90cd82564767edf5d1b8ccdee1dcc6",
+      "worktree_sha256": "f87d637c48d991819ceeab699a8ca03bef90cd82564767edf5d1b8ccdee1dcc6",
+      "responsibility": "Java packaging",
+      "review": "Additional worker stage builds locked Rust, chained install then adds executable to Host only; build failure stops image."
+    },
+    {
+      "path": "backend/java/core/auth/CoreAuth.java",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "05f458d594b7107a19f7606b8b0727909cc61a0655c14be8436b89bbe41bd972",
+      "worktree_sha256": "05f458d594b7107a19f7606b8b0727909cc61a0655c14be8436b89bbe41bd972",
+      "responsibility": "Core lifecycle wiring",
+      "review": "PostConstruct starts dispatcher and PreDestroy propagates shutdown failure. Internal claim/call forward checked failures instead of fabricating API results."
+    },
+    {
+      "path": "backend/java/core/im/Groups.java",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "43524c16637b38276d44d86f379164e530f70200f8cf55628fec33fd9849c32a",
+      "worktree_sha256": "43524c16637b38276d44d86f379164e530f70200f8cf55628fec33fd9849c32a",
+      "responsibility": "Joined event source",
+      "review": "Added member origin is inserted in the existing transaction; actual initiating actor is bound. JDBC failure rolls back member/event state."
+    },
+    {
+      "path": "backend/java/core/im/Messages.java",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "65ea5d126bd771d4c7b5c67fc5408ca2b8967c08389eaccdf70b1d5ff16d8e5e",
+      "worktree_sha256": "65ea5d126bd771d4c7b5c67fc5408ca2b8967c08389eaccdf70b1d5ff16d8e5e",
+      "responsibility": "Message source",
+      "review": "Binds new outbox event to sender after successful INSERT. Serialization failure stays IllegalStateException with original cause; existing receipt route is preserved."
+    },
+    {
+      "path": "backend/java/core/im/WasmBridge.java",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "7993125ec8ac6797249d0978fd3e76dd3e397d0c05d9c243a1d6812a03452ba7",
+      "worktree_sha256": "7993125ec8ac6797249d0978fd3e76dd3e397d0c05d9c243a1d6812a03452ba7",
+      "responsibility": "Core parse/grant/query",
+      "review": "Guest UTF-8 / invalid JSON maps to invalid shape only; numeric range marked for audited refusal. Invalid stored JSON throws with original IOException. Membership/Registry/purpose and event/operation/per-slot grants checked in tx. Invalid page cursor returns invalid, legitimate empty query gets empty rows, bounded page reduction marks limit only when it cannot fit."
+    },
+    {
+      "path": "backend/java/core/im/WasmDispatch.java",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "a7501f6c49fb5726c2fe8113c0008d6168d36bdc7a8dc967cdf8e556f3e8fb0c",
+      "worktree_sha256": "a7501f6c49fb5726c2fe8113c0008d6168d36bdc7a8dc967cdf8e556f3e8fb0c",
+      "responsibility": "Source lifecycle and session",
+      "review": "Scan DataAccessException keeps work pending, unexpected interrupt fails scanner. Known task I/O/DB/transaction errors log underlying cause and retire active source for revalidation; other exceptions escape worker. Unconfirmed/oversized/bad host outcome cannot create result. claim SQL acquisition wraps SQLException and transaction-lambda I/O preserves cause; call only returns results after transaction completes. Shutdown has explicit executor wait bound."
+    },
+    {
+      "path": "backend/java/core/im/WasmResult.java",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "63917c719ca8ef12aef276068f8f11dce60ac59ccc336273fb1d88e0460bf33d",
+      "worktree_sha256": "63917c719ca8ef12aef276068f8f11dce60ac59ccc336273fb1d88e0460bf33d",
+      "responsibility": "Core transaction/effects",
+      "review": "Current grant before args before receipt. JDBC failure propagates through tx; conflict, replay, denial, invalid and resource refusal record separate actual attempts. UI unavailable handled explicitly. Third confirmed violation writes result, state and Owner notification atomically."
+    },
+    {
+      "path": "backend/java/core/registry/Registry.java",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "de9b5ab83dfcce58095c5ae08fb4898fcdba3064386f28313c18e4933c8efcd1",
+      "worktree_sha256": "de9b5ab83dfcce58095c5ae08fb4898fcdba3064386f28313c18e4933c8efcd1",
+      "responsibility": "Registry authority",
+      "review": "eligible locks immutable artifact and current actor/purpose binding; actual BUSINESS payload rehashed/reverified against stored identity and declared backend. ApiFailure from stored package verification escalated with cause."
+    },
+    {
+      "path": "backend/java/plugin-host/Health.java",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "7b13412a243050a4439cf17a3981f929604141d9d3f3790719788d415da7ca77",
+      "worktree_sha256": "7b13412a243050a4439cf17a3981f929604141d9d3f3790719788d415da7ca77",
+      "responsibility": "Host service entry",
+      "review": "Handler delegates to WasmWorker and preserves exceptions. PreDestroy delegates cleanup for both slots."
+    },
+    {
+      "path": "backend/java/plugin-host/WasmWorker.java",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "9efc3309c1f388884ec9297a92d9ef775f1f7f359ebcb32a8e0c9d5da34d1744",
+      "worktree_sha256": "9efc3309c1f388884ec9297a92d9ef775f1f7f359ebcb32a8e0c9d5da34d1744",
+      "responsibility": "Java worker supervision",
+      "review": "Actual frame, scalar, token, cross-binding, trusted payload and budget validation reviewed, including preservation of exchange error and suppressed failed cleanup. Explicit per-slot stop bounds wait after it is reached. Java watchdog while exchange is still pending has the blocking finding EH-4."
+    },
+    {
+      "path": "backend/plugin-host/worker/Cargo.lock",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "a23868bdf6ddd792e462c6813047559f3ebd07686813cce07503bc52cbea0403",
+      "worktree_sha256": "a23868bdf6ddd792e462c6813047559f3ebd07686813cce07503bc52cbea0403",
+      "responsibility": "Build reproducibility",
+      "review": "Checked locked Wasmtime, cranelift and dependency selection against Cargo.toml. Runtime feature list excludes ambient WASI; dev fixture deps remain dev-only."
+    },
+    {
+      "path": "backend/plugin-host/worker/Cargo.toml",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "609527fd3f2f41a613a08b957e72e4ac212d3f9e3eb2b8cfe77e38c2d791300d",
+      "worktree_sha256": "609527fd3f2f41a613a08b957e72e4ac212d3f9e3eb2b8cfe77e38c2d791300d",
+      "responsibility": "Worker dependencies",
+      "review": "Pins 50.0.1, disabled defaults and explicit execution/compiler features. Failed dependency resolution is a build failure; no alternate runtime."
+    },
+    {
+      "path": "backend/plugin-host/worker/src/engine.rs",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "fa29bc88058798879140f33fe873f1ca7faceac2011506dd063bbaee3e57ad16",
+      "worktree_sha256": "fa29bc88058798879140f33fe873f1ca7faceac2011506dd063bbaee3e57ad16",
+      "responsibility": "Execution and quotas",
+      "review": "Unsupported imports/memory shape fail compatibility. Initial fifth page, denied growth, exhausted fuel and Interrupt have explicit classification. Native failures, bad trusted IPC or late bridge replies propagate. Start and handler share one store/fuel/deadline. InvalidGuest and identified Wasmtime guest traps have distinct terminal tags; unknown errors escape."
+    },
+    {
+      "path": "backend/plugin-host/worker/src/main.rs",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "c4765a008b09d40e5fa08400d9bd22b7de04248a2b9d214e7b4d0cd38a721ce0",
+      "worktree_sha256": "c4765a008b09d40e5fa08400d9bd22b7de04248a2b9d214e7b4d0cd38a721ce0",
+      "responsibility": "Native worker entry",
+      "review": "Failed RLIMIT setup, engine setup, compiler or frame write exits with Err. Validation/shape rejection alone uses I. Between-frame EOF is normal; required event/frame loss is not. Subprocess has a separate epoch clock."
+    },
+    {
+      "path": "backend/plugin-host/worker/src/protocol.rs",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "155adcefeb9a43e6904e80a11e3c31cc610c72cbda1eb73b5bbdde510f468a4d",
+      "worktree_sha256": "155adcefeb9a43e6904e80a11e3c31cc610c72cbda1eb73b5bbdde510f468a4d",
+      "responsibility": "Pipe framing",
+      "review": "Tag/length checked before allocation; body read_exact() and write/flush errors propagate. read_frame can return None only before first frame byte; required turns it into UnexpectedEof."
+    },
+    {
+      "path": "backend/plugin-host/worker/tests/execution.rs",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "77972a1d2678dac9e02611b271bf69481cf535fcd0275392ad4ae183fe339536",
+      "worktree_sha256": "77972a1d2678dac9e02611b271bf69481cf535fcd0275392ad4ae183fe339536",
+      "responsibility": "Worker tests",
+      "review": "Real process captures terminal tag/exit for known traps, bad/late reply, incompatible module, private memory and shared budget. Prior exact-head independent run executed all 8 tests."
+    },
+    {
+      "path": "ci/classify.py",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "6ebc0f339cfee5267c6cbc51219f9690964c9016be90a2d601a1a229ed2d8efc",
+      "worktree_sha256": "6ebc0f339cfee5267c6cbc51219f9690964c9016be90a2d601a1a229ed2d8efc",
+      "responsibility": "CI classification",
+      "review": "Common worker and its end-to-end case select Go, Java, deploy, architecture and both source checkers."
+    },
+    {
+      "path": "deploy/compose.yaml",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "9535dd9cadccb97ad94dd1b6e8839f0412c3bab9f780fb80b730413cb9e147c4",
+      "worktree_sha256": "9535dd9cadccb97ad94dd1b6e8839f0412c3bab9f780fb80b730413cb9e147c4",
+      "responsibility": "Role deployment",
+      "review": "Additional context + worker target on plugin-host only for each profile; no permission/scope fallback on build failure."
+    },
+    {
+      "path": "tests/ci/test_classify.py",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "d2619c8a3395e9b715d50db9442e5c8e4f9734ed42bcd57ff989c534d890f9db",
+      "worktree_sha256": "d2619c8a3395e9b715d50db9442e5c8e4f9734ed42bcd57ff989c534d890f9db",
+      "responsibility": "Classifier verification",
+      "review": "New test requires six relevant jobs for lock, runtime and E2E paths."
+    },
+    {
+      "path": "tests/e2e/go_tls_messaging.py",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "57a1b547ca927b1a7ed766ca022207d2b1654642ec63e57e52a3b211fd1126d7",
+      "worktree_sha256": "57a1b547ca927b1a7ed766ca022207d2b1654642ec63e57e52a3b211fd1126d7",
+      "responsibility": "Dual-profile orchestration",
+      "review": "Requires authenticated normal calls and independent DIRECT before exercising signed guest; bounded cold-start timeout real error remains fatal."
+    },
+    {
+      "path": "tests/e2e/wasm_tls.py",
+      "candidate": "2bae343440471852139749aac9c131580961a4f7",
+      "candidate_blob_sha256": "e26b9a34e987c9efccb3dc90587717944af51f38b7215ad281f37edf7c05737c",
+      "worktree_sha256": "e26b9a34e987c9efccb3dc90587717944af51f38b7215ad281f37edf7c05737c",
+      "responsibility": "Signed guest/system test",
+      "review": "Fixed fixture hash, real TLS/SQL, regrant, state/audit, reset/third strike, separate IM ACK+delivery checks; bounded waits and assertions surface failure. Existing immutable parity receipt verified separately."
+    }
+  ],
+  "other_changed_inputs": [
+    {
+      "path": "spec/progress/checkpoints/2026-12-02-wasm-guest-freeze.md",
+      "candidate_blob_sha256": "7fa980d194ac430383ed07ada86e6b0bcfca9bd17878f610b7022b7c70a215c9"
+    },
+    {
+      "path": "spec/progress/current.md",
+      "candidate_blob_sha256": "b0a12c07bbd449e2591736040a7f8921a7e2cf296cb2b666d15afe515ece638b"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/BridgeReplyProbe.java",
+      "candidate_blob_sha256": "67c1776efe44c049fc4e7ecafe79fe038d145dfea9c3ab85bee080e9bbdb7c94"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/EventTimestampProbe.java",
+      "candidate_blob_sha256": "0f590afa0fa6d46a2ef3903f05643cf14a7d9b6f5d812bc2524a779056c23cae"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/event-timestamps.json",
+      "candidate_blob_sha256": "d44e254aaa72f8898de1f306859ca13344f2222aa921dd7844067273cbef50e9"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/pr121-main-audit.json",
+      "candidate_blob_sha256": "6d9a207727ab3aed6ccefab0ac2c190579e1afcac2d5d02be70201ae6fe116a5"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-error-2b7ac7a4.json",
+      "candidate_blob_sha256": "34a7a00829392567c053f244aedd80843075661f91e2cffcdf390ef04cb6315a"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix1.md",
+      "candidate_blob_sha256": "0eaec6f7469ae070eb45a6aa6d06b315ad34bd29a41f0e79bda82cd3f1b0a265"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix2.md",
+      "candidate_blob_sha256": "6ecaf7d926372a6f71642a1ac981c5179f2f8e480b33a4a4d719b479c3adb01b"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix3.json",
+      "candidate_blob_sha256": "239daa43f97a2da2a4f60f15ee8fb30e8a718e39bf36bc5aaf474f6600ac632d"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix4.md",
+      "candidate_blob_sha256": "816fc84feac7844911c53ea9a65726bbe40dac3b2b7951c0a114eb314706cb6d"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix5.md",
+      "candidate_blob_sha256": "dbb5abbf927f1a4c14553dc4504130b234ccbbfdd5e496636a82643dda9655e7"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix6.md",
+      "candidate_blob_sha256": "f1212eaf2c2e2744249c55eb933ca90f844c69624d5604fee664bd198a8d71e5"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-integration.md",
+      "candidate_blob_sha256": "e97c8cda91532e20367636683bccfe271616d9f7f28397d4d20955b28dad8507"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-0120a13e.txt",
+      "candidate_blob_sha256": "bc3d1bebe313cf9e828de4724f047938c0b90260d2760fc4a6567e09fffde421"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-8ae8292b.txt",
+      "candidate_blob_sha256": "68978518b27259ffa746c89fa7dfb4330be2f573860003b14ae1df4206ea6948"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-c2b17bd5.txt",
+      "candidate_blob_sha256": "0f4d1ce2c2dfd23f3356242dfb7d167b406b53501879b774db2f3bbe2403f81f"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity-c45d779b.txt",
+      "candidate_blob_sha256": "e3dad0d3e9d27b45c80c7439897c4fb786658d08ee58740fdaf6dec8d55d3612"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-parity.txt",
+      "candidate_blob_sha256": "6241f42f75ca15a49b1e80a3ed40d2ee61a070b77ff19ba0bb2086288f756b0b"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-0120a13e.json",
+      "candidate_blob_sha256": "65bc73083f107d763286d5ed918a9e8b2d52755b8bb042030fa700457b1eb970"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-2b7ac7a4.json",
+      "candidate_blob_sha256": "b3feeda5294dc4ea6dc03e7b809a4b1503dc15d8466cb7de88991fcfacbda4ca"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-8ae8292b.json",
+      "candidate_blob_sha256": "e75412853f0b59282ca7776782ea011cb20b073b7aab1ff47913f4d2ca10b21d"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-c2b17bd5.json",
+      "candidate_blob_sha256": "939d030f5b7e6622d104899e03497d325c7daac32bdcd18b13e1f9d14881d661"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-regular-d59507bc.json",
+      "candidate_blob_sha256": "914b92d05c648a7edcc15ba7ba8f799103b822c64dabeb78b70a22ebc75df187"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/quota-postgres16.sql",
+      "candidate_blob_sha256": "5927646c583283c882e7c5716401c3342ef4b9ac041612c94ae95854c62b656e"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/quota-postgres16.txt",
+      "candidate_blob_sha256": "a3e2074820415412aa8ec6791798e8a8327d95d93a7e1216b3f62c91b3677c8b"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/runtime-qualification.json",
+      "candidate_blob_sha256": "86fcbcecd11ec4cb1f36b6235127dc9a94bf27dad9c659fcd3e19d63bc5c8a13"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-WASM-001/worker-verification.md",
+      "candidate_blob_sha256": "b31b428e9178de6d73d70a977a332e921b2e6a440d2296586342124b34752e53"
+    },
+    {
+      "path": "spec/tasks/review/LOOP1-PLUGIN-WASM-001.md",
+      "candidate_blob_sha256": "b3df9cba71bcfaffcdf0a1eca0237b3af1abc97c1a5de511368dfa33e8ee9dff"
+    }
+  ],
+  "existing_evidence": {
+    "C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\product-regular-2bae3434.json": "2b59cdc4ab3a20c29a68a583cb29200f9e89cd0223f5dc32a1b62d06ac31dc84",
+    "C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\product-parity-2bae3434-receipt.json": "37870825690f231f684ac542a68105e018b4a8ce02e9e8b9741e9850f5423c94",
+    "C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\product-parity-2bae3434.txt": "e1919c667656d072b8f60a023990cc14ed9f64e94d391588255eb774b5d12a36",
+    "C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\SchedulerSemantics2bae.java": "c6fcea42d241911193469fd692187ec0579d732972fd6adabe6930363b0f7bd6"
+  },
+  "parity_observations": [
+    "PASS Wasm go signed BUSINESS 11d8dd59322b0d8e6bf195d8a7354e34645986fb0a685826466d2bf9a6ad596b; pages, grant replacement, reauthorized retry, denied/invalid audit, 4 MiB storage boundary and legacy recovery, memory limit/reset/third disable, Owner Sync, pure UI; 24 independent WSS ACK+delivery samples (ms), P95=485.00: [250.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 485.0, 469.0, 485.0, 485.0, 485.0]",
+    "PASS go Web artifact SHA-256 58bc0ef831639eecea2a71fec77db588a5b32a93e13efe05b96aebcb6b017577",
+    "PASS Wasm java signed BUSINESS 11d8dd59322b0d8e6bf195d8a7354e34645986fb0a685826466d2bf9a6ad596b; pages, grant replacement, reauthorized retry, denied/invalid audit, 4 MiB storage boundary and legacy recovery, memory limit/reset/third disable, Owner Sync, pure UI; 24 independent WSS ACK+delivery samples (ms), P95=547.00: [157.0, 469.0, 547.0, 422.0, 484.0, 531.0, 438.0, 484.0, 531.0, 438.0, 485.0, 515.0, 453.0, 485.0, 547.0, 437.0, 485.0, 531.0, 438.0, 484.0, 531.0, 453.0, 485.0, 516.0]",
+    "PASS restored Go PostgreSQL and A01 backup into Java, verified 12 versions and two independent faults",
+    "PASS java Web artifact SHA-256 58bc0ef831639eecea2a71fec77db588a5b32a93e13efe05b96aebcb6b017577"
+  ],
+  "next": "Keep task in review; fresh fix followed by fresh regular and distinct fresh specialist on the resulting SHA. Push and all candidate CI-triggering PR actions for this SHA are barred. S4 OPEN.",
+  "limits": "Full parity and full PG/Rust/Java suites were already run for this exact SHA; verified evidence reused. This specialist independently reran local bounded Go, Java ABI/cleanup fixtures, Python/Node ABI and checks, plus a JDK-only timing test. JDK test covers Future semantics, not a claim of any incident during production E2E.",
+  "inventory_digest_sha256": "c38dfa49a239bcf03b8842b7d05a4307d1bf838f12531905b5cea84d49fab880",
+  "recorder_notes": "Recovery reads before instrumentation; Windows python resolved to Python 2; frozen architecture recheck with bundled Python 3 succeeded. Recorder event stream temporarily locked on two concurrent run-command attempts; both retried sequentially and passed. A read-only diagnostic tried to treat JSONL as a single JSON value and emitted a parser diagnostic; subsequent report computation reads lines. No raw Recorder evidence edited.",
+  "retained_catches": {
+    "WasmBridge.java:86": "Malformed UTF-8 -> ABI malformed request -> null parse / HTTP 400, no dispatch.",
+    "WasmBridge.java:130": "Nonzero decimal exceeds representable range -> approved PG16 boundary -> mark unrepresentable, check current authority, audit invalid on authorized action.",
+    "WasmBridge.java:154": "Jackson rejects invalid guest JSON -> ABI schema -> invalid input, no host effect.",
+    "WasmBridge.java:275": "Stored grant/manifest cannot decode -> trusted data invariant -> throw UncheckedIOException retaining cause.",
+    "WasmBridge.java:352": "Numeric cursor exceeds signed seq range -> invalid continuation -> rejected/invalid.",
+    "WasmBridge.java:399": "Trusted reply/args cannot encode -> ABI failure -> UncheckedIOException with original cause.",
+    "WasmDispatch.java:118": "Source SQL failed -> durable source remains -> logs cause, retries independent scan.",
+    "WasmDispatch.java:131": "Intentional shutdown interrupt -> scanner ends. Any other interrupt -> restore interruption and fail scanner.",
+    "WasmDispatch.java:185": "Delivery I/O or transaction failure -> commit state uncertain -> logs original failure, active key retired at 195, future attempt uses durable identity.",
+    "WasmDispatch.java:260,263": "End/failure of connection or delivery -> release HTTP and retire live token, close per-invocation session -> stale callers denied.",
+    "WasmDispatch.java:293": "SQL connection or network timeout setup failed -> cannot begin trusted session -> throws IOException with SQLException.",
+    "WasmDispatch.java:332": "Module or trusted event read fails inside transaction callback -> callback cannot throw checked I/O -> UncheckedIOException causes rollback.",
+    "WasmWorker.java:92": "Secondary child cleanup fails -> error-handling root cause and ownership -> suppress on original, restore interrupt if needed, keep uncertain slot out of idle.",
+    "WasmWorker.java:152": "HTTP request completes/fails -> release connection after retrieving result -> disconnect; no made-up response.",
+    "WasmWorker.java:225": "Calendar parsing of the already shape-checked timestamp fails -> full trusted event must validate -> reject malformed before child dispatch.",
+    "WasmWorker.java:259": "Exact numeric token exceeds approved PG16 domain -> classify storage eligibility only -> accepted authorized refusal must be invalid.",
+    "WasmWorker.java:476,479": "Primary exchange/start failure -> retain root, attempt bounded stop -> throw original, re-enable only confirmed safe slot. EH-4 applies while call is pending.",
+    "Registry.java:businessModule ApiFailure": "Previously verified stored package fails public validation -> trusted invariant -> IllegalStateException with original cause.",
+    "Go/Rust": "Individual alternative/cleanup paths described per function in inventory, including ErrNoRows, ErrTxClosed, known terminal tags, malformed request/refusals, uncertain commit, expected EOF, limiter, native error and trusted IPC failure."
+  },
+  "commands": [
+    {
+      "timestamp": "2026-12-06T09:25:46.427956Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "rg '^#{1,4} ' spec/architecture/frozen-architecture.md | rg '2\\.1|2\\.2|2\\.3| 3\\.| 6\\.1| 8\\.| 9\\.| 10\\.| 11\\.| 18\\.3| 20\\.'; Get-Content -Raw -Encoding utf8 spec/governance/error-handling.md; Get-Content -Raw -Encoding utf8 contracts/plugin-api/WASM-GUEST-V1.md"
+      ],
+      "command_id": "C-ff1626e6-20af-4e76-9f3b-f33d2abce0fe",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 375.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-ff1626e6-20af-4e76-9f3b-f33d2abce0fe.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-ff1626e6-20af-4e76-9f3b-f33d2abce0fe.stdout.txt",
+      "stdout_sha256": "2ab4b15b32c33d5414d7af2a79596cb10ce938015279a80485e61f043185fbfa"
+    },
+    {
+      "timestamp": "2026-12-06T09:25:56.594743Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "$paths=@('spec/architecture/frozen-architecture.md','spec/architecture/decisions/ADR-001[5678]*','spec/domain/sync-plugin.md','spec/invariants/sync-plugin.md','spec/acceptance/s0-sync-plugin.md','spec/governance/minimality.md','spec/governance/independent-review.md','spec/governance/execution-boundaries.md','spec/governance/technology-selection.md','contracts/plugin-api/*json','contracts/http/registry.openapi.json','contracts/fixtures/sync-plugin/golden.json','contracts/fixtures/registry/golden.json','contracts/database/migrations/000[134]*'); Get-ChildItem -File -Path $paths | ForEach-Object { $s=Get-Content -Raw -Encoding utf8 $_.FullName; $m=($s -split \"\\r?\\n\"|Where-Object {$_ -match 'SRC-0|事务|越限|必须传播|熔断|清理|不可归责|must propagate|uncertain|timeout' }|Select-Object -First 5); \"{0} ({1}) {2}\" -f $_.Name,$s.Length,($m -join ' ') }"
+      ],
+      "command_id": "C-d23f887b-2215-4ed4-bdbb-1b6ad1efaa4c",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 516.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-d23f887b-2215-4ed4-bdbb-1b6ad1efaa4c.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-d23f887b-2215-4ed4-bdbb-1b6ad1efaa4c.stdout.txt",
+      "stdout_sha256": "c64822e3cf54da65ca6a81d19dc45fbee21b48ef845758afd54ffa893687c120"
+    },
+    {
+      "timestamp": "2026-12-06T09:25:59.124030Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "git status --short --branch; git rev-parse --show-toplevel HEAD"
+      ],
+      "command_id": "C-eae5bc5e-0705-4f2d-8a53-a43e593fd129",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 422.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-eae5bc5e-0705-4f2d-8a53-a43e593fd129.stderr.txt",
+      "stderr_sha256": "6660b55d5ddc23a90bc143d59cd97ee8e2eac08138dcc650f30b3c781c0c994e",
+      "stdout_blob": "blobs/C-eae5bc5e-0705-4f2d-8a53-a43e593fd129.stdout.txt",
+      "stdout_sha256": "646fc72b7972de41f7317aae32272c089a9453e373ba4979b588e996b392f579"
+    },
+    {
+      "timestamp": "2026-12-06T09:26:00.531966Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "git diff; git diff --name-only 05870afe..HEAD"
+      ],
+      "command_id": "C-48805adc-b5c3-4332-8f15-6604e6150e33",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 406.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-48805adc-b5c3-4332-8f15-6604e6150e33.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-48805adc-b5c3-4332-8f15-6604e6150e33.stdout.txt",
+      "stdout_sha256": "7d49ac46f67778c16f203ac7064535e5b3b7d495e8f310a074611c5f3b6df247"
+    },
+    {
+      "timestamp": "2026-12-06T09:26:01.926893Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "git log -6 --oneline --decorate"
+      ],
+      "command_id": "C-f6cf93a2-0d01-4587-96b6-fbacf0cd84b4",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 328.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-f6cf93a2-0d01-4587-96b6-fbacf0cd84b4.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-f6cf93a2-0d01-4587-96b6-fbacf0cd84b4.stdout.txt",
+      "stdout_sha256": "91d2179bdc0bf21ae65afcf4a8a2eff17e2a6e002b2c51406b4294d3f59b16d8"
+    },
+    {
+      "timestamp": "2026-12-06T09:26:03.234199Z",
+      "argv": [
+        "C:/Users/21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "tools/verify_frozen_architecture.py"
+      ],
+      "command_id": "C-908b1570-8c28-4ddd-bd8f-d34b0cd50233",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 140.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-908b1570-8c28-4ddd-bd8f-d34b0cd50233.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-908b1570-8c28-4ddd-bd8f-d34b0cd50233.stdout.txt",
+      "stdout_sha256": "05640286aee656960091d45bd67f2cd2be6c8a9877f0cdc6c6824e8a6b07a38e"
+    },
+    {
+      "timestamp": "2026-12-06T09:26:08.630340Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "git diff -U3 2b7ac7a4..HEAD -- backend/java/plugin-host/WasmWorker.java backend/go/plugin-host/worker.go; Get-Content -Encoding utf8 spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-fix6.md"
+      ],
+      "command_id": "C-f4a4863c-2fee-4cf9-924d-26cbcb49c1ec",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 375.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-f4a4863c-2fee-4cf9-924d-26cbcb49c1ec.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-f4a4863c-2fee-4cf9-924d-26cbcb49c1ec.stdout.txt",
+      "stdout_sha256": "5bc617604f9ebff1be746840c930f47df9e37bce7119754de168a4213509308f"
+    },
+    {
+      "timestamp": "2026-12-06T09:26:14.177888Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "Get-Content -Encoding utf8 backend/java/plugin-host/WasmWorker.java | Select-Object -First 150; Get-Content -Encoding utf8 backend/java/plugin-host/WasmWorker.java | Select-Object -Skip 400 ; Get-Content -Encoding utf8 backend/go/plugin-host/worker.go | Select-Object -First 360"
+      ],
+      "command_id": "C-3878ffd5-649b-4619-a5dd-e8454c511dce",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 375.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-3878ffd5-649b-4619-a5dd-e8454c511dce.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-3878ffd5-649b-4619-a5dd-e8454c511dce.stdout.txt",
+      "stdout_sha256": "31822f7fa959f59bdd0fa120a0974fb29cda5a5935b840a1f92123a41cd2363a"
+    },
+    {
+      "timestamp": "2026-12-06T09:26:20.839669Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "Get-Content -Encoding utf8 backend/plugin-host/worker/src/engine.rs,backend/plugin-host/worker/src/main.rs,backend/plugin-host/worker/src/protocol.rs"
+      ],
+      "command_id": "C-2ebd538f-5fa5-4090-965e-fc08d37ed323",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 344.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-2ebd538f-5fa5-4090-965e-fc08d37ed323.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-2ebd538f-5fa5-4090-965e-fc08d37ed323.stdout.txt",
+      "stdout_sha256": "d119626ac1ef579e569c97194d7eab16c20ee26e18ed090677ba07d873ca2ed3"
+    },
+    {
+      "timestamp": "2026-12-06T09:26:22.164952Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "Get-Content -Encoding utf8 backend/go/core/wasm_dispatch.go,backend/go/core/wasm_result.go"
+      ],
+      "command_id": "C-0e2e2dd3-d549-4bee-a889-1f239f9f345b",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 328.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-0e2e2dd3-d549-4bee-a889-1f239f9f345b.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-0e2e2dd3-d549-4bee-a889-1f239f9f345b.stdout.txt",
+      "stdout_sha256": "d842b5db969d5e84a75b203766e7b9c7e4ce06cf48b43aadcbba89fdcba028e0"
+    },
+    {
+      "timestamp": "2026-12-06T09:26:29.069900Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "Get-Content -Encoding utf8 backend/java/core/im/WasmDispatch.java"
+      ],
+      "command_id": "C-39b8c23e-0b20-4ac1-b83f-6b8a93e41669",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 344.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-39b8c23e-0b20-4ac1-b83f-6b8a93e41669.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-39b8c23e-0b20-4ac1-b83f-6b8a93e41669.stdout.txt",
+      "stdout_sha256": "b3c5b50856e202fd7f7869b2c6f99013b38637e3483ae6ef6e43065918c89b6f"
+    },
+    {
+      "timestamp": "2026-12-06T09:26:30.444502Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "rg -n 'catch|return null|return false|ignore|ErrNoRows|Rollback|recover|default:|return regObject|return wasmReject' backend/java/core/im/WasmBridge.java backend/java/core/im/WasmResult.java backend/go/core/wasm_bridge.go backend/go/core/group.go; Get-Content -Encoding utf8 backend/java/core/im/WasmResult.java"
+      ],
+      "command_id": "C-7856bb24-c99c-4a15-834c-2fe5327d4a92",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 375.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-7856bb24-c99c-4a15-834c-2fe5327d4a92.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-7856bb24-c99c-4a15-834c-2fe5327d4a92.stdout.txt",
+      "stdout_sha256": "773699d0ffdfc03442c694def7e5b218bdbad97a255a27577b77cc426402bc31"
+    },
+    {
+      "timestamp": "2026-12-06T09:26:38.107867Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "Get-Content -Encoding utf8 backend/java/core/im/WasmBridge.java | Select-Object -First 285; Get-Content -Encoding utf8 backend/go/core/wasm_bridge.go | Select-Object -First 286"
+      ],
+      "command_id": "C-619db269-5f54-4ee7-9571-0bbc26b3f4a6",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 390.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-619db269-5f54-4ee7-9571-0bbc26b3f4a6.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-619db269-5f54-4ee7-9571-0bbc26b3f4a6.stdout.txt",
+      "stdout_sha256": "50676cc74d97996ab5d6b4dd28b3d33c377f93754887d8f6e1926f93f981476f"
+    },
+    {
+      "timestamp": "2026-12-06T09:26:50.329023Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "$p=Get-content -Raw -Encoding utf8 spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-error-2b7ac7a4.json | ConvertFrom-Json; $p.psobject.Properties.Name; $p.findings| ConvertTo-Json -Depth 5; Get-Content -Encoding utf8 spec/progress/evidence/LOOP1-PLUGIN-WASM-001/BridgeReplyProbe.java | Select-Object -Last 125; Get-Content -Raw -Encoding utf8 spec/architecture/decisions/ADR-0017*; Get-Command javac,java | Select-Object Source"
+      ],
+      "command_id": "C-aa7fb95d-95a8-4033-b62b-777dac0864a6",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 407.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-aa7fb95d-95a8-4033-b62b-777dac0864a6.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-aa7fb95d-95a8-4033-b62b-777dac0864a6.stdout.txt",
+      "stdout_sha256": "dcf4b9fb44e80d740118f485aa58b184b5fca96a843cf1cdd63904e2809cddb5"
+    },
+    {
+      "timestamp": "2026-12-06T09:27:10.057672Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "$p=Get-Content -Raw -Encoding utf8 spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-error-2b7ac7a4.json|ConvertFrom-Json; $p.inventory | Select-Object -First 2|ConvertTo-Json -Depth 7; $p.inventory | ForEach-Object { $_.path }; rg -n '编译|回收|受信结果|回收|阻塞|中断' spec/architecture/frozen-architecture.md | rg '宿主|worker|Wasm|WASM|占用|来宾'; rg -n 'guard|destroyForcibly|int tag\\(|readFully|String outcome = exchange' backend/java/plugin-host/WasmWorker.java; $r= Get-Content -Raw -Encoding utf8 -LiteralPath 'C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/product-regular-2bae3434.json' | ConvertFrom-Json; $r.psobject.Properties.Name; Get-Content -Raw -Encoding utf8 -LiteralPath 'C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/product-parity-2bae3434-receipt.json'"
+      ],
+      "command_id": "C-6abff380-eda9-4458-9ae0-355beb0824c2",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 422.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-6abff380-eda9-4458-9ae0-355beb0824c2.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-6abff380-eda9-4458-9ae0-355beb0824c2.stdout.txt",
+      "stdout_sha256": "26ffba549dcd003fd60bce5230b3727e40c5a500cd9b6a7a0364ba375a16dadb"
+    },
+    {
+      "timestamp": "2026-12-06T09:27:18.552605Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "Get-Content -Encoding utf8 backend/go/plugin-host/worker.go | Select-Object -Skip 360 -First 185; Get-Content -Encoding utf8 backend/java/plugin-host/WasmWorker.java | Select-Object -Skip 148 -First 172; rg -n 'getDataSource|Source|visible|member|grant|share|SELECT|Was[mM]' backend/java/core/registry/Registry.java | Select-Object -Last 87; git diff 05870afe -- backend/java/core/auth/CoreAuth.java backend/go/core/group.go backend/go/core/message.go backend/go/core/http.go backend/go/plugin-host/http.go backend/go/main.go backend/java/core/im/Messages.java backend/java/core/im/Groups.java backend/java/plugin-host/Health.java"
+      ],
+      "command_id": "C-68ebc17c-a86f-4adf-9858-2c58898287a2",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 453.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-68ebc17c-a86f-4adf-9858-2c58898287a2.stderr.txt",
+      "stderr_sha256": "95cb740410f9ec421920dfb1d22411bf2766b94dd49968ec99a6bb86882e237f",
+      "stdout_blob": "blobs/C-68ebc17c-a86f-4adf-9858-2c58898287a2.stdout.txt",
+      "stdout_sha256": "c42197e57fef6a61e6b96b04522bbc87172617342a8ac2cb5a2b3f77bb2203b8"
+    },
+    {
+      "timestamp": "2026-12-06T09:27:26.547211Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "Get-Content -Encoding utf8 backend/java/core/im/WasmBridge.java | Select-Object -Skip 279; Get-Content -Encoding utf8 backend/go/core/wasm_bridge.go | Select-Object -Skip 273; git diff -U1 05870afe..HEAD -- backend/go/core/registry.go backend/java/core/registry/Registry.java | rg -n '^\\+|^@@'"
+      ],
+      "command_id": "C-5c72e10b-bb88-4613-bd50-c1dd1d7fa954",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 453.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-5c72e10b-bb88-4613-bd50-c1dd1d7fa954.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-5c72e10b-bb88-4613-bd50-c1dd1d7fa954.stdout.txt",
+      "stdout_sha256": "de57d4ea6971422cc850b148aa9cf2cbe9443f1592fe51d416def056a4317b92"
+    },
+    {
+      "timestamp": "2026-12-06T09:27:37.033484Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "$r=Get-Content -Raw -Encoding utf8 -LiteralPath 'C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/product-regular-2bae3434.json'|ConvertFrom-Json; $r.commands | Where-Object { ($_|ConvertTo-Json -Depth 7) -match 'mvn|BridgeReplyProbe|plugin-host' }| Select-Object -Last 6|ConvertTo-Json -Depth 5; $r.checkout"
+      ],
+      "command_id": "C-061f3830-017c-4f46-a1ba-35da0966cdfe",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 390.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-061f3830-017c-4f46-a1ba-35da0966cdfe.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-061f3830-017c-4f46-a1ba-35da0966cdfe.stdout.txt",
+      "stdout_sha256": "40bb560e445ef6ba172986fee6ddc4a9912d14730ce1363d714fcd91d72b5e95"
+    },
+    {
+      "timestamp": "2026-12-06T09:27:50.044583Z",
+      "argv": [
+        "java",
+        "C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/SchedulerSemantics2bae.java"
+      ],
+      "command_id": "C-24dc5b4a-d69a-4b08-8d59-90c073ce5972",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 422.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-24dc5b4a-d69a-4b08-8d59-90c073ce5972.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-24dc5b4a-d69a-4b08-8d59-90c073ce5972.stdout.txt",
+      "stdout_sha256": "075398f0abb8fab72ceccbf4786baba01091af2350e04c29178216b42754b285"
+    },
+    {
+      "timestamp": "2026-12-06T09:27:58.274276Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "Get-Content -Encoding utf8 backend/java/plugin-host/WasmWorker.java | Select-Object -Skip 225 -First 60; Get-Content -Encoding utf8 backend/go/plugin-host/worker.go | Select-Object -Skip 630 -First 169; rg -n 'Wasm|wasm|cargo|wabt' .github/workflows/ci.yml ci/classify.py backend/go/Dockerfile backend/java/Dockerfile deploy/compose.yaml; git diff --numstat 05870afe..HEAD -- tests/ backend/plugin-host/worker/tests backend/go"
+      ],
+      "command_id": "C-4eff3150-11d9-4a6c-b6b3-a9553be3712b",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 453.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-4eff3150-11d9-4a6c-b6b3-a9553be3712b.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-4eff3150-11d9-4a6c-b6b3-a9553be3712b.stdout.txt",
+      "stdout_sha256": "37cef32b18d7dbc6e98b72edec2ba89e973972ce4c4bb76942992eba39658ce0"
+    },
+    {
+      "timestamp": "2026-12-06T09:28:08.018980Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "Get-Content -Raw -Encoding utf8 backend/go/main.go; Get-Content -Raw -Encoding utf8 backend/plugin-host/worker/Cargo.toml; Get-Content -Encoding utf8 spec/architecture/frozen-architecture.md | Select-Object -Skip 973 -First 21; Get-Content -Encoding utf8 backend/go/core/group.go | Select-Object -Skip 210 -First 15"
+      ],
+      "command_id": "C-3acd7dab-1861-43a9-93f0-15d64f85cdb3",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 359.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-3acd7dab-1861-43a9-93f0-15d64f85cdb3.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-3acd7dab-1861-43a9-93f0-15d64f85cdb3.stdout.txt",
+      "stdout_sha256": "a27d74b4249029ecf59fc445f6b1e0e39beb444c8a974af6219bcc674813485a"
+    },
+    {
+      "timestamp": "2026-12-06T09:28:16.780581Z",
+      "argv": [
+        "C:/Users/21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "contracts/plugin-api/verify-wasm-guest.py"
+      ],
+      "command_id": "C-620df688-fd79-44be-8c12-fe6ba2b3e07a",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 93.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-620df688-fd79-44be-8c12-fe6ba2b3e07a.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-620df688-fd79-44be-8c12-fe6ba2b3e07a.stdout.txt",
+      "stdout_sha256": "7f7fde75ae92ef4ed73bfb460136d3dc184e4e6cc77e8954b196a29d0d6cc0b0"
+    },
+    {
+      "timestamp": "2026-12-06T09:28:17.204136Z",
+      "argv": [
+        "C:/Users/21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "contracts/plugin-api/verify-instance-grants.py"
+      ],
+      "command_id": "C-c8143d82-671f-4a36-998d-dd8b9ea9e5e6",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 79.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-c8143d82-671f-4a36-998d-dd8b9ea9e5e6.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-c8143d82-671f-4a36-998d-dd8b9ea9e5e6.stdout.txt",
+      "stdout_sha256": "bc029525be200a95b2c33bf16ad9cea3217ff02926d8cb59868b83ad801b3e26"
+    },
+    {
+      "timestamp": "2026-12-06T09:28:25.445358Z",
+      "argv": [
+        "node",
+        "contracts/plugin-api/verify-wasm-guest.mjs"
+      ],
+      "command_id": "C-976320da-9c21-4720-82c2-d5152cbaf6f2",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 110.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-976320da-9c21-4720-82c2-d5152cbaf6f2.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-976320da-9c21-4720-82c2-d5152cbaf6f2.stdout.txt",
+      "stdout_sha256": "d365e9fc9b0a624630f664b59d3e688a6276a51e99ac57e6d8378c2a9560f45f"
+    },
+    {
+      "timestamp": "2026-12-06T09:28:26.763726Z",
+      "argv": [
+        "go",
+        "-C",
+        "backend/go",
+        "test",
+        "-count=1",
+        "./plugin-host"
+      ],
+      "command_id": "C-622d46f9-c5b0-4fa5-9b39-a59d597e3adf",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 2687.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-622d46f9-c5b0-4fa5-9b39-a59d597e3adf.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-622d46f9-c5b0-4fa5-9b39-a59d597e3adf.stdout.txt",
+      "stdout_sha256": "6476616f15eed19c3bb610389336a96bf5fde3478d4d9dfd8b693918978fd0ac"
+    },
+    {
+      "timestamp": "2026-12-06T09:28:30.519308Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "$r=Get-Content -Raw -Encoding utf8 -LiteralPath 'C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/product-regular-2bae3434.json'|ConvertFrom-Json; $c = @($r.commands | Where-Object { $_.argv -contains 'spec/progress/evidence/LOOP1-PLUGIN-WASM-001/BridgeReplyProbe.java' -and $_.exit_code -eq 0 })[0]; $cp=$c.argv[2]; java -cp $cp spec/progress/evidence/LOOP1-PLUGIN-WASM-001/BridgeReplyProbe.java contracts/fixtures/wasm-guest-v1/golden.json; exit $LASTEXITCODE"
+      ],
+      "command_id": "C-4243543d-4ab8-4b8c-86bd-0ff3f26821da",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 1281.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-4243543d-4ab8-4b8c-86bd-0ff3f26821da.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-4243543d-4ab8-4b8c-86bd-0ff3f26821da.stdout.txt",
+      "stdout_sha256": "5de5c8e03d8b81967703066f5b7fc1316df9c7948ee7e939e559da04aa506aef"
+    },
+    {
+      "timestamp": "2026-12-06T09:28:47.713813Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "git diff -U1 05870afe..HEAD -- backend/go/core/group_test.go backend/go/core/message_test.go backend/go/tests/message_test.go ci/classify.py tests/ci/test_classify.py tests/e2e/go_tls_messaging.py backend/go/Dockerfile backend/java/Dockerfile deploy/compose.yaml .github/workflows/ci.yml | rg '^\\+|^@@'; rg -n 'except|finally|return None|IGNORE|raise|def test|fn [a-z_]+\\(|func Test' tests/e2e/wasm_tls.py backend/plugin-host/worker/tests/execution.rs backend/go/plugin-host/worker_test.go backend/go/core/wasm_test.go"
+      ],
+      "command_id": "C-459d3696-d72f-426d-898b-cb2594a9a980",
+      "cwd": ".",
+      "secret_redaction_applied": true,
+      "duration_ms": 359.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-459d3696-d72f-426d-898b-cb2594a9a980.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-459d3696-d72f-426d-898b-cb2594a9a980.stdout.txt",
+      "stdout_sha256": "3050ac4c1b73078fce4f21dd85e55fc56b947342e84b0512ee05e006d68a6785"
+    },
+    {
+      "timestamp": "2026-12-06T09:28:56.691232Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "$p=Get-content -Raw -Encoding utf8 spec/progress/evidence/LOOP1-PLUGIN-WASM-001/product-error-2b7ac7a4.json|ConvertFrom-Json; foreach ($f in $p.inventory) { if($f.path -match 'WasmDispatch.java|worker.go|WasmWorker.java|wasm_bridge.go|engine.rs') { $f|ConvertTo-Json -Depth 6} }; $f=Get-Content -Raw -Encoding utf8 'C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/error-2bae-research/runs/R-20261206T092538Z-805d5761-80c5-4011-b90b-20ee70d596d6/events.jsonl'|ConvertFrom-Json -AsHashtable -ErrorAction SilentlyContinue; Get-Content -Encoding utf8 'C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/error-2bae-research/runs/R-20261206T092538Z-805d5761-80c5-4011-b90b-20ee70d596d6/events.jsonl' -Tail 1"
+      ],
+      "command_id": "C-3c24fc63-1ce0-4dd7-8ec6-ffb177769841",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 485.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-3c24fc63-1ce0-4dd7-8ec6-ffb177769841.stderr.txt",
+      "stderr_sha256": "157d35363d72b7cda3f854cd024752dca7799c5c6d5abed55af4c4eef6ce14b9",
+      "stdout_blob": "blobs/C-3c24fc63-1ce0-4dd7-8ec6-ffb177769841.stdout.txt",
+      "stdout_sha256": "3bf8d00be5509a0fdb38a605660e52cb85520741074a12d10e7fbad645590261"
+    },
+    {
+      "timestamp": "2026-12-06T09:29:16.775970Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "rg -n 'product-error|inventory|reviewer|worktree|regular' 'C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/product_release_check.py' | Select-Object -First 66; Get-Content -Encoding utf8 backend/go/core/wasm_test.go | Select-Object -Last 30; Get-Content -Encoding utf8 tests/e2e/wasm_tls.py | Select-Object -Skip 250 -First 48; Get-Content -Encoding utf8 tests/e2e/wasm_tls.py | Select-Object -Skip 393 -First 34; Get-Content -Encoding utf8 backend/go/plugin-host/worker_test.go | Select-Object -Skip 338 -First 104; Get-Content -Encoding utf8 spec/governance/independent-review.md -TotalCount 15"
+      ],
+      "command_id": "C-e308dc3a-da1f-4cf5-98c6-65c14aa31d70",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 375.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-e308dc3a-da1f-4cf5-98c6-65c14aa31d70.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-e308dc3a-da1f-4cf5-98c6-65c14aa31d70.stdout.txt",
+      "stdout_sha256": "3c4c7add5876bebe418a8c16baec8dd3c5c95abcbc4d2a547db2135ec4e78ba8"
+    },
+    {
+      "timestamp": "2026-12-06T09:30:09.845674Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-Command",
+        "rg -n 'catch|finally|guard|safe = true|stopAfterFailure' backend/java/core/im/WasmBridge.java backend/java/core/im/WasmDispatch.java backend/java/plugin-host/WasmWorker.java; Get-Content -Raw -Encoding utf8 'C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/product-release-visible.txt' | Select-Object -First 1; Get-Content -Encoding utf8 'C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/error-2bae-research/runs/R-20261206T092538Z-805d5761-80c5-4011-b90b-20ee70d596d6/events.jsonl' -Tail 1 | ConvertFrom-Json | Select-Object -Expand data|Select-Object -Property command_id,duration_ms,result"
+      ],
+      "command_id": "C-7bc12c2e-f2b3-423e-bf40-151220fcecbc",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 453.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-7bc12c2e-f2b3-423e-bf40-151220fcecbc.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-7bc12c2e-f2b3-423e-bf40-151220fcecbc.stdout.txt",
+      "stdout_sha256": "174b4b84d3316bfdcd054c028b4c095978bfa5987e2e97a796f2439fe69c7cb8"
+    },
+    {
+      "timestamp": "2026-12-06T09:30:30.166598Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "tools/verify-loop1-ctrl-002.ps1",
+        "-Mode",
+        "Acceptance"
+      ],
+      "command_id": "C-c993720f-c96a-4d39-8212-3d39135b0671",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 24985.0,
+      "exit_code": 1,
+      "result": "FAIL",
+      "stderr_blob": "blobs/C-c993720f-c96a-4d39-8212-3d39135b0671.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-c993720f-c96a-4d39-8212-3d39135b0671.stdout.txt",
+      "stdout_sha256": "55eb39a7be8200d99077ba0b04dc537fb58ddbf0e4bbf26e3455f40ac300c83d"
+    },
+    {
+      "timestamp": "2026-12-06T09:30:41.072323Z",
+      "argv": [
+        "C:/Users/21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "ci/check_architecture.py",
+        "--scope",
+        "all",
+        "--json"
+      ],
+      "command_id": "C-8caf6f46-e88b-4461-932d-9f3547818095",
+      "cwd": ".",
+      "secret_redaction_applied": true,
+      "duration_ms": 1438.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-8caf6f46-e88b-4461-932d-9f3547818095.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-8caf6f46-e88b-4461-932d-9f3547818095.stdout.txt",
+      "stdout_sha256": "022ba4f55509bc013feb67a959b54e8aeff1c386c6dc2f87f78353a0bc700ba8"
+    },
+    {
+      "timestamp": "2026-12-06T09:31:48.147480Z",
+      "argv": [
+        "C:/Users/21441/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+        "-Xutf8",
+        "-B",
+        "C:/Users/21441/.codex/visualizations/2026/12/02/01a236bd-35b4-7e91-80df-9fbb0ef3fc9c/release/error-scope-2bae3434.py"
+      ],
+      "command_id": "C-66909561-1e57-4512-a12d-d51ee426028a",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 2656.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-66909561-1e57-4512-a12d-d51ee426028a.stderr.txt",
+      "stderr_sha256": "6660b55d5ddc23a90bc143d59cd97ee8e2eac08138dcc650f30b3c781c0c994e",
+      "stdout_blob": "blobs/C-66909561-1e57-4512-a12d-d51ee426028a.stdout.txt",
+      "stdout_sha256": "4418d7ee11d8f40f1fa75a5cce1ba7c1d8dc057c8dd07fafa30475fc66258cf3"
+    },
+    {
+      "timestamp": "2026-12-06T09:32:00.151866Z",
+      "argv": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "tools/verify-loop1-ctrl-002.ps1",
+        "-Mode",
+        "Acceptance"
+      ],
+      "command_id": "C-a9c569ef-e636-47cf-930e-9f9c37875d8e",
+      "cwd": ".",
+      "secret_redaction_applied": false,
+      "duration_ms": 24562.0,
+      "exit_code": 0,
+      "result": "PASS",
+      "stderr_blob": "blobs/C-a9c569ef-e636-47cf-930e-9f9c37875d8e.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_blob": "blobs/C-a9c569ef-e636-47cf-930e-9f9c37875d8e.stdout.txt",
+      "stdout_sha256": "55ef8c51f2c6c236763175dd0facca23afba6f7b4988d309572a5d4f29d909f7"
+    }
+  ],
+  "recorder": {
+    "run": "R-20261206T092538Z-805d5761-80c5-4011-b90b-20ee70d596d6",
+    "path": "C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\02\\01a236bd-35b4-7e91-80df-9fbb0ef3fc9c\\release\\error-2bae-research\\runs\\R-20261206T092538Z-805d5761-80c5-4011-b90b-20ee70d596d6",
+    "result": "FAIL",
+    "validate": "PASS",
+    "events": 74,
+    "sha256": "4c989fc3cfbf62dc35a6384bfab73b95a950c520d3b22806287a8e46484220cf"
+  },
+  "recorded_utc": "2026-12-06T09:32:50.021236+00:00"
+}

@@ -58,7 +58,7 @@ func main() {
 				log.Fatal("Outbox dispatcher failed")
 			}
 		}()
-		h = core.NewHandler(db, key)
+		h = core.NewRuntimeHandler(ctx, db, key)
 	} else {
 		h, err = gateway.NewHandler(db, key, nc, cfg.CoreURL)
 		if err != nil {

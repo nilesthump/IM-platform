@@ -173,8 +173,8 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
     env.update(IM_HTTPS_PORT=str(port), COMPOSE_PROGRESS='quiet', IM_REGISTRY_WRITES='false')
     command = ['docker', 'compose', '-f', str(ROOT / 'deploy/compose.yaml'), '-p', project, '--profile', profile]
 
-    def docker(args, *, data=None, expected=0):
-        result = subprocess.run(args, env=env, input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+    def docker(args, *, data=None, expected=0, timeout=300):
+        result = subprocess.run(args, env=env, input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
         if result.returncode != expected:
             raise RuntimeError('Docker test command failed: ' + result.stderr.decode(errors='replace'))
         return result.stdout
@@ -210,7 +210,8 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
         with ExitStack() as resources:
             resources.callback(cleanup)
             compose('config', '--quiet')
-            compose('up', '-d', '--build')
+            # A cold build fetches both the JVM build plugins and the Wasmtime toolchain.
+            docker(command + ['up', '-d', '--build'], timeout=1200)
             tls_id = compose('ps', '-q', f'tls-{profile}').decode().strip()
             require(bool(tls_id), 'TLS role missing')
             ca = Path(temp) / 'root.crt'
@@ -448,6 +449,25 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
                 subprocess.run(['node', str(ROOT / 'tests/e2e/parity.mjs'), str(client_artifact),
                                 f'https://localhost:{port}'], check=True, timeout=120,
                                env=dict(env, NODE_EXTRA_CA_CERTS=str(ca)))
+            from wasm_tls import exercise as exercise_wasm
+            wasm_tokens = []
+            for name in names:
+                credentials = dict(login_input, username=name, password=registration['request']['body']['password'])
+                status, login = call('POST', '/v1/auth/login', credentials)
+                require(status == 200, 'Wasm E2E login failed')
+                wasm_tokens.append(login['tokens']['accessToken'])
+            # The parallel DIRECT pair uses separate accounts from the plugin GROUP.
+            independent = dict(registration['request']['body'], username='wasm' + secrets.token_hex(8))
+            status, member = call('POST', '/v1/auth/register', independent)
+            require(status == registration['expected']['status'], 'independent IM registration failed')
+            credentials = dict(login_input, username=independent['username'], password=independent['password'])
+            status, login = call('POST', '/v1/auth/login', credentials)
+            require(status == 200, 'independent IM login failed')
+            wasm_tokens.append(login['tokens']['accessToken'])
+            status, pair = call('PUT', '/v1/friends/' + member['user']['userId'], token=wasm_tokens[1])
+            require(status == friend_steps[0]['expected']['status'], 'independent DIRECT setup failed')
+            exercise_wasm(profile, port, context, sql, call, bind, change_core, users, wasm_tokens,
+                          pair['directConversationId'])
             if registry_handoff is not None and profile == 'java':
                 recover(registry_handoff,Path(temp),command,docker,compose,config,call,port,context,
                         login_input,registration['request']['body']['password'],
