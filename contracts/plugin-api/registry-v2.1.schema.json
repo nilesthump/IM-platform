@@ -1,0 +1,345 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://im.example/contracts/plugin-api/registry-v2.1.schema.json",
+  "title": "Registry 2.1 registration",
+  "$ref": "#/$defs/Register",
+  "$defs": {
+    "Slot": {
+      "oneOf": [
+        {
+          "$ref": "registry-v2.schema.json#/$defs/DECLARATIVE_UI/properties/slots/items"
+        },
+        {
+          "const": "conversation_surface"
+        }
+      ]
+    },
+    "UIPermission": {
+      "oneOf": [
+        {
+          "$ref": "registry-v2.schema.json#/$defs/DECLARATIVE_UI/properties/permissions/items"
+        },
+        {
+          "const": "ui.conversation_surface"
+        }
+      ]
+    },
+    "BusinessPermission": {
+      "oneOf": [
+        {
+          "$ref": "registry-v2.schema.json#/$defs/BUSINESS/properties/permissions/items"
+        },
+        {
+          "const": "ui.conversation_surface"
+        }
+      ]
+    },
+    "Slots": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/Slot"
+      }
+    },
+    "Manifest": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DECLARATIVE_UI"
+        },
+        {
+          "$ref": "#/$defs/CUSTOM_UI"
+        },
+        {
+          "$ref": "#/$defs/BUSINESS"
+        }
+      ]
+    },
+    "DECLARATIVE_UI": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "apiVersion",
+        "type",
+        "pluginId",
+        "version",
+        "executionType",
+        "signerKey",
+        "platforms",
+        "minimumHostApi",
+        "slots",
+        "capabilities",
+        "permissions",
+        "rendererEntry"
+      ],
+      "properties": {
+        "apiVersion": {
+          "const": "2.1"
+        },
+        "type": {
+          "$ref": "registry-v2.schema.json#/$defs/DECLARATIVE_UI/properties/type"
+        },
+        "pluginId": {
+          "$ref": "registry-v2.schema.json#/$defs/DECLARATIVE_UI/properties/pluginId"
+        },
+        "version": {
+          "$ref": "registry-v2.schema.json#/$defs/DECLARATIVE_UI/properties/version"
+        },
+        "executionType": {
+          "$ref": "registry-v2.schema.json#/$defs/DECLARATIVE_UI/properties/executionType"
+        },
+        "signerKey": {
+          "$ref": "registry-v2.schema.json#/$defs/DECLARATIVE_UI/properties/signerKey"
+        },
+        "platforms": {
+          "$ref": "registry-v2.schema.json#/$defs/DECLARATIVE_UI/properties/platforms"
+        },
+        "minimumHostApi": {
+          "const": "1.1"
+        },
+        "slots": {
+          "$ref": "#/$defs/Slots"
+        },
+        "capabilities": {
+          "$ref": "registry-v2.schema.json#/$defs/DECLARATIVE_UI/properties/capabilities"
+        },
+        "permissions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 24,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/UIPermission"
+          }
+        },
+        "rendererEntry": {
+          "$ref": "registry-v2.schema.json#/$defs/DECLARATIVE_UI/properties/rendererEntry"
+        }
+      }
+    },
+    "CUSTOM_UI": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "apiVersion",
+        "type",
+        "pluginId",
+        "version",
+        "executionType",
+        "signerKey",
+        "platforms",
+        "minimumHostApi",
+        "slots",
+        "capabilities",
+        "permissions",
+        "rendererEntry",
+        "csp"
+      ],
+      "properties": {
+        "apiVersion": {
+          "const": "2.1"
+        },
+        "type": {
+          "$ref": "registry-v2.schema.json#/$defs/CUSTOM_UI/properties/type"
+        },
+        "pluginId": {
+          "$ref": "registry-v2.schema.json#/$defs/CUSTOM_UI/properties/pluginId"
+        },
+        "version": {
+          "$ref": "registry-v2.schema.json#/$defs/CUSTOM_UI/properties/version"
+        },
+        "executionType": {
+          "$ref": "registry-v2.schema.json#/$defs/CUSTOM_UI/properties/executionType"
+        },
+        "signerKey": {
+          "$ref": "registry-v2.schema.json#/$defs/CUSTOM_UI/properties/signerKey"
+        },
+        "platforms": {
+          "$ref": "registry-v2.schema.json#/$defs/CUSTOM_UI/properties/platforms"
+        },
+        "minimumHostApi": {
+          "const": "1.1"
+        },
+        "slots": {
+          "$ref": "#/$defs/Slots"
+        },
+        "capabilities": {
+          "$ref": "registry-v2.schema.json#/$defs/CUSTOM_UI/properties/capabilities"
+        },
+        "permissions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 24,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/UIPermission"
+          }
+        },
+        "rendererEntry": {
+          "$ref": "registry-v2.schema.json#/$defs/CUSTOM_UI/properties/rendererEntry"
+        },
+        "csp": {
+          "$ref": "registry-v2.schema.json#/$defs/CUSTOM_UI/properties/csp"
+        }
+      }
+    },
+    "BUSINESS": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "apiVersion",
+        "type",
+        "pluginId",
+        "version",
+        "executionType",
+        "signerKey",
+        "platforms",
+        "minimumHostApi",
+        "slots",
+        "capabilities",
+        "permissions",
+        "rendererEntry",
+        "csp",
+        "backendEntry"
+      ],
+      "properties": {
+        "apiVersion": {
+          "const": "2.1"
+        },
+        "type": {
+          "$ref": "registry-v2.schema.json#/$defs/BUSINESS/properties/type"
+        },
+        "pluginId": {
+          "$ref": "registry-v2.schema.json#/$defs/BUSINESS/properties/pluginId"
+        },
+        "version": {
+          "$ref": "registry-v2.schema.json#/$defs/BUSINESS/properties/version"
+        },
+        "executionType": {
+          "$ref": "registry-v2.schema.json#/$defs/BUSINESS/properties/executionType"
+        },
+        "signerKey": {
+          "$ref": "registry-v2.schema.json#/$defs/BUSINESS/properties/signerKey"
+        },
+        "platforms": {
+          "$ref": "registry-v2.schema.json#/$defs/BUSINESS/properties/platforms"
+        },
+        "minimumHostApi": {
+          "const": "1.1"
+        },
+        "slots": {
+          "$ref": "#/$defs/Slots"
+        },
+        "capabilities": {
+          "$ref": "registry-v2.schema.json#/$defs/BUSINESS/properties/capabilities"
+        },
+        "permissions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 24,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/BusinessPermission"
+          }
+        },
+        "rendererEntry": {
+          "$ref": "registry-v2.schema.json#/$defs/BUSINESS/properties/rendererEntry"
+        },
+        "csp": {
+          "$ref": "registry-v2.schema.json#/$defs/BUSINESS/properties/csp"
+        },
+        "backendEntry": {
+          "$ref": "registry-v2.schema.json#/$defs/BUSINESS/properties/backendEntry"
+        }
+      }
+    },
+    "Package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manifest",
+        "files",
+        "payloads",
+        "signature"
+      ],
+      "properties": {
+        "manifest": {
+          "$ref": "#/$defs/Manifest"
+        },
+        "files": {
+          "$ref": "registry-v2.schema.json#/$defs/Package/properties/files"
+        },
+        "payloads": {
+          "$ref": "registry-v2.schema.json#/$defs/Package/properties/payloads"
+        },
+        "signature": {
+          "$ref": "registry-v2.schema.json#/$defs/Package/properties/signature"
+        }
+      }
+    },
+    "Register": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestId",
+        "packageHash",
+        "package"
+      ],
+      "properties": {
+        "requestId": {
+          "$ref": "registry-v2.schema.json#/$defs/Register/properties/requestId"
+        },
+        "packageHash": {
+          "$ref": "registry-v2.schema.json#/$defs/Register/properties/packageHash"
+        },
+        "package": {
+          "$ref": "#/$defs/Package"
+        }
+      }
+    },
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestId",
+        "pluginId",
+        "version",
+        "executionType",
+        "packageHash",
+        "rendererHash",
+        "validatorVersion",
+        "result"
+      ],
+      "properties": {
+        "requestId": {
+          "$ref": "registry-v2.schema.json#/$defs/Receipt/properties/requestId"
+        },
+        "pluginId": {
+          "$ref": "registry-v2.schema.json#/$defs/Receipt/properties/pluginId"
+        },
+        "version": {
+          "$ref": "registry-v2.schema.json#/$defs/Receipt/properties/version"
+        },
+        "executionType": {
+          "$ref": "registry-v2.schema.json#/$defs/Receipt/properties/executionType"
+        },
+        "packageHash": {
+          "$ref": "registry-v2.schema.json#/$defs/Receipt/properties/packageHash"
+        },
+        "rendererHash": {
+          "$ref": "registry-v2.schema.json#/$defs/Receipt/properties/rendererHash"
+        },
+        "validatorVersion": {
+          "const": "registry-2.1.0"
+        },
+        "result": {
+          "$ref": "registry-v2.schema.json#/$defs/Receipt/properties/result"
+        }
+      }
+    },
+    "GetResult": {
+      "$ref": "#/$defs/Register"
+    }
+  }
+}

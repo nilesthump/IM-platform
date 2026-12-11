@@ -2,10 +2,10 @@
 
 - baseline_title: 面向十万级在线连接的可扩展分布式即时通信平台
 - version: `v1.1`
-- status: ADR-0018 已获 Human 批准，待独立冻结验收；S4 Gate OPEN
+- status: ADR-0019 已获 Human 批准，待独立冻结验收；S4 Gate OPEN
 - canonical_format: `markdown`
 - repository_path: `spec/architecture/frozen-architecture.md`
-- sha256: `ae49a3a2724abe992da642ce3d705904400df320bdcc5ebd933fa6f589b14d31`
+- sha256: `a1a8dd0000d1d1beb14e07930d7596ca26c96f256949b84c33fb68ca8ac121eb`
 - previous_canonical_format: `pdf`
 - previous_repository_path: `scalable-distributed-im-architecture.pdf`
 - previous_sha256: `546915f639f30cd294f11390da3ade2ce6a85b620bf55727c2a90ca6017d7510`
@@ -212,3 +212,13 @@ APPROVED_PENDING_FREEZE; previous acceptance/PDF unchanged. New dual Review/exac
 - guest_abi_previous_sha256: `8fb94c898d661f1b409d29c3b999a5b56393838c10532646ce87a81de02d2242`
 
 正文 `8.3 落实本次批准的语义修订。独立双审、适用托管 CI、受保护集成、实际 main 与安全同步决定生效状态。
+
+## 群会话呈现的宿主边界与 Registry 2.1
+
+- surface_revision_task_id: `LOOP1-PLUGIN-UI-001`
+- surface_revision_adr: `spec/architecture/decisions/ADR-0019-conversation-surface.md`
+- surface_approval_source: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md`
+- surface_approval_sha256: `88a8e77eebc16c694c4cef0bceb62cd2fdbdc105e3dc55591f380b84223bfdee`
+- surface_previous_sha256: `ae49a3a2724abe992da642ce3d705904400df320bdcc5ebd933fa6f589b14d31`
+
+本次修订位于 §6.1、§8.1 和 §8.2。首部哈希绑定现行规范；实际验收状态从任务进度与独立收据恢复。

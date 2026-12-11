@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "IM Registry registration and scoped artifact retrieval",
-    "version": "2.0.0",
-    "description": "Both profiles implement registry-policy-v2.json. HTTPS only. Bearer credentials in Authorization only. No query credentials, cookies, repeated/unknown query parameters or extra GET body. Core validates current database Session/epoch, expiry, revocation and client type including replay, with current authorization at the read/commit decision. Echo a valid requestId, otherwise issue a fresh canonical UUID. All outputs no-store. Do not expose storage paths, credentials or internal diagnostics. Receipt or package content is visible only to an authorized caller. Unexpected internal failures return a generic text/plain 500; a catalog 500 is reserved for REGISTRY_CONTENT_DAMAGED."
+    "version": "2.1.0",
+    "description": "Apply registry-policy-v2.json to 2.0 and registry-policy-v2.1.json to 2.1. Dispatch on the signed manifest apiVersion and authenticate before exposing content. HTTPS only. Bearer credentials in Authorization only. No query credentials, cookies, repeated/unknown query parameters or extra GET body. Core validates current database Session/epoch, expiry, revocation and client type including replay, with current authorization at the read/commit decision. Echo a valid requestId, otherwise issue a fresh canonical UUID. All outputs no-store. Do not expose storage paths, credentials or internal diagnostics. Receipt or package content is visible only to an authorized caller. Unexpected internal failures return a generic text/plain 500; a catalog 500 is reserved for REGISTRY_CONTENT_DAMAGED."
   },
   "servers": [
     {
@@ -29,7 +29,7 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": {"$ref": "../plugin-api/registry-v2.schema.json#/$defs/Register"}
+              "schema": {"oneOf": [{"$ref": "../plugin-api/registry-v2.schema.json#/$defs/Register"}, {"$ref": "../plugin-api/registry-v2.1.schema.json#/$defs/Register"}]}
             }
           }
         },
@@ -44,7 +44,7 @@
             },
             "content": {
               "application/json": {
-                "schema": {"$ref": "../plugin-api/registry-v2.schema.json#/$defs/Receipt"}
+                "schema": {"oneOf": [{"$ref": "../plugin-api/registry-v2.schema.json#/$defs/Receipt"}, {"$ref": "../plugin-api/registry-v2.1.schema.json#/$defs/Receipt"}]}
               }
             }
           },
@@ -110,7 +110,7 @@
           },
           "500": {"$ref": "#/components/responses/RegistryFailure"},
           "503": {
-            "description": "New 2.0 registrations have been disabled during rollout or rollback.",
+            "description": "Fresh registrations for the requested format have been disabled during rollout or rollback.",
             "headers": {
               "Cache-Control": {
                 "required": true,
@@ -202,7 +202,7 @@
             },
             "content": {
               "application/json": {
-                "schema": {"$ref": "../plugin-api/registry-v2.schema.json#/$defs/Fetch"}
+                "schema": {"oneOf": [{"$ref": "../plugin-api/registry-v2.schema.json#/$defs/Fetch"}, {"$ref": "../plugin-api/registry-v2.1.schema.json#/$defs/GetResult"}]}
               }
             }
           },

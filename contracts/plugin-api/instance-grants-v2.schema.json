@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://im.example/contracts/plugin-api/instance-grants-v2.schema.json",
+  "title": "Permissions for an installed Registry 2.1 instance",
+  "description": "Persisted in plugin_instances.grants. The trusted (conversation_id,plugin_id) primary key binds this record to its instance. Check active version, signed manifest, purpose and current actor eligibility before each projection.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grantFormat",
+    "pluginVersion",
+    "purpose",
+    "permissions"
+  ],
+  "properties": {
+    "grantFormat": {
+      "const": "2"
+    },
+    "pluginVersion": {
+      "$ref": "registry-v2.schema.json#/$defs/Version"
+    },
+    "purpose": {
+      "$ref": "registry-v2.schema.json#/$defs/Purpose"
+    },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "registry-v2.1.schema.json#/$defs/BusinessPermission"
+      }
+    }
+  }
+}

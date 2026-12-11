@@ -1,0 +1,151 @@
+{
+  "result": "PASS",
+  "reviewer": "/root/hosted_audit",
+  "task": "LOOP1-PLUGIN-UI-001",
+  "scope": "Contract preparation and restricted synthetic prototypes only. No public contract, approved architecture change, product acceptance or S4 gate decision.",
+  "state": "active",
+  "stageGate": "S4 OPEN",
+  "independence": "Read-only audit. Not an author, pre-CI reviewer, merge or primary sync operator.",
+  "checkedAt": "2026-12-11T17:12:46.999192+00:00",
+  "taskBranch": "task/LOOP1-PLUGIN-UI-001",
+  "candidate": "f95d49877364a6e96f886903bd804c2eb597a444",
+  "base": "1b90b9e058d802053f30bf642d9687873d3a5532",
+  "actualMain": "6ccfc4259d50b675119969c671aff9917605b813",
+  "pr": "https://github.com/nilesthump/IM-platform/pull/124",
+  "protected": true,
+  "requiredContexts": [
+    "gate"
+  ],
+  "verifiedCommit": true,
+  "parents": [
+    "1b90b9e058d802053f30bf642d9687873d3a5532",
+    "f95d49877364a6e96f886903bd804c2eb597a444"
+  ],
+  "tree": "10ecaa0e85de1bc12c13a5e63f4f1b92b57b866e",
+  "mergedAt": "2026-12-11T17:08:56Z",
+  "hosted": [
+    {
+      "phase": "push",
+      "id": 48829990214,
+      "sha": "f95d49877364a6e96f886903bd804c2eb597a444",
+      "attempt": 1,
+      "base": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+      "eventBase": "0000000000000000000000000000000000000000",
+      "createdAt": "2026-12-11T16:53:04Z",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/48829990214",
+      "jobs": {
+        "architecture": "success",
+        "classify": "success",
+        "compatibility": "success",
+        "deploy": "success",
+        "desktop (ubuntu-latest)": "success",
+        "desktop (windows-latest)": "success",
+        "gate": "success",
+        "go": "success",
+        "java": "success",
+        "mobile": "success",
+        "shared": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "web": "success"
+      },
+      "file": "hosted-push-48829990214-attempt1.json",
+      "sha256": "82cf5f80c71859c03a1ad1eaaa19fa433e9ffbba64d2f326cd0ec64c6c48265e"
+    },
+    {
+      "phase": "pr",
+      "id": 48830111261,
+      "sha": "f95d49877364a6e96f886903bd804c2eb597a444",
+      "attempt": 1,
+      "base": "1b90b9e058d802053f30bf642d9687873d3a5532",
+      "eventBase": "1b90b9e058d802053f30bf642d9687873d3a5532",
+      "createdAt": "2026-12-11T16:53:42Z",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/48830111261",
+      "jobs": {
+        "architecture": "success",
+        "classify": "success",
+        "compatibility": "skipped",
+        "deploy": "skipped",
+        "desktop": "skipped",
+        "gate": "success",
+        "go": "skipped",
+        "java": "skipped",
+        "mobile": "skipped",
+        "shared": "skipped",
+        "source_go": "success",
+        "source_java": "success",
+        "web": "skipped"
+      },
+      "file": "hosted-pr-48830111261-attempt1.json",
+      "sha256": "da6f2bc7a8facd1aa2ffea0958646819223f1f3fe37388a77f760ae9fa8b09f3"
+    },
+    {
+      "phase": "main",
+      "id": 48832974249,
+      "sha": "6ccfc4259d50b675119969c671aff9917605b813",
+      "attempt": 1,
+      "base": "1b90b9e058d802053f30bf642d9687873d3a5532",
+      "eventBase": "1b90b9e058d802053f30bf642d9687873d3a5532",
+      "createdAt": "2026-12-11T17:08:58Z",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/48832974249",
+      "jobs": {
+        "architecture": "success",
+        "classify": "success",
+        "compatibility": "skipped",
+        "deploy": "skipped",
+        "desktop": "skipped",
+        "gate": "success",
+        "go": "skipped",
+        "java": "skipped",
+        "mobile": "skipped",
+        "shared": "skipped",
+        "source_go": "success",
+        "source_java": "success",
+        "web": "skipped"
+      },
+      "file": "hosted-main-48832974249-attempt1.json",
+      "sha256": "d37a25bf51bf280f13b4a87eb883aea3ee08513066d10ef7a5dc8a0a8b52211a"
+    }
+  ],
+  "reviews": [
+    {
+      "role": "regular",
+      "actor": "/root/regular_review",
+      "result": "PASS",
+      "signedAt": "2026-12-11T16:47:00.6148514Z",
+      "sha": "f95d49877364a6e96f886903bd804c2eb597a444",
+      "sha256": "4df22d86d843dee4421f2b881d4c22d722b5ac6020e4980ffff5653799167410",
+      "file": "regular-f95d49877364a6e96f886903bd804c2eb597a444.json"
+    },
+    {
+      "role": "error",
+      "actor": "/root/error_review",
+      "result": "PASS",
+      "signedAt": "2026-12-11T16:52:31.659170+00:00",
+      "sha": "f95d49877364a6e96f886903bd804c2eb597a444",
+      "sha256": "2a2946f2206450ec3e06ebb7aa18e15fdae1a0354cfb8f6df6abbae3748ecff0",
+      "file": "error-f95d49877364a6e96f886903bd804c2eb597a444.json"
+    }
+  ],
+  "safeSync": {
+    "primary": "H:\\IM-platform",
+    "branch": "recovery/s1-handoff-20261001",
+    "beforeMatchesAfter": true,
+    "preserved": {
+      "status": "7737c2e881455d6211d305f21ce414eb8f208a3af0930674b9528d1822f6e4c2",
+      "branch": "recovery/s1-handoff-20261001",
+      "staged": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unstaged": "d29d604a7c2e2d6c0ec0b7b68ad490431a84415b5db960edd4bcd6b9362d6625",
+      "localContents": "ae4efaf63ed03ef11723403db0212372476547898d1a8a757c6ede9ca67bf023",
+      "localFileCount": 782,
+      "otherIndex": "bf6d1414f44cc8fa664662ca97fb4f8dc1a32ccb461d6f5ceeea36e3131c93ce"
+    },
+    "scopeFile": "scope-f95d49877364a6e96f886903bd804c2eb597a444.json",
+    "scopeSha256": "1c5f99e0ec1bf2d38e6bd1a6095df3bc3b35401b94cfd3404f67e96eb499494b",
+    "preFile": "preserved-before-f95d49877364a6e96f886903bd804c2eb597a444.json",
+    "preSha256": "5c83b302a529c633f10a2bcd6e8eca5c3a3cc06bc9d758bd3fc0e1209ca9e64a",
+    "receipt": "sync-6ccfc4259d50b675119969c671aff9917605b813.json",
+    "receiptSha256": "ecef0e0bce098420f0cafd417e9722a515bd450cc9be21d4f39a8f6de9a04e7b"
+  },
+  "recorder": "R-UI-1212-HOSTED"
+}

@@ -7,6 +7,9 @@ import { fileURLToPath } from 'node:url';
 
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const schema = read('./registry-v2.schema.json');
+const surfaceSchema = read('./registry-v2.1.schema.json');
+const surfacePolicy = read('./registry-policy-v2.1.json');
+const grantSchema = read('./instance-grants-v2.schema.json');
 const legacySchema = read('./v1.schema.json');
 const policy = read('./registry-policy-v2.json');
 const fixture = read('../fixtures/registry/golden.json');
@@ -67,10 +70,13 @@ function strictJSON(bytes) {
 
 function matches(value, shape, root = schema) {
     if (shape.$ref) {
-        const [document, fragment] = shape.$ref.split('#/$defs/');
-        if (document === './v1.schema.json') root = legacySchema;
-        else assert.equal(document, '');
-        return matches(value, root.$defs[fragment], root);
+        const [document, pointer] = shape.$ref.split('#/');
+        const roots = {'v1.schema.json':legacySchema,'registry-v2.schema.json':schema,
+            'registry-v2.1.schema.json':surfaceSchema};
+        if (document) root = roots[document.replace(/^\.\//,'')];
+        assert.ok(root && pointer, 'unresolved schema reference '+shape.$ref);
+        const target = pointer.split('/').reduce((node,key) => node[key],root);
+        return matches(value, target, root);
     }
     if (shape.oneOf) return shape.oneOf.filter(s => matches(value, s, root)).length === 1;
     if ('const' in shape && value !== shape.const) return false;
@@ -167,7 +173,10 @@ function parseRegistration(bytes) {
 }
 
 function checkRegister(request) {
-    requireInput(matches(request, schema.$defs.Register), 'schema');
+    const surface = request?.package?.manifest?.apiVersion === surfacePolicy.version;
+    const registrationSchema = surface ? surfaceSchema : schema;
+    const validatorVersion = surface ? surfacePolicy.validatorVersion : policy.validatorVersion;
+    requireInput(matches(request, registrationSchema.$defs.Register, registrationSchema), 'schema');
     const pkg = request.package;
     const {manifest, files, payloads} = pkg;
     const classes = {ui:'ui', query:'queries', action:'actions', event:'events'};
@@ -197,7 +206,7 @@ function checkRegister(request) {
     requireInput(sha(canonical(pkg)) === request.packageHash, 'package hash');
     return {signingInput, receipt:{requestId:request.requestId, pluginId:manifest.pluginId,
         version:manifest.version, executionType:manifest.executionType, packageHash:request.packageHash,
-        rendererHash:renderer.sha256, validatorVersion:policy.validatorVersion, result:'VERIFIED'}};
+        rendererHash:renderer.sha256, validatorVersion, result:'VERIFIED'}};
 }
 
 function mutate(name, req) {
@@ -348,7 +357,7 @@ assert.deepEqual(Object.keys(api.paths), ['/v1/registry/artifacts','/v1/conversa
 const [post,get] = Object.values(api.paths).map((path,i) => path[i ? 'get' : 'post']);
 for (const [op,success,target] of [[post,'201','Receipt'],[get,'200','Fetch']]) {
     assert.deepEqual(op.security,[{bearerAuth:[]}]);
-    assert.equal(op.responses[success].content['application/json'].schema.$ref,'../plugin-api/registry-v2.schema.json#/$defs/'+target);
+    assert.deepEqual(op.responses[success].content['application/json'].schema, registryFormats(target));
     assert.deepEqual(op.responses['500'], {$ref:'#/components/responses/RegistryFailure'});
     for (const [status,declared] of Object.entries(op.responses)) {
         const response = status === '500' ? api.components.responses.RegistryFailure : declared;
@@ -368,36 +377,61 @@ assert.deepEqual(failure.content['application/json'].schema, {
 });
 assert.deepEqual(failure.content['text/plain'].schema, {type:'string',const:'Internal Server Error'});
 assert.deepEqual(post.responses['503']['x-error-codes'],['REGISTRY_WRITES_DISABLED']);
-assert.equal(post.requestBody.content['application/json'].schema.$ref,'../plugin-api/registry-v2.schema.json#/$defs/Register');
+assert.deepEqual(post.requestBody.content['application/json'].schema,registryFormats('Register'));
+
+function registryFormats(target) {
+    return {oneOf:[
+        {$ref:'../plugin-api/registry-v2.schema.json#/$defs/'+target},
+        {$ref:'../plugin-api/registry-v2.1.schema.json#/$defs/'+(target === 'Fetch' ? 'GetResult' : target)}
+    ]};
+}
 assert.deepEqual(get.parameters.map(p=>[p.name,p.in,p.required]),[
     ['conversationId','path',true],['pluginId','path',true],['version','path',true],
     ['requestId','query',true],['purpose','query',true],['expectedHash','query',false]]);
 
 // Exercise failure ordering in an offline reference model. The runtime acceptance
 // runner separately drives both Core profiles, real commits and the controlled volume.
-function checkRegistrationSequence() {
+function checkRegistrationSequence(steps, lookup) {
     const versions = new Map();
     const receipts = new Map();
     const blobs = new Map();
-    const bindings = fixture.publisherBindings;
-    const copy = name => structuredClone(vector(name).request);
-    for (const step of fixture.registrationSequence) {
-        const req = copy(step.package);
+    const bindings = fixture.publisherBindings.map(binding => ({...binding, active:true}));
+    function publisherBinding(publisher, pluginId, signerKey) {
+        return bindings.find(b => b.actor === publisher && b.pluginId === pluginId && b.key === signerKey);
+    }
+    for (const step of steps) {
+        const sample = lookup(step.package);
+        const req = structuredClone(sample.request);
         if (step.requestId) req.requestId = step.requestId;
         const actor = step.actor;
         const pkg = req.package, m = pkg.manifest;
         const versionId = JSON.stringify([m.pluginId,m.version]);
         const receiptId = JSON.stringify([actor,req.requestId]);
         let response, status;
-        const bound = bindings.some(b => b.actor === actor && b.pluginId === m.pluginId && b.key === m.signerKey);
-        if (!actor) status = 401;
-        else if (!bound || step.revoked) status = 403;
+        if (step.deactivatePublisherBinding) {
+            const binding = publisherBinding(step.deactivatePublisherBinding, m.pluginId, m.signerKey);
+            assert.ok(binding?.active, step.name);
+            binding.active = false;
+        }
+        if (step.operation === 'fetch-public') {
+            const stored = versions.get(versionId);
+            assert.ok(stored,step.name);
+            const request = {actor,space:'group-a',plugin:m.pluginId,version:m.version,purpose:'PUBLIC',
+                expectedHash:req.packageHash};
+            const blob = blobs.get(stored.hash);
+            const bound = publisherBinding(stored.publisher, m.pluginId, stored.signerKey)?.active === true;
+            status = checkFetchFacts({member:true,reviewer:'bob',revoked:step.revoked === true,bound,
+                artifact:{plugin:m.pluginId,version:m.version,publisher:stored.publisher,hash:stored.hash},
+                grant:{...request,enabled:step.grantEnabled ?? true},blob},request);
+            if (status === 200) assert.deepEqual(blob,Buffer.from(canonical(pkg)),step.name);
+        } else if (!actor) status = 401;
+        else if (!publisherBinding(actor, m.pluginId, m.signerKey)?.active || step.revoked) status = 403;
         else {
             const checked = checkRegister(req);
             const original = receipts.get(receiptId);
             const existing = versions.get(versionId);
             if (original && original.packageHash !== req.packageHash) status = 409;
-            else if (!original && step.disableWrites) status = 503;
+            else if (!original && (step.disableWrites || step.disabledFormat === m.apiVersion)) status = 503;
             else if (existing && (existing.publisher !== actor || existing.hash !== req.packageHash)) status = 409;
             else if (existing && (!blobs.has(existing.hash) || sha(blobs.get(existing.hash)) !== existing.hash)) status = 500;
             else if (original) { status = 201; response = original; }
@@ -407,7 +441,7 @@ function checkRegistrationSequence() {
                 assert.equal(sha(blobs.get(req.packageHash)),req.packageHash);
                 if (step.failure === 'metadata') status = 'unconfirmed';
                 else {
-                    if (!existing) versions.set(versionId,{publisher:actor,hash:req.packageHash});
+                    if (!existing) versions.set(versionId,{publisher:actor,signerKey:m.signerKey,hash:req.packageHash});
                     receipts.set(receiptId,checked.receipt);
                     if (step.failure === 'lost-response') status = 'unconfirmed';
                     else { status = 201; response = checked.receipt; }
@@ -416,9 +450,118 @@ function checkRegistrationSequence() {
         }
         assert.equal(status,step.expect.status,step.name);
         assert.deepEqual([versions.size,receipts.size,blobs.size],step.expect.counts,step.name);
-        if (response) assert.deepEqual(response,{...vector(step.package).receipt,requestId:req.requestId});
+        if (response) assert.deepEqual(response,{...sample.receipt,requestId:req.requestId});
     }
 }
-checkRegistrationSequence();
+checkRegistrationSequence(fixture.registrationSequence,vector);
 console.log('PASS Registry 2.0 offline contract: '+fixture.positive.length+' signed packages, '
     +fixture.negative.length+' package failures, '+fixture.fetch.length+' scoped reads, '+fixture.registrationSequence.length+' registration transitions, two HTTPS operations.');
+
+const surfaceVectors = read('../fixtures/registry/surface-v2.1.json');
+checkRegistrationSequence(surfaceVectors.mixedRegistration, key=>{
+    const [format,name]=key.split(':');
+    if (format==='2.0') return vector(name);
+    assert.equal(format,'2.1');
+    if (name===surfaceVectors.collidingVersion.name) return surfaceVectors.collidingVersion;
+    return surfaceVectors.positive.find(v=>v.name===name);
+});
+assert.equal(surfacePolicy.version,'2.1');
+assert.equal(surfacePolicy.validatorVersion,'registry-2.1.0');
+assert.equal(surfacePolicy.minimumHostApi,'1.1');
+assert.equal(surfacePolicy.inherits,'registry-policy-v2.json');
+assert.deepEqual([surfacePolicy.addedSlot,surfacePolicy.requiredPermission,surfacePolicy.requiredCapability],
+    ['conversation_surface','ui.conversation_surface','ui']);
+
+for (const {request, receipt, signingInput} of surfaceVectors.positive) {
+    assert.deepEqual(checkRegister(parseRegistration(Buffer.from(JSON.stringify(request)))), {receipt, signingInput});
+    assert(matches(receipt, surfaceSchema.$defs.Receipt, surfaceSchema));
+    assert(matches(request, surfaceSchema.$defs.GetResult, surfaceSchema));
+    assert(!matches(request, schema.$defs.Register));
+    assert(!matches(request, schema.$defs.Fetch));
+    assert(!matches(receipt, schema.$defs.Receipt));
+}
+for (const {request, receipt} of fixture.positive) {
+    assert(!matches(request, surfaceSchema.$defs.Register, surfaceSchema));
+    assert(!matches(receipt, surfaceSchema.$defs.Receipt, surfaceSchema));
+}
+assert.deepEqual(surfaceVectors.positive.map(v=>v.request.package.manifest.executionType),
+    ['DECLARATIVE_UI','CUSTOM_UI','BUSINESS']);
+const surface = surfaceVectors.positive[0].request;
+for (const [mutation,reason] of surfaceVectors.negative) {
+    const request = structuredClone(surface);
+    const manifest = request.package.manifest;
+    switch (mutation) {
+        case 'old-format-surface': manifest.apiVersion='2.0'; manifest.minimumHostApi='1.0'; break;
+        case 'old-minimum-host': manifest.minimumHostApi='1.0'; break;
+        case 'unknown-slot': manifest.slots.push('unknown'); break;
+        case 'slot-without-permission': manifest.permissions=manifest.permissions.filter(p=>p!==surfacePolicy.requiredPermission); break;
+        case 'permission-without-slot': manifest.slots=manifest.slots.filter(s=>s!==surfacePolicy.addedSlot); break;
+        case 'without-ui-capability': manifest.capabilities=['queries']; break;
+        case 'backend-permission-in-pure-ui': manifest.permissions.push('action.plugin_state'); break;
+        case 'changed-signature': request.package.signature=Buffer.alloc(64).toString('base64'); break;
+        case 'changed-hash': request.packageHash='0'.repeat(64); break;
+        default: throw new Error('unknown 2.1 fixture '+mutation);
+    }
+    assert.throws(() => checkRegister(request), e => e instanceof Invalid && e.message===reason, mutation);
+}
+
+// A surface grant belongs to an enabled installed row. Core's live Registry facts
+// and the host's local selection are separate inputs to this contract vector.
+function mayPresent(manifest, request, registry, instance, host) {
+    const grants=instance?.grants;
+    if (checkFetchFacts(registry,request)!==200 || !instance || instance.status!=='ENABLED'
+        || instance.space!==request.space || instance.plugin!==request.plugin
+        || manifest.pluginId!==request.plugin || manifest.version!==request.version
+        || instance.activeVersion!==request.version || manifest.apiVersion!==surfacePolicy.version
+        || !matches(grants,grantSchema,grantSchema) || grants.pluginVersion!==instance.activeVersion
+        || grants.purpose!==request.purpose) return false;
+
+    return grants.permissions.every(p=>manifest.permissions.includes(p))
+        && grants.permissions.includes(surfacePolicy.requiredPermission)
+        && manifest.slots.includes(surfacePolicy.addedSlot) && manifest.capabilities.includes('ui')
+        && host.kind==='GROUP' && host.selectedPlugin===manifest.pluginId && host.revision===host.currentRevision
+        && manifest.platforms.includes(host.platform) && host.supportedApis.includes(manifest.minimumHostApi)
+        && host.slots.includes(surfacePolicy.addedSlot) && host.capabilities.includes('ui');
+}
+const manifest = surface.package.manifest;
+for (const [name,expected] of surfaceVectors.surfaceCases) {
+    const purpose = ['approved-test','consent-withdrawn'].includes(name) ? 'TEST'
+        : name==='other-preview-owner' ? 'PREVIEW' : 'PUBLIC';
+    const request = {actor:'alice',space:'group-a',purpose,plugin:manifest.pluginId,version:manifest.version};
+    const registry = {member:true,owner:'alice',reviewer:'bob',revoked:false,bound:true,
+        artifact:{plugin:request.plugin,version:request.version,publisher:'alice',hash:surface.packageHash},
+        grant:{...request,enabled:true,invited:true,consented:true},blob:Buffer.from(canonical(surface.package))};
+    const grants = {grantFormat:'2',purpose,pluginVersion:manifest.version,permissions:[surfacePolicy.requiredPermission]};
+    let instance = {status:'ENABLED',plugin:request.plugin,space:request.space,activeVersion:manifest.version,grants};
+    const host = {platform:'WEB',kind:'GROUP',selectedPlugin:manifest.pluginId,revision:3,currentRevision:3,
+        supportedApis:['1.0','1.1'],slots:['conversation_surface'],capabilities:['ui']};
+    switch (name) {
+        case 'approved-public': case 'approved-test': break;
+        case 'other-preview-owner': registry.owner='bob'; break;
+        case 'signed-but-uninstalled': instance=null; break;
+        case 'old-grant': grants.grantFormat='1'; break;
+        case 'surface-not-granted': grants.permissions=[]; break;
+        case 'undeclared-grant': grants.permissions.push('event.message.created'); break;
+        case 'other-conversation': instance.space='group-b'; break;
+        case 'other-plugin': instance.plugin='different-plugin'; break;
+        case 'other-actor': registry.grant.actor='bob'; break;
+        case 'other-version': grants.pluginVersion='1.0.0'; break;
+        case 'other-purpose': grants.purpose='TEST'; break;
+        case 'disabled': instance.status='DISABLED'; break;
+        case 'key-revoked': registry.revoked=true; break;
+        case 'consent-withdrawn': registry.grant.consented=false; break;
+        case 'public-review-withdrawn': registry.reviewer=null; break;
+        case 'old-client': host.supportedApis=['1.0']; break;
+        case 'unsupported-slot': host.slots=['panel']; break;
+        case 'unsupported-capability': host.capabilities=[]; break;
+        case 'unsupported-platform': host.platform='other'; break;
+        case 'direct-conversation': host.kind='DIRECT'; break;
+        case 'explicit-default': host.selectedPlugin=null; break;
+        case 'stale-revision': host.revision=2; break;
+        default: throw new Error('unknown surface authorization fixture '+name);
+    }
+    assert.equal(mayPresent(manifest,request,registry,instance,host),expected,name);
+}
+console.log('PASS Registry 2.1 surface contract: '+surfaceVectors.positive.length+' signed packages, '
+    +surfaceVectors.negative.length+' package failures, '+surfaceVectors.surfaceCases.length+' grant/host cases, '
+    +surfaceVectors.mixedRegistration.length+' mixed-format registration/read transitions.');
