@@ -24,3 +24,11 @@ PASS Registry 2.1 surface contract: 3 signed packages, 9 package failures, 23 gr
 `python -Xutf8 -B -m unittest discover -s tests/contract/group -p test_verification_failures.py` 运行 7 项，退出 0，验证基础设施验收脚本对缺少 0005 等账本错误报告失败。
 
 实际三端签名制品加载、两种 Core 的 2.1 产品登记与授权以及产品级隔离仍由后续实现与验收覆盖。常规审查、错误专项与主线集成按最终 SHA 单独记录。
+
+## 独立审查与读取授权修复
+
+首次冻结候选 `537527ada41af73add40cbb4a788c6520181eeb6` 的常规审查判定架构 PASS、机器契约 FAIL。审查者仅将两个 PUBLIC 读取案例的主体换成获得读取授权的普通群成员，两个格式的验证器都得出 403，预期为 200。原始常规审查收据保存在 [首次审查](C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/regular-537527ada41af73add40cbb4a788c6520181eeb6.json)，SHA-256 为 `c675977cd542b61a6f12727ea4bbbdb9a01b9e6da04e509d95428248cd0a8e0f`。修复者在原提交重跑该审查的 `check_reader.py`，两个差异均可复现。
+
+验证器从已登记版本保留原发布者、签名公钥与包摘要。读取时按该版本核对发布者的当前绑定，读取主体仍按其会话成员身份、用途、精确版本 grant 与独立审核判定。2.0 与 2.1 各自覆盖有读取资格的普通成员成功。撤销发布者绑定后，即使另一发布者共用该密钥，或调用方提交关联其他密钥的预期摘要，也须拒绝读取。已提交的 2.1 登记回执重放也须重新验权。
+
+`node contracts/plugin-api/verify-registry.mjs` 退出 0，既有 2.0 检查全部通过，2.1 通过 3 个签名包、9 项拒绝、23 个授权/端条件和 14 个混合格式转换。修复研究记录为 `R-UI-1212-FIX-READER`。修复候选须重新依次接受常规独立审查和错误专项。

@@ -395,7 +395,10 @@ function checkRegistrationSequence(steps, lookup) {
     const versions = new Map();
     const receipts = new Map();
     const blobs = new Map();
-    const bindings = fixture.publisherBindings;
+    const bindings = fixture.publisherBindings.map(binding => ({...binding, active:true}));
+    function publisherBinding(publisher, pluginId, signerKey) {
+        return bindings.find(b => b.actor === publisher && b.pluginId === pluginId && b.key === signerKey);
+    }
     for (const step of steps) {
         const sample = lookup(step.package);
         const req = structuredClone(sample.request);
@@ -405,19 +408,24 @@ function checkRegistrationSequence(steps, lookup) {
         const versionId = JSON.stringify([m.pluginId,m.version]);
         const receiptId = JSON.stringify([actor,req.requestId]);
         let response, status;
-        const bound = bindings.some(b => b.actor === actor && b.pluginId === m.pluginId && b.key === m.signerKey);
+        if (step.deactivatePublisherBinding) {
+            const binding = publisherBinding(step.deactivatePublisherBinding, m.pluginId, m.signerKey);
+            assert.ok(binding?.active, step.name);
+            binding.active = false;
+        }
         if (step.operation === 'fetch-public') {
             const stored = versions.get(versionId);
             assert.ok(stored,step.name);
             const request = {actor,space:'group-a',plugin:m.pluginId,version:m.version,purpose:'PUBLIC',
                 expectedHash:req.packageHash};
             const blob = blobs.get(stored.hash);
-            status = checkFetchFacts({member:true,reviewer:'bob',revoked:false,bound,
+            const bound = publisherBinding(stored.publisher, m.pluginId, stored.signerKey)?.active === true;
+            status = checkFetchFacts({member:true,reviewer:'bob',revoked:step.revoked === true,bound,
                 artifact:{plugin:m.pluginId,version:m.version,publisher:stored.publisher,hash:stored.hash},
                 grant:{...request,enabled:step.grantEnabled ?? true},blob},request);
             if (status === 200) assert.deepEqual(blob,Buffer.from(canonical(pkg)),step.name);
         } else if (!actor) status = 401;
-        else if (!bound || step.revoked) status = 403;
+        else if (!publisherBinding(actor, m.pluginId, m.signerKey)?.active || step.revoked) status = 403;
         else {
             const checked = checkRegister(req);
             const original = receipts.get(receiptId);
@@ -433,7 +441,7 @@ function checkRegistrationSequence(steps, lookup) {
                 assert.equal(sha(blobs.get(req.packageHash)),req.packageHash);
                 if (step.failure === 'metadata') status = 'unconfirmed';
                 else {
-                    if (!existing) versions.set(versionId,{publisher:actor,hash:req.packageHash});
+                    if (!existing) versions.set(versionId,{publisher:actor,signerKey:m.signerKey,hash:req.packageHash});
                     receipts.set(receiptId,checked.receipt);
                     if (step.failure === 'lost-response') status = 'unconfirmed';
                     else { status = 201; response = checked.receipt; }

@@ -575,9 +575,9 @@
       "disabledFormat": "2.1"
     },
     {
-      "name": "fetch original exact 2.0 version during stop",
+      "name": "eligible non-publisher fetches original exact 2.0 version during stop",
       "package": "2.0:declarative",
-      "actor": "alice",
+      "actor": "reader",
       "expect": {
         "status": 200,
         "counts": [
@@ -590,9 +590,9 @@
       "operation": "fetch-public"
     },
     {
-      "name": "fetch retained exact 2.1 version during stop",
+      "name": "eligible non-publisher fetches retained exact 2.1 version during stop",
       "package": "2.1:declarative",
-      "actor": "alice",
+      "actor": "reader",
       "expect": {
         "status": 200,
         "counts": [
@@ -607,7 +607,7 @@
     {
       "name": "withdrawn 2.1 grant precludes the same read",
       "package": "2.1:declarative",
-      "actor": "alice",
+      "actor": "reader",
       "expect": {
         "status": 403,
         "counts": [
@@ -619,6 +619,62 @@
       "disabledFormat": "2.1",
       "operation": "fetch-public",
       "grantEnabled": false
+    },
+    {
+      "name": "deny 2.0 read on withdrawn publisher binding",
+      "package": "2.0:declarative",
+      "actor": "reader",
+      "expect": {
+        "status": 403,
+        "counts": [
+          3,
+          3,
+          3
+        ]
+      },
+      "operation": "fetch-public",
+      "deactivatePublisherBinding": "alice"
+    },
+    {
+      "name": "another publisher sharing the key cannot authorize the retained 2.1 version",
+      "package": "2.1:declarative",
+      "actor": "carol",
+      "expect": {
+        "status": 403,
+        "counts": [
+          3,
+          3,
+          3
+        ]
+      },
+      "operation": "fetch-public"
+    },
+    {
+      "name": "requesting an alternate digest must still check the stored 2.0 signer binding",
+      "package": "2.0:replacement",
+      "actor": "reader",
+      "expect": {
+        "status": 403,
+        "counts": [
+          3,
+          3,
+          3
+        ]
+      },
+      "operation": "fetch-public"
+    },
+    {
+      "name": "recheck publisher binding before replaying the committed 2.1 receipt",
+      "package": "2.1:declarative",
+      "actor": "alice",
+      "expect": {
+        "status": 403,
+        "counts": [
+          3,
+          3,
+          3
+        ]
+      }
     }
   ]
 }

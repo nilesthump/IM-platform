@@ -91,7 +91,7 @@ Registry、WASM 与三端客户端宿主已验收。PR124 实际 main `6ccfc4259
 
 # Handoff
 
-分支 `task/LOOP1-PLUGIN-UI-001`，分配根 `H:/.codex/worktrees/u/IM-platform`。PR124 的准备候选、实际 main 和同步已接受。[PR124 独立收据](../../progress/evidence/LOOP1-PLUGIN-UI-001/freeze/pr124-main-audit.json)。本次正式冻结由 /root/freeze_author 汇集，/root 负责独立审查、托管 CI、受保护合入和实际 main 验收与安全同步。常规及错误专项在本次冻结提交时均待执行。最后已知良好提交为 `6ccfc4259d50b675119969c671aff9917605b813`。
+分支 `task/LOOP1-PLUGIN-UI-001`，分配根 `H:/.codex/worktrees/u/IM-platform`。PR124 的准备候选、实际 main 和同步已接受。[PR124 独立收据](../../progress/evidence/LOOP1-PLUGIN-UI-001/freeze/pr124-main-audit.json)。本次正式冻结由 /root/freeze_author 汇集，/root 负责独立审查、托管 CI、受保护合入和实际 main 验收与安全同步。首次常规审查对 `537527ada41af73add40cbb4a788c6520181eeb6` 判定架构 PASS、机器契约 FAIL。/root/fix_registry_reader 修正读取验证器，并以两种格式的普通成员授权和发布者绑定撤销向量复验。原始收据与复现见[冻结核验记录](../../progress/evidence/LOOP1-PLUGIN-UI-001/freeze/verification.md)。修复候选的全新常规及错误专项均待执行。最后已知良好提交为 `6ccfc4259d50b675119969c671aff9917605b813`。
 
 # Next Action
 
