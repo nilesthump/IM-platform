@@ -89,3 +89,7 @@ REG 的四项架构决定依 [ADR-0016](decisions/ADR-0016-registry-contract-bou
 ## S4 业务 Wasm 来宾 ABI 与 Action 身份
 
 [ADR-0018](decisions/ADR-0018-business-wasm-guest-abi.md) 记录获批决定、兼容与恢复方式。机器可验证的 ABI 描述和数据格式由 contracts/plugin-api/ 持有。正文与原始决定按 [manifest](baseline.md) 核验。
+
+## 群会话呈现区域及三端宿主
+
+[ADR-0019](decisions/ADR-0019-conversation-surface.md) 记录 Registry 2.1、实例权限和三端隔离的批准。规范正文和 Human 批准摘要见 [manifest](baseline.md)，验收状态见[任务进度](../progress/current.md)。

@@ -9,7 +9,7 @@ gate: S4
 
 # Goal
 
-Web、Desktop 和 Android 宿主应能在授权区域内呈现声明式 UI 和已审查的自定义 Render Bundle。当前获准进行新版群会话插槽与授权契约的准备，以及三端隔离原型验证。产品接入须待有关决定与机器契约分别获得独立验收。
+Web、Desktop 和 Android 宿主应能在授权区域内呈现声明式 UI 和已审查的自定义 Render Bundle。当前切片正式冻结群会话插槽、配对权限、兼容格式与宿主隔离边界。产品接入取决于架构与机器契约两项验收。
 
 # Inputs
 
@@ -17,25 +17,47 @@ Web、Desktop 和 Android 宿主应能在授权区域内呈现声明式 UI 和�
 
 业务依据为 `spec/domain/sync-plugin.md`、`spec/invariants/sync-plugin.md`、`spec/acceptance/s0-sync-plugin.md` 和 `spec/acceptance/client-gui.md`。执行 `spec/governance/minimality.md`、`spec/governance/execution-boundaries.md`、`spec/governance/independent-review.md`、`spec/governance/technology-selection.md` 与 `spec/governance/error-handling.md`。
 
-既有契约为 `contracts/plugin-api/v1.schema.json`、`contracts/plugin-api/policy-v1.json`、`contracts/plugin-api/registry-v2.schema.json`、`contracts/plugin-api/registry-policy-v2.json`、`contracts/http/registry.openapi.json`、`contracts/fixtures/registry/golden.json`、`contracts/fixtures/sync-plugin/golden.json` 和 `contracts/database/migrations/0003_plugin_registry.up.sql`。人工决定及设计书来源见 [领取记录](../../progress/evidence/LOOP1-PLUGIN-UI-001/intake.md)。
+既有契约为 `contracts/plugin-api/v1.schema.json`、`contracts/plugin-api/policy-v1.json`、`contracts/plugin-api/registry-v2.schema.json`、`contracts/plugin-api/registry-policy-v2.json`、`contracts/http/registry.openapi.json`、`contracts/fixtures/registry/golden.json`、`contracts/fixtures/sync-plugin/golden.json` 和 `contracts/database/migrations/0003_plugin_registry.up.sql`。人工决定及设计书来源见[领取记录](../../progress/evidence/LOOP1-PLUGIN-UI-001/intake.md)。当前冻结依据为[Human 批准](../../progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md)和 [ADR-0019](../../architecture/decisions/ADR-0019-conversation-surface.md)。
 
 # Technology Authorization
 
-沿用 §6.1、§8.2 与上述 ADR。Web、Desktop 的宿主层继续用 TypeScript，Desktop 保留 Tauri，Android 继续使用 Kotlin 和 Jetpack Compose。原型仅评估本次获准的三端隔离方案，不向产品引入新运行时、网络库、原生接口或持久化能力。
+Human 批准 §6.1、§8.1–8.2 的 ADR-0019 修订候选。Windows 的 Tauri/TypeScript 宿主使用独立 WebView2 控件执行自定义呈现。Android 的 Kotlin/Compose 宿主使用受限系统 WebView。Web 采用独立来源的 sandbox iframe，插件选择仅驻内存。技术边界与原型观测见[决定](../../architecture/decisions/ADR-0019-conversation-surface.md)。
 
 # Dependencies
 
-LOOP1-PLUGIN-REG-001 done，LOOP1-CLIENT-GUI-001 done，LOOP1-S2-GATE-001 done。WASM 已于 PR123 完成收尾。§20 规定 UI 依赖 Registry 与客户端宿主，LIFE 在两种宿主之后。
+Registry、WASM 与三端客户端宿主已验收。PR124 实际 main `6ccfc4259d50b675119969c671aff9917605b813` 通过独立验收并安全同步。架构裁决与版本兼容依据见[用户批准](../../progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md)和[独立集成收据](../../progress/evidence/LOOP1-PLUGIN-UI-001/freeze/pr124-main-audit.json)。
 
 # Allowed Paths
 
 - spec/tasks/active/LOOP1-PLUGIN-UI-001.md
 - spec/progress/current.md
-- spec/progress/evidence/LOOP1-PLUGIN-UI-001/intake.md
-- spec/progress/evidence/LOOP1-PLUGIN-UI-001/pr123-main-audit.json
-- spec/progress/evidence/LOOP1-PLUGIN-UI-001/prototype/**
+- spec/progress/checkpoints/2026-12-12-ui-surface.md
+- spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md
+- spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/pr124-main-audit.json
+- spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/verification.md
+- spec/architecture/README.md
+- spec/architecture/baseline.md
+- spec/architecture/frozen-architecture.md
+- spec/architecture/decisions/ADR-0019-conversation-surface.md
+- contracts/plugin-api/registry-v2.1.schema.json
+- contracts/plugin-api/registry-policy-v2.1.json
+- contracts/plugin-api/instance-grants-v2.schema.json
+- contracts/plugin-api/verify-registry.mjs
+- contracts/fixtures/registry/surface-v2.1.json
+- contracts/http/registry.openapi.json
+- contracts/database/migrations/0005_registry_2_1.up.sql
+- contracts/database/migrations/0005_registry_2_1.down.sql
+- contracts/database/README.md
+- spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/pg16-migration.json
+- contracts/database/migrate.py
+- tests/database/test_migrations.py
+- tools/verify_frozen_architecture.py
+- tests/architecture/test_frozen_architecture.py
+- tests/e2e/go_tls_messaging.py
+- tests/infrastructure/smoke.ps1
+- tests/contract/group/test_verification_failures.py
 
-原型目录只容纳可复验的试验源码、测试输入、契约建议及原始结果。公开契约、迁移、架构冻结和产品文件均不在本切片写入范围。
+本次授权以 PR124 完成时的主线为基线。ADR、规范正文和索引记录获批决定。契约目录承载新版格式、兼容样例与增量迁移。架构校验核对批准来源的字节摘要。数据库与既有验收测试覆盖迁移语义和完整迁移清单。
 
 # Error Handling Review
 
@@ -43,10 +65,11 @@ LOOP1-PLUGIN-REG-001 done，LOOP1-CLIENT-GUI-001 done，LOOP1-S2-GATE-001 done�
 
 # Acceptance
 
-1. 当前切片给出新版群会话插槽和对应权限的最小契约建议及兼容向量。区分注册声明、审核、用户同意和逐次实际授权。旧包、旧签名和七个旧插槽保持原义，旧宿主能保持默认呈现。明确需要的增量存储变更、保留旧引用和回退条件。
+1. PR124 准备切片给出新版群会话插槽和对应权限的最小契约建议及兼容向量。区分注册声明、审核、用户同意和逐次实际授权。旧包、旧签名和七个旧插槽保持原义，旧宿主能保持默认呈现。明确需要的增量存储变更、保留旧引用和回退条件。
 2. 在真实浏览器、Windows 桌面宿主及 Android Studio 模拟器分别以原生测试手段验证同一场景：授权呈现，撤回后回到宿主默认界面或文本回退。各自记录来源身份、授权调用、拒绝非授权来源或空间、撤权以及隔离宿主敏感接口的实测证据。记下具体版本、命令、结果与未执行项。Web 的插件选择只驻内存。不可用某一端成功推定另一端结果。
 3. 产品阶段需要来自 Registry 已准入的实际制品、端侧复验、同区域单个呈现、显式默认优先、同群修订与本机结果分别记录、撤权与历史回退，以及纯 UI 包无后端加载、执行、订阅、后台任务的证据。显著视觉变化按 client-gui 做真实设备或模拟器截图审批。S4 Gate、生命周期和正式样包验收另行进行。
-4. 最终交付需常规独立 Review 检查实际职责、依赖、最小性与兼容，另一全新错误专项通过后才提交托管 CI；核对适用作业、受保护合入、实际 main 验收和主目录安全同步。当前尚无 UI 候选的双审或 CI PASS。
+4. 本切片独立核验 §6.1 与 §8.1–8.2 的获批边界和 ADR-0019 来源，单独验证 Registry 2.1 的有效与拒绝样例、实例授权、既有两个 HTTPS 操作的分派、新旧签名及读写兼容。用 PostgreSQL 16 实际验证升级、旧行保留、有新格式引用时拒绝回退及无新行时恢复旧约束。
+5. 最终交付需常规独立 Review 检查实际职责、依赖、最小性与兼容，另一全新错误专项通过后才提交托管 CI；核对适用作业、受保护合入、实际 main 验收和主目录安全同步。冻结候选的两项独立审查与托管验收须绑定同一最终提交。
 
 # Forbidden
 
@@ -54,22 +77,22 @@ LOOP1-PLUGIN-REG-001 done，LOOP1-CLIENT-GUI-001 done，LOOP1-S2-GATE-001 done�
 
 # Minimality
 
-沿用 Registry 的包签名、摘要、CSP 和既有声明式 View 语法，仅为不受七个旧插槽表达的会话区域准备新版本。原型使用同一呈现与撤回场景比较三端宿主隔离；不建立通用插件框架。
+新版沿用原有签名、获取资格、声明式组件和两个 HTTPS 操作。0005 只扩展制品格式约束。七个原插槽照旧执行。
 
 # Verification
 
-在干净工作树运行 `tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance` 和 `python -Xutf8 -B tools/verify_frozen_architecture.py`。领取变更在提交前以 Development 模式复核队列，原型完成后按实际路径运行 `python -Xutf8 -B ci/check_architecture.py --scope all --json`、`python -Xutf8 -B contracts/plugin-api/verify.py` 和 `node contracts/plugin-api/verify-registry.mjs` 及三端真实宿主验证。未运行项目单列。
+运行 `tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`、`python -Xutf8 -B tools/verify_frozen_architecture.py`、`python -Xutf8 -B ci/check_architecture.py --scope all --json`、`python -Xutf8 -B contracts/plugin-api/verify.py`、`node contracts/plugin-api/verify-registry.mjs` 及真实 PostgreSQL 16 上启用 DB_TEST_ENABLE 的 `python -Xutf8 -B -m unittest discover -s tests/database -v`。结果按架构与契约分别记录。
 
 # Evidence
 
 [领取依据与用户原话](../../progress/evidence/LOOP1-PLUGIN-UI-001/intake.md)、[PR123 已同步收据](../../progress/evidence/LOOP1-PLUGIN-UI-001/pr123-main-audit.json)、[三端原型结果及复验入口](../../progress/evidence/LOOP1-PLUGIN-UI-001/prototype/report.md)和[待审契约建议](../../progress/evidence/LOOP1-PLUGIN-UI-001/prototype/contract-proposal.md)分别记录来源、实测范围和待决定的边界。
 
+[正式冻结验证](../../progress/evidence/LOOP1-PLUGIN-UI-001/freeze/verification.md)区分架构、机读契约与数据库的实测结果。
+
 # Handoff
 
-分支 `task/LOOP1-PLUGIN-UI-001`，分配根 `H:/.codex/worktrees/u/IM-platform`。最后已验收并同步的基线为 PR123 的 `1b90b9e058d802053f30bf642d9687873d3a5532`。领取记录归 /root/ui_intake_writer，原型归各端实验者，/root/evidence_author 汇总本切片，/root 负责双审及集成。无产品、公开契约、迁移或冻结规范改动。
-
-提交本记录时，原型候选尚待两项独立审查和适用 CI。恢复时以精确候选 SHA 查阅本机 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/` 下的 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`，核对是否覆盖该提交及实际 main。实验或本地检查成功不代替上述验收。
+分支 `task/LOOP1-PLUGIN-UI-001`，分配根 `H:/.codex/worktrees/u/IM-platform`。PR124 的准备候选、实际 main 和同步已接受。[PR124 独立收据](../../progress/evidence/LOOP1-PLUGIN-UI-001/freeze/pr124-main-audit.json)。本次正式冻结由 /root/freeze_author 汇集，/root 负责独立审查、托管 CI、受保护合入和实际 main 验收与安全同步。常规及错误专项在本次冻结提交时均待执行。最后已知良好提交为 `6ccfc4259d50b675119969c671aff9917605b813`。
 
 # Next Action
 
-对提交的准备切片安排独立常规审查，再由另一位独立审查人进行错误处理专项。两项通过后提交该 SHA 的托管 CI，并按受保护流程合入、核验实际 main 和安全同步。向 Human / Architect 提交三端测量和新版插槽、权限与兼容提案；只有对应决定与机器契约独立冻结后，才进入正式产品实现。S4 Gate 保持 OPEN。
+在干净的最终冻结候选上依次做全新的常规与错误处理专项审查。两项通过后核验候选、PR、实际 main 的托管 CI 和受保护集成及同步。恢复时在本机 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/` 按冻结候选 SHA 查阅 `regular-<sha>.json`、`error-<sha>.json` 与 `integration-<sha>.json`。S4 Gate 保持 OPEN。

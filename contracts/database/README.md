@@ -1,6 +1,6 @@
 # Canonical PostgreSQL schema
 
-The shared Go and Java schema comprises ordered migrations 0001 through 0004.
+The shared Go and Java schema comprises ordered migrations 0001 through 0005.
 Run the migration before application startup, using a normal PostgreSQL `psql`
 client and libpq connection settings (`PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`,
 and secure credential handling outside the command line):
@@ -119,3 +119,9 @@ Before event dispatch and on every Query or Action, including a replay, Core rea
 Readers leave existing JSONB values and immutable artifact references intact. The original default `{}`, a missing value, an unknown format, a malformed document, a permission outside the signed manifest, or a version mismatch leaves the instance without execution authority. Core stops new dispatch and denies bridge calls for that instance. Reading the row does not migrate it, increment guest violations, change its lifecycle state, or interrupt ordinary IM. Recovery checks the member, purpose and artifact again and records an explicitly approved v1 grant. Application rollback retains the column contents and suspends execution by readers that cannot enforce this format.
 
 The [shared grant vectors](../fixtures/wasm-guest-v1/instance-grants.json) identify the Registry rows that passed current eligibility checks with `eligibleRows`. Their member, conversation, plugin, version and purpose must all match the invocation and its stored grant. Both product profiles must exercise the same installed rows, including a preserved legacy value, explicit replacement and a PUBLIC revocation while TEST remains current. Record the resulting dispatch, bridge attempts, side effects and persisted grant before and after each transition.
+
+## Registry 2.1 conversation surface
+
+Migration 0005 adds the 2.1 format to the existing artifact constraint. A 2.1 row requires validator `registry-2.1.0`, signed manifest version 2.1 and minimum host API 1.1. Signed versions and their immutable metadata remain in the original tables. Install compatible readers before opening new writes. During rollback disable 2.1 registration first and retain authorized reads for published artifacts. Under an exclusive table lock, the down migration refuses to restore the legacy constraint while any 2.1 row exists.
+
+For a 2.1 presentation, bind the [instance grant](../plugin-api/instance-grants-v2.schema.json) to the trusted row's conversation, plugin and active version. Recheck the current actor's scoped eligibility and the explicitly granted presentation permission. Existing stored grants retain their original meaning.

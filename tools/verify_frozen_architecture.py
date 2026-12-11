@@ -102,6 +102,14 @@ def verify(root, base_commit=''):
     for key, value in expected.items():
         if fields.get(key) != value:
             errors.append(f'manifest {key} mismatch')
+    surface_approval = 'spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md'
+    surface_adr = 'spec/architecture/decisions/ADR-0019-conversation-surface.md'
+    approval_file = root / surface_approval
+    if (fields.get('surface_approval_source') != surface_approval
+            or fields.get('surface_revision_adr') != surface_adr or not (root / surface_adr).is_file()
+            or not approval_file.is_file()
+            or hashlib.sha256(approval_file.read_bytes()).hexdigest() != fields.get('surface_approval_sha256')):
+        errors.append('conversation surface approval or ADR linkage mismatch')
     mobile_source = 'spec/progress/evidence/LOOP1-CLIENT-ARCH-CLARIFICATION-001/human-mobile-kotlin-compose-decision.txt'
     if fields.get('mobile_approval_source') != mobile_source or not (root / mobile_source).is_file() or hashlib.sha256((root / mobile_source).read_bytes()).hexdigest() != '1901f6dcd93069a19b6a88f5249858c8017ad36c71d61a109cbbad2ec5e9c061':
         errors.append('Mobile Human approval raw-byte linkage/hash mismatch')

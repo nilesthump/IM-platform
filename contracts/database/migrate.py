@@ -15,7 +15,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 MIGRATIONS = ROOT / 'migrations'
-VERSIONS = ('0001_initial','0002_group_operations','0003_plugin_registry','0004_wasm_execution')
+VERSIONS = ('0001_initial','0002_group_operations','0003_plugin_registry','0004_wasm_execution','0005_registry_2_1')
 LOCK = 481233001
 
 

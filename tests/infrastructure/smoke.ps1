@@ -94,7 +94,7 @@ try {
     $migrationJson = @(& docker compose -f $compose -p $project --profile $Profile exec -T postgres psql -U im -d im -Atc 'SELECT json_agg(version ORDER BY version) FROM schema_migrations')
     if ($LASTEXITCODE -ne 0 -or $migrationJson.Count -ne 1) { throw "canonical migration query failed: $migrationJson" }
     $migration = ConvertFrom-Json -InputObject $migrationJson[0] -NoEnumerate
-    $expectedMigrations = @('0001_initial', '0002_group_operations', '0003_plugin_registry', '0004_wasm_execution')
+    $expectedMigrations = @('0001_initial', '0002_group_operations', '0003_plugin_registry', '0004_wasm_execution', '0005_registry_2_1')
     if ($migration -isnot [array] -or $migration.Count -ne $expectedMigrations.Count) {
         throw "canonical migration missing: $migrationJson"
     }

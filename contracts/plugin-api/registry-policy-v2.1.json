@@ -1,0 +1,14 @@
+{
+  "version": "2.1",
+  "validatorVersion": "registry-2.1.0",
+  "minimumHostApi": "1.1",
+  "inherits": "registry-policy-v2.json",
+  "addedSlot": "conversation_surface",
+  "requiredPermission": "ui.conversation_surface",
+  "requiredCapability": "ui",
+  "registration": "Apply the 2.0 signing, hashes, content checks, limits, trust, idempotency, immutable version, authorization and error rules to the original 2.1 bytes. Every declared slot requires its matching permission and every ui.* permission its slot. Receipt identifies the validator for that format.",
+  "compatibility": "Original formats keep their readers, writers and byte identities. Adding a slot requires a new plugin version signed with its new manifest. Enable compatible readers before 2.1 writes. Stop new 2.1 writes first on rollback and retain verifiable access to referenced versions. Reject a database downgrade while 2.1 rows exist.",
+  "authorization": "Select the enabled installed row by trusted conversation and plugin. Its active version must match the immutable signed artifact, stored pluginVersion, and current scope. Match stored purpose to the current purpose. Revalidate exact actor/space/plugin/version/purpose Registry eligibility including publisher binding, key status and any required consent. For 2.1 read grantFormat 2; all granted permissions must be declared by this kind of manifest. Require the signed slot, matching permission and ui capability plus an actual instance grant for this permission. Unknown formats and earlier grant formats confer no surface permission.",
+  "presentation": "Only a group conversation content region on a declared, currently supporting client may bind the surface. The host must support the required API, slot and capability, resolve the current revision and local selection, and complete the eight preflight checks. Host owns navigation, identity, message state, composition, sending and lifecycle controls. A surface grant provides no other projection or action authority. Only the granted account, space, instance and version may receive projections.",
+  "fallback": "A missing slot, consent, permission or capability leaves the host default available. Upon revocation, exit, account change or test end, retire the binding and stop projections and interactions. History uses qualified reads and fallback TEXT. Recover an earlier renderer only while explicitly authorized and compatible. A local failure does not update shared configuration."
+}

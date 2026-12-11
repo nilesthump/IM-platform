@@ -1,0 +1,624 @@
+{
+  "positive": [
+    {
+      "name": "declarative",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-0000000000a1",
+        "packageHash": "1e86513edab39211624df5a26925e8305e35c04f709ae113fb616e1d54918c0f",
+        "package": {
+          "manifest": {
+            "type": "manifest",
+            "apiVersion": "2.1",
+            "pluginId": "70000000-0000-4000-8000-000000000001",
+            "version": "1.1.0",
+            "executionType": "DECLARATIVE_UI",
+            "signerKey": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+            "platforms": [
+              "WEB",
+              "DESKTOP",
+              "MOBILE"
+            ],
+            "minimumHostApi": "1.1",
+            "slots": [
+              "panel",
+              "conversation_surface"
+            ],
+            "capabilities": [
+              "ui"
+            ],
+            "permissions": [
+              "ui.panel",
+              "ui.conversation_surface"
+            ],
+            "rendererEntry": "ui/view.json"
+          },
+          "files": [
+            {
+              "path": "ui/assets/icon.bmp",
+              "role": "RESOURCE",
+              "sha256": "b5ea5817e331338276da8705330dce76db850a18b7c4956e73b7a06bc1d331e7"
+            },
+            {
+              "path": "ui/assets/title.txt",
+              "role": "RESOURCE",
+              "sha256": "4da199fae933d4fa14bb7495676aed4269884851ee727a67297b4035c74d7d43"
+            },
+            {
+              "path": "ui/view.json",
+              "role": "RENDERER",
+              "sha256": "e66cc0c40274866e475eddb19be3b0704f2e512b3394f4f40c9d1c79fc088d14"
+            }
+          ],
+          "payloads": [
+            {
+              "path": "ui/assets/icon.bmp",
+              "base64": "Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAJZkAA=="
+            },
+            {
+              "path": "ui/assets/title.txt",
+              "base64": "5raI5oGv"
+            },
+            {
+              "path": "ui/view.json",
+              "base64": "eyJjaGlsZHJlbiI6W3siY29tcG9uZW50IjoidGV4dCIsInRleHQiOiLmtojmga8iLCJ0b25lIjoiZW1waGFzaXMifV0sImNvbXBvbmVudCI6InN0YWNrIiwiZGlyZWN0aW9uIjoiY29sdW1uIiwiZ2FwIjoic21hbGwifQ=="
+            }
+          ],
+          "signature": "mcLpaBItBivPaieWWoLMaQgN6jHRoRngMNay+1rzsLE9A2mtQn9XKZxyQkEf92FsX4LCIliMkSoNcl6Q4e7PBw=="
+        }
+      },
+      "signingInput": "{\"files\":[{\"path\":\"ui/assets/icon.bmp\",\"role\":\"RESOURCE\",\"sha256\":\"b5ea5817e331338276da8705330dce76db850a18b7c4956e73b7a06bc1d331e7\"},{\"path\":\"ui/assets/title.txt\",\"role\":\"RESOURCE\",\"sha256\":\"4da199fae933d4fa14bb7495676aed4269884851ee727a67297b4035c74d7d43\"},{\"path\":\"ui/view.json\",\"role\":\"RENDERER\",\"sha256\":\"e66cc0c40274866e475eddb19be3b0704f2e512b3394f4f40c9d1c79fc088d14\"}],\"manifest\":{\"apiVersion\":\"2.1\",\"capabilities\":[\"ui\"],\"executionType\":\"DECLARATIVE_UI\",\"minimumHostApi\":\"1.1\",\"permissions\":[\"ui.panel\",\"ui.conversation_surface\"],\"platforms\":[\"WEB\",\"DESKTOP\",\"MOBILE\"],\"pluginId\":\"70000000-0000-4000-8000-000000000001\",\"rendererEntry\":\"ui/view.json\",\"signerKey\":\"11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\",\"slots\":[\"panel\",\"conversation_surface\"],\"type\":\"manifest\",\"version\":\"1.1.0\"}}",
+      "receipt": {
+        "requestId": "40000000-0000-4000-8000-0000000000a1",
+        "pluginId": "70000000-0000-4000-8000-000000000001",
+        "version": "1.1.0",
+        "executionType": "DECLARATIVE_UI",
+        "packageHash": "1e86513edab39211624df5a26925e8305e35c04f709ae113fb616e1d54918c0f",
+        "rendererHash": "e66cc0c40274866e475eddb19be3b0704f2e512b3394f4f40c9d1c79fc088d14",
+        "validatorVersion": "registry-2.1.0",
+        "result": "VERIFIED"
+      }
+    },
+    {
+      "name": "custom",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-0000000000a2",
+        "packageHash": "f8efc8e5f89745b09b01a18a475565baec42c8353022ee2bc1aea6952651897b",
+        "package": {
+          "manifest": {
+            "type": "manifest",
+            "apiVersion": "2.1",
+            "pluginId": "70000000-0000-4000-8000-000000000002",
+            "version": "1.1.0",
+            "executionType": "CUSTOM_UI",
+            "signerKey": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+            "platforms": [
+              "WEB",
+              "DESKTOP",
+              "MOBILE"
+            ],
+            "minimumHostApi": "1.1",
+            "slots": [
+              "panel",
+              "conversation_surface"
+            ],
+            "capabilities": [
+              "ui"
+            ],
+            "permissions": [
+              "ui.panel",
+              "ui.conversation_surface"
+            ],
+            "rendererEntry": "ui/render.bundle.js",
+            "csp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+          },
+          "files": [
+            {
+              "path": "ui/assets/icon.bmp",
+              "role": "RESOURCE",
+              "sha256": "b5ea5817e331338276da8705330dce76db850a18b7c4956e73b7a06bc1d331e7"
+            },
+            {
+              "path": "ui/assets/title.txt",
+              "role": "RESOURCE",
+              "sha256": "4da199fae933d4fa14bb7495676aed4269884851ee727a67297b4035c74d7d43"
+            },
+            {
+              "path": "ui/render.bundle.js",
+              "role": "RENDERER",
+              "sha256": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c"
+            },
+            {
+              "path": "ui/render.css",
+              "role": "RESOURCE",
+              "sha256": "7cd4434eec85dbd849e5d6983402101e6a3f6361606134ec5ed5dd7471b6ea23"
+            }
+          ],
+          "payloads": [
+            {
+              "path": "ui/assets/icon.bmp",
+              "base64": "Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAJZkAA=="
+            },
+            {
+              "path": "ui/assets/title.txt",
+              "base64": "5raI5oGv"
+            },
+            {
+              "path": "ui/render.bundle.js",
+              "base64": "ZXhwb3J0IGNvbnN0IHRpdGxlID0gIkRlbW8iOwo="
+            },
+            {
+              "path": "ui/render.css",
+              "base64": "LnRpdGxlIHsgY29sb3I6ICMyMjU1ODg7IH0K"
+            }
+          ],
+          "signature": "hGYL/U3GciLnlJGmPvgMI9tsfJhd315ZaboxejO0qHChEMI3ctbKtvyhjT5QJ+yFy3+YoXZeA9imZXqOmihGAg=="
+        }
+      },
+      "signingInput": "{\"files\":[{\"path\":\"ui/assets/icon.bmp\",\"role\":\"RESOURCE\",\"sha256\":\"b5ea5817e331338276da8705330dce76db850a18b7c4956e73b7a06bc1d331e7\"},{\"path\":\"ui/assets/title.txt\",\"role\":\"RESOURCE\",\"sha256\":\"4da199fae933d4fa14bb7495676aed4269884851ee727a67297b4035c74d7d43\"},{\"path\":\"ui/render.bundle.js\",\"role\":\"RENDERER\",\"sha256\":\"3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c\"},{\"path\":\"ui/render.css\",\"role\":\"RESOURCE\",\"sha256\":\"7cd4434eec85dbd849e5d6983402101e6a3f6361606134ec5ed5dd7471b6ea23\"}],\"manifest\":{\"apiVersion\":\"2.1\",\"capabilities\":[\"ui\"],\"csp\":\"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'\",\"executionType\":\"CUSTOM_UI\",\"minimumHostApi\":\"1.1\",\"permissions\":[\"ui.panel\",\"ui.conversation_surface\"],\"platforms\":[\"WEB\",\"DESKTOP\",\"MOBILE\"],\"pluginId\":\"70000000-0000-4000-8000-000000000002\",\"rendererEntry\":\"ui/render.bundle.js\",\"signerKey\":\"11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\",\"slots\":[\"panel\",\"conversation_surface\"],\"type\":\"manifest\",\"version\":\"1.1.0\"}}",
+      "receipt": {
+        "requestId": "40000000-0000-4000-8000-0000000000a2",
+        "pluginId": "70000000-0000-4000-8000-000000000002",
+        "version": "1.1.0",
+        "executionType": "CUSTOM_UI",
+        "packageHash": "f8efc8e5f89745b09b01a18a475565baec42c8353022ee2bc1aea6952651897b",
+        "rendererHash": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c",
+        "validatorVersion": "registry-2.1.0",
+        "result": "VERIFIED"
+      }
+    },
+    {
+      "name": "business",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-0000000000a3",
+        "packageHash": "53cc20b1d5d00e53aa0abbe83edfb683a9328b444c5ab80a88b0e0049263ae13",
+        "package": {
+          "manifest": {
+            "type": "manifest",
+            "apiVersion": "2.1",
+            "pluginId": "70000000-0000-4000-8000-000000000003",
+            "version": "1.1.0",
+            "executionType": "BUSINESS",
+            "signerKey": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+            "platforms": [
+              "WEB",
+              "DESKTOP",
+              "MOBILE"
+            ],
+            "minimumHostApi": "1.1",
+            "slots": [
+              "panel",
+              "conversation_surface"
+            ],
+            "capabilities": [
+              "ui",
+              "events"
+            ],
+            "permissions": [
+              "ui.panel",
+              "event.message.created",
+              "ui.conversation_surface"
+            ],
+            "rendererEntry": "ui/render.bundle.js",
+            "csp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'",
+            "backendEntry": "backend/plugin.wasm"
+          },
+          "files": [
+            {
+              "path": "backend/plugin.wasm",
+              "role": "BACKEND",
+              "sha256": "f73c00c99267e6920d86878817a313466470e2d4572e8f52918ed0d2cf7c5b58"
+            },
+            {
+              "path": "ui/assets/icon.bmp",
+              "role": "RESOURCE",
+              "sha256": "b5ea5817e331338276da8705330dce76db850a18b7c4956e73b7a06bc1d331e7"
+            },
+            {
+              "path": "ui/assets/title.txt",
+              "role": "RESOURCE",
+              "sha256": "4da199fae933d4fa14bb7495676aed4269884851ee727a67297b4035c74d7d43"
+            },
+            {
+              "path": "ui/render.bundle.js",
+              "role": "RENDERER",
+              "sha256": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c"
+            },
+            {
+              "path": "ui/render.css",
+              "role": "RESOURCE",
+              "sha256": "7cd4434eec85dbd849e5d6983402101e6a3f6361606134ec5ed5dd7471b6ea23"
+            }
+          ],
+          "payloads": [
+            {
+              "path": "backend/plugin.wasm",
+              "base64": "AGFzbQEAAAABBQFgAAF/AwIBAAcIAQRlY2hvAAAKBgEEAEEqCw=="
+            },
+            {
+              "path": "ui/assets/icon.bmp",
+              "base64": "Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAJZkAA=="
+            },
+            {
+              "path": "ui/assets/title.txt",
+              "base64": "5raI5oGv"
+            },
+            {
+              "path": "ui/render.bundle.js",
+              "base64": "ZXhwb3J0IGNvbnN0IHRpdGxlID0gIkRlbW8iOwo="
+            },
+            {
+              "path": "ui/render.css",
+              "base64": "LnRpdGxlIHsgY29sb3I6ICMyMjU1ODg7IH0K"
+            }
+          ],
+          "signature": "sEWiy+utsAl9RF+xc4q/EnqPEUucXwt+uE88XgCkYpi6rUazgmtDopjukfcTc8CuXm7nIp3Y4slJNPOHq+y4Bg=="
+        }
+      },
+      "signingInput": "{\"files\":[{\"path\":\"backend/plugin.wasm\",\"role\":\"BACKEND\",\"sha256\":\"f73c00c99267e6920d86878817a313466470e2d4572e8f52918ed0d2cf7c5b58\"},{\"path\":\"ui/assets/icon.bmp\",\"role\":\"RESOURCE\",\"sha256\":\"b5ea5817e331338276da8705330dce76db850a18b7c4956e73b7a06bc1d331e7\"},{\"path\":\"ui/assets/title.txt\",\"role\":\"RESOURCE\",\"sha256\":\"4da199fae933d4fa14bb7495676aed4269884851ee727a67297b4035c74d7d43\"},{\"path\":\"ui/render.bundle.js\",\"role\":\"RENDERER\",\"sha256\":\"3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c\"},{\"path\":\"ui/render.css\",\"role\":\"RESOURCE\",\"sha256\":\"7cd4434eec85dbd849e5d6983402101e6a3f6361606134ec5ed5dd7471b6ea23\"}],\"manifest\":{\"apiVersion\":\"2.1\",\"backendEntry\":\"backend/plugin.wasm\",\"capabilities\":[\"ui\",\"events\"],\"csp\":\"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'\",\"executionType\":\"BUSINESS\",\"minimumHostApi\":\"1.1\",\"permissions\":[\"ui.panel\",\"event.message.created\",\"ui.conversation_surface\"],\"platforms\":[\"WEB\",\"DESKTOP\",\"MOBILE\"],\"pluginId\":\"70000000-0000-4000-8000-000000000003\",\"rendererEntry\":\"ui/render.bundle.js\",\"signerKey\":\"11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\",\"slots\":[\"panel\",\"conversation_surface\"],\"type\":\"manifest\",\"version\":\"1.1.0\"}}",
+      "receipt": {
+        "requestId": "40000000-0000-4000-8000-0000000000a3",
+        "pluginId": "70000000-0000-4000-8000-000000000003",
+        "version": "1.1.0",
+        "executionType": "BUSINESS",
+        "packageHash": "53cc20b1d5d00e53aa0abbe83edfb683a9328b444c5ab80a88b0e0049263ae13",
+        "rendererHash": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c",
+        "validatorVersion": "registry-2.1.0",
+        "result": "VERIFIED"
+      }
+    }
+  ],
+  "negative": [
+    [
+      "old-format-surface",
+      "schema"
+    ],
+    [
+      "old-minimum-host",
+      "schema"
+    ],
+    [
+      "unknown-slot",
+      "schema"
+    ],
+    [
+      "slot-without-permission",
+      "slots"
+    ],
+    [
+      "permission-without-slot",
+      "slots"
+    ],
+    [
+      "without-ui-capability",
+      "permissions"
+    ],
+    [
+      "backend-permission-in-pure-ui",
+      "schema"
+    ],
+    [
+      "changed-signature",
+      "signature"
+    ],
+    [
+      "changed-hash",
+      "package hash"
+    ]
+  ],
+  "surfaceCases": [
+    [
+      "approved-public",
+      true
+    ],
+    [
+      "approved-test",
+      true
+    ],
+    [
+      "other-preview-owner",
+      false
+    ],
+    [
+      "signed-but-uninstalled",
+      false
+    ],
+    [
+      "old-grant",
+      false
+    ],
+    [
+      "surface-not-granted",
+      false
+    ],
+    [
+      "undeclared-grant",
+      false
+    ],
+    [
+      "other-conversation",
+      false
+    ],
+    [
+      "other-plugin",
+      false
+    ],
+    [
+      "other-actor",
+      false
+    ],
+    [
+      "other-version",
+      false
+    ],
+    [
+      "other-purpose",
+      false
+    ],
+    [
+      "disabled",
+      false
+    ],
+    [
+      "key-revoked",
+      false
+    ],
+    [
+      "consent-withdrawn",
+      false
+    ],
+    [
+      "public-review-withdrawn",
+      false
+    ],
+    [
+      "old-client",
+      false
+    ],
+    [
+      "unsupported-slot",
+      false
+    ],
+    [
+      "unsupported-capability",
+      false
+    ],
+    [
+      "unsupported-platform",
+      false
+    ],
+    [
+      "direct-conversation",
+      false
+    ],
+    [
+      "explicit-default",
+      false
+    ],
+    [
+      "stale-revision",
+      false
+    ]
+  ],
+  "collidingVersion": {
+    "name": "colliding-version",
+    "request": {
+      "requestId": "71000000-0000-4000-8000-0000000000ff",
+      "packageHash": "f3ba38d9c54ad50af760000a4529f063fef41d4afce7a3ff5af83104ffbfa679",
+      "package": {
+        "manifest": {
+          "type": "manifest",
+          "apiVersion": "2.1",
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.0.0",
+          "executionType": "DECLARATIVE_UI",
+          "signerKey": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+          "platforms": [
+            "WEB",
+            "DESKTOP",
+            "MOBILE"
+          ],
+          "minimumHostApi": "1.1",
+          "slots": [
+            "panel",
+            "conversation_surface"
+          ],
+          "capabilities": [
+            "ui"
+          ],
+          "permissions": [
+            "ui.panel",
+            "ui.conversation_surface"
+          ],
+          "rendererEntry": "ui/view.json"
+        },
+        "files": [
+          {
+            "path": "ui/assets/icon.bmp",
+            "role": "RESOURCE",
+            "sha256": "b5ea5817e331338276da8705330dce76db850a18b7c4956e73b7a06bc1d331e7"
+          },
+          {
+            "path": "ui/assets/title.txt",
+            "role": "RESOURCE",
+            "sha256": "4da199fae933d4fa14bb7495676aed4269884851ee727a67297b4035c74d7d43"
+          },
+          {
+            "path": "ui/view.json",
+            "role": "RENDERER",
+            "sha256": "e66cc0c40274866e475eddb19be3b0704f2e512b3394f4f40c9d1c79fc088d14"
+          }
+        ],
+        "payloads": [
+          {
+            "path": "ui/assets/icon.bmp",
+            "base64": "Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAJZkAA=="
+          },
+          {
+            "path": "ui/assets/title.txt",
+            "base64": "5raI5oGv"
+          },
+          {
+            "path": "ui/view.json",
+            "base64": "eyJjaGlsZHJlbiI6W3siY29tcG9uZW50IjoidGV4dCIsInRleHQiOiLmtojmga8iLCJ0b25lIjoiZW1waGFzaXMifV0sImNvbXBvbmVudCI6InN0YWNrIiwiZGlyZWN0aW9uIjoiY29sdW1uIiwiZ2FwIjoic21hbGwifQ=="
+          }
+        ],
+        "signature": "ePo0soXuSXhQbaImvjvNx5I/SrsJ6Bjm1IA8uB0rPGCWNKfYVnAVKzorXZcVuNUkgh6zb8j3NlQG+AbJiig+CA=="
+      }
+    },
+    "signingInput": "{\"files\":[{\"path\":\"ui/assets/icon.bmp\",\"role\":\"RESOURCE\",\"sha256\":\"b5ea5817e331338276da8705330dce76db850a18b7c4956e73b7a06bc1d331e7\"},{\"path\":\"ui/assets/title.txt\",\"role\":\"RESOURCE\",\"sha256\":\"4da199fae933d4fa14bb7495676aed4269884851ee727a67297b4035c74d7d43\"},{\"path\":\"ui/view.json\",\"role\":\"RENDERER\",\"sha256\":\"e66cc0c40274866e475eddb19be3b0704f2e512b3394f4f40c9d1c79fc088d14\"}],\"manifest\":{\"apiVersion\":\"2.1\",\"capabilities\":[\"ui\"],\"executionType\":\"DECLARATIVE_UI\",\"minimumHostApi\":\"1.1\",\"permissions\":[\"ui.panel\",\"ui.conversation_surface\"],\"platforms\":[\"WEB\",\"DESKTOP\",\"MOBILE\"],\"pluginId\":\"70000000-0000-4000-8000-000000000001\",\"rendererEntry\":\"ui/view.json\",\"signerKey\":\"11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\",\"slots\":[\"panel\",\"conversation_surface\"],\"type\":\"manifest\",\"version\":\"1.0.0\"}}",
+    "receipt": {
+      "requestId": "71000000-0000-4000-8000-0000000000ff",
+      "pluginId": "70000000-0000-4000-8000-000000000001",
+      "version": "1.0.0",
+      "executionType": "DECLARATIVE_UI",
+      "packageHash": "f3ba38d9c54ad50af760000a4529f063fef41d4afce7a3ff5af83104ffbfa679",
+      "rendererHash": "e66cc0c40274866e475eddb19be3b0704f2e512b3394f4f40c9d1c79fc088d14",
+      "validatorVersion": "registry-2.1.0",
+      "result": "VERIFIED"
+    }
+  },
+  "mixedRegistration": [
+    {
+      "name": "publish original 2.0 bytes",
+      "package": "2.0:declarative",
+      "actor": "alice",
+      "expect": {
+        "status": 201,
+        "counts": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "deny newly signed 2.1 bytes under that same plugin and version",
+      "package": "2.1:colliding-version",
+      "actor": "alice",
+      "expect": {
+        "status": 409,
+        "counts": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "accept 2.1 under new plugin version",
+      "package": "2.1:declarative",
+      "actor": "alice",
+      "expect": {
+        "status": 201,
+        "counts": [
+          2,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "name": "keep matching authorized 2.1 request replay available during stop",
+      "package": "2.1:declarative",
+      "actor": "alice",
+      "expect": {
+        "status": 201,
+        "counts": [
+          2,
+          2,
+          2
+        ]
+      },
+      "disabledFormat": "2.1"
+    },
+    {
+      "name": "stop a new 2.1 identity even when the artifact already exists",
+      "package": "2.1:declarative",
+      "actor": "alice",
+      "expect": {
+        "status": 503,
+        "counts": [
+          2,
+          2,
+          2
+        ]
+      },
+      "disabledFormat": "2.1",
+      "requestId": "71000000-0000-4000-8000-0000000000ef"
+    },
+    {
+      "name": "stop fresh 2.1 artifact writes",
+      "package": "2.1:business",
+      "actor": "alice",
+      "expect": {
+        "status": 503,
+        "counts": [
+          2,
+          2,
+          2
+        ]
+      },
+      "disabledFormat": "2.1"
+    },
+    {
+      "name": "continue fresh 2.0 writes",
+      "package": "2.0:business",
+      "actor": "alice",
+      "expect": {
+        "status": 201,
+        "counts": [
+          3,
+          3,
+          3
+        ]
+      },
+      "disabledFormat": "2.1"
+    },
+    {
+      "name": "fetch original exact 2.0 version during stop",
+      "package": "2.0:declarative",
+      "actor": "alice",
+      "expect": {
+        "status": 200,
+        "counts": [
+          3,
+          3,
+          3
+        ]
+      },
+      "disabledFormat": "2.1",
+      "operation": "fetch-public"
+    },
+    {
+      "name": "fetch retained exact 2.1 version during stop",
+      "package": "2.1:declarative",
+      "actor": "alice",
+      "expect": {
+        "status": 200,
+        "counts": [
+          3,
+          3,
+          3
+        ]
+      },
+      "disabledFormat": "2.1",
+      "operation": "fetch-public"
+    },
+    {
+      "name": "withdrawn 2.1 grant precludes the same read",
+      "package": "2.1:declarative",
+      "actor": "alice",
+      "expect": {
+        "status": 403,
+        "counts": [
+          3,
+          3,
+          3
+        ]
+      },
+      "disabledFormat": "2.1",
+      "operation": "fetch-public",
+      "grantEnabled": false
+    }
+  ]
+}

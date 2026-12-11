@@ -54,11 +54,16 @@ class ArchitectureIntegrityTests(unittest.TestCase):
         # Minimal temporary authority copy; never mutate product or historical tree.
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
-            for name in ('spec/architecture','AGENTS.md','spec/handoff/agent-context.md','scalable-distributed-im-architecture.pdf','spec/progress/evidence/LOOP1-ARCH-REMEDIATION-001/approval-and-recovery.md','spec/progress/evidence/LOOP1-CLIENT-ARCH-CLARIFICATION-001/approval-and-recovery.md','spec/progress/evidence/LOOP1-CLIENT-ARCH-CLARIFICATION-001/human-mobile-kotlin-compose-decision.txt','spec/progress/evidence/LOOP1-CLIENT-SUPPLEMENT-PLAN-001/human-request.txt','spec/progress/evidence/LOOP1-GROUP-PLAN-001/human-request.txt'):
+            for name in ('spec/architecture','AGENTS.md','spec/handoff/agent-context.md','scalable-distributed-im-architecture.pdf','spec/progress/evidence/LOOP1-ARCH-REMEDIATION-001/approval-and-recovery.md','spec/progress/evidence/LOOP1-CLIENT-ARCH-CLARIFICATION-001/approval-and-recovery.md','spec/progress/evidence/LOOP1-CLIENT-ARCH-CLARIFICATION-001/human-mobile-kotlin-compose-decision.txt','spec/progress/evidence/LOOP1-CLIENT-SUPPLEMENT-PLAN-001/human-request.txt','spec/progress/evidence/LOOP1-GROUP-PLAN-001/human-request.txt','spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md'):
                 src=ROOT/name; dst=root/name; dst.parent.mkdir(parents=True,exist_ok=True)
                 if src.is_dir(): shutil.copytree(src,dst)
                 else: shutil.copyfile(src,dst)
             self.assertEqual([],frozen.verify(root))
+            approval = root / 'spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md'
+            original_approval = approval.read_bytes()
+            approval.write_bytes(original_approval + b'changed')
+            self.assertIn('conversation surface approval or ADR linkage mismatch', frozen.verify(root))
+            approval.write_bytes(original_approval)
             mobile = root/'spec/progress/evidence/LOOP1-CLIENT-ARCH-CLARIFICATION-001/human-mobile-kotlin-compose-decision.txt'
             mobile_raw = mobile.read_bytes(); mobile.write_bytes(mobile_raw + b'altered approval')
             self.assertTrue(any('Mobile Human approval' in e for e in frozen.verify(root)))
