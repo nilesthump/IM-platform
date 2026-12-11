@@ -23,7 +23,11 @@ PR125 已冻结 ADR-0019 与 Registry 2.1，并通过受保护合入和主目录
 
 ## Verification
 
-Go 全量测试、架构与冻结契约、新旧 Registry 签名及回执、两种 Core 的 HTTPS 读写和 PostgreSQL/A01 跨端恢复已验证。[命令及实测收据](evidence/LOOP1-PLUGIN-UI-001/registry21/acceptance.md)
+- Command: `python -Xutf8 -B tests/e2e/parity.py`
+  - Result: Go 和 Java 的 Registry 2.1 HTTPS 登记与读取均通过，Go 的 PostgreSQL 与 A01 备份恢复到 Java 后核对了 16 个版本。耗时 493.047 秒，退出码 0。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/registry21/registry21-tls-acceptance.json`
+
+其余架构、契约与数据库验证见[切片实测](evidence/LOOP1-PLUGIN-UI-001/registry21/acceptance.md)。
 
 ## Changed Files or Migrations
 
@@ -35,7 +39,7 @@ Go 与 Java Core 的 Registry、Compose 写入配置及双 profile 的 HTTPS 验
 
 ## Next Exact Action
 
-按任务分支最终候选 SHA 依次获取独立常规 Review 和另一审查者的错误专项。两项待执行，均通过后提交 GitHub CI。最终收据依次在 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/regular-<sha>.json`、同目录 `error-<sha>.json` 和 `integration-<sha>.json`。整合后核验实际 main 并安全同步主目录；随后正式裁决群呈现两项操作。
+候选 `35f24cb8` 的常规审查因验证记录和检查点格式失败，详见[审查收据](C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/regular-35f24cb8e194123f909a683f450c1030fa0d3b7a.json)。修复后按任务分支最终候选 SHA 重新获取独立常规 Review，再由另一位新审查者进行错误专项。两项待执行，均通过后提交 GitHub CI。最终收据依次在 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/regular-<sha>.json`、同目录 `error-<sha>.json` 和 `integration-<sha>.json`。整合后核验实际 main 并安全同步主目录；随后正式裁决群呈现两项操作。
 
 ## Last Known Good Commit
 
@@ -43,11 +47,11 @@ Go 与 Java Core 的 Registry、Compose 写入配置及双 profile 的 HTTPS 验
 
 ## Latest Checkpoint
 
-spec/progress/checkpoints/2026-12-12-ui-registry21.md
+`spec/progress/checkpoints/2026-12-12-ui-registry21.md`
 
 ## Uncommitted Changes / Ownership
 
-本次产品、验收和任务证据由 /root/go_product 集成到任务分支。主目录已有独立改动归原所有者。
+/root/go_product 已提交产品、验收和任务证据，/root/fix_product_handoff 负责本次恢复记录修复。主目录已有独立改动归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

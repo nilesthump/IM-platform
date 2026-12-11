@@ -79,7 +79,7 @@ PR125 的实际 main `4a282a3f61aa29586bc597e61c1e5c62c72d3f6e` 已通过托管 
 
 # Handoff
 
-PR125 已验收并同步，最近已知通过的主线为 `4a282a3f61aa29586bc597e61c1e5c62c72d3f6e`。任务分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`，产品与双端黑盒测试提交 `cb5d5e8a03544387c0293ce99f9272531e7ba9f2`。[本切片验收](../../progress/evidence/LOOP1-PLUGIN-UI-001/registry21/acceptance.md)记录实测与两项待裁决操作。[恢复点](../../progress/checkpoints/2026-12-12-ui-registry21.md)给出最终 SHA 与外部审查、集成收据的查找方式。当前候选两项独立审查及托管 CI 均待执行，S4 OPEN。/root 协调整合。
+PR125 已验收并同步，最近已知通过的主线为 `4a282a3f61aa29586bc597e61c1e5c62c72d3f6e`。任务分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`，产品与双端黑盒测试提交 `cb5d5e8a03544387c0293ce99f9272531e7ba9f2`。[本切片验收](../../progress/evidence/LOOP1-PLUGIN-UI-001/registry21/acceptance.md)记录实测与两项待裁决操作。[恢复点](../../progress/checkpoints/2026-12-12-ui-registry21.md)给出最终 SHA 与外部审查、集成收据的查找方式。候选 `35f24cb8` 的常规审查发现，恢复脚本未能识别 current.md 中的验证命令、结果、证据路径和最新检查点。修复由 /root/fix_product_handoff 负责。以修复后的 SHA 查询新的两项独立审查及集成收据，/root 协调整合，S4 OPEN。[原候选审查收据](C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/regular-35f24cb8e194123f909a683f450c1030fa0d3b7a.json)。
 
 # Next Action
 
