@@ -18,14 +18,14 @@ Run `tests/infrastructure/smoke.ps1 -Profile go` and then `-Profile java` from P
 
 Both Core profiles read the same PostgreSQL metadata and the Compose project's `registry-content` volume at `/var/lib/im/registry`. Each filename is the verified SHA-256 of the original bytes. Provision publisher accounts, keys, bindings and space-specific authorization through trusted operating data in migration 0003. Both Core profiles read versions 1.0, 2.0, and 2.1 after migration 0005. New registrations default to disabled in each format. After verifying retained references, set `IM_REGISTRY_WRITES=true` for 2.0 registrations or `IM_REGISTRY_21_WRITES=true` for 2.1 registrations and recreate the selected Core service. To withdraw new 2.1 writes, set only `IM_REGISTRY_21_WRITES=false` and recreate that service. Keep the upgraded readers while 2.1 artifacts exist. An authorized caller can still recover a committed receipt after content verification or retrieve an eligible version.
 
-For a consistent backup, stop new registrations and quiesce trusted legacy writes and metadata provisioning. Keep the database dump and the immutable volume archive together. The following Linux shell commands use the selected Go profile and a private operator backup directory.
+For a consistent backup, set both registration switches to `false`, recreate Core and quiesce trusted legacy writes and metadata provisioning. Keep the database dump and the immutable volume archive together. The following Linux shell commands use the selected Go profile and a private operator backup directory.
 
 ```sh
 docker compose -f deploy/compose.yaml --profile go exec -T postgres pg_dump -U im -Fc im > registry.dump
 docker compose -f deploy/compose.yaml --profile go exec -T core-go tar -C /var/lib/im/registry -cf - . > registry-volume.tar
 ```
 
-Restore into an empty database and a fresh volume with the write switch off. Restore the database with `pg_restore --exit-on-error`, and extract the trusted volume backup at its original root. Before opening new registrations, mount the restored volume read-only into the existing migration image and check every PostgreSQL reference. For a Compose project named `im-loop1` the command is
+Restore into an empty database and a fresh volume with both registration switches off. Restore the database with `pg_restore --exit-on-error`, and extract the trusted volume backup at its original root. Before opening new registrations, mount the restored volume read-only into the existing migration image and check every PostgreSQL reference. For a Compose project named `im-loop1` the command is
 
 ```sh
 docker compose -f deploy/compose.yaml run --rm --no-deps -T -v im-loop1_registry-content:/restore:ro migrate python verify_registry_volume.py /restore

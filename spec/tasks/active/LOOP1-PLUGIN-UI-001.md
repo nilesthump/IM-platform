@@ -17,11 +17,11 @@ Web、Desktop 和 Android 宿主应能在授权区域呈现声明式 UI 和获�
 
 业务依据为 `spec/domain/sync-plugin.md`、`spec/invariants/sync-plugin.md`、`spec/acceptance/s0-sync-plugin.md` 和 `spec/acceptance/client-gui.md`。执行 `spec/governance/minimality.md`、`spec/governance/execution-boundaries.md`、`spec/governance/independent-review.md`、`spec/governance/technology-selection.md` 与 `spec/governance/error-handling.md`。
 
-既有契约为 `contracts/plugin-api/v1.schema.json`、`contracts/plugin-api/policy-v1.json`、`contracts/plugin-api/registry-v2.schema.json`、`contracts/plugin-api/registry-policy-v2.json`、`contracts/http/registry.openapi.json`、`contracts/fixtures/registry/golden.json`、`contracts/fixtures/sync-plugin/golden.json` 和 `contracts/database/migrations/0003_plugin_registry.up.sql`。人工决定及设计书来源见[领取记录](../../progress/evidence/LOOP1-PLUGIN-UI-001/intake.md)。当前冻结依据为[Human 批准](../../progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md)和 [ADR-0019](../../architecture/decisions/ADR-0019-conversation-surface.md)。
+当前接入须读取 `contracts/plugin-api/registry-v2.1.schema.json`、`contracts/plugin-api/registry-policy-v2.1.json`、`contracts/fixtures/registry/surface-v2.1.json`，以及 `contracts/database/migrations/0005_registry_2_1.up.sql` 和配套回退脚本。既有契约为 `contracts/plugin-api/v1.schema.json`、`contracts/plugin-api/policy-v1.json`、`contracts/plugin-api/registry-v2.schema.json`、`contracts/plugin-api/registry-policy-v2.json`、`contracts/http/registry.openapi.json`、`contracts/fixtures/registry/golden.json`、`contracts/fixtures/sync-plugin/golden.json` 和 `contracts/database/migrations/0003_plugin_registry.up.sql`。人工决定及设计书来源见[领取记录](../../progress/evidence/LOOP1-PLUGIN-UI-001/intake.md)。当前冻结依据为[Human 批准](../../progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md)和 [ADR-0019](../../architecture/decisions/ADR-0019-conversation-surface.md)。
 
 # Technology Authorization
 
-Go 与 Java Core 沿用已接受的 PostgreSQL、文件卷、签名库和各自的 Schema 校验。界面与原生宿主依赖以 ADR-0019 为依据。
+Go 与 Java Core 沿用已接受的 PostgreSQL、文件卷、签名库和各自的 Schema 校验。Windows 的 Tauri/TypeScript 宿主使用独立 WebView2 控件，Android 的 Kotlin/Compose 宿主使用受限系统 WebView，Web 使用独立来源的 sandbox iframe 且插件选择仅驻内存，依据为 ADR-0019。
 
 # Dependencies
 
@@ -31,6 +31,7 @@ PR125 的实际 main `4a282a3f61aa29586bc597e61c1e5c62c72d3f6e` 已通过托管 
 
 - spec/tasks/active/LOOP1-PLUGIN-UI-001.md
 - spec/progress/current.md
+- spec/progress/checkpoints/2026-12-12-ui-registry21.md
 - spec/progress/evidence/LOOP1-PLUGIN-UI-001/registry21/**
 - backend/go/core/registry.go
 - backend/go/core/registry_package.go
@@ -43,7 +44,7 @@ PR125 的实际 main `4a282a3f61aa29586bc597e61c1e5c62c72d3f6e` 已通过托管 
 - tests/e2e/registry_tls.py
 - tests/e2e/registry_sign.mjs
 
-本次工作覆盖 Core 既有 Registry 入口、Compose 版本写入开关及双后端验收。会话呈现快照和按预期修订更新的接口草案保存在任务证据目录。
+上述 `allowed_paths` 按 SRC-01 至 SRC-07 限定源文件归属和依赖方向。本次工作覆盖 Core 既有 Registry 入口、Compose 版本写入开关及双后端验收。会话呈现快照和按预期修订更新的接口草案保存在任务证据目录。
 
 # Error Handling Review
 
@@ -55,7 +56,8 @@ PR125 的实际 main `4a282a3f61aa29586bc597e61c1e5c62c72d3f6e` 已通过托管 
 2. 在真实浏览器、Windows 桌面宿主及 Android Studio 模拟器分别以原生测试手段验证同一场景：授权呈现，撤回后回到宿主默认界面或文本回退。各自记录来源身份、授权调用、拒绝非授权来源或空间、撤权以及隔离宿主敏感接口的实测证据。记下具体版本、命令、结果与未执行项。Web 的插件选择只驻内存。不可用某一端成功推定另一端结果。
 3. 产品阶段需要来自 Registry 已准入的实际制品、端侧复验、同区域单个呈现、显式默认优先、同群修订与本机结果分别记录、撤权与历史回退，以及纯 UI 包无后端加载、执行、订阅、后台任务的证据。显著视觉变化按 client-gui 做真实设备或模拟器截图审批。S4 Gate、生命周期和正式样包验收另行进行。
 4. PR125 冻结切片独立核验 §6.1 与 §8.1–8.2 的获批边界和 ADR-0019 来源，单独验证 Registry 2.1 的有效与拒绝样例、实例授权、既有两个 HTTPS 操作的分派、新旧签名及读写兼容。用 PostgreSQL 16 实际验证升级、旧行保留、有新格式引用时拒绝回退及无新行时恢复旧约束。
-5. 最终交付需常规独立 Review 检查实际职责、依赖、最小性与兼容，另一全新错误专项通过后才提交托管 CI；核对适用作业、受保护合入、实际 main 验收和主目录安全同步。冻结候选的两项独立审查与托管验收须绑定同一最终提交。
+5. 最终交付需常规独立 Review 检查实际职责、依赖、最小性与兼容，另一全新错误专项通过后才提交托管 CI；核对适用作业、受保护合入、实际 main 验收和主目录安全同步。产品候选的两项独立审查与托管验收须绑定同一最终提交。
+6. 在 Go 和 Java 的实际 HTTPS 入口检验三类 2.1 包、签名与回执、不可变版本冲突、成员资格和用途、原始内容读取、停写后的重放与 2.0 新登记，验证混合版本备份恢复。两项拟议操作的输入、授权、并发及失败恢复以草案保存。
 
 # Forbidden
 
@@ -67,7 +69,7 @@ PR125 的实际 main `4a282a3f61aa29586bc597e61c1e5c62c72d3f6e` 已通过托管 
 
 # Verification
 
-运行 `tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`、`python -Xutf8 -B tools/verify_frozen_architecture.py`、`python -Xutf8 -B ci/check_architecture.py --scope all --json`、`python -Xutf8 -B contracts/plugin-api/verify.py`、`node contracts/plugin-api/verify-registry.mjs` 及真实 PostgreSQL 16 上启用 DB_TEST_ENABLE 的 `python -Xutf8 -B -m unittest discover -s tests/database -v`。结果按架构与契约分别记录。
+运行 `tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`、`python -Xutf8 -B tools/verify_frozen_architecture.py`、`python -Xutf8 -B ci/check_architecture.py --scope all --json`、`python -Xutf8 -B contracts/plugin-api/verify.py`、`node contracts/plugin-api/verify-registry.mjs` 及真实 PostgreSQL 16 上启用 DB_TEST_ENABLE 的 `python -Xutf8 -B -m unittest discover -s tests/database -v`。另行执行 `go -C backend/go test ./...` 和 `python -Xutf8 -B tests/e2e/parity.py`。后者包括 PostgreSQL 和 A01 跨端恢复。证据见[本切片实测记录](../../progress/evidence/LOOP1-PLUGIN-UI-001/registry21/acceptance.md)。
 
 # Evidence
 
@@ -77,8 +79,8 @@ PR125 的实际 main `4a282a3f61aa29586bc597e61c1e5c62c72d3f6e` 已通过托管 
 
 # Handoff
 
-PR125 冻结已验收并同步。任务分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。当前切片由 /root/go_product 负责集成，/root 负责最终双审、CI、受保护合入及主目录同步。
+PR125 已验收并同步，最近已知通过的主线为 `4a282a3f61aa29586bc597e61c1e5c62c72d3f6e`。任务分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`，产品与双端黑盒测试提交 `cb5d5e8a03544387c0293ce99f9272531e7ba9f2`。[本切片验收](../../progress/evidence/LOOP1-PLUGIN-UI-001/registry21/acceptance.md)记录实测与两项待裁决操作。[恢复点](../../progress/checkpoints/2026-12-12-ui-registry21.md)给出最终 SHA 与外部审查、集成收据的查找方式。当前候选两项独立审查及托管 CI 均待执行，S4 OPEN。/root 协调整合。
 
 # Next Action
 
-完成 Go/Java Registry 2.1 HTTPS 验收和草案核对，对最终候选依次做独立常规 Review 和错误专项。
+对包含证据的最终候选依次安排独立常规 Review、另一位全新审查者的错误专项、适用托管 CI、受保护合入、实际 main 核验及主目录安全同步。随后裁决两项拟议操作，再继续三端产品与 S4 验收。

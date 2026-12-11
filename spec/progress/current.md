@@ -8,14 +8,14 @@ Current Batch: `LOOP1-PLUGIN-UI-001`
 Batch Status: Registry 2.1 双后端接入与群呈现契约准备
 Current Task: `LOOP1-PLUGIN-UI-001`
 Current Task State: `active`
-Execution Status: PR125 完成冻结验收并同步，双后端接入进行中
+Execution Status: Registry 2.1 双后端产品及本地验收完成，最终候选等候独立双审
 Assigned Worktree: H:/.codex/worktrees/u/IM-platform
 Task Branch: task/LOOP1-PLUGIN-UI-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-PR125 已冻结 ADR-0019 与 Registry 2.1，并通过最终双审、三次托管 CI、受保护合入及主目录同步。[独立收据](evidence/LOOP1-PLUGIN-UI-001/registry21/pr125-main-audit.json)
+PR125 已冻结 ADR-0019 与 Registry 2.1，并通过受保护合入和主目录同步。两种 Core 的真实 2.1 登记与读取已在 `cb5d5e8a03544387c0293ce99f9272531e7ba9f2` 运行。两项拟议群呈现操作的草案与实测结果见[切片验收](evidence/LOOP1-PLUGIN-UI-001/registry21/acceptance.md)。
 
 ## Current Blockers
 
@@ -23,15 +23,7 @@ PR125 已冻结 ADR-0019 与 Registry 2.1，并通过最终双审、三次托管
 
 ## Verification
 
-- Command: `python -Xutf8 -B tools/verify_frozen_architecture.py`
-  - Result: v1.1 规范、历史 PDF 及批准引用通过。架构检查无违规；99 项架构测试中 98 项通过，一项平台测试跳过。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/verification.md`
-- Command: `node contracts/plugin-api/verify-registry.mjs`
-  - Result: 修复后通过 14 个跨版本转换，含普通成员读取成功、原发布者绑定撤销后拒绝读取与拒绝回执重放。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/verification.md`
-- Command: `DB_TEST_ENABLE=1 python3 -Xutf8 -B -m unittest discover -s tests/database -v`
-  - Result: PostgreSQL 16.14 上 17 项全部通过，包括 0005 升级、保留旧数据和拒绝有损回退。合入文件已核对实测摘要。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/pg16-migration.json`
+Go 全量测试、架构与冻结契约、新旧 Registry 签名及回执、两种 Core 的 HTTPS 读写和 PostgreSQL/A01 跨端恢复已验证。[命令及实测收据](evidence/LOOP1-PLUGIN-UI-001/registry21/acceptance.md)
 
 ## Changed Files or Migrations
 
@@ -43,7 +35,7 @@ Go 与 Java Core 的 Registry、Compose 写入配置及双 profile 的 HTTPS 验
 
 ## Next Exact Action
 
-归集双端 HTTPS 实测与两项接口草案，提交精确候选并依次安排独立双审、CI、受保护合入和安全同步。
+按任务分支最终候选 SHA 依次获取独立常规 Review 和另一审查者的错误专项。两项待执行，均通过后提交 GitHub CI。最终收据依次在 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/regular-<sha>.json`、同目录 `error-<sha>.json` 和 `integration-<sha>.json`。整合后核验实际 main 并安全同步主目录；随后正式裁决群呈现两项操作。
 
 ## Last Known Good Commit
 
@@ -51,11 +43,11 @@ Go 与 Java Core 的 Registry、Compose 写入配置及双 profile 的 HTTPS 验
 
 ## Latest Checkpoint
 
-`spec/progress/checkpoints/2026-12-12-ui-surface.md`
+spec/progress/checkpoints/2026-12-12-ui-registry21.md
 
 ## Uncommitted Changes / Ownership
 
-/root/go_product 负责当前任务树内的集成工作，/root 负责协调、独立审查及集成。主目录原有改动归原所有者。
+本次产品、验收和任务证据由 /root/go_product 集成到任务分支。主目录已有独立改动归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

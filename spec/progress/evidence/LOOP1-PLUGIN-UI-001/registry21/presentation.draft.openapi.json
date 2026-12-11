@@ -299,7 +299,8 @@
           "revision": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Group configuration revision, counted independently of Sync event revisions. A plugin.changed event prompts a fresh authorized GET."
           },
           "presentation": {
             "oneOf": [
@@ -329,7 +330,8 @@
           "expectedRevision": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Use the revision returned by GET for this group. Sync event revisions are maintained separately."
           },
           "selection": {
             "oneOf": [
