@@ -62,12 +62,14 @@ LOOP1-PLUGIN-REG-001 done，LOOP1-CLIENT-GUI-001 done，LOOP1-S2-GATE-001 done�
 
 # Evidence
 
-[领取基线、用户原话及契约限制](../../progress/evidence/LOOP1-PLUGIN-UI-001/intake.md)与 [PR123 独立主线收据](../../progress/evidence/LOOP1-PLUGIN-UI-001/pr123-main-audit.json) 可复验。当前三端原型未完成。
+[领取依据与用户原话](../../progress/evidence/LOOP1-PLUGIN-UI-001/intake.md)、[PR123 已同步收据](../../progress/evidence/LOOP1-PLUGIN-UI-001/pr123-main-audit.json)、[三端原型结果及复验入口](../../progress/evidence/LOOP1-PLUGIN-UI-001/prototype/report.md)和[待审契约建议](../../progress/evidence/LOOP1-PLUGIN-UI-001/prototype/contract-proposal.md)分别记录来源、实测范围和待决定的边界。
 
 # Handoff
 
-分支 `task/LOOP1-PLUGIN-UI-001`，分配根 `H:/.codex/worktrees/u/IM-platform`。已核验 PR123 的实际 main `1b90b9e058d802053f30bf642d9687873d3a5532` 为最后已知良好且已同步提交。/root/ui_intake_writer 负责领取文件，/root 协调后续单写者。无产品、契约或迁移改动；UI 候选的双审、托管 CI、集成与同步待执行。沿用 WASM 冻结检查点，S4 OPEN。
+分支 `task/LOOP1-PLUGIN-UI-001`，分配根 `H:/.codex/worktrees/u/IM-platform`。最后已验收并同步的基线为 PR123 的 `1b90b9e058d802053f30bf642d9687873d3a5532`。领取记录归 /root/ui_intake_writer，原型归各端实验者，/root/evidence_author 汇总本切片，/root 负责双审及集成。无产品、公开契约、迁移或冻结规范改动。
+
+提交本记录时，原型候选尚待两项独立审查和适用 CI。恢复时以精确候选 SHA 查阅本机 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/` 下的 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`，核对是否覆盖该提交及实际 main。实验或本地检查成功不代替上述验收。
 
 # Next Action
 
-在原型目录准备同一呈现与撤回场景及宿主发出的受限调用，分别在 Web、Windows 桌面和 Android 模拟器测量实际来源与授权边界，用结果细化新版契约建议，交 Human/Architect 确认后进入正式冻结。
+对提交的准备切片安排独立常规审查，再由另一位独立审查人进行错误处理专项。两项通过后提交该 SHA 的托管 CI，并按受保护流程合入、核验实际 main 和安全同步。向 Human / Architect 提交三端测量和新版插槽、权限与兼容提案；只有对应决定与机器契约独立冻结后，才进入正式产品实现。S4 Gate 保持 OPEN。

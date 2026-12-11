@@ -5,46 +5,46 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-UI-001`
-Batch Status: 新版契约准备与三端原型已获准
+Batch Status: 三端原型及契约建议已送审准备
 Current Task: `LOOP1-PLUGIN-UI-001`
 Current Task State: `active`
-Execution Status: 已领取，原型和契约建议待验证
+Execution Status: 准备切片已实测，正式契约及产品尚未生效
 Assigned Worktree: H:/.codex/worktrees/u/IM-platform
 Task Branch: task/LOOP1-PLUGIN-UI-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-PR123 的 WASM 收尾已通过双审、托管验收、受保护合入及主目录安全同步。[独立收据](evidence/LOOP1-PLUGIN-UI-001/pr123-main-audit.json)已归档。当前任务已核对 Registry 及三端宿主依赖，记录了新版契约准备与三端原型的人工授权。
+现行 Registry 2.0、Plugin API v1 和 Web 持久化限制保持。Web、Windows 和 Android 以测试输入实跑授权呈现与撤回，保留了 Tauri 内嵌文档出现宿主初始化对象的观测，并与独立原生 WebView2 控件对照。[实测与复验](evidence/LOOP1-PLUGIN-UI-001/prototype/report.md) · [新版契约建议](evidence/LOOP1-PLUGIN-UI-001/prototype/contract-proposal.md)
 
 ## Current Blockers
 
-原型和契约准备可执行。正式产品接入须待新插槽、授权和来源隔离边界冻结并经独立验收。
+正式产品接入等待 Human / Architect 对新版群会话插槽、权限、兼容和端侧隔离边界作出决定，再完成架构与机器契约冻结验收。当前切片范围和用户批准的原话见[领取记录](evidence/LOOP1-PLUGIN-UI-001/intake.md)。
 
 ## Verification
 
-- Command: `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`
-  - Result: 领取前的干净 PR123 基线通过，共 5 队列、47 个任务、0 条工作树变动。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/intake.md`
-- Command: `python -Xutf8 -B tools/verify_frozen_architecture.py`
-  - Result: v1.1 规范及历史 PDF 来源核验通过。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/intake.md`
+- Command: `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Development`
+  - Result: 本地恢复检查通过，五个队列共 48 张任务卡。当前唯一 UI 卡为 active。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/prototype/report.md`
+- Command: `python -Xutf8 -B ci/check_architecture.py --scope all --json`、`python -Xutf8 -B contracts/plugin-api/verify.py`、`node contracts/plugin-api/verify-registry.mjs`
+  - Result: 架构检查、既有 v1 及 Registry 2.0 离线校验通过。三端实跑范围和限制分别见实测记录。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/prototype/report.md`
 
 ## Changed Files or Migrations
 
-本切片包含 UI 任务卡、本进度文件、领取记录与 PR123 原始验收收据。未修改产品、架构、契约或数据库。
+更新任务卡、进度及本任务下的准备材料和证据。未修改产品、公开契约、冻结规范或数据库。
 
 ## Known Failures, Risks, and Assumptions
 
-既有七种插槽与对应权限无法声明独立群会话呈现。沿用旧包身份和注册约束，新格式的增量迁移与兼容在契约准备阶段论证。三端原型尚无执行结果。
+Tauri iframe 的宿主初始化标记仍可见；独立 WebView2 控件的测量限独立测试进程。Android 原型经历了来源核验和 Activity 重建时的失败，保留原始观测。测试未覆盖生产签名包的端到端路径，实际宿主集成和兼容迁移仍需验证。
 
 ## Next Exact Action
 
-在任务证据目录以各端原生测试手段验证同一呈现与撤回场景，验证 Web、无宿主 IPC 的 Windows 桌面隔离文档和 Android 模拟器的授权来源、宿主权限隔离及撤权行为，以实测提出新版插槽与授权契约。候选常规独立审查和另一位独立错误专项均待执行；两项均通过后才提交适用 CI。
+提交时 UI 候选待常规独立审查及另一位审查人的错误专项。两项均通过才触发候选 CI，随后核验受保护合入、实际 main 及安全同步。恢复时按最终候选 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/` 查 `regular-<sha>.json`、`error-<sha>.json` 与 `integration-<sha>.json`。产品接入须等待架构和契约验收。
 
 ## Last Known Good Commit
 
-`1b90b9e058d802053f30bf642d9687873d3a5532` 为已验收并同步的实际 main。
+`1b90b9e058d802053f30bf642d9687873d3a5532` 为本候选准备时最近已验收且安全同步的实际 main。[PR123 独立收据](evidence/LOOP1-PLUGIN-UI-001/pr123-main-audit.json)
 
 ## Latest Checkpoint
 
@@ -52,8 +52,8 @@ PR123 的 WASM 收尾已通过双审、托管验收、受保护合入及主目�
 
 ## Uncommitted Changes / Ownership
 
-/root/ui_intake_writer 负责本次领取文件，/root 负责原型委派与后续独立验收。主目录原有改动仍归原所有者。
+/root/evidence_author 负责准备切片的任务工作树，/root 协调独立验收。主目录原有改动仍归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
-用户已批准新版契约准备与三端原型，保留旧版和现有 Web 存储限制。[答复与依据](evidence/LOOP1-PLUGIN-UI-001/intake.md)可复核。尚无新版机器契约或产品选型生效。
+现行 2.0 枚举不能表达独立的群会话呈现区域。[提案](evidence/LOOP1-PLUGIN-UI-001/prototype/contract-proposal.md)保留七个旧插槽和既有权限语义，建议在新格式独立声明插槽及授权。本切片未将建议写入公开契约或批准的 ADR。
