@@ -22,6 +22,7 @@ FIXTURE = json.loads(
     )
 )
 VECTORS = {v["name"]: v for v in FIXTURE["positive"]}
+SURFACE = json.loads((HERE.parents[1] / "contracts/fixtures/registry/surface-v2.1.json").read_text(encoding="utf-8"))
 POST = "/v1/registry/artifacts"
 VOLUME = "/var/lib/im/registry"
 
@@ -122,6 +123,89 @@ def install_legacy(sql, write, user, reviewer, conv, old):
         VALUES ('{plugin}','{ver}','{old["packageHash"]}','{old["backendHash"]}','{old["rendererHash"]}','{manifest}','VERIFIED');
         INSERT INTO registry_version_access VALUES ('{plugin}','{ver}','{user}','{reviewer}');
         INSERT INTO registry_grants VALUES ('{user}','{conv}','{plugin}','{ver}','PUBLIC',true,false,false)""")
+
+
+def surface_controls():
+    return json.loads(subprocess.check_output(["node", str(HERE / "registry_sign.mjs"), "surface"]))
+
+
+def public_read(call, conv, token, req, *, allowed=True):
+    manifest = req["package"]["manifest"]
+    rid = str(uuid.uuid4())
+    path = read_path(conv, manifest["pluginId"], manifest["version"], rid, "PUBLIC", req["packageHash"])
+    reply = call("GET", path, token)
+    if allowed:
+        check(reply == (200, dict(requestId=rid, packageHash=req["packageHash"], package=req["package"])),
+              "exact public fetch " + manifest["pluginId"] + "/" + manifest["version"])
+    else:
+        error(reply, 403, "AUTHORIZATION_DENIED", rid)
+
+
+def exercise_surface(profile, call, sql, users, tokens, conv, read_blob, change_core):
+    declarative = SURFACE["positive"][0]
+    seed = declarative["request"]
+    controls = surface_controls()
+    fresh20 = controls["fresh20"]
+
+    def totals():
+        return [int(n) for n in sql("SELECT (SELECT count(*) FROM plugin_artifacts)||','||"
+                                    "(SELECT count(*) FROM registry_receipts)").split(",")]
+
+    start_artifacts, start_receipts = totals()
+    error(call("POST", POST, tokens[0], seed), 503, "REGISTRY_WRITES_DISABLED", seed["requestId"])
+    change_core(False, writes21=True)
+    error(call("POST", POST, tokens[0], fresh20), 503, "REGISTRY_WRITES_DISABLED", fresh20["requestId"])
+    for case in controls["invalid"]:
+        req = case["request"]
+        error(call("POST", POST, tokens[0], req), 400, "VALIDATION_FAILED", req["requestId"])
+    collision = SURFACE["collidingVersion"]["request"]
+    error(call("POST", POST, tokens[0], collision), 409, "REGISTRY_CONFLICT", collision["requestId"])
+    public_read(call, conv, tokens[0], VECTORS["declarative"]["request"])
+
+    # Read as the opposite DIRECT member, who holds no publisher binding for this plugin.
+    for vector in SURFACE["positive"]:
+        req, receipt = vector["request"], vector["receipt"]
+        publisher = 1 if vector["name"] == "custom" else 0
+        member = 1 - publisher
+        plugin, version, digest = receipt["pluginId"], receipt["version"], receipt["packageHash"]
+        check(call("POST", POST, tokens[publisher], req) == (201, receipt), "2.1 receipt " + vector["name"])
+        row = f"plugin_id='{plugin}' AND version='{version}'"
+        check(sql(f"SELECT registry_format||','||validator_version||','||publisher_id||','||package_hash "
+                  f"FROM plugin_artifacts WHERE {row}") == f"2.1,registry-2.1.0,{users[publisher]},{digest}",
+              "2.1 published metadata " + vector["name"])
+        check(hashlib.sha256(read_blob(digest)).hexdigest() == digest, "2.1 persisted A01 " + vector["name"])
+        public_read(call, conv, tokens[member], req, allowed=False)
+        sql(f"INSERT INTO registry_version_access VALUES ('{plugin}','{version}','{users[publisher]}','{users[2]}');"
+            f"INSERT INTO registry_grants VALUES ('{users[member]}','{conv}','{plugin}','{version}','PUBLIC',true,false,false)")
+        public_read(call, conv, tokens[member], req)
+
+    change_core(True)
+    check(call("POST", POST, tokens[0], seed) == (201, declarative["receipt"]), "2.1 authorized replay after stop")
+    new_identity = dict(seed, requestId=str(uuid.uuid4()))
+    error(call("POST", POST, tokens[0], new_identity), 503, "REGISTRY_WRITES_DISABLED", new_identity["requestId"])
+    check(call("POST", POST, tokens[0], fresh20) == (201, dict(VECTORS["declarative"]["receipt"],
+          requestId=fresh20["requestId"], packageHash=fresh20["packageHash"], version=fresh20["package"]["manifest"]["version"])),
+          "fresh signed 2.0 write with 2.1 stopped")
+    for vector in SURFACE["positive"]:
+        public_read(call, conv, tokens[0 if vector["name"] == "custom" else 1], vector["request"])
+
+    plugin, version = declarative["receipt"]["pluginId"], declarative["receipt"]["version"]
+    grant = (f"actor_id='{users[1]}' AND conversation_id='{conv}' AND plugin_id='{plugin}' "
+             f"AND version='{version}' AND purpose='PUBLIC'")
+    sql(f"UPDATE registry_grants SET granted=false WHERE {grant}")
+    public_read(call, conv, tokens[1], seed, allowed=False)
+    sql(f"UPDATE registry_grants SET granted=true WHERE {grant}")
+    key = seed["package"]["manifest"]["signerKey"]
+    binding = f"plugin_id='{plugin}' AND publisher_id='{users[0]}' AND public_key=decode('{key}','base64')"
+    sql(f"UPDATE registry_publishers SET active=false WHERE {binding}")
+    public_read(call, conv, tokens[1], seed, allowed=False)
+    error(call("POST", POST, tokens[0], seed), 403, "AUTHORIZATION_DENIED", seed["requestId"])
+    sql(f"UPDATE registry_publishers SET active=true WHERE {binding}")
+    public_read(call, conv, tokens[1], seed)
+    check(totals() == [start_artifacts + 4, start_receipts + 4], "mixed-format durable artifact/receipt counts")
+    change_core(False)
+    print(f"PASS Registry {profile} TLS 2.1 three signed execution types, nine rejection cases, immutable versions, "
+          "member grants, original publisher, durable replay and independent 2.0/2.1 stops", flush=True)
 
 
 def exercise(
@@ -439,6 +523,7 @@ def exercise(
         f"PASS Registry {profile}: signed validation, registration, authorization, durability and v1/v2",
         flush=True,
     )
+    exercise_surface(profile, call, sql, users, tokens, conv, read_blob, change_core)
 
 
 def snapshot(destination, compose, conversation, username):
@@ -527,7 +612,7 @@ def recover(
                 "services": {
                     "core-java": {
                         "volumes": [mount],
-                        "environment": {"IM_REGISTRY_WRITES": "false"},
+                        "environment": {"IM_REGISTRY_WRITES": "false", "IM_REGISTRY_21_WRITES": "false"},
                     }
                 }
             }
@@ -577,6 +662,14 @@ def recover(
         ),
         "restored 2.0",
     )
+    declarative = SURFACE["positive"][0]
+    signed = declarative["request"]
+    check(exchange(port, context, "POST", POST, token, signed) == (201, declarative["receipt"]),
+          "restored 2.1 receipt")
+    fresh21 = dict(signed, requestId=str(uuid.uuid4()))
+    error(exchange(port, context, "POST", POST, token, fresh21), 503, "REGISTRY_WRITES_DISABLED", fresh21["requestId"])
+    custom = next(v for v in SURFACE["positive"] if v["name"] == "custom")
+    public_read(lambda *args: exchange(port, context, *args), conv, token, custom["request"])
     for old in legacy_versions():
         legacy_path = read_path(conv, old["pluginId"], old["version"], rid, "PUBLIC")
         check(exchange(port, context, "GET", legacy_path, token) == (200, dict(old, requestId=rid)),
@@ -609,6 +702,8 @@ def recover(
     ]
     manifests = [VECTORS[name]["request"]["package"]["manifest"]
                  for name in ("declarative", "rotated", "business", "custom")]
+    manifests.extend(v["request"]["package"]["manifest"] for v in SURFACE["positive"])
+    manifests.append(surface_controls()["fresh20"]["package"]["manifest"])
     inventory = {(m["pluginId"], m["version"]): "ok" for m in manifests + list(legacy_versions())}
 
     def check_inventory(label, exit_code):

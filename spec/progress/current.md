@@ -5,21 +5,21 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-UI-001`
-Batch Status: 群会话呈现架构与 Registry 2.1 契约冻结候选
+Batch Status: Registry 2.1 双后端接入与群呈现契约准备
 Current Task: `LOOP1-PLUGIN-UI-001`
 Current Task State: `active`
-Execution Status: 常规审查发现 PUBLIC 读取验证器错误；已修复并等待修复候选双审
+Execution Status: PR125 完成冻结验收并同步，双后端接入进行中
 Assigned Worktree: H:/.codex/worktrees/u/IM-platform
 Task Branch: task/LOOP1-PLUGIN-UI-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-PR124 已验收 Web、Windows 和 Android 的受限呈现原型与契约建议，实际 main 已安全同步。本候选记录独立群会话区域的授权、三端宿主隔离、Registry 2.1 兼容和增量数据库约束。[PR124 收据](evidence/LOOP1-PLUGIN-UI-001/freeze/pr124-main-audit.json) · [Human 冻结授权](evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md)
+PR125 已冻结 ADR-0019 与 Registry 2.1，并通过最终双审、三次托管 CI、受保护合入及主目录同步。[独立收据](evidence/LOOP1-PLUGIN-UI-001/registry21/pr125-main-audit.json)
 
 ## Current Blockers
 
-首次常规审查对架构判定 PASS，对机器契约判定 FAIL。修复候选进入新的双审流程。产品接入依赖架构与机器契约验收。
+双后端接入依赖已就绪。群会话呈现的两个新操作处于契约准备阶段。
 
 ## Verification
 
@@ -35,7 +35,7 @@ PR124 已验收 Web、Windows 和 Android 的受限呈现原型与契约建议�
 
 ## Changed Files or Migrations
 
-ADR-0019、§6.1、§8.1–8.2 及规范索引记录选型。机器契约包含两项 HTTPS 操作的版本分派、Registry 2.1、实例授权、样例，以及 0005 对既有制品格式约束的增量扩展。
+Go 与 Java Core 的 Registry、Compose 写入配置及双 profile 的 HTTPS 验收。数据库使用 0005。两项操作草案位于 registry21 证据目录。
 
 ## Known Failures, Risks, and Assumptions
 
@@ -43,11 +43,11 @@ ADR-0019、§6.1、§8.1–8.2 及规范索引记录选型。机器契约包含�
 
 ## Next Exact Action
 
-初次提交 `537527ada41af73add40cbb4a788c6520181eeb6` 的常规独立审查为 FAIL。对修复提交安排全新常规独立审查，再由另一位独立审查者进行错误处理专项。两项均待执行。通过后核验精确候选、PR 和实际 main 托管 CI，受保护合入并安全同步。恢复时以最终候选 SHA 在本机 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/` 查询 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`。
+归集双端 HTTPS 实测与两项接口草案，提交精确候选并依次安排独立双审、CI、受保护合入和安全同步。
 
 ## Last Known Good Commit
 
-`6ccfc4259d50b675119969c671aff9917605b813` 是 PR124 验收并同步的实际 main。
+`4a282a3f61aa29586bc597e61c1e5c62c72d3f6e` 是已验收并安全同步的 PR125 实际 main。
 
 ## Latest Checkpoint
 
@@ -55,8 +55,8 @@ ADR-0019、§6.1、§8.1–8.2 及规范索引记录选型。机器契约包含�
 
 ## Uncommitted Changes / Ownership
 
-/root/freeze_author 编制原冻结候选，/root/fix_registry_reader 负责本次修复，/root 负责独立验收与集成。主目录已有本地内容仍归原所有者。
+/root/go_product 负责当前任务树内的集成工作，/root 负责协调、独立审查及集成。主目录原有改动归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
-Human 已批准 ADR-0019 所记录的正式冻结。公开格式和存储语义从 `contracts/` 恢复。任务状态维持 active，S4 Gate OPEN。
+既有 Registry 两项操作依据 ADR-0019 和已接受的 2.1 契约。新操作草案的权限、并发与恢复边界待正式裁决。

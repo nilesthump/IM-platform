@@ -1,0 +1,175 @@
+{
+  "result": "PASS",
+  "reviewer": "/root/freeze_hosted",
+  "task": "LOOP1-PLUGIN-UI-001",
+  "scope": "ADR-0019 and Registry 2.1 machine contract freeze, compatible new slot and migration 0005.",
+  "state": "active",
+  "stageGate": "S4 OPEN",
+  "independence": "Read-only audit. Not an author, pre-CI reviewer, merge or primary sync operator.",
+  "checkedAt": "2026-12-11T18:12:18.105183+00:00",
+  "taskBranch": "task/LOOP1-PLUGIN-UI-001",
+  "candidate": "cdb2f6f5457c9dae93ba5bd47cbfa51c4746a969",
+  "base": "6ccfc4259d50b675119969c671aff9917605b813",
+  "actualMain": "4a282a3f61aa29586bc597e61c1e5c62c72d3f6e",
+  "pr": "https://github.com/nilesthump/IM-platform/pull/125",
+  "protected": true,
+  "requiredContexts": [
+    "gate"
+  ],
+  "verifiedCommit": true,
+  "parents": [
+    "6ccfc4259d50b675119969c671aff9917605b813",
+    "cdb2f6f5457c9dae93ba5bd47cbfa51c4746a969"
+  ],
+  "tree": "66cdcdd6d3fadf7358c7599e15987be52991dcc3",
+  "mergedAt": "2026-12-11T17:57:27Z",
+  "hosted": [
+    {
+      "phase": "push",
+      "id": 48839390829,
+      "sha": "cdb2f6f5457c9dae93ba5bd47cbfa51c4746a969",
+      "attempt": 1,
+      "base": "f95d49877364a6e96f886903bd804c2eb597a444",
+      "eventBase": "f95d49877364a6e96f886903bd804c2eb597a444",
+      "createdAt": "2026-12-11T17:43:17Z",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/48839390829",
+      "jobs": {
+        "architecture": "success",
+        "classify": "success",
+        "compatibility": "success",
+        "deploy": "success",
+        "desktop (ubuntu-latest)": "success",
+        "desktop (windows-latest)": "success",
+        "gate": "success",
+        "go": "success",
+        "java": "success",
+        "mobile": "success",
+        "shared": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "web": "success"
+      },
+      "file": "hosted-push-48839390829-attempt1.json",
+      "sha256": "517ec526ec4942034d4ebe82dc17e0914375494abf291a7af921f8c248d925f9"
+    },
+    {
+      "phase": "pr",
+      "id": 48839448644,
+      "sha": "cdb2f6f5457c9dae93ba5bd47cbfa51c4746a969",
+      "attempt": 1,
+      "base": "6ccfc4259d50b675119969c671aff9917605b813",
+      "eventBase": "6ccfc4259d50b675119969c671aff9917605b813",
+      "createdAt": "2026-12-11T17:43:36Z",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/48839448644",
+      "jobs": {
+        "architecture": "success",
+        "classify": "success",
+        "compatibility": "success",
+        "deploy": "success",
+        "desktop (ubuntu-latest)": "success",
+        "desktop (windows-latest)": "success",
+        "gate": "success",
+        "go": "success",
+        "java": "success",
+        "mobile": "success",
+        "shared": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "web": "success"
+      },
+      "file": "hosted-pr-48839448644-attempt1.json",
+      "sha256": "66617e2ab70831277cdd36faab02af2a3abf74d04c08b64020ba6ac608e127c7"
+    },
+    {
+      "phase": "main",
+      "id": 48841969987,
+      "sha": "4a282a3f61aa29586bc597e61c1e5c62c72d3f6e",
+      "attempt": 1,
+      "base": "6ccfc4259d50b675119969c671aff9917605b813",
+      "eventBase": "6ccfc4259d50b675119969c671aff9917605b813",
+      "createdAt": "2026-12-11T17:57:29Z",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/48841969987",
+      "jobs": {
+        "architecture": "success",
+        "classify": "success",
+        "compatibility": "success",
+        "deploy": "success",
+        "desktop (ubuntu-latest)": "success",
+        "desktop (windows-latest)": "success",
+        "gate": "success",
+        "go": "success",
+        "java": "success",
+        "mobile": "success",
+        "shared": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "web": "success"
+      },
+      "file": "hosted-main-48841969987-attempt1.json",
+      "sha256": "c13f6c1fd8aa17b8c329604be9aba2dd26b681ef0b1080dd968ab1b49f5ebebe"
+    }
+  ],
+  "reviews": [
+    {
+      "role": "regular",
+      "actor": "/root/regular_fixed",
+      "result": "PASS",
+      "signedAt": "2026-12-11T17:38:01.4378867Z",
+      "sha": "cdb2f6f5457c9dae93ba5bd47cbfa51c4746a969",
+      "sha256": "d6d5a4eba4ac1d21406a89c5268d54930654f47918bdff245e93caaf08d34660",
+      "file": "regular-cdb2f6f5457c9dae93ba5bd47cbfa51c4746a969.json"
+    },
+    {
+      "role": "error",
+      "actor": "/root/freeze_error",
+      "result": "PASS",
+      "signedAt": "2026-12-11T17:42:53.026517+00:00",
+      "sha": "cdb2f6f5457c9dae93ba5bd47cbfa51c4746a969",
+      "sha256": "5e9955a3612ff34fdf40df7156399ced8256375d9ee4402f8abfba4ecdd5f6ea",
+      "file": "error-cdb2f6f5457c9dae93ba5bd47cbfa51c4746a969.json"
+    }
+  ],
+  "safeSync": {
+    "primary": "H:\\IM-platform",
+    "branch": "recovery/s1-handoff-20261001",
+    "beforeMatchesAfter": true,
+    "preserved": {
+      "status": "7737c2e881455d6211d305f21ce414eb8f208a3af0930674b9528d1822f6e4c2",
+      "branch": "recovery/s1-handoff-20261001",
+      "staged": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unstaged": "d29d604a7c2e2d6c0ec0b7b68ad490431a84415b5db960edd4bcd6b9362d6625",
+      "localContents": "ae4efaf63ed03ef11723403db0212372476547898d1a8a757c6ede9ca67bf023",
+      "localFileCount": 782,
+      "otherIndex": "071d35df1a50ef197894af600778b7a7a54373658adf2d7433636fbf8578ea20"
+    },
+    "scopeFile": "scope-cdb2f6f5457c9dae93ba5bd47cbfa51c4746a969.json",
+    "scopeSha256": "def6bf6272c48ce64e074368b9996327950ac46235ad2c6222497faed0aff2be",
+    "preFile": "preserved-before-cdb2f6f5457c9dae93ba5bd47cbfa51c4746a969.json",
+    "preSha256": "a1d33a095ce03c8dacaaac21e2b54c416e30d2987b3e6f64371f696c6b2325fb",
+    "receipt": "sync-4a282a3f61aa29586bc597e61c1e5c62c72d3f6e.json",
+    "receiptSha256": "d02a141a7719a0fab0e8ec500ade21404e9d077a0d83b40c5ddadea40cfba0c8"
+  },
+  "recorder": "R-UI-PR125-AUDIT",
+  "architecture": {
+    "result": "PASS",
+    "decision": "ADR-0019"
+  },
+  "machineContract": {
+    "result": "PASS",
+    "registry": "2.1",
+    "minimumHostApi": "1.1",
+    "migration": "0005_registry_2_1",
+    "independentPG16": {
+      "command": "pwsh -NoProfile -File ui-reg21-migration/verify.ps1 -InputRoot H:/.codex/worktrees/u/IM-platform",
+      "exitCode": 0,
+      "seconds": 23.777366,
+      "sha256": "8f709527d23e3277c8840773c7a201db42abb95da432349c69f340aa9f64e404"
+    }
+  },
+  "priorCandidate": {
+    "sha": "537527ada41af73add40cbb4a788c6520181eeb6",
+    "review": "FAIL",
+    "evidence": "regular-537527ada41af73add40cbb4a788c6520181eeb6.json",
+    "sha256": "c675977cd542b61a6f12727ea4bbbdb9a01b9e6da04e509d95428248cd0a8e0f"
+  }
+}
