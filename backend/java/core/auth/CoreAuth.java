@@ -191,16 +191,20 @@ public class CoreAuth {
     @RequestMapping("/v1/**")
     public ResponseEntity<?> request(HttpServletRequest request)throws java.io.IOException {
         String route=request.getMethod()+" "+request.getRequestURI();
-        if(route.equals("POST /v1/registry/artifacts") || route.matches("GET "+REGISTRY_READ)){
+        boolean presentation=route.matches("(GET|PUT) /v1/groups/[^/]+/presentation");
+        if(presentation || route.equals("POST /v1/registry/artifacts") || route.matches("GET "+REGISTRY_READ)){
             try{
-                return registry().handle(request,()->{
+                java.util.function.Supplier<Registry.Caller> caller=()->{
                     String token=bearer(request);
                     var claims=authenticate(token);
                     return new Registry.Caller(uuid(claims.userId()),sessionCheck(token,claims));
-                });
+                };
+                if(presentation) return new Presentation(db,tx,registry()).handle(request,caller);
+                return registry().handle(request,caller);
             }catch(ApiFailure rejection){throw rejection;}
             catch(java.io.IOException|RuntimeException failure){
-                org.slf4j.LoggerFactory.getLogger(CoreAuth.class).error("Registry request failed",failure);
+                org.slf4j.LoggerFactory.getLogger(CoreAuth.class).error(
+                    presentation?"Group presentation request failed":"Registry request failed",failure);
                 return ResponseEntity.internalServerError().header("Cache-Control","no-store")
                     .contentType(org.springframework.http.MediaType.TEXT_PLAIN).body("Internal Server Error");
             }
