@@ -23,17 +23,16 @@ public final class RegistryPackage {
                             DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY);
     static final int BODY_LIMIT = 8 << 20;
     static final Pattern ID = Pattern.compile("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
-    private final JsonNode schema, legacy;
+    private final JsonNode schema, surfaceSchema, legacy;
 
     public RegistryPackage() throws IOException {
         Path dir =
                 Path.of(
                         System.getenv()
                                 .getOrDefault("IM_REGISTRY_SCHEMAS", "/run/im-registry-schema"));
-        schema =
-                JSON.readTree(Files.readAllBytes(dir.resolve("registry-v2.schema.json")))
-                        .required("$defs");
-        legacy = JSON.readTree(Files.readAllBytes(dir.resolve("v1.schema.json"))).required("$defs");
+        schema = JSON.readTree(Files.readAllBytes(dir.resolve("registry-v2.schema.json")));
+        surfaceSchema = JSON.readTree(Files.readAllBytes(dir.resolve("registry-v2.1.schema.json")));
+        legacy = JSON.readTree(Files.readAllBytes(dir.resolve("v1.schema.json")));
     }
 
     static ApiFailure invalid() {
@@ -78,18 +77,34 @@ public final class RegistryPackage {
     }
 
     public boolean matches(String name, JsonNode value) {
-        return matches(schema.required(name), value, schema);
+        return matches(schema.required("$defs").required(name), value, schema);
     }
 
-    private boolean matches(JsonNode shape, JsonNode value, JsonNode defs) {
+    private JsonNode registrationSchema(JsonNode req) {
+        return "2.1".equals(req.path("package").path("manifest").path("apiVersion").textValue())
+                ? surfaceSchema : schema;
+    }
+
+    boolean matchesRegistration(JsonNode req) {
+        var document = registrationSchema(req);
+        return matches(document.requiredAt("/$defs/Register"), req, document);
+    }
+
+    private boolean matches(JsonNode shape, JsonNode value, JsonNode document) {
         if (shape.has("$ref")) {
             String ref = shape.get("$ref").textValue();
-            if (ref.startsWith("./v1.schema.json#")) defs = legacy;
-            return matches(defs.required(ref.substring(ref.indexOf("#/$defs/") + 8)), value, defs);
+            int fragment = ref.indexOf('#');
+            JsonNode target = switch (ref.substring(0, fragment)) {
+                case "" -> document;
+                case "registry-v2.schema.json" -> schema;
+                case "./v1.schema.json" -> legacy;
+                default -> throw new IllegalStateException("Unsupported Registry schema reference: " + ref);
+            };
+            return matches(target.requiredAt(ref.substring(fragment + 1)), value, target);
         }
         if (shape.has("oneOf")) {
             int found = 0;
-            for (var opt : shape.get("oneOf")) if (matches(opt, value, defs)) found++;
+            for (var opt : shape.get("oneOf")) if (matches(opt, value, document)) found++;
             return found == 1;
         }
         if (shape.has("const")) return shape.get("const").equals(value);
@@ -108,7 +123,7 @@ public final class RegistryPackage {
                     var sub = shape.path("properties").get(f.getKey());
                     if (sub == null) {
                         if (!shape.path("additionalProperties").asBoolean(true)) return false;
-                    } else if (!matches(sub, f.getValue(), defs)) return false;
+                    } else if (!matches(sub, f.getValue(), document)) return false;
                 }
             }
             case "array" -> {
@@ -118,7 +133,7 @@ public final class RegistryPackage {
                     return false;
                 Set<JsonNode> seen = new HashSet<>();
                 for (var v : value)
-                    if (!matches(shape.required("items"), v, defs)
+                    if (!matches(shape.required("items"), v, document)
                             || shape.path("uniqueItems").asBoolean() && !seen.add(v)) return false;
             }
             case "string" -> {
@@ -293,10 +308,15 @@ public final class RegistryPackage {
             String plugin,
             String version,
             String kind,
+            String validatorVersion,
             String renderer,
             String backend,
             byte[] key,
             byte[] bytes) {
+        String format() {
+            return manifest.required("apiVersion").textValue();
+        }
+
         Object receipt() {
             return Map.of(
                     "requestId",
@@ -312,7 +332,7 @@ public final class RegistryPackage {
                     "rendererHash",
                     renderer,
                     "validatorVersion",
-                    "registry-2.0.0",
+                    validatorVersion,
                     "result",
                     "VERIFIED");
         }
@@ -390,6 +410,7 @@ public final class RegistryPackage {
                 m.get("pluginId").textValue(),
                 m.get("version").textValue(),
                 kind,
+                registrationSchema(req).requiredAt("/$defs/Receipt/properties/validatorVersion/const").textValue(),
                 renderer,
                 backend,
                 key,

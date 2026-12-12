@@ -55,8 +55,13 @@ public final class Registry {
         return new ApiFailure(409, "REGISTRY_CONFLICT", "Registry version or request conflicts.");
     }
 
-    private static boolean enabled() {
-        return switch (System.getenv().getOrDefault("IM_REGISTRY_WRITES", "false")) {
+    private static boolean writesEnabled(String format) {
+        String name = switch (format) {
+            case "2.0" -> "IM_REGISTRY_WRITES";
+            case "2.1" -> "IM_REGISTRY_21_WRITES";
+            default -> throw new IllegalStateException("Unknown Registry write format: " + format);
+        };
+        return switch (System.getenv().getOrDefault(name, "false")) {
             case "true" -> true;
             case "false" -> false;
             default -> throw new IllegalStateException("Invalid Registry write configuration");
@@ -99,7 +104,7 @@ public final class Registry {
             } catch (InvalidMediaTypeException e) {
                 throw invalid();
             }
-            require(validator.matches("Register", req));
+            require(validator.matchesRegistration(req));
             credentials(r);
             Caller who = authenticate.get();
             body =
@@ -191,7 +196,7 @@ public final class Registry {
                         p.version());
         if (replay != null && artifact == null)
             throw new IllegalStateException("Registry receipt missing its version");
-        if (replay == null && !enabled())
+        if (replay == null && !writesEnabled(p.format()))
             throw new ApiFailure(
                     503, "REGISTRY_WRITES_DISABLED", "New registrations are disabled.");
         if (artifact != null) {
@@ -204,7 +209,7 @@ public final class Registry {
                     """
                     INSERT INTO plugin_artifacts(plugin_id,version,package_hash,backend_hash,renderer_hash,manifest,status,
                         registry_format,execution_type,publisher_id,signer_key,validator_version)
-                    VALUES(?,?,?,?,?,?::jsonb,'VERIFIED','2.0',?,?,?,'registry-2.0.0')
+                    VALUES(?,?,?,?,?,?::jsonb,'VERIFIED',?,?,?,?,?)
                     """,
                     p.plugin(),
                     p.version(),
@@ -212,9 +217,11 @@ public final class Registry {
                     p.backend(),
                     p.renderer(),
                     p.manifest().toString(),
+                    p.format(),
                     p.kind(),
                     who.actor,
-                    key);
+                    key,
+                    p.validatorVersion());
         }
         if (replay == null)
             db.update(
@@ -238,7 +245,7 @@ public final class Registry {
                     AND (g.plugin_id,g.version)=(a.plugin_id,a.version) AND g.purpose=? AND g.granted
                 LEFT JOIN LATERAL (SELECT * FROM registry_version_access va WHERE (va.plugin_id,va.version)=(a.plugin_id,a.version) FOR SHARE) v ON true
                 WHERE a.plugin_id=? AND a.version=? AND a.status='VERIFIED'
-                AND ((a.registry_format='1.0' AND v.publisher_id IS NOT NULL) OR (a.registry_format='2.0' AND EXISTS
+                AND ((a.registry_format='1.0' AND v.publisher_id IS NOT NULL) OR (a.registry_format IN ('2.0','2.1') AND EXISTS
                     (SELECT 1 FROM registry_publishers p JOIN registry_keys k USING(public_key) WHERE p.plugin_id=a.plugin_id
                     AND p.publisher_id=a.publisher_id AND p.public_key=a.signer_key AND p.active AND NOT k.revoked FOR SHARE OF p,k)))
                 AND ((g.purpose='TEST' AND g.invited AND g.consented) OR (g.purpose='PREVIEW'
@@ -296,7 +303,7 @@ public final class Registry {
         String hash = (String) row.get("package_hash");
         if (q.containsKey("expectedHash") && !hash.equals(q.get("expectedHash"))) throw conflict();
         byte[] bytes = RegistryVolume.read(hash);
-        if ("2.0".equals(row.get("registry_format")))
+        if (Set.of("2.0", "2.1").contains(row.get("registry_format")))
             return Map.of(
                     "requestId",
                     q.get("requestId"),

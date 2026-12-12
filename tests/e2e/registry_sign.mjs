@@ -63,4 +63,40 @@ function negative(name) {
     req.packageHash=name==='package-hash'?'0'.repeat(64):hash(canonical(pkg));
     return {name,actor:sample==='custom'?1:0,request:req};
 }
-process.stdout.write(JSON.stringify(fixture.negative.map(v=>negative(v.mutation))));
+function surfaceCases() {
+    const surface = JSON.parse(readFileSync(new URL('../../contracts/fixtures/registry/surface-v2.1.json', import.meta.url)));
+    function signed(request) {
+        const {files, manifest} = request.package;
+        request.package.signature = sign(null, Buffer.from(canonical({files, manifest})), key).toString('base64');
+        request.packageHash = hash(canonical(request.package));
+        return request;
+    }
+    const invalid = surface.negative.map(([name]) => {
+        const req = structuredClone(surface.positive[0].request);
+        const manifest = req.package.manifest;
+        switch (name) {
+        case 'old-format-surface': manifest.apiVersion = '2.0'; manifest.minimumHostApi = '1.0'; break;
+        case 'old-minimum-host': manifest.minimumHostApi = '1.0'; break;
+        case 'unknown-slot': manifest.slots.push('unknown'); break;
+        case 'slot-without-permission': manifest.permissions = manifest.permissions.filter(p => p !== 'ui.conversation_surface'); break;
+        case 'permission-without-slot': manifest.slots = manifest.slots.filter(s => s !== 'conversation_surface'); break;
+        case 'without-ui-capability': manifest.capabilities = ['queries']; break;
+        case 'backend-permission-in-pure-ui': manifest.permissions.push('action.plugin_state'); break;
+        case 'changed-signature':
+            req.package.signature = Buffer.alloc(64).toString('base64');
+            req.packageHash = hash(canonical(req.package));
+            return {name, request: req};
+        case 'changed-hash':
+            req.packageHash = '0'.repeat(64);
+            return {name, request: req};
+        default: throw Error('Unhandled Registry 2.1 negative '+name);
+        }
+        return {name, request: signed(req)};
+    });
+    const fresh20 = structuredClone(fixture.positive.find(v => v.name === 'declarative').request);
+    fresh20.package.manifest.version = '1.2.0';
+    fresh20.requestId = '71000000-0000-4000-8000-0000000000f0';
+    return {invalid, fresh20: signed(fresh20)};
+}
+process.stdout.write(JSON.stringify(process.argv[2] === 'surface'
+    ? surfaceCases() : fixture.negative.map(v=>negative(v.mutation))));

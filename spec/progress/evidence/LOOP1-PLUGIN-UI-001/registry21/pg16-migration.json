@@ -1,0 +1,32 @@
+{
+  "candidate": "cb5d5e8a03544387c0293ce99f9272531e7ba9f2",
+  "research_run": "R-GO-REG21",
+  "server_version_num": 160014,
+  "command": "DB_TEST_ENABLE=1 PGHOST=127.0.0.1 PGUSER=postgres PGDATABASE=postgres python3 -Xutf8 -B -m unittest discover -s tests/database -v",
+  "method": "The candidate was mounted read-only. The runner shared the loopback interface of a temporary PostgreSQL 16 container with tmpfs data and no external network. The owned server was removed.",
+  "suite_seconds": 26.738,
+  "wrapper_duration_ms": 30843.0,
+  "exit_code": 0,
+  "stdout_sha256": "dbeed44a68aa7b848739467c0ba4598c2f9c9aeabfb322a0c3b11473230a2d0e",
+  "stderr_sha256": "4d062461a38ec3ccc63b5f7b4a2dafa4c1c6cae0b471df02b98557bc5b0c5ae9",
+  "tests": [
+    "test_checksums_and_unknown_or_gapped_ledger_fail_closed",
+    "test_empty_database_to_0002_status_repeat_and_staged_rollback",
+    "test_failure_in_0002_rolls_back_whole_pending_batch",
+    "test_lock_serializes_concurrent_runners_and_stale_state_fails_without_effects",
+    "test_receipt_rollback_keeps_business_state_and_allows_reentry",
+    "test_receipts_keep_original_result_and_enforce_identity_and_targets",
+    "test_registry_2_1_upgrade_preserves_history_and_blocks_lossy_rollback",
+    "test_registry_upgrade_dual_read_immutable_references_and_lossless_rollback",
+    "test_single_physical_ledger_record_cannot_alias_canonical_rows",
+    "test_upgrade_preserves_0001_rows_checksum_and_ledger_timestamp",
+    "test_wasm_action_argument_storage_domain",
+    "test_wasm_action_receipt_identity_audit_and_rollback",
+    "test_wasm_duplicate_delivery_and_atomic_owner_notification",
+    "test_ordered_plan_keeps_historical_checksum_and_one_locked_transaction",
+    "test_forward_uniqueness_and_rollback",
+    "test_down_requires_explicit_data_loss_acknowledgement",
+    "test_initial_reversible_migration_and_runner"
+  ],
+  "skipped": 0
+}

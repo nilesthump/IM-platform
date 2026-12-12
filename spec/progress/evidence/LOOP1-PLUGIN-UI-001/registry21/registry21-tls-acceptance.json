@@ -1,0 +1,46 @@
+{
+  "candidate": "cb5d5e8a03544387c0293ce99f9272531e7ba9f2",
+  "before": {
+    "sha": "cb5d5e8a03544387c0293ce99f9272531e7ba9f2",
+    "status": ""
+  },
+  "after": {
+    "sha": "cb5d5e8a03544387c0293ce99f9272531e7ba9f2",
+    "status": ""
+  },
+  "started_utc": "2026-12-11T18:28:19.744418+00:00",
+  "finished_utc": "2026-12-11T18:36:32.987516+00:00",
+  "elapsed_seconds": 493.047,
+  "exit_code": 0,
+  "stdout_sha256": "84c9267cdc81e9520cba09a6b33314270c22bd86f84482585f26302ce86b7930",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "command": [
+    "python",
+    "-Xutf8",
+    "-B",
+    "tests/e2e/parity.py"
+  ],
+  "research_run": "R-REG21-TLS-1212",
+  "tls_per_profile": "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+  "profiles": {
+    "go": [
+      "PASS Registry go TLS directory damage, grant denial and unavailable volume",
+      "PASS Registry go: signed validation, registration, authorization, durability and v1/v2",
+      "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+      "PASS go Web artifact SHA-256 58bc0ef831639eecea2a71fec77db588a5b32a93e13efe05b96aebcb6b017577"
+    ],
+    "java": [
+      "PASS Registry java TLS directory damage, grant denial and unavailable volume",
+      "PASS Registry java: signed validation, registration, authorization, durability and v1/v2",
+      "PASS Registry java TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+      "PASS java Web artifact SHA-256 58bc0ef831639eecea2a71fec77db588a5b32a93e13efe05b96aebcb6b017577"
+    ]
+  },
+  "cross_profile_restore": "PASS restored Go PostgreSQL and A01 backup into Java, verified 16 versions and two independent faults",
+  "restored_versions": 16,
+  "directory_check": "PASS restored directory reported as damaged and subsequent healthy references verified",
+  "inventory_evidence": "tests/e2e/registry_tls.py:recover compared all expected rows for intact, directory and damaged replicas. The suite removed its temporary per-row inventory files at exit. Aggregate evidence is in stdout.",
+  "cleanup_verified_profiles": 2,
+  "existing_deferred_case": "ADR-0004 friend-add-authorization-denied",
+  "worktree_observation": "deploy/README.md and the task card were briefly edited by the sole writer, then restored; test, product, contract and deployment configuration inputs stayed at the recorded commit."
+}

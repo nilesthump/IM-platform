@@ -116,13 +116,24 @@ type regShape struct {
 }
 type regSchemas map[string]regShape
 
+// Registry 2.1 reuses individual properties and array element definitions from 2.0.
+func (schemas regSchemas) index(path string, shape regShape) {
+	schemas[path] = shape
+	for name, prop := range shape.Properties {
+		schemas.index(path+"/properties/"+name, prop)
+	}
+	if shape.Items != nil {
+		schemas.index(path+"/items", *shape.Items)
+	}
+}
+
 var registrySchemas = sync.OnceValues(func() (regSchemas, error) {
 	schemas := regSchemas{}
 	dir := os.Getenv("IM_REGISTRY_SCHEMAS")
 	if dir == "" {
 		dir = "/run/im-registry-schema"
 	}
-	for _, entry := range []struct{ name, prefix string }{{"registry-v2.schema.json", ""}, {"v1.schema.json", "v1/"}} {
+	for _, entry := range []struct{ name, prefix string }{{"registry-v2.schema.json", ""}, {"registry-v2.1.schema.json", "2.1/"}, {"v1.schema.json", "v1/"}} {
 		raw, err := os.ReadFile(filepath.Join(dir, entry.name))
 		if err != nil {
 			return nil, err
@@ -134,7 +145,7 @@ var registrySchemas = sync.OnceValues(func() (regSchemas, error) {
 			return nil, err
 		}
 		for k, v := range doc.Defs {
-			schemas[entry.prefix+k] = v
+			schemas.index(entry.prefix+k, v)
 		}
 	}
 	return schemas, nil
@@ -152,12 +163,21 @@ func fullMatch(pattern, s string) bool {
 }
 func (schemas regSchemas) matches(v any, s regShape, prefix string) bool {
 	if s.Ref != "" {
-		ref := s.Ref
-		if strings.HasPrefix(ref, "./v1.schema.json") {
-			prefix = "v1/"
-			ref = strings.TrimPrefix(ref, "./v1.schema.json")
+		document, path, ok := strings.Cut(s.Ref, "#/$defs/")
+		if !ok {
+			panic("invalid registry schema reference " + s.Ref)
 		}
-		name := prefix + strings.TrimPrefix(ref, "#/$defs/")
+		switch document {
+		case "":
+			// Local references resolve in the document containing this shape.
+		case "registry-v2.schema.json":
+			prefix = ""
+		case "./v1.schema.json":
+			prefix = "v1/"
+		default:
+			panic("unknown registry schema document " + document)
+		}
+		name := prefix + path
 		def, ok := schemas[name]
 		if !ok {
 			panic("unknown registry schema " + name)
@@ -230,11 +250,28 @@ func (schemas regSchemas) matches(v any, s regShape, prefix string) bool {
 	return true
 }
 func (schemas regSchemas) valid(name string, v any) bool {
-	shape, ok := schemas[name]
+	return schemas.validIn("", name, v)
+}
+
+func (schemas regSchemas) validIn(prefix, name string, v any) bool {
+	shape, ok := schemas[prefix+name]
 	if !ok {
 		panic("missing registry shape " + name)
 	}
-	return schemas.matches(v, shape, "")
+	return schemas.matches(v, shape, prefix)
+}
+
+func registrationPrefix(m regObject) string {
+	if m["apiVersion"] == "2.1" {
+		return "2.1/"
+	}
+	return ""
+}
+
+func (schemas regSchemas) validRegistration(obj regObject) bool {
+	pkg, _ := obj["package"].(regObject)
+	m, _ := pkg["manifest"].(regObject)
+	return schemas.validIn(registrationPrefix(m), "Register", obj)
 }
 
 // The validated package contains only ASCII names and signed enum/path/base64
@@ -342,6 +379,7 @@ func registryRole(path string, b []byte, m regObject, schemas regSchemas) (strin
 type regPackage struct {
 	m                                         regObject
 	id, hash, plugin, version, kind, renderer string
+	format, validator                         string
 	key, raw                                  []byte
 	backend                                   *string
 }
@@ -350,6 +388,8 @@ func verifyRegistry(obj regObject, schemas regSchemas) (regPackage, error) {
 	pkg := obj["package"].(regObject)
 	m := pkg["manifest"].(regObject)
 	p := regPackage{m: m, id: obj["requestId"].(string), hash: obj["packageHash"].(string), plugin: m["pluginId"].(string), version: m["version"].(string), kind: m["executionType"].(string)}
+	p.format = m["apiVersion"].(string)
+	p.validator = schemas[registrationPrefix(m)+"Receipt/properties/validatorVersion"].Const.(string)
 	perms := m["permissions"].([]any)
 	used := map[string]bool{}
 	slots := map[string]bool{}
@@ -428,5 +468,5 @@ func verifyRegistry(obj regObject, schemas regSchemas) (regPackage, error) {
 	return p, nil
 }
 func (p regPackage) receipt() regObject {
-	return regObject{"requestId": p.id, "pluginId": p.plugin, "version": p.version, "executionType": p.kind, "packageHash": p.hash, "rendererHash": p.renderer, "validatorVersion": "registry-2.0.0", "result": "VERIFIED"}
+	return regObject{"requestId": p.id, "pluginId": p.plugin, "version": p.version, "executionType": p.kind, "packageHash": p.hash, "rendererHash": p.renderer, "validatorVersion": p.validator, "result": "VERIFIED"}
 }

@@ -170,7 +170,8 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
         reservation.bind(('127.0.0.1', 0))
         port = reservation.getsockname()[1]
     env = os.environ.copy()
-    env.update(IM_HTTPS_PORT=str(port), COMPOSE_PROGRESS='quiet', IM_REGISTRY_WRITES='false')
+    env.update(IM_HTTPS_PORT=str(port), COMPOSE_PROGRESS='quiet', IM_REGISTRY_WRITES='false',
+               IM_REGISTRY_21_WRITES='false')
     command = ['docker', 'compose', '-f', str(ROOT / 'deploy/compose.yaml'), '-p', project, '--profile', profile]
 
     def docker(args, *, data=None, expected=0, timeout=300):
@@ -336,8 +337,9 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
                 wait_for_startup(probe,lambda e: 'Connection refused' in str(e) or 'Connection reset' in str(e),
                                  'Registry Core')
 
-            def change_core(writes, readonly=False, volume='/var/lib/im/registry'):
+            def change_core(writes, readonly=False, volume='/var/lib/im/registry', *, writes21=False):
                 env['IM_REGISTRY_WRITES'] = str(writes).lower()
+                env['IM_REGISTRY_21_WRITES'] = str(writes21).lower()
                 override = Path(temp) / 'registry-override.json'
                 override.write_text(json.dumps({'services':{core:{'environment':{'IM_REGISTRY_VOLUME':volume},'volumes':[
                     'registry-content:/var/lib/im/registry' + (':ro' if readonly else ':rw')]}}}), encoding='utf-8')

@@ -22,14 +22,23 @@ func regDenied() error { return fail(403, "AUTHORIZATION_DENIED", "Access denied
 func regConflict() error {
 	return fail(409, "REGISTRY_CONFLICT", "Registry version or request conflicts.")
 }
-func writesEnabled() (bool, error) {
-	switch os.Getenv("IM_REGISTRY_WRITES") {
+func writesEnabled(format string) (bool, error) {
+	var key string
+	switch format {
+	case "2.0":
+		key = "IM_REGISTRY_WRITES"
+	case "2.1":
+		key = "IM_REGISTRY_21_WRITES"
+	default:
+		return false, fmt.Errorf("unsupported registry format %q", format)
+	}
+	switch os.Getenv(key) {
 	case "", "false":
 		return false, nil
 	case "true":
 		return true, nil
 	default:
-		return false, fmt.Errorf("invalid registry write configuration")
+		return false, fmt.Errorf("invalid registry write configuration for %s", key)
 	}
 }
 func (s *authService) registryHTTP(w http.ResponseWriter, r *http.Request) {
@@ -80,7 +89,7 @@ func (s *authService) registryRequest(r *http.Request, id *string) (any, int, er
 			*id = supplied
 		}
 		media, _, mediaErr := mime.ParseMediaType(r.Header.Get("Content-Type"))
-		if mediaErr != nil || media != "application/json" || r.URL.RawQuery != "" || r.URL.ForceQuery || !schemas.valid("Register", obj) {
+		if mediaErr != nil || media != "application/json" || r.URL.RawQuery != "" || r.URL.ForceQuery || !schemas.validRegistration(obj) {
 			return nil, 0, regInvalid()
 		}
 	} else {
@@ -181,7 +190,7 @@ func (s *authService) regRegister(ctx context.Context, token string, c claims, o
 		return nil, errors.New("registry receipt missing its version")
 	}
 	if !replay {
-		enabled, err := writesEnabled()
+		enabled, err := writesEnabled(p.format)
 		if err != nil {
 			return nil, err
 		}
@@ -201,7 +210,7 @@ func (s *authService) regRegister(ctx context.Context, token string, c claims, o
 			return nil, err
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO plugin_artifacts(plugin_id,version,package_hash,backend_hash,renderer_hash,manifest,status,registry_format,execution_type,publisher_id,signer_key,validator_version)
-   VALUES($1,$2,$3,$4,$5,$6::jsonb,'VERIFIED','2.0',$7,$8,$9,'registry-2.0.0')`, p.plugin, p.version, p.hash, p.backend, p.renderer, string(regCanonical(p.m)), p.kind, c.UserID, key)
+   VALUES($1,$2,$3,$4,$5,$6::jsonb,'VERIFIED',$7,$8,$9,$10,$11)`, p.plugin, p.version, p.hash, p.backend, p.renderer, string(regCanonical(p.m)), p.format, p.kind, c.UserID, key, p.validator)
 		if err != nil {
 			return nil, err
 		}
@@ -226,7 +235,7 @@ const regReadSQL = `SELECT a.registry_format,a.package_hash,a.backend_hash,a.ren
  JOIN registry_grants g ON g.actor_id=m.user_id AND g.conversation_id=m.conversation_id AND (g.plugin_id,g.version)=(a.plugin_id,a.version) AND g.purpose=$5 AND g.granted
  LEFT JOIN registry_version_access v ON (v.plugin_id,v.version)=(a.plugin_id,a.version)
  WHERE a.plugin_id=$3 AND a.version=$4 AND a.status='VERIFIED'
- AND ((a.registry_format='1.0' AND v.publisher_id IS NOT NULL) OR (a.registry_format='2.0' AND EXISTS
+ AND ((a.registry_format='1.0' AND v.publisher_id IS NOT NULL) OR (a.registry_format IN ('2.0','2.1') AND EXISTS
  (SELECT 1 FROM registry_publishers p JOIN registry_keys k USING(public_key) WHERE p.plugin_id=a.plugin_id AND p.publisher_id=a.publisher_id AND p.public_key=a.signer_key AND p.active AND NOT k.revoked)))
  AND (($5='TEST' AND g.invited AND g.consented) OR ($5='PREVIEW' AND COALESCE(a.publisher_id,v.publisher_id)=$1
  AND EXISTS (SELECT 1 FROM registry_preview_spaces s WHERE s.conversation_id=$2 AND s.owner_id=$1))
@@ -259,9 +268,10 @@ func (s *authService) regFetch(ctx context.Context, token string, c claims, id, 
 		return nil, err
 	}
 	var out regObject
-	if format == "2.0" {
+	switch format {
+	case "2.0", "2.1":
 		out = regObject{"requestId": id, "packageHash": hash, "package": json.RawMessage(b)}
-	} else {
+	case "1.0":
 		var m any
 		if err = json.Unmarshal(manifest, &m); err != nil {
 			return nil, err
@@ -273,6 +283,8 @@ func (s *authService) regFetch(ctx context.Context, token string, c claims, id, 
 		if !schemas.valid("GetLegacy", out) {
 			return nil, fmt.Errorf("invalid stored legacy metadata for %s/%s", plugin, version)
 		}
+	default:
+		return nil, fmt.Errorf("invalid stored registry format %q", format)
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return nil, err

@@ -64,6 +64,7 @@ services:
     command: ["core"]
     environment: &registry-settings
       IM_REGISTRY_WRITES: ${IM_REGISTRY_WRITES:-false}
+      IM_REGISTRY_21_WRITES: ${IM_REGISTRY_21_WRITES:-false}
     volumes:
       - registry-content:/var/lib/im/registry
       - ../contracts/plugin-api:/run/im-registry-schema:ro
