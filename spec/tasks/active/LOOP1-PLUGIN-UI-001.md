@@ -9,7 +9,8 @@ gate: S4
 
 # Goal
 
-Web、Desktop 和 Android 宿主应能在授权区域呈现声明式 UI 和获准的自定义 Render Bundle。本切片按 Human 批准的最小范围冻结群成员读取呈现快照及群主按预期修订更新选择的 HTTPS 契约和增量迁移。
+Web、Desktop 和 Android 宿主应能在授权区域呈现声明式 UI 和获准的自定义 Render Bundle。本切片按 PR127 已接受的最小群呈现契约和增量迁移 0006，在 Go 和 Java Core 接入成员读取和群主按预期修订更新两项 HTTPS 操作。
+
 
 # Inputs
 
@@ -19,37 +20,32 @@ Web、Desktop 和 Android 宿主应能在授权区域呈现声明式 UI 和获�
 
 当前接入须读取 `contracts/plugin-api/registry-v2.1.schema.json`、`contracts/plugin-api/registry-policy-v2.1.json`、`contracts/fixtures/registry/surface-v2.1.json`，以及 `contracts/database/migrations/0005_registry_2_1.up.sql` 和配套回退脚本。既有契约为 `contracts/plugin-api/v1.schema.json`、`contracts/plugin-api/policy-v1.json`、`contracts/plugin-api/registry-v2.schema.json`、`contracts/plugin-api/registry-policy-v2.json`、`contracts/http/registry.openapi.json`、`contracts/fixtures/registry/golden.json`、`contracts/fixtures/sync-plugin/golden.json` 和 `contracts/database/migrations/0003_plugin_registry.up.sql`。人工决定及设计书来源见[领取记录](../../progress/evidence/LOOP1-PLUGIN-UI-001/intake.md)。当前冻结依据为[Human 批准](../../progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md)和 [ADR-0019](../../architecture/decisions/ADR-0019-conversation-surface.md)。
 
-当前输入还包括 [Human 决定与范围](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation/approval.md)、[草案](../../progress/evidence/LOOP1-PLUGIN-UI-001/registry21/presentation-contract-draft.md)、`contracts/http/group.openapi.json`、`contracts/errors/http-errors.schema.json`、`contracts/plugin-api/instance-grants-v2.schema.json`、`contracts/websocket/sync-v1.schema.json`、`contracts/database/README.md` 及当前有序迁移 0001 至 0005。群会话呈现遵循 §8.1、§8.2 及 ADR-0019。
+当前输入还包括 [Human 决定与范围](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation/approval.md)、[草案](../../progress/evidence/LOOP1-PLUGIN-UI-001/registry21/presentation-contract-draft.md)、`contracts/http/group.openapi.json`、`contracts/errors/http-errors.schema.json`、`contracts/plugin-api/instance-grants-v2.schema.json`、`contracts/websocket/sync-v1.schema.json`、`contracts/database/README.md` 及当前有序迁移 0001 至 0006。产品权威为 `contracts/http/presentation.openapi.json`、`contracts/fixtures/group/presentation.json`、`contracts/database/migrations/0006_group_presentation.up.sql` 及配套回退脚本。群会话呈现遵循 §8.1、§8.2 及 ADR-0019。
 
 # Technology Authorization
 
-复用现有 OpenAPI 3.1、JSON Schema、Python 和 Node 离线校验及 PostgreSQL 16。Core 负责授权、事务、Sync 和 Outbox。产品宿主技术按 ADR-0019 执行。
+按 §3.2、§8.2、§11 和 ADR-0014、0019，沿用现有 Go HTTP、pgx、Java Spring MVC、Spring JDBC、Jackson 与 PostgreSQL。两种 Core 负责群授权、配置、回执、Sync 及 Outbox 事务。Java Gateway 负责代理已批准的路由。
 
 # Dependencies
 
-PR126 主线 `2334d6aba4073fe5058b8267c8be1704aa254159` 已独立验收并同步。Registry 2.1、两种 Core 的既有登记和获取入口、实例授权 v2 已就绪。[主线收据](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation/pr126-main-audit.json)
+PR127 实际 main `8c07061f7a073aa7418f9a4f9705e1c63ac7593f` 已通过独立双审、托管 CI、受保护合入和安全同步。[主线收据](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/pr127-main-audit.json)
 
 # Allowed Paths
 
 - spec/tasks/active/LOOP1-PLUGIN-UI-001.md
 - spec/progress/current.md
-- spec/progress/checkpoints/2026-12-12-ui-presentation.md
-- spec/progress/evidence/LOOP1-PLUGIN-UI-001/presentation/**
-- contracts/http/presentation.openapi.json
-- contracts/http/verify-auth-user-friend.ps1
-- contracts/errors/http-errors.schema.json
-- contracts/fixtures/group/presentation.json
-- contracts/database/README.md
-- contracts/database/migrate.py
-- contracts/database/migrations/0006_group_presentation.up.sql
-- contracts/database/migrations/0006_group_presentation.down.sql
-- tests/contract/group/test_presentation.py
-- tests/contract/group/test_verification_failures.py
-- tests/database/test_migrations.py
+- spec/progress/checkpoints/2026-12-12-ui-presentation-core.md
+- spec/progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/**
+- backend/go/core/http.go
+- backend/go/core/presentation.go
+- backend/go/core/registry.go
+- backend/java/gateway/auth/Gateway.java
+- backend/java/core/auth/CoreAuth.java
+- backend/java/core/im/Presentation.java
 - tests/e2e/go_tls_messaging.py
-- tests/infrastructure/smoke.ps1
+- tests/e2e/presentation_tls.py
 
-上述 `allowed_paths` 按 SRC-01 至 SRC-07 限定为两项操作、错误目录、0006 迁移、现有完整清单断言与验收证据。产品代码在正式冻结独立接受后另行实施。
+上述 `allowed_paths` 按 SRC-01 至 SRC-07 限定为 Core 接入、Java Gateway 路由、双后端 HTTPS 实测及任务交接。
 
 # Error Handling Review
 
@@ -64,6 +60,7 @@ PR126 主线 `2334d6aba4073fe5058b8267c8be1704aa254159` 已独立验收并同步
 5. 最终交付需常规独立 Review 检查实际职责、依赖、最小性与兼容，另一全新错误专项通过后才提交托管 CI；核对适用作业、受保护合入、实际 main 验收和主目录安全同步。最终候选的两项独立审查与托管验收须绑定同一最终提交。
 6. 在 Go 和 Java 的实际 HTTPS 入口检验三类 2.1 包、签名与回执、不可变版本冲突、成员资格和用途、原始内容读取、停写后的重放与 2.0 新登记，验证混合版本备份恢复。PR126 记录了两项操作的草案。
 7. 新操作只接受群主选择已安装的确定版本或恢复默认。校验会话、群角色、当前成员与实际授权、最小投影、权限撤销、过时修订、同输入回执、异输入冲突、无变化重试和通知收件人。验证 0005 有数据时升级、清空选择后修订保留、旧行不变、回执不可变、存在配置或回执时拒绝有损回退。真实双后端并发、提交故障与通知验收属于冻结后的产品接入。
+8. 在两端真实 HTTPS 入口验证版本和用途绑定、同修订撤权、资格隔离、角色与会话、并发更新及回执重放、事务故障与全部有效成员的 Sync 和 Outbox。
 
 # Forbidden
 
@@ -75,7 +72,7 @@ PR126 主线 `2334d6aba4073fe5058b8267c8be1704aa254159` 已独立验收并同步
 
 # Verification
 
-运行 `tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`、`python -Xutf8 -B tools/verify_frozen_architecture.py`、`python -Xutf8 -B ci/check_architecture.py --scope all --json`、`python -Xutf8 -B contracts/http/verify-group.py`、`pwsh -NoProfile -File contracts/http/verify-auth-user-friend.ps1`、`python -Xutf8 -B -m unittest discover -s tests/contract/group -v`、`node contracts/plugin-api/verify-registry.mjs`、`python -Xutf8 -B contracts/plugin-api/verify-instance-grants.py` 和 PostgreSQL 16 上 DB_TEST_ENABLE=1 的 `python -Xutf8 -B -m unittest discover -s tests/database -v`。
+运行 `go -C backend/go test ./...`、`python -Xutf8 -B tests/e2e/parity.py`、`tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`、`python -Xutf8 -B tools/verify_frozen_architecture.py`、`python -Xutf8 -B ci/check_architecture.py --scope all --json`、`python -Xutf8 -B contracts/http/verify-group.py`、`pwsh -NoProfile -File contracts/http/verify-auth-user-friend.ps1`、`python -Xutf8 -B -m unittest discover -s tests/contract/group -v`、`node contracts/plugin-api/verify-registry.mjs`、`python -Xutf8 -B contracts/plugin-api/verify-instance-grants.py` 和 PostgreSQL 16 上 DB_TEST_ENABLE=1 的 `python -Xutf8 -B -m unittest discover -s tests/database -v`。
 
 # Evidence
 
@@ -83,10 +80,10 @@ PR126 主线 `2334d6aba4073fe5058b8267c8be1704aa254159` 已独立验收并同步
 
 # Handoff
 
-最近通过的主线为 PR126 的 `2334d6aba4073fe5058b8267c8be1704aa254159`。分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。/root/presentation_freeze 负责本轮契约，/root 负责审查和集成，任务 active，S4 OPEN。
-
-[本轮验收](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation/verification.md)记录命令、结果与待验项目。恢复时同时核对[检查点](../../progress/checkpoints/2026-12-12-ui-presentation.md)。
+已验收主线为 PR127 的 `8c07061f7a073aa7418f9a4f9705e1c63ac7593f`。分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。/root/apply_go_surface、/root/apply_java_surface 依次负责各自 Core，/root 负责双端验收和整合。任务 active，S4 OPEN。
 
 # Next Action
 
-本轮最终候选的常规审查和错误专项待独立执行。根据任务分支最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/` 依次读取 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`，核实受保护合入、实际 main 与安全同步。通过后按契约在 Go 与 Java Core 实现两项操作并实测并发、权限变化与故障恢复。
+完成 Go、Java 和 HTTPS 实测后，在最终提交上先做常规独立审查，再由另一全新审查者做错误专项。
+
+根据任务分支最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/` 依次读取 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`，核实受保护合入、实际 main 与安全同步。

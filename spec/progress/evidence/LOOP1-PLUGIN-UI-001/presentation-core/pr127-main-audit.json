@@ -1,0 +1,258 @@
+{
+  "result": "PASS",
+  "reviewer": "/root/presentation_contract_hosted",
+  "independence": "Read-only integration audit independent of implementation, fixes, reviews, merge and sync.",
+  "task": "LOOP1-PLUGIN-UI-001",
+  "state": "active",
+  "stageGate": "S4 OPEN",
+  "scope": "Formal group presentation snapshot and owner selection contracts, HTTP error mapping, additive migration 0006 and matching acceptance controls.",
+  "branch": "task/LOOP1-PLUGIN-UI-001",
+  "base": "2334d6aba4073fe5058b8267c8be1704aa254159",
+  "candidate": "c80d76b4c2585e09750c6ea8600b98ae1ac8f824",
+  "actualMain": "8c07061f7a073aa7418f9a4f9705e1c63ac7593f",
+  "pr": "https://github.com/nilesthump/IM-platform/pull/127",
+  "auditedAt": "2026-12-12T05:13:03.571658+00:00",
+  "mergedAt": "2026-12-12T04:43:24Z",
+  "protected": true,
+  "requiredChecks": [
+    "gate"
+  ],
+  "parents": [
+    "2334d6aba4073fe5058b8267c8be1704aa254159",
+    "c80d76b4c2585e09750c6ea8600b98ae1ac8f824"
+  ],
+  "verifiedCommit": true,
+  "tree": "6c702d5d07e51e6fa116861b84d549eb39bbc207",
+  "hosted": [
+    {
+      "phase": "push",
+      "run": 48931049455,
+      "attempt": 1,
+      "sha": "c80d76b4c2585e09750c6ea8600b98ae1ac8f824",
+      "base": "a2cd602be25e374e50de59b5aff3fb94905c9b68",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/48931049455",
+      "createdAt": "2026-12-12T04:30:03Z",
+      "completedAt": "2026-12-12T04:42:06Z",
+      "jobs": {
+        "classify": "success",
+        "source_java": "success",
+        "go": "success",
+        "source_go": "success",
+        "java": "success",
+        "mobile": "success",
+        "shared": "success",
+        "deploy": "success",
+        "desktop (windows-latest)": "success",
+        "architecture": "success",
+        "desktop (ubuntu-latest)": "success",
+        "web": "success",
+        "compatibility": "success",
+        "gate": "success"
+      },
+      "pullRequestBinding": null,
+      "presentation": {
+        "shared": {
+          "job": 150493428093,
+          "passed": 33,
+          "verifiedMethods": [
+            "test_https_statuses_and_identity",
+            "test_member_projection",
+            "test_serialized_updates_receipts_and_invalidation",
+            "test_closed_data_and_revision_boundaries"
+          ],
+          "directory": "tests/contract/group",
+          "logSha256": "03a1d99402d7b0120176767e05dddad652b667e5308d46dfc90a5e3ed7bb77c7"
+        },
+        "compatibility": {
+          "job": 150493428156,
+          "passed": 19,
+          "verifiedMethods": [
+            "test_presentation_upgrade_keeps_0005_and_pins_the_selected_version",
+            "test_presentation_initial_noop_receipt_alone_prevents_rollback"
+          ],
+          "directory": "tests/database",
+          "logSha256": "1b80c69b7c53fae43a754cf677fe8be1b150a2c74fbb3c3c53362453603b268b",
+          "DB_TEST_ENABLE": "1"
+        }
+      },
+      "receipt": "hosted-push-48931049455-attempt1.json",
+      "receiptSha256": "701b538d1a2240fc29cb333912d212aacbbf1f9c50d3e661cde98d92755fec45"
+    },
+    {
+      "phase": "pr",
+      "run": 48931078830,
+      "attempt": 1,
+      "sha": "c80d76b4c2585e09750c6ea8600b98ae1ac8f824",
+      "base": "2334d6aba4073fe5058b8267c8be1704aa254159",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/48931078830",
+      "createdAt": "2026-12-12T04:30:18Z",
+      "completedAt": "2026-12-12T04:41:26Z",
+      "jobs": {
+        "classify": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "mobile": "success",
+        "web": "success",
+        "go": "success",
+        "java": "success",
+        "desktop (ubuntu-latest)": "success",
+        "desktop (windows-latest)": "success",
+        "architecture": "success",
+        "shared": "success",
+        "deploy": "success",
+        "compatibility": "success",
+        "gate": "success"
+      },
+      "pullRequestBinding": {
+        "pr": 127,
+        "githubRunPRsAfterMerge": [],
+        "linkedBy": "GET commits/{sha}/pulls, matched head, base, branches, repo, creation and merge times",
+        "mergedCommit": "8c07061f7a073aa7418f9a4f9705e1c63ac7593f",
+        "opened": "2026-12-12T04:30:15Z"
+      },
+      "presentation": {
+        "shared": {
+          "job": 150493450763,
+          "passed": 33,
+          "verifiedMethods": [
+            "test_https_statuses_and_identity",
+            "test_member_projection",
+            "test_serialized_updates_receipts_and_invalidation",
+            "test_closed_data_and_revision_boundaries"
+          ],
+          "directory": "tests/contract/group",
+          "logSha256": "26f2d8fbf8249700c2ebe28fd79b79478acded5acf892520bd50a0bbde301517"
+        },
+        "compatibility": {
+          "job": 150493450768,
+          "passed": 19,
+          "verifiedMethods": [
+            "test_presentation_upgrade_keeps_0005_and_pins_the_selected_version",
+            "test_presentation_initial_noop_receipt_alone_prevents_rollback"
+          ],
+          "directory": "tests/database",
+          "logSha256": "71673b45c8ae7f89a18cdd65238e58e66f3a5503a1a104e9c22db04f1af71940",
+          "DB_TEST_ENABLE": "1"
+        }
+      },
+      "receipt": "hosted-pr-48931078830-attempt1.json",
+      "receiptSha256": "039f65d70d5c3e7c62ebb0f7b20bdb1d19439a208d696ec28102ad0f2793e82b"
+    },
+    {
+      "phase": "main",
+      "run": 48932288141,
+      "attempt": 2,
+      "sha": "8c07061f7a073aa7418f9a4f9705e1c63ac7593f",
+      "base": "2334d6aba4073fe5058b8267c8be1704aa254159",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/48932288141",
+      "createdAt": "2026-12-12T04:43:26Z",
+      "completedAt": "2026-12-12T05:09:04Z",
+      "jobs": {
+        "classify": "success",
+        "java": "success",
+        "web": "success",
+        "desktop (windows-latest)": "success",
+        "go": "success",
+        "compatibility": "success",
+        "source_java": "success",
+        "source_go": "success",
+        "desktop (ubuntu-latest)": "success",
+        "shared": "success",
+        "mobile": "success",
+        "deploy": "success",
+        "architecture": "success",
+        "gate": "success"
+      },
+      "pullRequestBinding": null,
+      "presentation": {
+        "shared": {
+          "job": 150501665447,
+          "passed": 33,
+          "verifiedMethods": [
+            "test_https_statuses_and_identity",
+            "test_member_projection",
+            "test_serialized_updates_receipts_and_invalidation",
+            "test_closed_data_and_revision_boundaries"
+          ],
+          "directory": "tests/contract/group",
+          "logSha256": "8fcd63a9f16cf5cf9197d6ddc95b381712e5e98b16eba865b77f2a9250b255c3"
+        },
+        "compatibility": {
+          "job": 150501665417,
+          "passed": 19,
+          "verifiedMethods": [
+            "test_presentation_upgrade_keeps_0005_and_pins_the_selected_version",
+            "test_presentation_initial_noop_receipt_alone_prevents_rollback"
+          ],
+          "directory": "tests/database",
+          "logSha256": "eed9f863a15caa6314e2e1bcbbd046e76e464c22df8b9db139920971a0582e21",
+          "DB_TEST_ENABLE": "1"
+        },
+        "deploy": {
+          "job": 150501665468,
+          "markers": [
+            "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS",
+            "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases",
+            "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips"
+          ],
+          "logSha256": "f23828d211c68d3bd9a16504f147c99a816fe80a3833b547374d9722d69796fc"
+        }
+      },
+      "receipt": "hosted-main-48932288141-attempt2.json",
+      "receiptSha256": "5a05c8f75d846752f17c67e399b96f73fac93d7217ca4de9c6e8c8b7c33746cd"
+    }
+  ],
+  "priorMainAttempt": {
+    "run": 48932288141,
+    "attempt": 1,
+    "result": "FAIL",
+    "receipt": "hosted-main-48932288141-attempt1.json",
+    "receiptSha256": "895a7c246ab35c14752abae3b7e191724af59847646ad14d71819ac414948aa7",
+    "failure": {
+      "cause": "TLSV1_ALERT_INTERNAL_ERROR",
+      "command": "python3 -B tests/e2e/go_tls_messaging.py",
+      "exitCode": 1,
+      "job": 150497425645,
+      "location": "tests/e2e/go_tls_messaging.py:241 check_health",
+      "logSha256": "c4e04f0c462da45c362f9b205aaf3af95ee5e23a60d43dd0ac5ca997b1586dcb",
+      "observedAt": "2026-12-12T04:47:21Z",
+      "step": "Go S1 strict TLS messaging E2E"
+    }
+  },
+  "reviews": [
+    {
+      "role": "regular",
+      "reviewer": "/root/presentation_contract_review",
+      "file": "regular-c80d76b4c2585e09750c6ea8600b98ae1ac8f824.json",
+      "sha256": "692222813afc7390ab8068e2cf84cc49d3e0497e19ef7ce56e8581d91b7ca809",
+      "signedAt": "2026-12-12T04:14:36.890017+00:00",
+      "result": "PASS",
+      "candidate": "c80d76b4c2585e09750c6ea8600b98ae1ac8f824"
+    },
+    {
+      "role": "error",
+      "reviewer": "/root/presentation_contract_errors",
+      "file": "error-c80d76b4c2585e09750c6ea8600b98ae1ac8f824.json",
+      "sha256": "728357beaadc42468b46764924210b3a504598d60c272630cd0351bfcdd56758",
+      "signedAt": "2026-12-12T04:22:37.161282+00:00",
+      "result": "PASS",
+      "candidate": "c80d76b4c2585e09750c6ea8600b98ae1ac8f824"
+    }
+  ],
+  "safeSync": {
+    "root": "H:\\IM-platform",
+    "preserved": {
+      "status": "7737c2e881455d6211d305f21ce414eb8f208a3af0930674b9528d1822f6e4c2",
+      "branch": "recovery/s1-handoff-20261001",
+      "staged": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unstaged": "d29d604a7c2e2d6c0ec0b7b68ad490431a84415b5db960edd4bcd6b9362d6625",
+      "localContents": "ae4efaf63ed03ef11723403db0212372476547898d1a8a757c6ede9ca67bf023",
+      "localFileCount": 782,
+      "otherIndex": "1cbd2ac7c538b2982dc0a5fc6b475e1e8c3761b0be852cbce162671f334be3c0"
+    },
+    "manifestSha256": "6bbf50aec2b0efb7f26f70cfe1884c215464f13fd592eff9d9a66af2d84f9bae",
+    "preflightSha256": "c91f8025dcdcc8ece9a359a733156a010822bfe8feb5c19f4555ab7ff0c27318",
+    "receiptSha256": "51f21539180a86cad431f56f4ba47e5bafc143fc33f662ba0a2beb381c5cbb26"
+  },
+  "recorder": "R-PRESENTATION-FREEZE-HOSTED"
+}

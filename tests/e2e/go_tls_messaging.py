@@ -349,6 +349,8 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
             def pipe(args, data=None, expected=0):
                 return docker(command + args, data=data, expected=expected)
             exercise(profile,port,context,sql,users,tokens,conv,compose,pipe,change_core)
+            from presentation_tls import exercise as exercise_presentation
+            surface_path, clear = exercise_presentation(profile, port, context, sql, users, tokens, conv)
             if registry_handoff is not None and profile == 'go':
                 snapshot(registry_handoff,compose,conv,names[0])
 
@@ -439,6 +441,8 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
             stale.close()
             current, ack = bind(replacement['tokens']['accessToken']); require(ack['payload']['status'] == 'bound', 'replacement not bound')
             require(call('POST', '/v1/auth/logout', token=replacement['tokens']['accessToken'])[0] == 204, 'logout failed')
+            registry_error(exchange(port, context, 'PUT', surface_path, replacement['tokens']['accessToken'], clear),
+                           401, 'AUTH_SESSION_REVOKED', clear['requestId'])
             registered = VECTORS['declarative']['request']
             registry_error(exchange(port,context,'POST',POST,replacement['tokens']['accessToken'],registered),
                            401,'AUTH_SESSION_REVOKED',registered['requestId'])

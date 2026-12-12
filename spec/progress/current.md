@@ -5,21 +5,21 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-UI-001`
-Batch Status: 群会话呈现最小契约冻结
+Batch Status: 群会话呈现双后端接入
 Current Task: `LOOP1-PLUGIN-UI-001`
 Current Task State: `active`
-Execution Status: 群呈现 HTTPS 契约与增量迁移 0006 候选待独立双审
+Execution Status: PR127 已验收并安全同步，Go 和 Java Core 接入进行中
 Assigned Worktree: H:/.codex/worktrees/u/IM-platform
 Task Branch: task/LOOP1-PLUGIN-UI-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-PR126 已为两种 Core 接入 Registry 2.1，独立双审、托管验收、受保护合入和主目录同步均已核验。[整合收据](evidence/LOOP1-PLUGIN-UI-001/presentation/pr126-main-audit.json)
+PR127 已为群呈现快照、群主更新及迁移 0006 完成冻结验收。[整合收据](evidence/LOOP1-PLUGIN-UI-001/presentation-core/pr127-main-audit.json)
 
 ## Current Blockers
 
-Human 已批准[最小范围冻结及接受后双后端接入](evidence/LOOP1-PLUGIN-UI-001/presentation/approval.md)。两个新操作的产品实现依赖此次契约冻结独立接受。
+[Human 批准的双后端接入](evidence/LOOP1-PLUGIN-UI-001/presentation/approval.md)已具备所需契约和迁移。
 
 ## Verification
 
@@ -32,7 +32,7 @@ Human 已批准[最小范围冻结及接受后双后端接入](evidence/LOOP1-PL
 
 ## Changed Files or Migrations
 
-新增 presentation.openapi.json、PRESENTATION_CONFLICT、群共享向量及 0006_group_presentation 迁移。更新对应的错误目录、迁移清单和验证入口。
+Go 与 Java Core 的群呈现 GET/PUT、Java Gateway 代理路由和跨后端 HTTPS 测试。数据库依赖已接受的 0006。
 
 ## Known Failures, Risks, and Assumptions
 
@@ -40,11 +40,13 @@ Human 已批准[最小范围冻结及接受后双后端接入](evidence/LOOP1-PL
 
 ## Next Exact Action
 
-本轮最终候选的常规审查和错误专项待独立执行。根据任务分支最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/` 依次读取 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`，核实受保护合入、实际 main 与安全同步。通过后按契约在 Go 与 Java Core 实现两项操作并实测并发、权限变化与故障恢复。
+完成 Go、Java 和 HTTPS 实测后，对最终提交依次获取常规独立审查和错误处理专项。
+
+根据任务分支最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/` 依次读取 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`，核实受保护合入、实际 main 与安全同步。
 
 ## Last Known Good Commit
 
-`2334d6aba4073fe5058b8267c8be1704aa254159` 为已验收并同步的 PR126 实际 main。
+`8c07061f7a073aa7418f9a4f9705e1c63ac7593f` 为已验收并同步的 PR127 实际 main。
 
 ## Latest Checkpoint
 
@@ -52,7 +54,7 @@ Human 已批准[最小范围冻结及接受后双后端接入](evidence/LOOP1-PL
 
 ## Uncommitted Changes / Ownership
 
-/root/presentation_freeze 负责契约和本轮候选证据，/root 负责整合与安全同步。主目录原有改动归原所有者。
+/root/apply_go_surface、/root/apply_java_surface 依次负责两端接入，/root 负责双端验收、整合与安全同步。主目录原有改动归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
