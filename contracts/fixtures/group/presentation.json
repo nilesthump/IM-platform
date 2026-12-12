@@ -1,0 +1,435 @@
+{
+  "conversationId": "30000000-0000-4000-8000-000000000002",
+  "activeMembers": [
+    "owner",
+    "member",
+    "unqualified"
+  ],
+  "grant": {
+    "grantFormat": "2",
+    "pluginVersion": "1.1.0",
+    "purpose": "TEST",
+    "permissions": [
+      "ui.conversation_surface"
+    ]
+  },
+  "selected": {
+    "pluginId": "70000000-0000-4000-8000-000000000001",
+    "version": "1.1.0",
+    "purpose": "TEST",
+    "packageHash": "1e86513edab39211624df5a26925e8305e35c04f709ae113fb616e1d54918c0f",
+    "permissions": [
+      "ui.conversation_surface"
+    ]
+  },
+  "notification": {
+    "eventId": "60000000-0000-4000-8000-000000000002",
+    "kind": "plugin.changed",
+    "subjectId": "30000000-0000-4000-8000-000000000002",
+    "cursor": "opaque",
+    "revision": 17
+  },
+  "updates": [
+    {
+      "id": "member",
+      "role": "MEMBER",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000001",
+        "expectedRevision": 0,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 403,
+      "code": "AUTHORIZATION_DENIED"
+    },
+    {
+      "id": "direct-owner",
+      "kind": "DIRECT",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000001",
+        "expectedRevision": 0,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 403,
+      "code": "AUTHORIZATION_DENIED"
+    },
+    {
+      "id": "departed",
+      "active": false,
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000001",
+        "expectedRevision": 0,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 403,
+      "code": "AUTHORIZATION_DENIED"
+    },
+    {
+      "id": "denied-target",
+      "eligible": false,
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000001",
+        "expectedRevision": 0,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 403,
+      "code": "AUTHORIZATION_DENIED"
+    },
+    {
+      "id": "select",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000001",
+        "expectedRevision": 0,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 200,
+      "revision": 1,
+      "changed": true,
+      "replay": false
+    },
+    {
+      "id": "same-revision-loser",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000002",
+        "expectedRevision": 0,
+        "selection": null
+      },
+      "status": 409,
+      "code": "PRESENTATION_CONFLICT"
+    },
+    {
+      "id": "same-input",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000001",
+        "expectedRevision": 0,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 200,
+      "revision": 1,
+      "changed": false,
+      "replay": true
+    },
+    {
+      "id": "same-id-new-target",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000001",
+        "expectedRevision": 0,
+        "selection": null
+      },
+      "status": 409,
+      "code": "PRESENTATION_CONFLICT"
+    },
+    {
+      "id": "same-id-new-expected",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000001",
+        "expectedRevision": 1,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 409,
+      "code": "PRESENTATION_CONFLICT"
+    },
+    {
+      "id": "lost-role",
+      "role": "MEMBER",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000001",
+        "expectedRevision": 0,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 403,
+      "code": "AUTHORIZATION_DENIED"
+    },
+    {
+      "id": "revoked-session",
+      "revoked": true,
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000001",
+        "expectedRevision": 0,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 401,
+      "code": "AUTH_SESSION_REVOKED"
+    },
+    {
+      "id": "equivalent",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000003",
+        "expectedRevision": 1,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 200,
+      "revision": 1,
+      "changed": false,
+      "replay": false
+    },
+    {
+      "id": "revoked-equivalent",
+      "eligible": false,
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000004",
+        "expectedRevision": 1,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 403,
+      "code": "AUTHORIZATION_DENIED"
+    },
+    {
+      "id": "same-version-new-purpose",
+      "purpose": "PUBLIC",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000004",
+        "expectedRevision": 1,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 200,
+      "revision": 2,
+      "changed": true,
+      "replay": false
+    },
+    {
+      "id": "old-receipt",
+      "eligible": false,
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000001",
+        "expectedRevision": 0,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 200,
+      "revision": 1,
+      "changed": false,
+      "replay": true
+    },
+    {
+      "id": "reset",
+      "eligible": false,
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000005",
+        "expectedRevision": 2,
+        "selection": null
+      },
+      "status": 200,
+      "revision": 3,
+      "changed": true,
+      "replay": false
+    },
+    {
+      "id": "old-noop-receipt",
+      "eligible": false,
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000003",
+        "expectedRevision": 1,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 200,
+      "revision": 1,
+      "changed": false,
+      "replay": true
+    },
+    {
+      "id": "empty-noop",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000006",
+        "expectedRevision": 3,
+        "selection": null
+      },
+      "status": 200,
+      "revision": 3,
+      "changed": false,
+      "replay": false
+    },
+    {
+      "id": "stale-after-reset",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000007",
+        "expectedRevision": 0,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 409,
+      "code": "PRESENTATION_CONFLICT"
+    },
+    {
+      "id": "aborted-write",
+      "abort": true,
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000007",
+        "expectedRevision": 3,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 500
+    },
+    {
+      "id": "retry-after-rollback",
+      "request": {
+        "requestId": "40000000-0000-4000-8000-000000000007",
+        "expectedRevision": 3,
+        "selection": {
+          "pluginId": "70000000-0000-4000-8000-000000000001",
+          "version": "1.1.0"
+        }
+      },
+      "status": 200,
+      "revision": 4,
+      "changed": true,
+      "replay": false
+    }
+  ],
+  "reads": [
+    {
+      "id": "initial",
+      "selected": false,
+      "revision": 0,
+      "projection": null
+    },
+    {
+      "id": "member",
+      "revision": 4,
+      "projection": {
+        "pluginId": "70000000-0000-4000-8000-000000000001",
+        "version": "1.1.0",
+        "purpose": "TEST",
+        "packageHash": "1e86513edab39211624df5a26925e8305e35c04f709ae113fb616e1d54918c0f",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    },
+    {
+      "id": "consent-withdrawn",
+      "eligible": false,
+      "revision": 4,
+      "projection": null
+    },
+    {
+      "id": "disabled",
+      "status": "DISABLED",
+      "revision": 4,
+      "projection": null
+    },
+    {
+      "id": "upgrade",
+      "activeVersion": "1.2.0",
+      "revision": 4,
+      "projection": null
+    },
+    {
+      "id": "changed-purpose",
+      "grant": {
+        "grantFormat": "2",
+        "pluginVersion": "1.1.0",
+        "purpose": "PUBLIC",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      },
+      "revision": 4,
+      "projection": null
+    },
+    {
+      "id": "other-format",
+      "grant": {
+        "grantFormat": "1",
+        "pluginVersion": "1.1.0",
+        "purpose": "TEST",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      },
+      "revision": 4,
+      "projection": null
+    },
+    {
+      "id": "missing-permission",
+      "grant": {
+        "grantFormat": "2",
+        "pluginVersion": "1.1.0",
+        "purpose": "TEST",
+        "permissions": [
+          "ui.panel"
+        ]
+      },
+      "revision": 4,
+      "projection": null
+    },
+    {
+      "id": "undeclared-permission",
+      "grant": {
+        "grantFormat": "2",
+        "pluginVersion": "1.1.0",
+        "purpose": "TEST",
+        "permissions": [
+          "ui.conversation_surface",
+          "ui.menu"
+        ]
+      },
+      "revision": 4,
+      "projection": null
+    },
+    {
+      "id": "default-after-reset",
+      "selected": false,
+      "revision": 3,
+      "projection": null
+    },
+    {
+      "id": "old-grant-version",
+      "revision": 4,
+      "projection": null,
+      "grant": {
+        "grantFormat": "2",
+        "pluginVersion": "1.0.0",
+        "purpose": "TEST",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    }
+  ]
+}

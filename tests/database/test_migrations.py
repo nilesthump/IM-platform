@@ -155,6 +155,7 @@ class PostgreSQLMigrationTests(unittest.TestCase):
         END $$;
         """
         self.psql(sql)
+        self.migrate('down', '--allow-data-loss')  # 0006 has no group presentations or receipts
         self.migrate("down", "--allow-data-loss")  # 0005 has no 2.1 artifacts
         self.migrate("down", "--allow-data-loss")  # 0004 has no WASM history
         self.migrate("down", "--allow-data-loss")  #0003 preserves legacy data
@@ -165,6 +166,7 @@ class PostgreSQLMigrationTests(unittest.TestCase):
         self.assertIn("pending", self.migrate("status"))
         self.assertEqual(self.psql("SELECT to_regclass('users') IS NULL AND to_regclass('messages') IS NULL;"), "t")
         self.migrate("up")
+        self.migrate('down', '--allow-data-loss')  # 0006 has no group presentations or receipts
         self.migrate("down", "--allow-data-loss")  # 0005 has no 2.1 artifacts
         self.migrate("down", "--allow-data-loss")  # 0004 has no WASM history
         self.migrate("down", "--allow-data-loss")
@@ -179,7 +181,7 @@ class OrderedMigrationStaticTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('group_migration_runner', RUNNER)
         runner = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(runner)
-        self.assertEqual(runner.VERSIONS, ('0001_initial','0002_group_operations','0003_plugin_registry','0004_wasm_execution','0005_registry_2_1'))
+        self.assertEqual(runner.VERSIONS, ('0001_initial','0002_group_operations','0003_plugin_registry','0004_wasm_execution','0005_registry_2_1','0006_group_presentation'))
         # This is the historical text checksum, including universal-newline
         # normalization; the tracked0001 files themselves are not rewritten.
         historical = 'e62294fdbdc5346c3a7b88b33777c50941a9b30df6bc6fa6e5f5b031bb11d098'
@@ -192,6 +194,12 @@ class OrderedMigrationStaticTests(unittest.TestCase):
         self.assertIn('pg_advisory_xact_lock(481233001)',sql)
         self.assertLess(sql.index('CREATE TABLE users'),sql.index('CREATE TABLE group_operation_receipts'))
         known = {version:runner.checksum(version) for version in runner.VERSIONS}
+        down,versions = runner.transaction('down',known)
+        self.assertEqual(versions, ['0006_group_presentation'])
+        self.assertIn('DROP TABLE group_presentation_receipts', down)
+        self.assertIn('DROP TABLE group_presentations', down)
+        self.assertNotIn('DROP CONSTRAINT registry_artifact_shape', down)
+        del known['0006_group_presentation']
         down,versions = runner.transaction('down',known)
         self.assertEqual(versions,['0005_registry_2_1'])
         self.assertIn('DROP CONSTRAINT registry_artifact_shape',down)
@@ -273,11 +281,12 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         return f"INSERT INTO group_operation_receipts(actor_id,operation,request_id,conversation_id,target_user_ids,added_member_user_ids) VALUES('10000000-0000-4000-8000-000000000001','{operation}','{request}','{conversation}',{targets},{added});"
 
     def test_empty_database_to_0002_status_repeat_and_staged_rollback(self):
-        self.assertEqual(self.migrate('status').count('pending'),5)
+        self.assertEqual(self.migrate('status').count('pending'),6)
         self.migrate('up')
-        self.assertEqual(self.migrate('status').count('applied'),5)
+        self.assertEqual(self.migrate('status').count('applied'),6)
         self.assertIn('already applied',self.migrate('up'))
-        self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'5')
+        self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'6')
+        self.migrate('down', '--allow-data-loss')  # 0006 has no group presentations or receipts
         self.migrate('down', '--allow-data-loss')  # 0005 has no 2.1 artifacts
         self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.migrate('down','--allow-data-loss')
@@ -286,6 +295,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         self.assertEqual(self.psql("SELECT to_regclass('users') IS NOT NULL AND to_regclass('group_operation_receipts') IS NULL;"),'t')
         self.assertIn('0002_group_operations: pending',self.migrate('status'))
         self.migrate('up')
+        self.migrate('down', '--allow-data-loss')  # 0006 has no group presentations or receipts
         self.migrate('down', '--allow-data-loss')  # 0005 has no 2.1 artifacts
         self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.migrate('down','--allow-data-loss')
@@ -305,6 +315,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         self.assertEqual(self.psql('SELECT count(*) FROM friendships;'),'1')
         self.assertEqual(self.psql('SELECT count(*) FROM conversation_members;'),'2')
         self.assertEqual(self.psql('SELECT count(*) FROM outbox_events;'),'1')
+        self.migrate('down', '--allow-data-loss')  # 0006 has no group presentations or receipts
         self.migrate('down', '--allow-data-loss')  # 0005 has no 2.1 artifacts
         self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.migrate('down','--allow-data-loss')
@@ -317,6 +328,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         self.seed_0001()
         # Seed the historical database and ledger *before* 0003 exists.
         self.migrate('up')
+        self.migrate('down', '--allow-data-loss')  # 0006 has no group presentations or receipts
         self.migrate('down', '--allow-data-loss')  # 0005 has no 2.1 artifacts
         self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.migrate('down','--allow-data-loss')
@@ -335,6 +347,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         self.migrate('up')
         self.assertEqual(self.psql("SELECT registry_format FROM plugin_artifacts;"),'1.0')
         self.assertEqual(self.psql("SELECT package_hash,backend_hash,renderer_hash,manifest FROM plugin_artifacts;"),legacy)
+        self.migrate('down', '--allow-data-loss')  # 0006 has no group presentations or receipts
         self.migrate('down', '--allow-data-loss')  # 0005 has no 2.1 artifacts
         self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.migrate('down','--allow-data-loss')
@@ -344,6 +357,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
 
         # Even a pre-provisioned trust row before the first publication is not disposable.
         self.psql("INSERT INTO registry_keys(public_key) VALUES(decode(repeat('ab',32),'hex'));")
+        self.migrate('down', '--allow-data-loss')  # 0006 has no group presentations or receipts
         self.migrate('down', '--allow-data-loss')  # 0005 has no 2.1 artifacts
         self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.assertIn('rollback would discard',self.migrate('down','--allow-data-loss',success=False))
@@ -401,6 +415,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
     def test_registry_2_1_upgrade_preserves_history_and_blocks_lossy_rollback(self):
         self.seed_0001()
         self.migrate('up')
+        self.migrate('down', '--allow-data-loss')  # 0006
         self.migrate('down', '--allow-data-loss')
         self.psql("""
             INSERT INTO registry_keys(public_key) VALUES (decode(repeat('ab',32),'hex'));
@@ -438,6 +453,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         self.assertIn('registry_artifact_shape', self.psql(new, success=False))
         self.migrate('up')
         self.assertEqual(self.psql(history), before)
+        self.migrate('down', '--allow-data-loss')  # 0006
         self.migrate('down', '--allow-data-loss')
         self.assertEqual(self.psql(history), before)
         self.assertIn('registry_artifact_shape', self.psql(new, success=False))
@@ -446,12 +462,75 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
             self.assertIn('registry_artifact_shape', self.psql(invalid, success=False))
         self.psql(new)
         self.assertIn('immutable', self.psql("UPDATE plugin_artifacts SET manifest='{}' WHERE registry_format='2.1';", success=False))
+        self.migrate('down', '--allow-data-loss')  # 0006
         self.assertIn('0005 rollback would discard Registry 2.1', self.migrate('down','--allow-data-loss',success=False))
         self.assertIn('0005_registry_2_1: applied', self.migrate('status'))
         self.assertEqual(self.psql("SELECT version,validator_version FROM plugin_artifacts WHERE registry_format='2.1';"), '2.1|registry-2.1.0')
         self.assertEqual(self.psql(history), before)
 
+    def test_presentation_upgrade_keeps_0005_and_pins_the_selected_version(self):
+        self.seed_0001()
+        self.group()
+        self.migrate('up')
+        self.migrate('down', '--allow-data-loss')
+        self.assertIn('0006_group_presentation: pending', self.migrate('status'))
+        sample = json.loads((ROOT / 'contracts/fixtures/registry/surface-v2.1.json').read_text(encoding='utf8'))['positive'][0]
+        fixture = json.loads((ROOT / 'contracts/fixtures/group/presentation.json').read_text(encoding='utf8'))
+        manifest = sample['request']['package']['manifest']
+        group = fixture['conversationId']
+        plugin, version = manifest['pluginId'], manifest['version']
+        owner = '10000000-0000-4000-8000-000000000001'
+        request = '40000000-0000-4000-8000-000000000008'
+        key = "decode('" + manifest['signerKey'] + "','base64')"
+        self.psql(f"""
+            INSERT INTO registry_keys(public_key) VALUES ({key});
+            INSERT INTO registry_publishers VALUES ('{plugin}', '{owner}', {key}, true);
+            INSERT INTO plugin_artifacts(plugin_id, version, package_hash, renderer_hash, manifest, status,
+                                         registry_format, execution_type, publisher_id, signer_key, validator_version)
+            VALUES ('{plugin}', '{version}', '{sample['request']['packageHash']}', '{sample['receipt']['rendererHash']}',
+                    '{json.dumps(manifest)}', 'VERIFIED', '2.1', 'DECLARATIVE_UI', '{owner}', {key}, 'registry-2.1.0');
+            INSERT INTO plugin_instances(conversation_id, plugin_id, active_version, status, grants)
+            VALUES ('{group}', '{plugin}', '{version}', 'ENABLED', '{json.dumps(fixture['grant'])}');
+        """)
+        history = """SELECT to_jsonb(a) FROM plugin_artifacts a;
+                     SELECT to_jsonb(i) FROM plugin_instances i;
+                     SELECT to_jsonb(m) FROM schema_migrations m WHERE version < '0006' ORDER BY version;"""
+        before = self.psql(history)
+        self.migrate('up')
+        self.assertEqual(self.psql(history), before)
+        self.assertEqual(self.psql('SELECT count(*) FROM group_presentations;'), '0')
+        self.migrate('down', '--allow-data-loss')
+        self.assertEqual(self.psql(history), before)
+        self.migrate('up')
+        select = f"INSERT INTO group_presentations VALUES ('{group}', 1, '{plugin}', '{version}', 'TEST');"
+        receipt = f"INSERT INTO group_presentation_receipts VALUES ('{owner}','{group}','{request}',0,'{plugin}','{version}',1);"
+        self.assertIn('foreign key', self.psql(select.replace(f"'{version}'", 'NULL'), success=False))
+        self.assertIn('foreign key', self.psql(select.replace(version, '9.9.9'), success=False))
+        self.assertIn('check constraint', self.psql(select.replace("'TEST'", 'NULL'), success=False))
+        self.assertIn('check constraint', self.psql(receipt.replace(',1);', ',2);'), success=False))
+        self.psql(select)
+        self.assertIn('duplicate key', self.psql(select, success=False))
+        self.assertIn('0006 rollback would discard', self.migrate('down', '--allow-data-loss', success=False))
+        self.psql(receipt)
+        self.assertIn('duplicate key', self.psql(receipt, success=False))
+        self.assertIn('immutable', self.psql('UPDATE group_presentation_receipts SET revision=0;', success=False))
+        self.assertIn('immutable', self.psql('DELETE FROM group_presentation_receipts;', success=False))
+        self.psql("UPDATE plugin_instances SET status='DISABLED', active_version=NULL;")
+        self.assertEqual(self.psql("SELECT version, purpose FROM group_presentations;"), f"{version}|TEST")
+        self.psql("UPDATE group_presentations SET revision=2, plugin_id=NULL, version=NULL, purpose=NULL;")
+        self.assertEqual(self.psql('SELECT revision FROM group_presentations;'), '2')
+        self.assertEqual(self.psql('SELECT version, revision FROM group_presentation_receipts;'), f"{version}|1")
 
+    def test_presentation_initial_noop_receipt_alone_prevents_rollback(self):
+        self.seed_0001()
+        self.group()
+        self.migrate('up')
+        self.psql("""INSERT INTO group_presentation_receipts(actor_id,conversation_id,request_id,expected_revision,revision)
+                     SELECT created_by,conversation_id,group_create_request_id,0,0 FROM conversations WHERE kind='GROUP';""")
+        self.assertEqual(self.psql('SELECT count(*) FROM group_presentations;'), '0')
+        self.assertIn('0006 rollback would discard', self.migrate('down', '--allow-data-loss', success=False))
+        self.assertIn('0006_group_presentation: applied', self.migrate('status'))
+        self.assertEqual(self.psql('SELECT count(*) FROM group_presentation_receipts;'), '1')
 
     def test_checksums_and_unknown_or_gapped_ledger_fail_closed(self):
         digest=self.seed_0001()
@@ -516,6 +595,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
 
     def test_receipt_rollback_keeps_business_state_and_allows_reentry(self):
         self.seed_0001();self.migrate('up');self.group();self.psql(self.receipt())
+        self.migrate('down', '--allow-data-loss')  # 0006 has no group presentations or receipts
         self.migrate('down', '--allow-data-loss')  # 0005 has no 2.1 artifacts
         self.migrate('down', '--allow-data-loss')  # 0004 has no WASM history
         self.migrate('down','--allow-data-loss')
@@ -608,6 +688,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         self.assertEqual(self.psql('SELECT value FROM plugin_kv;'), '1')
         self.assertIn('immutable', self.psql('UPDATE wasm_event_sources SET actor_id=actor_id;', success=False))
         self.assertIn('immutable', self.psql('DELETE FROM wasm_action_attempts;', success=False))
+        self.migrate('down', '--allow-data-loss')  # 0006 has no group presentations or receipts
         self.migrate('down', '--allow-data-loss')  # 0005 has no 2.1 artifacts
         self.assertIn('rollback would discard', self.migrate('down', '--allow-data-loss', success=False))
         self.assertIn('0004_wasm_execution: applied', self.migrate('status'))
@@ -780,7 +861,7 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         results=[(process.communicate(timeout=20),process.returncode) for process in runners]
         self.assertEqual(sorted(code for _,code in results),[0,1])
         self.assertIn('migration state changed concurrently',''.join(stderr for (_,stderr),_ in results))
-        self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'5')
+        self.assertEqual(self.psql('SELECT count(*) FROM schema_migrations;'),'6')
         self.assertIn('already applied',self.migrate('up'))
 
 

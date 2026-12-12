@@ -10,7 +10,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 SMOKE = ROOT / 'tests/infrastructure/smoke.ps1'
 AUTH = ROOT / 'contracts/http/verify-auth-user-friend.ps1'
-APPLIED_MIGRATIONS = ['0001_initial', '0002_group_operations', '0003_plugin_registry', '0004_wasm_execution', '0005_registry_2_1']
+APPLIED_MIGRATIONS = ['0001_initial', '0002_group_operations', '0003_plugin_registry', '0004_wasm_execution', '0005_registry_2_1', '0006_group_presentation']
 LEDGER_CASES = (
     (APPLIED_MIGRATIONS, 0, True),
     ([], 0, False),
@@ -18,9 +18,10 @@ LEDGER_CASES = (
     (APPLIED_MIGRATIONS[:2], 0, False),
     (APPLIED_MIGRATIONS[:3], 0, False),
     (APPLIED_MIGRATIONS[:4], 0, False),
+    (APPLIED_MIGRATIONS[:5], 0, False),
     ([','.join(APPLIED_MIGRATIONS)], 0, False),
     (['\n'.join(APPLIED_MIGRATIONS)], 0, False),
-    ([*APPLIED_MIGRATIONS, '0006_unknown'], 0, False),
+    ([*APPLIED_MIGRATIONS, '0007_unknown'], 0, False),
     ([*APPLIED_MIGRATIONS[:3], '0004_unknown'], 0, False),
     ([*APPLIED_MIGRATIONS[:3], True], 0, False),
     ([*APPLIED_MIGRATIONS[:3], [APPLIED_MIGRATIONS[3]]], 0, False),
@@ -80,7 +81,7 @@ function node {
     def test_whole_auth_verifier_keeps_known_schema_exit_one_negative_controls(self):
         result = self.auth_fault('1')
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
-        for expected in ('PASS:', 'error_codes=19', 'positive=6', 'negative=21', 'mutation_regressions=15'):
+        for expected in ('PASS:', 'error_codes=20', 'positive=6', 'negative=21', 'mutation_regressions=15'):
             self.assertIn(expected, result.stdout)
 
     def test_whole_auth_verifier_fails_internal_native_and_launch_defects(self):
