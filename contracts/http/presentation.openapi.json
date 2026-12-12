@@ -1,0 +1,493 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Group conversation presentation",
+    "version": "1.0.0",
+    "description": "Member-specific snapshot and owner update of the group conversation surface. The x-presentation-binding rules apply to both operations."
+  },
+  "servers": [
+    {
+      "url": "https://api.example.invalid"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/groups/{conversationId}/presentation": {
+      "get": {
+        "operationId": "getGroupPresentation",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current member projection.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Canonical rejection without new effects.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_FAILED"
+            ]
+          },
+          "401": {
+            "description": "Canonical rejection without new effects.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_REQUIRED",
+              "AUTH_TOKEN_INVALID",
+              "AUTH_TOKEN_EXPIRED",
+              "AUTH_SESSION_REVOKED",
+              "AUTH_SESSION_EPOCH_STALE",
+              "AUTH_CLIENT_TYPE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Canonical rejection without new effects.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTHORIZATION_DENIED"
+            ]
+          },
+          "default": {
+            "description": "Unexpected non-2xx failure. Never synthesize a canonical rejection or assume rollback on an uncertain commit.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateGroupPresentation",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Update"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Original committed revision.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Canonical rejection without new effects.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_FAILED"
+            ]
+          },
+          "401": {
+            "description": "Canonical rejection without new effects.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_REQUIRED",
+              "AUTH_TOKEN_INVALID",
+              "AUTH_TOKEN_EXPIRED",
+              "AUTH_SESSION_REVOKED",
+              "AUTH_SESSION_EPOCH_STALE",
+              "AUTH_CLIENT_TYPE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Canonical rejection without new effects.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTHORIZATION_DENIED"
+            ]
+          },
+          "409": {
+            "description": "Canonical rejection without new effects.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PRESENTATION_CONFLICT"
+            ]
+          },
+          "default": {
+            "description": "Unexpected non-2xx failure. Never synthesize a canonical rejection or assume rollback on an uncertain commit.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "$ref": "./auth-user-friend.openapi.json#/components/securitySchemes/bearerAuth"
+      }
+    },
+    "schemas": {
+      "Revision": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991,
+        "description": "Group configuration revision, independent of user Sync revisions."
+      },
+      "Selection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pluginId",
+          "version"
+        ],
+        "properties": {
+          "pluginId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Version"
+          }
+        }
+      },
+      "Presentation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pluginId",
+          "version",
+          "purpose",
+          "packageHash",
+          "permissions"
+        ],
+        "properties": {
+          "pluginId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "purpose": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Purpose"
+          },
+          "packageHash": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Digest"
+          },
+          "permissions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "const": "ui.conversation_surface"
+            }
+          }
+        }
+      },
+      "Snapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "conversationId",
+          "revision",
+          "presentation"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+          },
+          "conversationId": {
+            "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "presentation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Presentation"
+              },
+              {
+                "const": null
+              }
+            ]
+          }
+        }
+      },
+      "Update": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "expectedRevision",
+          "selection"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+          },
+          "expectedRevision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "selection": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Selection"
+              },
+              {
+                "const": null
+              }
+            ]
+          }
+        }
+      },
+      "Receipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "conversationId",
+          "revision"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+          },
+          "conversationId": {
+            "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/Revision"
+          }
+        }
+      },
+      "Version": {
+        "description": "Registry version with full-string matching even in validators that allow a final line break before the end anchor.",
+        "allOf": [
+          {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Version"
+          },
+          {
+            "pattern": "^(?!.*[\\r\\n\\u2028\\u2029])"
+          }
+        ]
+      }
+    }
+  },
+  "x-presentation-binding": {
+    "authority": "Frozen Architecture 8.2, ADR-0019, ../plugin-api/registry-policy-v2.1.json and ../plugin-api/instance-grants-v2.schema.json. Only a group default or an exact installed version is configurable. The operations do not install, grant, query plugin data, run actions or render packages.",
+    "request": "HTTPS. Bearer credentials only in Authorization. No credentials in URL, data, errors or logs. GET requires just one requestId query parameter and no body. PUT requires application/json, at most 16384 bytes and no query. Reject unknown or repeated query keys, duplicate JSON fields at any depth and invalid UTF-8. UUIDs are lowercase hyphenated strings. Registry patterns consume the entire value. Revision is an unsigned decimal JSON integer token in the schema range. Use the supplied valid requestId, otherwise a fresh server UUID for errors.",
+    "order": [
+      "reject malformed transport, query or JSON",
+      "authenticate current database Session and epoch",
+      "validate exact path and request",
+      "require GROUP and current membership, plus OWNER for PUT",
+      "on PUT compare prior receipt, then expectedRevision, then authorize any non-null selection"
+    ],
+    "authentication": "Authoritative session ID, user, epoch, expiry, client type and revocation on every request including replay. Missing group, DIRECT, absent or departed member, insufficient role or denied selection produce uniform 403 AUTHORIZATION_DENIED. Do not reveal which check failed.",
+    "eligibility": "Resolve the ENABLED instance by trusted group and plugin. Require exact active_version, VERIFIED Registry 2.1 artifact, grantFormat string 2, grant pluginVersion equal to active_version, signed conversation_surface slot, ui capability and ui.conversation_surface in both signed and actually granted permissions. All instance grants must be declared. Match the requesting member, group, plugin, version and grant purpose against current Registry eligibility, including the original publisher binding, active key and purpose-specific preview, personal test consent or public approval. Never fall back to another purpose.",
+    "read": "Read one consistent view. Absent configuration is revision 0. A group member sees the current revision and presentation null for default, disabled, missing or stale instance, invalid or missing grant, version or purpose mismatch, or failed eligibility. Otherwise disclose only the pinned version, its purpose and package hash and the single effective surface permission. Fetch content through the existing Registry with that purpose and expected hash, then perform host preflight.",
+    "identity": [
+      "actorId",
+      "conversationId",
+      "requestId"
+    ],
+    "input": [
+      "expectedRevision",
+      "selection"
+    ],
+    "replay": "After current owner and session checks a matching committed input returns the original 200 Receipt, even after later commits or loss of target eligibility. The receipt discloses no artifact and grants no use. Different input under that identity or a new request with a stale revision returns 409 PRESENTATION_CONFLICT. Compare parsed values independent of JSON key order.",
+    "write": "Serialize changes per group including an absent initial row. Pin the trusted installation purpose with the selected plugin and version. Check eligibility even for a fresh equivalent non-null request. Clearing requires no prior artifact eligibility. Equivalent selection including pinned purpose records a receipt at the same revision without events. Otherwise increment once, retaining the high-water revision when cleared. Reject an increment past the safe maximum as a server failure.",
+    "commit": "In one Core transaction after all waits, preserve current Session, role, target authorization and a stable recipient set through commit. Persist selection, revision, original receipt and one user Sync / Outbox event pair per active member atomically. Only a confirmed commit succeeds. No effects on rejection. Unknown storage, integrity and transaction failures fail explicitly with internal cause retained. For an unconfirmed commit retry the identical request and identity; do not infer the original outcome from a later snapshot.",
+    "notification": {
+      "kind": "plugin.changed",
+      "subjectId": "conversationId",
+      "recipients": "all active group members including owner and members ineligible for the new selection",
+      "revision": "existing user Sync cursor sequence, independent of group revision",
+      "payload": "existing Sync v1 metadata only, no plugin, grant or selection data"
+    },
+    "refresh": "Open, reconnect and each applicable notification prompt an authorized GET. Use that group's GET revision for expectedRevision. Ignore stale results, revalidate even at the same revision, and retire bindings on revocation, departure, account change or test end before further use. A version or installation purpose change invalidates the former projection. Authority changes that invalidate access must prompt revalidation of affected bindings even without a configuration write. Local default takes precedence, Web selection stays in memory. Device failures do not mutate shared state."
+  }
+}

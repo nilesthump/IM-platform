@@ -1,6 +1,6 @@
 # Canonical PostgreSQL schema
 
-The shared Go and Java schema comprises ordered migrations 0001 through 0005.
+The shared Go and Java schema comprises ordered migrations 0001 through 0006.
 Run the migration before application startup, using a normal PostgreSQL `psql`
 client and libpq connection settings (`PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`,
 and secure credential handling outside the command line):
@@ -125,3 +125,24 @@ The [shared grant vectors](../fixtures/wasm-guest-v1/instance-grants.json) ident
 Migration 0005 adds the 2.1 format to the existing artifact constraint. A 2.1 row requires validator `registry-2.1.0`, signed manifest version 2.1 and minimum host API 1.1. Signed versions and their immutable metadata remain in the original tables. Install compatible readers before opening new writes. During rollback disable 2.1 registration first and retain authorized reads for published artifacts. Under an exclusive table lock, the down migration refuses to restore the legacy constraint while any 2.1 row exists.
 
 For a 2.1 presentation, bind the [instance grant](../plugin-api/instance-grants-v2.schema.json) to the trusted row's conversation, plugin and active version. Recheck the current actor's scoped eligibility and the explicitly granted presentation permission. Existing stored grants retain their original meaning.
+
+## 0006 Group presentation
+
+Apply this additive migration before enabling the [presentation operations](../http/presentation.openapi.json).
+Existing groups have no selection and start at revision zero. A nonzero revision survives clearing.
+Core locks the group even on the first write, verifies active membership and OWNER authority,
+and compares the original request before checking a fresh expected revision. The immutable receipt
+retains only the request identity, client input and resulting revision. An initial clear can produce
+a receipt at zero without creating a selection row.
+
+An installed instance and an immutable version are separate references. Core pins the trusted grant
+purpose at selection. Changing the instance's active version, status or grant cannot silently retarget
+a saved choice. Check current Registry eligibility and the actual instance grant on every projection.
+An old selection can be cleared even when it can no longer be displayed. Clear a selection before
+removing its instance. Historical receipts do not depend on mutable installation state.
+
+Commit a change and its receipt together with user Sync and Outbox events for every active member.
+A no-op records only its receipt. Retries with the original identity return the original revision after
+current owner authorization. Preserve both tables during application rollback. Stop presentation
+writes before attempting schema rollback. Under exclusive locks the runner refuses to drop either
+table while any revision or receipt remains, including a cleared choice or a revision-zero receipt.
