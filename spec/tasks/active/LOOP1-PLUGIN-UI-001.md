@@ -82,8 +82,10 @@ PR127 实际 main `8c07061f7a073aa7418f9a4f9705e1c63ac7593f` 已通过独立双�
 
 已验收主线为 PR127 的 `8c07061f7a073aa7418f9a4f9705e1c63ac7593f`。分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。/root/apply_go_surface、/root/apply_java_surface 依次负责各自 Core，/root 负责双端验收和整合。任务 active，S4 OPEN。
 
+[本轮双后端验收](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/verification.md)记录了产品提交 `33ce5af7d7ee1c4b7ea3188dfb13148a03795695`、上述命令与结果。两端 HTTPS、并发竞争、撤权、提交故障和真实 Sync 续读本地通过。原始游标断言的失败与修复、Java 研究追踪中断及复验已保留。客户端仍须在每次使用前重验授权。
+
 # Next Action
 
-完成 Go、Java 和 HTTPS 实测后，在最终提交上先做常规独立审查，再由另一全新审查者做错误专项。
+本切片保持 active，S4 OPEN。审查和托管结果按最终提交的完整 SHA 查收，避免在被审提交中预写通过结论。收据目录为 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/`。按顺序核对 `regular-<sha>.json`、`error-<sha>.json`、`integration-<sha>.json`，三者应绑定同一个任务分支和候选。最后一份记录实际 main SHA、受保护合入、适用 CI 作业、步骤和主目录同步结果。缺少任一项时先恢复该环节。
 
-根据任务分支最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/` 依次读取 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`，核实受保护合入、实际 main 与安全同步。
+确认本次整合收据完整后，按已批准的宿主边界推进三端真实制品验收，先核对各端的制品复验、同群同修订撤权、回到默认界面及历史文本回退。Web 选择仅在内存中保存。
