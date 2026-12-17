@@ -29,7 +29,7 @@ Go 的 PostgreSQL 与 A01 备份恢复到 Java 后，验证了 16 个版本及�
 | `pwsh -NoProfile -File contracts/http/verify-auth-user-friend.ps1` | 0 | 14984 | 20 个错误码通过 |
 | `python -Xutf8 -B -m unittest discover -s tests/contract/group -v` | 0 | 106609 | 33 项通过 |
 | `node contracts/plugin-api/verify-registry.mjs` | 0 | 281 | 两版 Registry 通过 |
-| `python -Xutf8 -B contracts/plugin-api/verify-instance-grants.py` | 0 | 109 | 20 正例与 23 反例通过 |
+| `python -Xutf8 -B contracts/plugin-api/verify-instance-grants.py` | 0 | 109 | 20 个存储结构及 23 个用途与权限用例通过 |
 | `python -Xutf8 -B tests/e2e/go_tls_messaging.py` | 1 | 113047 | 公开游标断言失败 |
 | `go -C backend/go test ./...` | 0 | 5469 | 全部包通过 |
 | `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 0 | 5016 | 全部范围通过 |
