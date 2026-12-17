@@ -48,6 +48,10 @@ func (s *authService) registryHTTP(w http.ResponseWriter, r *http.Request) {
 		panic(err)
 	}
 	result, status, err := s.registryRequest(r, &id)
+	registryResponse(w, "Registry", id, result, status, err)
+}
+
+func registryResponse(w http.ResponseWriter, operation, id string, result any, status int, err error) {
 	if err == nil {
 		groupJSON(w, status, result)
 		return
@@ -56,7 +60,7 @@ func (s *authService) registryHTTP(w http.ResponseWriter, r *http.Request) {
 		groupJSON(w, e.Status, regObject{"requestId": id, "error": regObject{"code": e.Code, "message": e.Message}})
 		return
 	}
-	log.Printf("Registry %s failed: %v", id, err)
+	log.Printf("%s %s failed: %v", operation, id, err)
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(500)
 	if _, err = io.WriteString(w, "Internal Server Error"); err != nil {
@@ -292,99 +296,115 @@ func (s *authService) regFetch(ctx context.Context, token string, c claims, id, 
 	return out, nil
 }
 
-// wasmGrant uses the same version/user/purpose eligibility rules as the Registry
-// read entrypoint. The scoped locks keep each positive decision valid until the
-// caller commits its operation and audit.
-func wasmGrant(ctx context.Context, tx pgx.Tx, b wasmBinding, capability, permission, slot string) (hash string, allowed bool, err error) {
-	var raw []byte
-	err = tx.QueryRow(ctx, `SELECT grants FROM plugin_instances WHERE conversation_id=$1 AND plugin_id=$2 AND active_version=$3 AND status='ENABLED' FOR UPDATE`, b.conversation, b.plugin, b.version).Scan(&raw)
-	if errors.Is(err, pgx.ErrNoRows) {
+type instanceAccess struct {
+	hash, purpose string
+	manifest      struct {
+		ExecutionType                    string
+		Permissions, Capabilities, Slots []string
+	}
+	granted map[string]bool
+}
+
+func (a *instanceAccess) permitsSlot(slot string) bool {
+	return a.granted["ui."+slot] && slices.Contains(a.manifest.Slots, slot) && slices.Contains(a.manifest.Capabilities, "ui")
+}
+
+func wasmGrant(ctx context.Context, tx pgx.Tx, b wasmBinding, capability, permission, slot string) (string, bool, error) {
+	a, err := readInstanceAccess(ctx, tx, b.actor, b.conversation, b.plugin, b.version, "1", "2.0", true)
+	if err != nil || a == nil {
+		return "", false, err
+	}
+	if a.manifest.ExecutionType != "BUSINESS" || !slices.Contains(a.manifest.Capabilities, capability) ||
+		!a.granted[permission] || !a.granted["event."+b.kind] || !slices.Contains(a.manifest.Capabilities, "events") ||
+		(slot != "" && !a.permitsSlot(slot)) {
 		return "", false, nil
 	}
+	return a.hash, true, nil
+}
+
+// Read-only projections use a repeatable snapshot. Writers also lock the
+// instance, grant, original publisher and purpose-specific authority to commit.
+func readInstanceAccess(ctx context.Context, tx pgx.Tx, actor, conversation, plugin, version, grantFormat, registryFormat string, lock bool) (*instanceAccess, error) {
+	instanceSQL := `SELECT grants FROM plugin_instances WHERE conversation_id=$1 AND plugin_id=$2 AND active_version=$3 AND status='ENABLED'`
+	readSQL := regReadSQL + " AND a.registry_format=$6"
+	if lock {
+		instanceSQL += " FOR UPDATE"
+		readSQL += " FOR SHARE OF a,m,g"
+	}
+	var raw []byte
+	err := tx.QueryRow(ctx, instanceSQL, conversation, plugin, version).Scan(&raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
 	if err != nil {
-		return "", false, err
+		return nil, err
 	}
 	var stored any
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.UseNumber()
 	if err = d.Decode(&stored); err != nil {
-		return "", false, err
+		return nil, err
 	}
 	grant, ok := stored.(regObject)
-	if !ok || len(grant) != 4 || grant["grantFormat"] != "1" || grant["pluginVersion"] != b.version {
-		return "", false, nil
+	if !ok || len(grant) != 4 || grant["grantFormat"] != grantFormat || grant["pluginVersion"] != version {
+		return nil, nil
 	}
 	purpose, ok := grant["purpose"].(string)
-	if !ok {
-		return "", false, nil
-	}
-	switch purpose {
-	case "PUBLIC", "TEST", "PREVIEW":
-	default:
-		return "", false, nil
+	if !ok || (purpose != "PUBLIC" && purpose != "TEST" && purpose != "PREVIEW") {
+		return nil, nil
 	}
 	gp, ok := grant["permissions"].([]any)
 	if !ok {
-		return "", false, nil
+		return nil, nil
 	}
-	var format, renderer string
-	var backend *string
+	a := &instanceAccess{purpose: purpose, granted: map[string]bool{}}
 	var manifestBytes []byte
-	err = tx.QueryRow(ctx, regReadSQL+" FOR SHARE OF a,m,g", b.actor, b.conversation, b.plugin, b.version, purpose).Scan(&format, &hash, &backend, &renderer, &manifestBytes)
+	err = tx.QueryRow(ctx, readSQL, actor, conversation, plugin, version, purpose, registryFormat).Scan(nil, &a.hash, nil, nil, &manifestBytes)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", false, nil
+		return nil, nil
 	}
 	if err != nil {
-		return "", false, err
+		return nil, err
 	}
-	var manifest struct {
-		ExecutionType                    string
-		Permissions, Capabilities, Slots []string
+	if err = json.Unmarshal(manifestBytes, &a.manifest); err != nil {
+		return nil, err
 	}
-	if err = json.Unmarshal(manifestBytes, &manifest); err != nil {
-		return "", false, err
-	}
-	if format != "2.0" || manifest.ExecutionType != "BUSINESS" || !slices.Contains(manifest.Capabilities, capability) {
-		return "", false, nil
-	}
-	seen := map[string]bool{}
 	for _, p := range gp {
 		perm, ok := p.(string)
-		if !ok || seen[perm] || !slices.Contains(manifest.Permissions, perm) {
-			return "", false, nil
+		if !ok || a.granted[perm] || !slices.Contains(a.manifest.Permissions, perm) {
+			return nil, nil
 		}
-		seen[perm] = true
+		a.granted[perm] = true
 	}
-	if !seen[permission] || !seen["event."+b.kind] || !slices.Contains(manifest.Capabilities, "events") {
-		return "", false, nil
-	}
-	if slot != "" && (!seen["ui."+slot] || !slices.Contains(manifest.Slots, slot) || !slices.Contains(manifest.Capabilities, "ui")) {
-		return "", false, nil
+	if !lock {
+		return a, nil
 	}
 	var publisher string
 	var key []byte
-	err = tx.QueryRow(ctx, `SELECT publisher_id,signer_key FROM plugin_artifacts WHERE plugin_id=$1 AND version=$2`, b.plugin, b.version).Scan(&publisher, &key)
+	err = tx.QueryRow(ctx, `SELECT publisher_id,signer_key FROM plugin_artifacts WHERE plugin_id=$1 AND version=$2`, plugin, version).Scan(&publisher, &key)
 	if err != nil {
-		return "", false, err
+		return nil, err
 	}
-	if err = regBinding(ctx, tx, publisher, b.plugin, key); err != nil {
-		var refusal apiError
-		if errors.As(err, &refusal) && refusal.Code == "AUTHORIZATION_DENIED" {
-			return "", false, nil
+	if err = regBinding(ctx, tx, publisher, plugin, key); err != nil {
+		if refusal, ok := err.(apiError); ok && refusal.Code == "AUTHORIZATION_DENIED" {
+			return nil, nil
 		}
-		return "", false, err
+		return nil, err
 	}
 	var locked bool
 	switch purpose {
 	case "PUBLIC":
-		err = tx.QueryRow(ctx, `SELECT true FROM registry_version_access WHERE plugin_id=$1 AND version=$2 AND publisher_id=$3 AND approved_by<>publisher_id FOR SHARE`, b.plugin, b.version, publisher).Scan(&locked)
+		err = tx.QueryRow(ctx, `SELECT true FROM registry_version_access WHERE plugin_id=$1 AND version=$2 AND publisher_id=$3 AND approved_by<>publisher_id FOR SHARE`, plugin, version, publisher).Scan(&locked)
 	case "PREVIEW":
-		err = tx.QueryRow(ctx, `SELECT true FROM registry_preview_spaces WHERE conversation_id=$1 AND owner_id=$2 FOR SHARE`, b.conversation, b.actor).Scan(&locked)
+		err = tx.QueryRow(ctx, `SELECT true FROM registry_preview_spaces WHERE conversation_id=$1 AND owner_id=$2 FOR SHARE`, conversation, actor).Scan(&locked)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", false, nil
+		return nil, nil
 	}
-	return hash, err == nil, err
+	if err != nil {
+		return nil, err
+	}
+	return a, nil
 }
 
 func wasmModule(hash string, b wasmBinding) ([]byte, error) {

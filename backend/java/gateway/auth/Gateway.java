@@ -100,7 +100,7 @@ public class Gateway implements WebSocketConfigurer,DisposableBean {
         return new EncodedSlashSegment("/v1/conversations/[^/]+/registry/[^/]+/[^/]+");
     }
     @RequestMapping("/__infra/health") public String health(){return "profile=java role=gateway";}
-    @RequestMapping({"/v1/auth/**","/v1/users/**","/v1/friends","/v1/friends/*","/v1/groups","/v1/groups/*/members","/v1/conversations","/v1/sync/user","/v1/sync/conversation","/v1/registry/artifacts","/v1/conversations/*/registry/*/*"})
+    @RequestMapping({"/v1/auth/**","/v1/users/**","/v1/friends","/v1/friends/*","/v1/groups","/v1/groups/*/members","/v1/groups/*/presentation","/v1/conversations","/v1/sync/user","/v1/sync/conversation","/v1/registry/artifacts","/v1/conversations/*/registry/*/*"})
     public ResponseEntity<byte[]> proxy(HttpServletRequest r)throws IOException,InterruptedException {
         URI target=URI.create(config.coreUrl+r.getRequestURI()+(r.getQueryString()==null?"":"?"+r.getQueryString()));
         var stream=r.getInputStream();

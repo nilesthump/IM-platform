@@ -23,6 +23,8 @@ func coreHandler(ctx context.Context, db *pgxpool.Pool, key []byte) http.Handler
 	m.HandleFunc("POST /v1/registry/artifacts", s.registryHTTP)
 	m.HandleFunc("GET /v1/conversations/{conversation}/registry/{plugin}/{version}", s.registryHTTP)
 	m.HandleFunc("POST /v1/groups", s.mutateGroup)
+	m.HandleFunc("GET /v1/groups/{conversationId}/presentation", s.presentationHTTP)
+	m.HandleFunc("PUT /v1/groups/{conversationId}/presentation", s.presentationHTTP)
 	m.HandleFunc("POST /v1/groups/{conversationId}/members", s.mutateGroup)
 	m.HandleFunc("GET /v1/conversations", s.listConversations)
 	m.HandleFunc("POST /__core/message", s.sendMessage)
