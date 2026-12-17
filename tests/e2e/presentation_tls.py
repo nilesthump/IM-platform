@@ -210,12 +210,21 @@ def exercise(profile, port, context, sql, users, tokens, direct):
             check(set(event) == {"eventId", "cursor", "kind", "subjectId", "revision"}
                   and event["kind"] == "plugin.changed" and event["revision"] == int(event["cursor"]),
                   "invalid presentation notice")
-        status, page = call("POST", "/v1/sync/user", token, {
-            "syncVersion": "1.0", "type": "sync.user.request", "requestId": request_id(),
-            "cursor": "0", "limit": 100,
-        })
-        check(status == 200 and [e for e in page["events"] if e["subjectId"] == group
-                                 and e["kind"] == "plugin.changed"] == notices, "member Sync recovery")
+        request = {"syncVersion": "1.0", "type": "sync.user.request", "requestId": request_id(),
+                   "cursor": "0", "limit": 100}
+        status, page = call("POST", "/v1/sync/user", token, request)
+        check(status == 200 and not page["hasMore"], "member Sync page")
+        received = [e for e in page["events"] if e["subjectId"] == group and e["kind"] == "plugin.changed"]
+        check(len(received) == len(notices), "member Sync notice count")
+        for event, stored in zip(received, notices, strict=True):
+            # The public cursor is opaque and bound to this user. Resume with it below.
+            check(isinstance(event["cursor"], str) and event["cursor"]
+                  and event == dict(stored, cursor=event["cursor"]), "member Sync metadata")
+        request.update(requestId=request_id(), cursor=received[0]["cursor"])
+        status, resumed = call("POST", "/v1/sync/user", token, request)
+        check(status == 200 and resumed["events"] == received[1:]
+              and resumed["nextCursor"] == received[-1]["cursor"] and not resumed["hasMore"],
+              "member Sync recovery from first presentation notification")
     print(f"PASS Presentation {profile} TLS: owner CAS, scoped projection, reauthorization, "
           "purpose binding, commit rollback, replay, Sync and Outbox", flush=True)
     return path, clear
