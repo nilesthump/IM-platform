@@ -40,6 +40,10 @@ func scanHistory(row pgx.Row, m *storedMessage) (regObject, error) {
 	return regObject{"pluginId": *plugin, "pluginVersion": *version, "rendererRef": *renderer, "fallbackText": m.Content.Text}, nil
 }
 
+func conversationDenied() error {
+	return fail(403, "AUTHORIZATION_DENIED", "Conversation access is denied.")
+}
+
 // Session and membership remain locked until the page or detail read commits.
 // Refresh expiry after each blocking lock, including before a denial.
 func (s *authService) authorizeHistory(ctx context.Context, tx pgx.Tx, token string, c claims, conversation string) error {
@@ -59,7 +63,7 @@ func (s *authService) authorizeHistory(ctx context.Context, tx pgx.Tx, token str
 		return authErr
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
-		return fail(403, "AUTHORIZATION_DENIED", "Conversation access is denied.")
+		return conversationDenied()
 	}
 	return nil
 }
@@ -116,7 +120,7 @@ func (s *authService) pluginHistory(r *http.Request, id *string) (_ any, err err
 		return nil, authErr
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, fail(403, "AUTHORIZATION_DENIED", "Conversation access is denied.")
+		return nil, conversationDenied()
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return nil, err

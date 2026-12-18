@@ -147,7 +147,9 @@ def exercise(profile, port, context, call, sql, users, tokens, compose, pipe, ch
         return status
 
     def deny_bind(data, token=owner):
-        error(call("POST", loads, token, data), 403, "AUTHORIZATION_DENIED", data["requestId"])
+        denied = {"code": "AUTHORIZATION_DENIED", "message": "Conversation access is denied."}
+        check(call("POST", loads, token, data) == (403, {"requestId": data["requestId"], "error": denied}),
+              "inconsistent or disclosing surface denial")
 
     expiry = opened()
     expires = time.monotonic() + CONTRACT["x-render-binding"]["lifetimeSeconds"]
@@ -171,10 +173,12 @@ def exercise(profile, port, context, call, sql, users, tokens, compose, pipe, ch
         load = frame()
         bootstrap(load)
         deny_bind({**body(load), **edit})
+    for token in tokens[1:]:
+        load = frame()
+        bootstrap(load)
+        deny_bind(body(load), token)
     load = frame()
     bootstrap(load)
-    for token in tokens[1:]:
-        deny_bind(body(load), token)
     data = body(load)
     rid = data["requestId"]
     error(call("POST", loads, None, data), 401, "AUTH_REQUIRED", rid)

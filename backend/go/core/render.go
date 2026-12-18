@@ -170,11 +170,11 @@ func (d *surfaceDelivery) host(r *http.Request, id *string) (regObject, error) {
 	}
 	l := d.lock(key)
 	if l == nil {
-		return nil, regDenied()
+		return nil, conversationDenied()
 	}
 	defer l.mu.Unlock()
 	if l.proof == "" || l.binding != nil {
-		return nil, regDenied()
+		return nil, conversationDenied()
 	}
 	if _, err = d.check(ctx, b, token, nil); err != nil {
 		l.retire()
@@ -182,7 +182,7 @@ func (d *surfaceDelivery) host(r *http.Request, id *string) (regObject, error) {
 	}
 	if !time.Now().Before(l.until) {
 		l.retire()
-		return nil, regDenied()
+		return nil, conversationDenied()
 	}
 	l.binding = b
 	l.consumed = make(map[surfaceFile]bool)
@@ -234,13 +234,13 @@ func (d *surfaceDelivery) check(ctx context.Context, b *surfaceBinding, token st
 		err = tx.QueryRow(ctx, `SELECT expires_at FROM sessions WHERE user_id=$1 AND client_type='WEB'
 			AND session_id=$2 AND session_epoch=$3 AND status='ACTIVE' FOR SHARE`, c.UserID, c.SessionID, c.SessionEpoch).Scan(&expiry)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, regDenied()
+			return nil, conversationDenied()
 		}
 		if err != nil {
 			return nil, err
 		}
 		if !s.now().Before(expiry) || s.now().Unix() >= c.ExpiresAt {
-			return nil, regDenied()
+			return nil, conversationDenied()
 		}
 	}
 	var manifest regObject
@@ -253,7 +253,7 @@ func (d *surfaceDelivery) check(ctx context.Context, b *surfaceBinding, token st
 		AND a.execution_type='CUSTOM_UI' AND a.manifest->'platforms' ? 'WEB'
 		FOR SHARE OF c,p`, b.group, b.revision, b.plugin, b.version, b.purpose, b.renderer).Scan(&manifest, &key)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, regDenied()
+		return nil, conversationDenied()
 	}
 	if err != nil {
 		return nil, err
@@ -263,7 +263,7 @@ func (d *surfaceDelivery) check(ctx context.Context, b *surfaceBinding, token st
 		return nil, err
 	}
 	if a == nil || a.hash != b.hash || a.purpose != b.purpose || !a.permitsSlot("conversation_surface") {
-		return nil, regDenied()
+		return nil, conversationDenied()
 	}
 	pkg, err := b.verifiedPackage(manifest, key)
 	if err != nil {
@@ -281,7 +281,7 @@ func (d *surfaceDelivery) check(ctx context.Context, b *surfaceBinding, token st
 			return nil, err
 		}
 	} else if !s.now().Before(expiry) || s.now().Unix() >= c.ExpiresAt {
-		return nil, regDenied()
+		return nil, conversationDenied()
 	}
 	return data, tx.Commit(ctx)
 }
@@ -384,35 +384,35 @@ func (d *surfaceDelivery) render(r *http.Request, h http.Header) ([]byte, string
 	if len(site) != 1 || site[0] != "1" || r.Method != "GET" || r.RequestURI != path ||
 		len(mode) != 1 || len(dest) != 1 || len(r.Header.Values("Authorization")) != 0 ||
 		len(r.Header.Values("Range")) != 0 || r.ContentLength != 0 || len(r.TransferEncoding) != 0 {
-		return nil, "", regDenied()
+		return nil, "", conversationDenied()
 	}
 	if path == "/frame" {
 		if dest[0] != "iframe" || mode[0] != "navigate" || len(cookies) != 0 {
-			return nil, "", regDenied()
+			return nil, "", conversationDenied()
 		}
 		return d.frame(h)
 	}
 	if mode[0] != "no-cors" {
-		return nil, "", regDenied()
+		return nil, "", conversationDenied()
 	}
 	if fullMatch("/boot/[0-9a-f]{64}[.]js", path) && dest[0] == "script" && len(cookies) == 0 {
 		return d.boot(path[len("/boot/"):len(path)-3], h)
 	}
 	if !fullMatch("/r/[0-9a-f]{64}/[0-9a-f]{64}", path) || len(cookies) != 1 {
-		return nil, "", regDenied()
+		return nil, "", conversationDenied()
 	}
 	media := map[string]string{"script": "text/javascript", "style": "text/css", "image": "image/bmp"}[dest[0]]
 	if media == "" {
-		return nil, "", regDenied()
+		return nil, "", conversationDenied()
 	}
 	id, hash, _ := strings.Cut(path[len("/r/"):], "/")
 	l := d.lock(id)
 	if l == nil {
-		return nil, "", regDenied()
+		return nil, "", conversationDenied()
 	}
 	defer l.mu.Unlock()
 	if l.binding == nil || subtle.ConstantTimeCompare([]byte(cookies[0]), []byte("__Secure-im-render="+l.proof)) != 1 {
-		return nil, "", regDenied()
+		return nil, "", conversationDenied()
 	}
 	file := surfaceFile{hash, dest[0]}
 	data, err := d.check(r.Context(), l.binding, "", &file)
@@ -421,7 +421,7 @@ func (d *surfaceDelivery) render(r *http.Request, h http.Header) ([]byte, string
 		return nil, "", err
 	}
 	if data == nil || l.consumed[file] || !time.Now().Before(l.until) {
-		return nil, "", regDenied()
+		return nil, "", conversationDenied()
 	}
 	l.consumed[file] = true
 	return data, media, nil
@@ -455,11 +455,11 @@ func (d *surfaceDelivery) frame(h http.Header) ([]byte, string, error) {
 func (d *surfaceDelivery) boot(id string, h http.Header) ([]byte, string, error) {
 	l := d.lock(id)
 	if l == nil {
-		return nil, "", regDenied()
+		return nil, "", conversationDenied()
 	}
 	defer l.mu.Unlock()
 	if l.proof != "" {
-		return nil, "", regDenied()
+		return nil, "", conversationDenied()
 	}
 	raw, err := os.ReadFile("/run/im-render/boot.js")
 	if err != nil {
@@ -473,7 +473,7 @@ func (d *surfaceDelivery) boot(id string, h http.Header) ([]byte, string, error)
 		return nil, "", err
 	}
 	if !time.Now().Before(l.until) {
-		return nil, "", regDenied()
+		return nil, "", conversationDenied()
 	}
 	l.proof = proof
 	h.Set("Set-Cookie", "__Secure-im-render="+proof+"; Secure; HttpOnly; SameSite=None; Partitioned; Path=/r/"+id+"/")
