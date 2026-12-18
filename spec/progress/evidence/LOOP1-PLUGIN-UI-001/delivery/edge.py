@@ -1,4 +1,7 @@
-"""Run the actual TLS role setup and the two signed packages on a fresh Edge profile."""
+"""Run the actual TLS role setup and the two signed packages on a fresh Edge profile.
+
+Receipts 02, 04 and 05 used the version at dded5657 before network observation.
+"""
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
@@ -12,7 +15,6 @@ import ssl
 import subprocess as sp
 import tempfile
 import threading
-import time
 
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization as ser
@@ -62,47 +64,58 @@ page="""<!doctype html><meta charset="utf-8"><title>Isolated delivery check</tit
 const events=[], errors=[], renderer="RENDER", key="LOCALKEY";
 for(const name of ["error","unhandledrejection","securitypolicyviolation"])
   addEventListener(name,()=>errors.push(name));
+class ProbeFailure extends Error {}
+function reason(err){ return err instanceof ProbeFailure ? err.message : err.name; }
 function random(){
   return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
 }
 async function host(url,value){
   const res=await fetch('/'+url,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
     headers:{'X-Probe':key,'Content-Type':'application/json'},body:JSON.stringify(value)});
-  if(res.status!==200)throw Error("test relay failed");
+  if(res.status!==200)throw new ProbeFailure("test relay failed");
   return res.json();
 }
 async function run(mode){
-  let load, port;
+  let load, port, binding;
   const nonce=random(), confirmation=random(), frame=document.createElement("iframe");
   frame.credentialless=true;
   frame.referrerPolicy='no-referrer';
   frame.sandbox='allow-scripts';
   const seen=[];
   events.push(seen);
-  let done, fail;
-  const result=new Promise((ok,no)=>{done=ok; fail=no});
-  const timer=setTimeout(()=>fail(Error("timeout")),12000);
-  async function message(e){
+  let done;
+  const result=new Promise(ok=>{done=ok});
+  function fail(err){
+    // Keep the failure even after done() resolved the first completion signal.
+    errors.push(mode+' message: '+reason(err));
+    done();
+  }
+  const timer=setTimeout(()=>fail(new ProbeFailure("timeout")),12000);
+  async function bind(){
+    const plan=await host('bind',{mode,load});
+    if(!frame.isConnected)return;
+    port.postMessage({...plan,confirmation});
+    port.close();
+  }
+  function message(e){
     if(e.source!==frame.contentWindow || e.origin!=='null')return;
     try {
       const v=e.data;
       if(v.type==='surface.ready'){
-        if(load || v.nonce!==nonce || !/^[a-f0-9]{64}$/.test(v.loadId) || e.ports.length!==1)throw Error("identity");
+        if(load || v.nonce!==nonce || !/^[a-f0-9]{64}$/.test(v.loadId) || e.ports.length!==1)throw new ProbeFailure("identity");
         port=e.ports[0];
         load=v.loadId;
         seen.push(v.type);
-        const plan=await host('bind',{mode,load});
-        if(!frame.isConnected)return;
-        port.postMessage({...plan,confirmation});
-        port.close();
+        binding=bind().catch(fail);
         return;
       }
-      if(!load) throw Error("early notice");
-      if(v.type!=='probe.replayRejected' && v.confirmation!==confirmation)throw Error("uncorrelated");
+      if(!load) throw new ProbeFailure("early notice");
+      if(!['surface.loaded','surface.failed','probe.replayRejected'].includes(v.type))throw new ProbeFailure("unknown notice");
+      if(v.type!=='probe.replayRejected' && v.confirmation!==confirmation)throw new ProbeFailure("uncorrelated");
       seen.push(v.type);
       if(mode==='classic' && seen.includes('surface.loaded') && seen.includes('probe.replayRejected'))done();
       if(mode==='module' && v.type==='surface.failed')done();
-      if(mode==='classic' && v.type==='surface.failed')throw Error("unexpected refusal");
+      if(mode==='classic' && v.type==='surface.failed')throw new ProbeFailure("unexpected refusal");
     } catch(err){fail(err)}
   }
   addEventListener("message",message);
@@ -116,6 +129,7 @@ async function run(mode){
     removeEventListener('message',message);
     port?.close();
     frame.remove();
+    if(binding)await binding;
     if(load)await host('release',{mode,load});
   }
 }
@@ -123,8 +137,9 @@ onload=async()=>{
   try {
     await run('classic');
     await run('module');
-  } catch(e){errors.push(e.message)}
+  } catch(e){errors.push(reason(e))}
   await host("result",{agent:navigator.userAgent,events,errors});
+  window.reported=true;
 };
 </script>"""
 
@@ -159,9 +174,15 @@ class ProbeServer(http.server.ThreadingHTTPServer):
         done.set()
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    def log_message(self,*args):
-        # Never copy test request data into diagnostics.
+    def log_request(self,*args):
+        # Only access logs are suppressed. Never copy test request data into diagnostics.
         pass
+
+    def log_error(self,*args):
+        # handle_one_request otherwise swallows a timed-out read, write or final flush.
+        if isinstance(sys.exception(),TimeoutError):
+            raise
+        raise AssertionError("Unexpected HTTP relay error")
 
     def send(self, data, mime="application/json", status=200):
         self.send_response(status)
@@ -171,8 +192,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; "
                          "connect-src 'self'; frame-src "+origin+"/frame")
         self.end_headers()
-        if data:
-            self.wfile.write(data)
+        if data and self.wfile.write(data)!=len(data):
+            raise OSError('Incomplete relay write')
 
     def do_GET(self):
         if self.path=="/favicon.ico":
@@ -187,6 +208,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         assert 1<=n<=4096
         data=json.loads(self.rfile.read(n))
         if self.path=="/result":
+            assert not result and set(data)=={'agent','events','errors'}
             result.update(data)
             self.send(b"{}")
             done.set()
@@ -239,48 +261,54 @@ def smoke(profile,tls_port,trust,exchange,sql,users,tokens,compose,pipe,change_c
             leaf=x509.load_der_x509_certificate(conn.getpeercert(binary_form=True))
     pub=leaf.public_key().public_bytes(ser.Encoding.DER,ser.PublicFormat.SubjectPublicKeyInfo)
     pin=base64.b64encode(hashlib.sha256(pub).digest()).decode()
-    cmd=[str(browser),'--headless=new','--enable-logging=stderr','--no-first-run','--disable-gpu',
-         '--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP render.localhost 127.0.0.1',
-         '--ignore-certificate-errors-spki-list='+spki+','+pin,'--user-data-dir='+str(root/'profile'),host+'/']
-    proc=sp.Popen(cmd,stdout=sp.DEVNULL,stderr=sp.PIPE,creationflags=sp.CREATE_NO_WINDOW)
+    observe(profile,pin)
+
+def observe(profile,pin):
+    driver=here/'observe.mjs'
+    cmd=['node',str(driver),str(browser),host,origin,spki+','+pin]
+    # Keep all renderer request details in memory. The driver emits only checked statuses.
+    plans={}
+    for mode,(_,_,req) in modes.items():
+        digests={f['path']:f['sha256'] for f in req['package']['files']}
+        plans[mode]=[digests[p] for p in (render.CSS,render.BMP,render.ENTRY)]
     with ThreadPoolExecutor(max_workers=1) as reader:
-        output=reader.submit(proc.communicate,timeout=55)
-        try:
-            end=time.monotonic()+38
-            while not done.is_set() and time.monotonic()<end:
-                srv.handle_request()
-        finally:
-            if proc.poll() is None:
-                proc.terminate()
-            _,diagnostics=output.result()
-            time.sleep(4)
-    srv.server_close()
-    if failures:
-        raise BaseExceptionGroup('Browser relay failed',failures)
-    console=[line for line in diagnostics.splitlines() if b':CONSOLE:' in line]
-    summary={'syntax':sum(b'SyntaxError' in x for x in console),'uncaught':sum(b'Uncaught' in x for x in console)}
-    print(profile,summary,result,order,flush=True)
-    assert done.is_set() and result['errors']==[] and not active
+        output=reader.submit(sp.run,cmd,input=json.dumps(plans).encode(),stdout=sp.PIPE,
+                             timeout=75,check=True,creationflags=sp.CREATE_NO_WINDOW)
+        while not output.done():
+            srv.handle_request()
+    srv.server_close()  # Wait for the final flush and all late worker failures.
+    try:
+        report=json.loads(output.result().stdout)
+    finally:
+        if failures:
+            raise BaseExceptionGroup('Browser relay failed',failures)
+    summary=report['console']
+    print(profile,summary,report['responses'],order,flush=True)
+    assert done.is_set() and not active
+    assert result['errors']==[], result['errors']
     classic,module=result['events']
     assert classic[0]=='surface.ready' and sorted(classic[1:])==['probe.replayRejected','surface.loaded']
     assert module==['surface.ready','surface.failed']
     assert order==[[k,op] for k in ('classic','module') for op in ('bind','release')]
     assert summary['uncaught']==summary['syntax']==1
-    result.update(console=summary,operations=order,
+    result.update(console=summary,operations=order,responses=report['responses'],
+                  observer_sha256=hashlib.sha256(driver.read_bytes()).hexdigest(),
                   signed={k:v[2]['packageHash'] for k,v in modes.items()},
                   source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                   profile=profile,when=dt.datetime.now(dt.timezone.utc).isoformat())
 
-profile=sys.argv[1]
-assert profile in ("go","java")
-with tempfile.TemporaryDirectory(prefix="edge-surface-") as t:
-    root=Path(t)
-    ctx,spki=cert(root)
-    with ProbeServer(('127.0.0.1',0),Handler) as srv:
-        srv.socket=ctx.wrap_socket(srv.socket,server_side=True)
-        srv.timeout=0.3
-        host='https://localhost:'+str(srv.server_address[1])
-        os.environ['IM_RENDER_PARENT']=host
-        run(profile)
-with (here/(sys.argv[2]+'.json')).open('x',encoding='utf8') as f:
-    json.dump(result,f,indent=2)
+if __name__=='__main__':
+    profile=sys.argv[1]
+    assert profile in ("go","java")
+    with tempfile.TemporaryDirectory(prefix="edge-surface-") as t:
+        root=Path(t)
+        ctx,spki=cert(root)
+        with ProbeServer(('127.0.0.1',0),Handler) as srv:
+            srv.socket=ctx.wrap_socket(srv.socket,server_side=True)
+            srv.timeout=0.3
+            host='https://localhost:'+str(srv.server_address[1])
+            os.environ['IM_RENDER_PARENT']=host
+            run(profile)
+    with (here/(sys.argv[2]+'.json')).open('x',encoding='utf8',newline='\n') as f:
+        json.dump(result,f,indent=2)
+        f.write('\n')
