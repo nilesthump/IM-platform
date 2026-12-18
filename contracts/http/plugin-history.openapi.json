@@ -1,0 +1,250 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Plugin message history",
+    "version": "1.0.0",
+    "description": "Read the historical reference for one committed message already visible to the host. The x-history-binding rules also define its compatible projection on the existing Sync v1 conversation page."
+  },
+  "servers": [
+    {
+      "url": "https://api.example.invalid"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/conversations/{conversationId}/messages/{messageId}/plugin-history": {
+      "get": {
+        "operationId": "getPluginMessageHistory",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The original message reference or an explicit null plugin for TEXT.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed path, query or body.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_FAILED"
+            ]
+          },
+          "401": {
+            "description": "Authoritative authentication failure.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_REQUIRED",
+              "AUTH_TOKEN_INVALID",
+              "AUTH_TOKEN_EXPIRED",
+              "AUTH_SESSION_REVOKED",
+              "AUTH_SESSION_EPOCH_STALE",
+              "AUTH_CLIENT_TYPE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "No readable message in the requested conversation.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTHORIZATION_DENIED"
+            ]
+          },
+          "default": {
+            "description": "Unexpected non-2xx failure without a fabricated canonical body or history result.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "$ref": "./auth-user-friend.openapi.json#/components/securitySchemes/bearerAuth"
+      }
+    },
+    "schemas": {
+      "History": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "conversationId",
+          "messageId",
+          "seq",
+          "plugin"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+          },
+          "conversationId": {
+            "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+          },
+          "messageId": {
+            "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+          },
+          "seq": {
+            "$ref": "../websocket/sync-v1.schema.json#/$defs/PositiveSeq"
+          },
+          "plugin": {
+            "oneOf": [
+              {
+                "const": null
+              },
+              {
+                "$ref": "#/components/schemas/PluginReference"
+              }
+            ]
+          }
+        }
+      },
+      "PluginReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pluginId",
+          "pluginVersion",
+          "rendererRef",
+          "fallbackText"
+        ],
+        "properties": {
+          "pluginId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pluginVersion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rendererRef": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fallbackText": {
+            "$ref": "../websocket/sync-v1.schema.json#/$defs/Message/properties/content/properties/text"
+          }
+        }
+      }
+    }
+  },
+  "x-history-binding": {
+    "request": "HTTPS GET with one requestId query parameter and no body. Reject unknown or repeated query keys and malformed IDs. All three IDs are lowercase hyphenated UUIDs. Reject malformed input before authentication. Success and catalogued errors echo the single valid requestId, otherwise use a fresh server UUID. This correlation ID is independent of the stored message requestId.",
+    "authentication": "Use only the Authorization Bearer credential. Derive the actor from the current database Session on every request. Check user, session ID, epoch, client type, expiry and revocation. Keep credentials out of URLs, errors and logs.",
+    "authorization": "Core reads one consistent committed view. Revalidate after waits. Require current membership (left_at IS NULL) in the requested DIRECT or GROUP conversation as for Sync, including messages committed before joining. Match both path identifiers to the same row. Missing conversation, absent or departed member, missing message and a message in another conversation give identical 403 responses apart from requestId, without violations or existence clues.",
+    "identity": [
+      "conversationId",
+      "messageId",
+      "seq"
+    ],
+    "projection": {
+      "TEXT": "text_body",
+      "PLUGIN": "fallback_text"
+    },
+    "sync": "For every row return the existing Sync v1 Message with content.kind TEXT and content.text exactly as selected by projection. Keep conversationId, messageId, senderId, requestId, seq and createdAt. Count both kinds in the same gap-free afterSeq order, page limit and hasMore check. Preserve the Sync v1 commit and continuation rules. Do not add fields or change the user stream, WSS, ACK or send semantics.",
+    "reference": "For TEXT return plugin null. For PLUGIN copy plugin_id, plugin_version and fallback_text exactly. Copy rendererRef from the immutable plugin_artifacts.renderer_hash at that same (plugin_id, version), regardless of upgrades, disablement or removal. Preserve opaque legacy values without normalization or inferred signature validity. Never substitute the current installation or expose package data, eligibility or grants.",
+    "authority": "History requires only existing message read authority. It grants no Registry access, renderer execution, guest projection, Query or Action. Do not probe the artifact volume. Preserve history fallback on package revocation. Any separate load still requires current independent authorization and all host checks.",
+    "host": "Bind the response to the requesting account, current session, requestId and exact visible message identity. Require fallbackText to equal the existing TEXT projection. Discard retired results and reject mismatches. Web stays within the current in-memory online window. Detail reads never advance cursors, change delivery state or cause writes.",
+    "failure": "A missing referenced row, invalid historical reference or text outside Sync v1 bounds fails the affected read explicitly. Never truncate, invent a replacement, skip a message or return null for PLUGIN. Unexpected failures propagate without a successful result or advancement of the failed page."
+  }
+}

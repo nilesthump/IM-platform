@@ -1,0 +1,262 @@
+{
+  "requestId": "40000000-0000-4000-8000-000000000091",
+  "actorId": "10000000-0000-4000-8000-000000000002",
+  "conversations": [
+    {
+      "conversationId": "30000000-0000-4000-8000-000000000001",
+      "kind": "DIRECT",
+      "members": [
+        "10000000-0000-4000-8000-000000000001",
+        "10000000-0000-4000-8000-000000000002"
+      ]
+    },
+    {
+      "conversationId": "30000000-0000-4000-8000-000000000002",
+      "kind": "GROUP",
+      "members": [
+        "10000000-0000-4000-8000-000000000001",
+        "10000000-0000-4000-8000-000000000002"
+      ],
+      "departed": [
+        "10000000-0000-4000-8000-000000000003"
+      ],
+      "actorJoinedAt": "2026-10-02T00:00:00Z"
+    }
+  ],
+  "artifacts": [
+    {
+      "pluginId": "legacy",
+      "version": "1",
+      "rendererHash": "old-r"
+    },
+    {
+      "pluginId": "legacy",
+      "version": "2",
+      "rendererHash": "new-r"
+    },
+    {
+      "pluginId": "70000000-0000-4000-8000-000000000003",
+      "version": "1.1.0",
+      "rendererHash": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c"
+    }
+  ],
+  "messages": [
+    {
+      "conversationId": "30000000-0000-4000-8000-000000000001",
+      "seq": 1,
+      "messageId": "50000000-0000-4000-8000-000000000001",
+      "senderId": "10000000-0000-4000-8000-000000000001",
+      "requestId": "40000000-0000-4000-8000-000000000001",
+      "createdAt": "2026-10-01T00:00:01Z",
+      "kind": "TEXT",
+      "text_body": "old fixture"
+    },
+    {
+      "conversationId": "30000000-0000-4000-8000-000000000001",
+      "seq": 2,
+      "messageId": "50000000-0000-4000-8000-000000000042",
+      "senderId": "10000000-0000-4000-8000-000000000001",
+      "requestId": "40000000-0000-4000-8000-000000000042",
+      "createdAt": "2026-10-01T00:00:02Z",
+      "kind": "PLUGIN",
+      "text_body": null,
+      "plugin_id": "legacy",
+      "plugin_version": "1",
+      "fallback_text": "fallback"
+    },
+    {
+      "conversationId": "30000000-0000-4000-8000-000000000001",
+      "seq": 3,
+      "messageId": "50000000-0000-4000-8000-000000000043",
+      "senderId": "10000000-0000-4000-8000-000000000001",
+      "requestId": "40000000-0000-4000-8000-000000000043",
+      "createdAt": "2026-10-01T00:00:03Z",
+      "kind": "TEXT",
+      "text_body": "next"
+    },
+    {
+      "conversationId": "30000000-0000-4000-8000-000000000002",
+      "seq": 1,
+      "messageId": "50000000-0000-4000-8000-000000000044",
+      "senderId": "10000000-0000-4000-8000-000000000001",
+      "requestId": "40000000-0000-4000-8000-000000000044",
+      "createdAt": "2026-10-01T00:00:01Z",
+      "kind": "PLUGIN",
+      "text_body": "do not expose",
+      "plugin_id": "70000000-0000-4000-8000-000000000003",
+      "plugin_version": "1.1.0",
+      "fallback_text": "投票 ☑️"
+    }
+  ],
+  "sync": [
+    {
+      "request": {
+        "syncVersion": "1.0",
+        "type": "sync.conversation.request",
+        "requestId": "40000000-0000-4000-8000-000000000094",
+        "conversationId": "30000000-0000-4000-8000-000000000001",
+        "afterSeq": 0,
+        "limit": 2
+      },
+      "page": {
+        "syncVersion": "1.0",
+        "type": "sync.conversation.page",
+        "requestId": "40000000-0000-4000-8000-000000000094",
+        "conversationId": "30000000-0000-4000-8000-000000000001",
+        "messages": [
+          {
+            "conversationId": "30000000-0000-4000-8000-000000000001",
+            "seq": 1,
+            "messageId": "50000000-0000-4000-8000-000000000001",
+            "senderId": "10000000-0000-4000-8000-000000000001",
+            "requestId": "40000000-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-01T00:00:01Z",
+            "content": {
+              "kind": "TEXT",
+              "text": "old fixture"
+            }
+          },
+          {
+            "conversationId": "30000000-0000-4000-8000-000000000001",
+            "seq": 2,
+            "messageId": "50000000-0000-4000-8000-000000000042",
+            "senderId": "10000000-0000-4000-8000-000000000001",
+            "requestId": "40000000-0000-4000-8000-000000000042",
+            "createdAt": "2026-10-01T00:00:02Z",
+            "content": {
+              "kind": "TEXT",
+              "text": "fallback"
+            }
+          }
+        ],
+        "hasMore": true
+      }
+    },
+    {
+      "request": {
+        "syncVersion": "1.0",
+        "type": "sync.conversation.request",
+        "requestId": "40000000-0000-4000-8000-000000000096",
+        "conversationId": "30000000-0000-4000-8000-000000000001",
+        "afterSeq": 2,
+        "limit": 2
+      },
+      "page": {
+        "syncVersion": "1.0",
+        "type": "sync.conversation.page",
+        "requestId": "40000000-0000-4000-8000-000000000096",
+        "conversationId": "30000000-0000-4000-8000-000000000001",
+        "messages": [
+          {
+            "conversationId": "30000000-0000-4000-8000-000000000001",
+            "seq": 3,
+            "messageId": "50000000-0000-4000-8000-000000000043",
+            "senderId": "10000000-0000-4000-8000-000000000001",
+            "requestId": "40000000-0000-4000-8000-000000000043",
+            "createdAt": "2026-10-01T00:00:03Z",
+            "content": {
+              "kind": "TEXT",
+              "text": "next"
+            }
+          }
+        ],
+        "hasMore": false
+      }
+    }
+  ],
+  "reads": [
+    {
+      "case": "plain-text",
+      "conversationId": "30000000-0000-4000-8000-000000000001",
+      "messageId": "50000000-0000-4000-8000-000000000001",
+      "response": {
+        "requestId": "40000000-0000-4000-8000-000000000091",
+        "conversationId": "30000000-0000-4000-8000-000000000001",
+        "messageId": "50000000-0000-4000-8000-000000000001",
+        "seq": 1,
+        "plugin": null
+      }
+    },
+    {
+      "case": "legacy-after-upgrade",
+      "conversationId": "30000000-0000-4000-8000-000000000001",
+      "messageId": "50000000-0000-4000-8000-000000000042",
+      "activeVersion": "2",
+      "response": {
+        "requestId": "40000000-0000-4000-8000-000000000091",
+        "conversationId": "30000000-0000-4000-8000-000000000001",
+        "messageId": "50000000-0000-4000-8000-000000000042",
+        "seq": 2,
+        "plugin": {
+          "pluginId": "legacy",
+          "pluginVersion": "1",
+          "rendererRef": "old-r",
+          "fallbackText": "fallback"
+        }
+      }
+    },
+    {
+      "case": "group-before-join-revoked-package",
+      "conversationId": "30000000-0000-4000-8000-000000000002",
+      "messageId": "50000000-0000-4000-8000-000000000044",
+      "registryEligible": false,
+      "response": {
+        "requestId": "40000000-0000-4000-8000-000000000091",
+        "conversationId": "30000000-0000-4000-8000-000000000002",
+        "messageId": "50000000-0000-4000-8000-000000000044",
+        "seq": 1,
+        "plugin": {
+          "pluginId": "70000000-0000-4000-8000-000000000003",
+          "pluginVersion": "1.1.0",
+          "rendererRef": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c",
+          "fallbackText": "投票 ☑️"
+        }
+      }
+    },
+    {
+      "case": "other-conversation",
+      "conversationId": "30000000-0000-4000-8000-000000000002",
+      "messageId": "50000000-0000-4000-8000-000000000042",
+      "error": "AUTHORIZATION_DENIED"
+    },
+    {
+      "case": "missing-conversation",
+      "conversationId": "30000000-0000-4000-8000-000000000009",
+      "messageId": "50000000-0000-4000-8000-000000000042",
+      "error": "AUTHORIZATION_DENIED"
+    },
+    {
+      "case": "missing-message",
+      "conversationId": "30000000-0000-4000-8000-000000000001",
+      "messageId": "50000000-0000-4000-8000-000000000099",
+      "error": "AUTHORIZATION_DENIED"
+    },
+    {
+      "case": "not-a-member",
+      "actorId": "10000000-0000-4000-8000-000000000004",
+      "conversationId": "30000000-0000-4000-8000-000000000001",
+      "messageId": "50000000-0000-4000-8000-000000000042",
+      "error": "AUTHORIZATION_DENIED"
+    },
+    {
+      "case": "departed-member",
+      "actorId": "10000000-0000-4000-8000-000000000003",
+      "conversationId": "30000000-0000-4000-8000-000000000002",
+      "messageId": "50000000-0000-4000-8000-000000000044",
+      "error": "AUTHORIZATION_DENIED"
+    },
+    {
+      "case": "session-revoked",
+      "sessionRevoked": true,
+      "conversationId": "30000000-0000-4000-8000-000000000002",
+      "messageId": "50000000-0000-4000-8000-000000000044",
+      "error": "AUTH_SESSION_REVOKED"
+    },
+    {
+      "case": "invalid-message-id",
+      "conversationId": "30000000-0000-4000-8000-000000000001",
+      "messageId": "bad",
+      "error": "VALIDATION_FAILED"
+    }
+  ]
+}
