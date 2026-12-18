@@ -102,15 +102,46 @@ public class Gateway implements WebSocketConfigurer,DisposableBean {
     @RequestMapping("/__infra/health") public String health(){return "profile=java role=gateway";}
     @RequestMapping({"/v1/auth/**","/v1/users/**","/v1/friends","/v1/friends/*","/v1/groups","/v1/groups/*/members","/v1/groups/*/presentation","/v1/conversations","/v1/sync/user","/v1/sync/conversation","/v1/registry/artifacts","/v1/conversations/*/registry/*/*","/v1/conversations/*/messages/*/plugin-history"})
     public ResponseEntity<byte[]> proxy(HttpServletRequest r)throws IOException,InterruptedException {
-        URI target=URI.create(config.coreUrl+r.getRequestURI()+(r.getQueryString()==null?"":"?"+r.getQueryString()));
+        return forward(r, r.getQueryString(), List.of("Authorization", "Cookie", "Content-Type"));
+    }
+
+    @RequestMapping({"/frame", "/boot/**", "/r/**", "/v1/groups/*/presentation/loads", "/v1/groups/*/presentation/loads/*"})
+    public ResponseEntity<byte[]> surface(HttpServletRequest r) throws InterruptedException {
+        boolean renderer = !r.getRequestURI().startsWith("/v1/");
+        if (renderer && (!Collections.list(r.getHeaders("X-IM-Render-Site")).equals(List.of("1"))
+                || !r.getMethod().equals("GET") || r.getQueryString() != null))
+            return ResponseEntity.status(403).header("Cache-Control", "no-store").build();
+        try {
+            String query = r.getQueryString();
+            if (query != null) {
+                // HttpClient drops a bare '?'. Keep even an empty query invalid for Core.
+                // Encode literal '%' and '#' that would otherwise break or truncate the URI.
+                query = query.isEmpty() ? "=" : query.replaceAll("%(?![0-9a-fA-F]{2})", "%25").replace("#", "%23");
+            }
+            if (renderer) return forward(r, query, List.of("X-IM-Render-Site",
+                    "Sec-Fetch-Mode", "Sec-Fetch-Dest", "Cookie", "Authorization", "Range"));
+            return forward(r, query, r.getMethod().equals("DELETE")
+                    ? List.of("Authorization", "Cookie", "Range")
+                    : List.of("Authorization", "Cookie", "Content-Type", "Range"));
+        } catch (IOException failure) {
+            // Do not dispatch an upstream failure to the default error page, which includes the URI.
+            org.slf4j.LoggerFactory.getLogger(Gateway.class).error("Surface transport failed", failure);
+            return ResponseEntity.status(502).header("Cache-Control", "no-store").build();
+        }
+    }
+
+    private ResponseEntity<byte[]> forward(HttpServletRequest r, String query, List<String> headers) throws IOException,InterruptedException {
+        URI target=URI.create(config.coreUrl+r.getRequestURI()+(query==null?"":"?"+query));
         var stream=r.getInputStream();
         var body=HttpRequest.BodyPublishers.ofInputStream(()->stream);
         HttpRequest.Builder request=HttpRequest.newBuilder(target).timeout(Duration.ofSeconds(10)).method(r.getMethod(),body);
-        for(String h:List.of("Authorization","Cookie","Content-Type"))
+        for(String h:headers)
             for(String value:Collections.list(r.getHeaders(h)))request.header(h,value);
         var result=client.send(request.build(),HttpResponse.BodyHandlers.ofByteArray());
         var response=ResponseEntity.status(result.statusCode());
-        for(String h:List.of("Content-Type","Cache-Control","Set-Cookie"))for(String value:result.headers().allValues(h))response.header(h,value);
+        for (String h : List.of("Content-Type", "Cache-Control", "Set-Cookie",
+                "X-Content-Type-Options", "Referrer-Policy", "Content-Security-Policy"))
+            for (String value : result.headers().allValues(h)) response.header(h, value);
         return response.body(result.body());
     }
     @Override public void registerWebSocketHandlers(WebSocketHandlerRegistry registry){

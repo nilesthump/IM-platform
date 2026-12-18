@@ -261,6 +261,32 @@ public final class Registry {
                 version);
     }
 
+    public JsonNode verifiedSurface(Map<String, Object> row, JsonNode manifest, String requestId) {
+        String hash = (String) row.get("package_hash");
+        try {
+            // The read reports proven absent/digest-mismatched content separately from I/O failure.
+            byte[] bytes = RegistryVolume.read(hash);
+            try {
+                var pkg = parse(bytes);
+                var request = JSON.createObjectNode().put("requestId", requestId).put("packageHash", hash);
+                request.set("package", pkg);
+                if (!validator.matchesRegistration(request))
+                    throw new IllegalStateException("Stored surface lost its verified shape");
+                var verified = validator.verify(request);
+                if (!"2.1".equals(verified.format()) || !"CUSTOM_UI".equals(verified.kind())
+                        || !verified.renderer().equals(row.get("renderer_hash"))
+                        || !manifest.equals(verified.manifest()))
+                    throw new IllegalStateException("Stored surface differs from verified Registry metadata");
+                return pkg;
+            } catch (ApiFailure malformed) {
+                // The validator examines a previously registered package, never caller input.
+                throw new IllegalStateException("Stored surface failed verification", malformed);
+            }
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+    }
+
     public byte[] businessModule(Map<String, Object> row, UUID event, String plugin, String version)
             throws IOException {
         if (!"2.0".equals(row.get("registry_format")))
