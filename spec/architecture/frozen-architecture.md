@@ -536,6 +536,18 @@ Android 使用 SDK HttpsURLConnection 提供等价的系统证书/主机名验�
     "@tauri-apps/api",
     "@tauri-apps/cli"
   ],
+  "windows_webview2": {
+    "manifest": "clients/desktop/src-tauri/Cargo.toml",
+    "target": "cfg(windows)",
+    "webview2-com": "=0.39.1",
+    "windows": "=0.62.2",
+    "features": [
+      "Win32_Foundation",
+      "Win32_System_Com",
+      "Win32_UI_Shell",
+      "Win32_UI_WindowsAndMessaging"
+    ]
+  },
   "native_packages": [
     "tauri",
     "tauri-build",
@@ -642,6 +654,8 @@ Android 使用 SDK HttpsURLConnection 提供等价的系统证书/主机名验�
 ```
 
 JavaScript 仅为 TypeScript 生态的必要配置/构建互操作；Web/Desktop/shared 客户端业务/API/protocol/model/plugin SDK 必须 TypeScript；Mobile 的等价实现为 Kotlin。Rust 仅上述 native adapter。此标识表不授权 Node/Bun/Deno 等产品 runtime，SQLite native driver 仅批准 Desktop SQLx(SQLite)。Mobile 已批准 Android Kotlin + Jetpack Compose，Android Studio emulator 验证；Android 工程标识不是其他框架或第三方核心依赖的选型授权。
+
+**Windows 直接依赖（ADR-0020）。** 仅在 §6.1 机读策略指定清单的 `[target.'cfg(windows)'.dependencies]` 中，允许从 crates.io 按所列包名、精确版本直接引用 webview2-com 和 windows。只为独立 WebView2 的创建、隔离、资源拦截及释放启用所需的列明特性。不得借改名、替代来源、其他平台、工作区、开发或构建依赖扩大许可。原生层不承接账号、会话、授权与插件的业务逻辑。
 
 **S4 会话呈现的设备能力（ADR-0019）。** 宿主业务和权限意图继续由既有 TypeScript 或 Android Kotlin 层持有。Windows 原生适配限于独立 WebView2 控件的创建、隔离及释放。Android 使用平台受限 WebView。Web 使用独立来源的 sandbox iframe，当前账号与会话的插件选择仅驻内存。具体信任边界见 §8.2。
 
@@ -977,6 +991,8 @@ S4 的会话呈现仅占宿主授权的会话区域。顶层导航、品牌、�
 
 **脚本渲染器的宿主边界（ADR-0019）。** 宿主在既有八项预检通过后，按受信任的账号、空间、实例和版本建立受限通道。Web 使用独立渲染来源的 sandbox iframe，初始消息须绑定宿主创建的窗口及本次加载，不透明来源的字符串 `null` 单独不足以授权。Windows 在独立 WebView2 控件中加载来宾，隔离宿主账号数据目录，不加载 Tauri 初始化脚本、宿主对象、原生命令或通用 IPC。Android 在受限 WebView 中通过受控来源加载已核验资源，只向与目标来源匹配的文档授予受限通道。三端均须保持签名 CSP 和既有能力边界。撤权先使绑定失效，再释放来宾视图和通道并按当前资格恢复默认呈现或历史文本。
 
+**Web 受限资源（ADR-0020）。** 应用和渲染器位于不同的 HTTPS 站点，彼此不共享账号凭据。宿主只在本次窗口、加载挑战和通道确认后，凭当前 Session 与已复验的确定快照向 Core 申请一次读取。渲染站只交付固定引导文档、固定启动脚本和本次批准的原始文件。每个文件须同时持有与该加载绑定、脚本不可见的临时浏览器证明，且由 Core 再验当前会话、成员、用途、实例权限、签名、修订及确切内容摘要。地址或来源字符串不能单独授权。禁止开放目录、跨域凭据、任意请求、持久化、放宽签名 CSP 和修改来宾代码。凭证隔离和沙箱不可用即拒载。撤权、切换和结束时立即停用宿主绑定、关闭视图与通道并撤销读取。具体限制见 `contracts/http/render.openapi.json`。
+
 <a id="section-8-3"></a>
 ### 8.3 WASM 后端 Sandbox
 
@@ -1053,6 +1069,8 @@ Plugin Instance 维护 active_version、desired_version、previous_version。升
 ### 9.4 官方兼容 fixtures
 
 Loop 1 必须提供 Echo Plugin 和 Poll Plugin。Echo 验证 event -> WASM -> action -> message；Poll 验证 PLUGIN message、Custom Renderer、plugin storage、客户端 UI 交互与 fallback TEXT。这两个插件进入持续兼容矩阵。数据库已可保存 PLUGIN 与 fallback TEXT，现有 WSS 下行及 Sync Message.content 仅支持 TEXT。Poll 真实投递和历史渲染须先在 contracts/ 独立接受相应下行与 Sync 的兼容表示并验证旧端回退。客户端 v1 message.send 仍只发送 TEXT，插件消息经获准的业务 Action 产生。
+
+**历史读取（ADR-0020）。** 对已提交且有权读取的 PLUGIN 行，Sync v1 按原消息身份和序号投影原始 fallback TEXT。仅新增只读 HTTPS 操作，按会话与消息返回不可变的插件、版本、renderer 摘要及回退文本。历史旧值仅作不透明引用，不能用当前版本替代。读取不授予取包、加载或业务操作权限。Web 不补历史，原有旧 renderer 保留责任不变。此范围不开放 PLUGIN 发送、实时下行或 Poll 交互。
 
 <a id="section-10"></a>
 ## 10. Monorepo 与规范控制面
@@ -1164,6 +1182,8 @@ Canonical Contracts 位于 contracts/，同时驱动 Go、Java/Spring 和客户�
 成功/可解码有效 requestId 的 canonical error 与 body UUID 关联；不可关联格式错误用 server UUID。具体认证、字段、错误码/状态、资源界限和关联行为以 contracts/ 为准，不从实现推导。无效/外账号 cursor 400 VALIDATION_FAILED，不存在/非成员会话403 AUTHORIZATION_DENIED。未列入错误目录的服务器/传输失败不得冒充成功页或推进 cursor。查询参数禁止，入口 HTTPS、日志/错误无凭据，响应 no-store。
 
 批准来源与兼容/迁移见 ADR-0008。此绑定仅经 fresh independent Review、精确候选 hosted CI、protected integration/actual-main 与主仓库同步后生效；接受后仍须展示具体 Go 入口实现方案并取得 Human 同意才可写 Go 产品代码。SYNC 仍须真实服务与客户端独立接受；本前置不等于 Task SYNC/S2 Gate PASS。
+
+**旧端连续读取（ADR-0020）。** 会话页按实际 kind 区分普通文本和插件回退，保留原始非内容字段、次序、分页及提交语义。不合法的存储内容使读取明确失败，不得跳号、截断、伪造文本或推进游标。附加的 `contracts/http/plugin-history.openapi.json` 只读取同一会话内有资格访问的消息。每次校验当前 Session、私聊或群聊的当前成员资格，缺失与无权统一拒绝。WSS、ACK、Sync v1 消息形状和业务插件查询范围保持原义。
 
 <a id="section-12"></a>
 ## 12. AI Development Loop
