@@ -3,6 +3,7 @@ import base64
 from contextlib import ExitStack
 import copy
 import datetime
+from functools import partial
 import hashlib
 import argparse
 import json
@@ -349,8 +350,10 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
             def pipe(args, data=None, expected=0):
                 return docker(command + args, data=data, expected=expected)
             exercise(profile,port,context,sql,users,tokens,conv,compose,pipe,change_core)
-            from presentation_tls import exercise as exercise_presentation
-            surface_path, clear = exercise_presentation(profile, port, context, sql, users, tokens, conv)
+            from presentation_tls import exercise as exercise_presentation, exercise_artifact_reads
+            surface_call = partial(exchange, port, context)
+            surface_path, clear = exercise_presentation(profile, surface_call, sql, users, tokens, conv)
+            exercise_artifact_reads(profile, surface_call, sql, users, tokens)
             if registry_handoff is not None and profile == 'go':
                 snapshot(registry_handoff,compose,conv,names[0])
 

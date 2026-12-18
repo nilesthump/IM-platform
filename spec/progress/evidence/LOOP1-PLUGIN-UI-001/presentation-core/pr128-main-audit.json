@@ -1,0 +1,524 @@
+{
+  "result": "PASS",
+  "reviewer": "/root/surface_hosted_audit",
+  "task": "LOOP1-PLUGIN-UI-001",
+  "state": "active",
+  "stageGate": "S4 OPEN",
+  "independence": "Read-only audit. No part in implementation, fixes, either review, PR actions, CI triggers, merge or sync.",
+  "scope": "Go and Java group presentation via HTTPS. Client host integration and S4 acceptance remain open.",
+  "branch": "task/LOOP1-PLUGIN-UI-001",
+  "base": "8c07061f7a073aa7418f9a4f9705e1c63ac7593f",
+  "candidate": "71e7326429ee24b1e8268cc8e0dfe945fd959359",
+  "actualMain": "19618ce15a5569dc65f36c3e4103f0625ee22d4e",
+  "pr": "https://github.com/nilesthump/IM-platform/pull/128",
+  "auditedAt": "2026-12-17T19:06:43.576145+00:00",
+  "mergedAt": "2026-12-17T18:48:54Z",
+  "protected": true,
+  "requiredChecks": [
+    "gate"
+  ],
+  "draft": {
+    "pr": 128,
+    "url": "https://github.com/nilesthump/IM-platform/pull/128",
+    "head": "71e7326429ee24b1e8268cc8e0dfe945fd959359",
+    "base": "8c07061f7a073aa7418f9a4f9705e1c63ac7593f",
+    "protected": true,
+    "requiredChecks": [
+      "gate"
+    ],
+    "draft": true,
+    "openedAt": "2026-12-17T18:12:26Z",
+    "mergedAt": null,
+    "tree": "fb055c612dac8834a5542b981ef85798f0f503de",
+    "observedAt": "2026-12-17T18:46:24.885679+00:00"
+  },
+  "parents": [
+    "8c07061f7a073aa7418f9a4f9705e1c63ac7593f",
+    "71e7326429ee24b1e8268cc8e0dfe945fd959359"
+  ],
+  "verifiedCommit": true,
+  "tree": "fb055c612dac8834a5542b981ef85798f0f503de",
+  "hosted": [
+    {
+      "phase": "push",
+      "run": 50123060891,
+      "attempt": 1,
+      "sha": "71e7326429ee24b1e8268cc8e0dfe945fd959359",
+      "base": "c80d76b4c2585e09750c6ea8600b98ae1ac8f824",
+      "event": "push",
+      "branch": "task/LOOP1-PLUGIN-UI-001",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/50123060891",
+      "createdAt": "2026-12-17T18:12:06Z",
+      "completedAt": "2026-12-17T18:24:05Z",
+      "jobs": {
+        "classify": "success",
+        "gate": "success",
+        "source_go": "success",
+        "java": "success",
+        "web": "skipped",
+        "shared": "success",
+        "architecture": "success",
+        "compatibility": "skipped",
+        "desktop": "skipped",
+        "deploy": "success",
+        "source_java": "success",
+        "go": "success",
+        "mobile": "skipped"
+      },
+      "stepCount": 94,
+      "logs": {
+        "classify": {
+          "job": 154550063694,
+          "logSha256": "f45cee6b62b6003afa2690eb9647c3b2b624742c7935f6139e0807ef8e7fcdf4",
+          "head": "71e7326429ee24b1e8268cc8e0dfe945fd959359",
+          "base": "c80d76b4c2585e09750c6ea8600b98ae1ac8f824",
+          "checkoutStatusEntries": 0
+        },
+        "deploy": {
+          "job": 154550656622,
+          "logSha256": "4835bc53d49ef21440ad3d3c649c245072dd2a7a9ea924517544e45152e9c856",
+          "entryPoint": "go_tls_messaging",
+          "profiles": [
+            "go"
+          ],
+          "markers": [
+            "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+            "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips"
+          ]
+        },
+        "shared": {
+          "job": 154550656716,
+          "logSha256": "48b2928176fcf5803bc2932157cf3674ed4fffcdb1deeba4764d8a12b05bf55b",
+          "methods": [
+            "test_https_statuses_and_identity",
+            "test_member_projection",
+            "test_serialized_updates_receipts_and_invalidation",
+            "test_closed_data_and_revision_boundaries"
+          ],
+          "passed": 33
+        },
+        "java": {
+          "job": 154550656792,
+          "logSha256": "c53e6e6c2351ed29a1551978adebb690b7d54690a6d1592d250c818b5f2eaca4",
+          "sameWebArtifactSha256": "58bc0ef831639eecea2a71fec77db588a5b32a93e13efe05b96aebcb6b017577",
+          "entryPoint": "parity",
+          "profiles": [
+            "go",
+            "java"
+          ],
+          "markers": [
+            "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+            "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips",
+            "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+            "PASS Registry java TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation java TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips",
+            "PASS restored Go PostgreSQL and A01 backup into Java, verified 16 versions and two independent faults"
+          ]
+        }
+      },
+      "observedPRs": [
+        128
+      ],
+      "jobsAndStepsSha256": "33a73d198d79979749976571da48acb8d8f04e5442704688f4e72c05b7e03729",
+      "receipt": "hosted-push-50123060891-attempt1.json",
+      "receiptSha256": "8937b1318112bbdee77f66bd3d9ab2e96c1f6ed3cd2518ea3c9931aa0b988d6a"
+    },
+    {
+      "phase": "pr",
+      "run": 50123140196,
+      "attempt": 3,
+      "sha": "71e7326429ee24b1e8268cc8e0dfe945fd959359",
+      "base": "8c07061f7a073aa7418f9a4f9705e1c63ac7593f",
+      "event": "pull_request",
+      "branch": "task/LOOP1-PLUGIN-UI-001",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/50123140196",
+      "createdAt": "2026-12-17T18:12:30Z",
+      "completedAt": "2026-12-17T18:44:20Z",
+      "jobs": {
+        "classify": "success",
+        "gate": "success",
+        "source_go": "success",
+        "java": "success",
+        "web": "skipped",
+        "shared": "success",
+        "architecture": "success",
+        "compatibility": "skipped",
+        "desktop": "skipped",
+        "deploy": "success",
+        "source_java": "success",
+        "go": "success",
+        "mobile": "skipped"
+      },
+      "stepCount": 94,
+      "logs": {
+        "classify": {
+          "job": 154564012205,
+          "logSha256": "2b0188810c9c4bfed3694f10f8102859bce405dcbdffcca6096a08a9a9f6168c",
+          "head": "71e7326429ee24b1e8268cc8e0dfe945fd959359",
+          "base": "8c07061f7a073aa7418f9a4f9705e1c63ac7593f",
+          "checkoutStatusEntries": 0
+        },
+        "java": {
+          "job": 154564434031,
+          "logSha256": "5aa3271897314cb937e23914d72184a0ec9529697725252c55e42add5e163566",
+          "sameWebArtifactSha256": "58bc0ef831639eecea2a71fec77db588a5b32a93e13efe05b96aebcb6b017577",
+          "entryPoint": "parity",
+          "profiles": [
+            "go",
+            "java"
+          ],
+          "markers": [
+            "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+            "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips",
+            "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+            "PASS Registry java TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation java TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips",
+            "PASS restored Go PostgreSQL and A01 backup into Java, verified 16 versions and two independent faults"
+          ]
+        },
+        "shared": {
+          "job": 154564434179,
+          "logSha256": "a3262cc299ffb4132ab42edb3a085e5c5b2228e58a80501dc2b71d9db0b64e3c",
+          "methods": [
+            "test_https_statuses_and_identity",
+            "test_member_projection",
+            "test_serialized_updates_receipts_and_invalidation",
+            "test_closed_data_and_revision_boundaries"
+          ],
+          "passed": 33
+        },
+        "deploy": {
+          "job": 154564434325,
+          "logSha256": "a4cf82927455e3c524379bd869778aaafd7f73c1e5c75eb6f95da2f8f53d5d14",
+          "entryPoint": "go_tls_messaging",
+          "profiles": [
+            "go"
+          ],
+          "markers": [
+            "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+            "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips"
+          ]
+        }
+      },
+      "observedPRs": [
+        128
+      ],
+      "jobsAndStepsSha256": "2c46ffd294e42c741175c152c4b9fb775093a0bf294a93caaa9751f6400a6911",
+      "receipt": "hosted-pr-50123140196-attempt3.json",
+      "receiptSha256": "f555cc0d170a623603e57c9e99186f776b2515d302d355cff3896018bac5cc0d",
+      "priorAttempts": [
+        {
+          "attempt": 1,
+          "jobs": [
+            [
+              154550341955,
+              "classify",
+              "success"
+            ],
+            [
+              154550932251,
+              "go",
+              "success"
+            ],
+            [
+              154550932362,
+              "source_go",
+              "success"
+            ],
+            [
+              154550932418,
+              "java",
+              "failure"
+            ],
+            [
+              154550932485,
+              "architecture",
+              "success"
+            ],
+            [
+              154550932548,
+              "source_java",
+              "success"
+            ],
+            [
+              154550932616,
+              "deploy",
+              "success"
+            ],
+            [
+              154550932753,
+              "shared",
+              "success"
+            ],
+            [
+              154550935602,
+              "mobile",
+              "skipped"
+            ],
+            [
+              154550935784,
+              "desktop",
+              "skipped"
+            ],
+            [
+              154550936343,
+              "web",
+              "skipped"
+            ],
+            [
+              154550937701,
+              "compatibility",
+              "skipped"
+            ],
+            [
+              154556370270,
+              "gate",
+              "failure"
+            ]
+          ],
+          "result": "FAIL",
+          "receipt": "surface-failed-pr-50123140196-attempt1.json",
+          "receiptSha256": "0b56ca08756e0f1c9b5902b74d58040df633b1242082f886ffee31a05526ea3e",
+          "failure": {
+            "job": 154550932418,
+            "step": "Both TLS messaging goldens and identical Web client on Go and Java",
+            "logSha256": "1d8268cd319fd427279bc1a0b44af34a33e855a6515b3d36fc28fc4358e58033",
+            "detail": "After Go presentation and Web success, the Java profile failed its gateway HTTPS health check before Java presentation ran. TLS ended during handshake. No inference about root cause.",
+            "markers": [
+              "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+              "PASS go Web artifact SHA-256",
+              "ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING]",
+              "go_tls_messaging.py\", line 244, in run_profile",
+              "go_tls_messaging.py\", line 241, in check_health",
+              "urllib.error.URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING]",
+              "Process completed with exit code 1."
+            ]
+          }
+        },
+        {
+          "attempt": 2,
+          "jobs": [
+            [
+              154557721791,
+              "classify",
+              "success"
+            ],
+            [
+              154558375022,
+              "source_go",
+              "success"
+            ],
+            [
+              154558375041,
+              "deploy",
+              "success"
+            ],
+            [
+              154558375045,
+              "source_java",
+              "success"
+            ],
+            [
+              154558375049,
+              "java",
+              "failure"
+            ],
+            [
+              154558375077,
+              "architecture",
+              "success"
+            ],
+            [
+              154558375079,
+              "shared",
+              "success"
+            ],
+            [
+              154558375080,
+              "go",
+              "success"
+            ],
+            [
+              154558378013,
+              "desktop",
+              "skipped"
+            ],
+            [
+              154558378445,
+              "compatibility",
+              "skipped"
+            ],
+            [
+              154558378835,
+              "web",
+              "skipped"
+            ],
+            [
+              154558379244,
+              "mobile",
+              "skipped"
+            ],
+            [
+              154562942349,
+              "gate",
+              "failure"
+            ]
+          ],
+          "result": "FAIL",
+          "receipt": "surface-failed-pr-50123140196-attempt2.json",
+          "receiptSha256": "e708eeba20ae6c32bf4d214f1efda30510be297ede4f85ba24e9c9cd88d1eb16",
+          "failure": {
+            "job": 154558375049,
+            "step": "Both TLS messaging goldens and identical Web client on Go and Java",
+            "logSha256": "e22a454801f7850b36798df3da4b0b00bd60f251739440d13577784932de09dd",
+            "detail": "Initial Go profile gateway HTTPS health check failed with TLSV1_ALERT_INTERNAL_ERROR before either presentation suite. No inference about root cause.",
+            "markers": [
+              "ssl.SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR]",
+              "go_tls_messaging.py\", line 244, in run_profile",
+              "go_tls_messaging.py\", line 241, in check_health",
+              "urllib.error.URLError: <urlopen error [SSL: TLSV1_ALERT_INTERNAL_ERROR]",
+              "Process completed with exit code 1."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "phase": "main",
+      "run": 50130523851,
+      "attempt": 1,
+      "sha": "19618ce15a5569dc65f36c3e4103f0625ee22d4e",
+      "base": "8c07061f7a073aa7418f9a4f9705e1c63ac7593f",
+      "event": "push",
+      "branch": "main",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/50130523851",
+      "createdAt": "2026-12-17T18:48:56Z",
+      "completedAt": "2026-12-17T19:01:04Z",
+      "jobs": {
+        "classify": "success",
+        "gate": "success",
+        "source_go": "success",
+        "java": "success",
+        "web": "skipped",
+        "shared": "success",
+        "architecture": "success",
+        "compatibility": "skipped",
+        "desktop": "skipped",
+        "deploy": "success",
+        "source_java": "success",
+        "go": "success",
+        "mobile": "skipped"
+      },
+      "stepCount": 94,
+      "logs": {
+        "classify": {
+          "job": 154576303665,
+          "logSha256": "8584dc3d0773d3c52f54490f98277f0055a8d8371c5f4d987de013696ad7af05",
+          "head": "19618ce15a5569dc65f36c3e4103f0625ee22d4e",
+          "base": "8c07061f7a073aa7418f9a4f9705e1c63ac7593f",
+          "checkoutStatusEntries": 0
+        },
+        "java": {
+          "job": 154577202350,
+          "logSha256": "13d209b7e25bbe9d554e171378056629a1c88cd5b7a8aa66d21f9f18dcd4a9c5",
+          "sameWebArtifactSha256": "58bc0ef831639eecea2a71fec77db588a5b32a93e13efe05b96aebcb6b017577",
+          "entryPoint": "parity",
+          "profiles": [
+            "go",
+            "java"
+          ],
+          "markers": [
+            "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+            "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips",
+            "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+            "PASS Registry java TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation java TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips",
+            "PASS restored Go PostgreSQL and A01 backup into Java, verified 16 versions and two independent faults"
+          ]
+        },
+        "deploy": {
+          "job": 154577202628,
+          "logSha256": "afd53d2e6bba93af000f785d8d089c6ee72c7e71acd4a305bd66e41ef1e53ede",
+          "entryPoint": "go_tls_messaging",
+          "profiles": [
+            "go"
+          ],
+          "markers": [
+            "PASS TLS: trusted CA/CERT_REQUIRED/hostname HTTPS+WSS; untrusted CA and certificate name mismatch rejected",
+            "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS revocation: replacement epoch/revoked then close/stale token reject/logout then close; no runtime skips"
+          ]
+        },
+        "shared": {
+          "job": 154577202805,
+          "logSha256": "8fdc1fa555f9c85b18fc057dc727be16d22f094c656dda01f8afdb79851f86d2",
+          "methods": [
+            "test_https_statuses_and_identity",
+            "test_member_projection",
+            "test_serialized_updates_receipts_and_invalidation",
+            "test_closed_data_and_revision_boundaries"
+          ],
+          "passed": 33
+        }
+      },
+      "observedPRs": [],
+      "jobsAndStepsSha256": "a9798c56efa1f22fdbd2553624a0ac2c910789149023cbf314fffd999971906b",
+      "receipt": "hosted-main-50130523851-attempt1.json",
+      "receiptSha256": "d06332f3551ed68af173037fbf6a6bd9b0bd20eccb2d66f44df3638141d42f22"
+    }
+  ],
+  "reviews": [
+    {
+      "role": "regular",
+      "reviewer": "/root/surface_regular",
+      "file": "regular-71e7326429ee24b1e8268cc8e0dfe945fd959359.json",
+      "sha256": "3eef567ee2626b95e94bbd289826747ad7f23fbe91bd9dd521b42032d73bff49",
+      "signedAt": "2026-12-17T17:56:24.3252192Z",
+      "result": "PASS",
+      "candidate": "71e7326429ee24b1e8268cc8e0dfe945fd959359"
+    },
+    {
+      "role": "error",
+      "reviewer": "/root/surface_errors",
+      "file": "error-71e7326429ee24b1e8268cc8e0dfe945fd959359.json",
+      "sha256": "103391f82235e8edfd0fa113fda4af1ffc41f4412337289a680699448c314d9b",
+      "signedAt": "2026-12-17T18:09:03.557488Z",
+      "result": "PASS",
+      "candidate": "71e7326429ee24b1e8268cc8e0dfe945fd959359"
+    }
+  ],
+  "safeSync": {
+    "root": "H:\\IM-platform",
+    "preserved": {
+      "status": "7737c2e881455d6211d305f21ce414eb8f208a3af0930674b9528d1822f6e4c2",
+      "branch": "recovery/s1-handoff-20261001",
+      "staged": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unstaged": "d29d604a7c2e2d6c0ec0b7b68ad490431a84415b5db960edd4bcd6b9362d6625",
+      "localContents": "ae4efaf63ed03ef11723403db0212372476547898d1a8a757c6ede9ca67bf023",
+      "localFileCount": 782,
+      "otherIndex": "c8feb7268ea20fa3a25c2a04fe9d475a03cd508147e0f103f537c27f5b2abfe3"
+    },
+    "manifestSha256": "7b4c4db87edcfb1deeb8d506e6a8edfd613ab7c8826483474e161995d8f1d7a3",
+    "preflightSha256": "830620a0caacf264a940108855629fa7aa19715c1fae7d0c5f3ad201dae3baaa",
+    "receiptSha256": "c32c21faf689bf5931b96e3ca5c0f66e58c5331b0283218da10db9f8600e81e5"
+  },
+  "independentReports": {
+    "surface-draft-71e7326429ee24b1e8268cc8e0dfe945fd959359.json": "7c473217c7f782427e0319ef30992ecf62b236c13573282e978f81e6f66e1f50",
+    "surface-main-19618ce15a5569dc65f36c3e4103f0625ee22d4e.json": "770d109cb9e5da66f162bff28b42553f6f14da034851d57e58a8d41cdf2501d9"
+  },
+  "recorder": "R-20261217T173735Z-2f17b900-7cc9-4f03-a0dd-6fecd844b580"
+}
