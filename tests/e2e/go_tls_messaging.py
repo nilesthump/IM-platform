@@ -360,6 +360,13 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
             from plugin_history_tls import exercise as exercise_history
             exercise_history(profile, surface_call, call, sql, users, tokens, registration, login_input)
 
+            from render_tls import exercise as exercise_render
+            desktop_login = dict(login_input, username=names[0], clientType='DESKTOP',
+                                 password=registration['request']['body']['password'])
+            _, desktop = call('POST', '/v1/auth/login', desktop_login)
+            exercise_render(profile, port, context, surface_call, sql, users, tokens, compose, pipe,
+                            change_core, desktop['tokens']['accessToken'])
+
             def bind(token):
                 ws = WS(context, port)
                 resources.callback(ws.close)

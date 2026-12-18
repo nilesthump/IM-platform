@@ -1,4 +1,51 @@
+{
+	auto_https disable_redirects
+	servers {
+		strict_sni_host on
+	}
+	# Reverse-proxy failures can include a complete URI. Keep only error metadata.
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>uri delete
+				request>headers delete
+			}
+		}
+	}
+}
+
 https://localhost {
-    tls internal
-    reverse_proxy {$UPSTREAM}
+	tls internal
+	@renderer path /frame /boot/* /r/*
+	handle @renderer {
+		header Cache-Control no-store
+		respond 403
+	}
+	handle {
+		reverse_proxy {$UPSTREAM} {
+			header_up -X-IM-Render-Site
+		}
+	}
+}
+
+https://render.localhost {
+	tls internal
+	# Match the original request target, including any escaping or query delimiter.
+	@delivery {
+		method GET
+		expression `{http.request.orig_uri}.matches('^/(frame|boot/[a-f0-9]{64}[.]js|r/[a-f0-9]{64}/[a-f0-9]{64})$')`
+		not header Range *
+		not header Authorization *
+		not header_regexp Connection (?i)(^|,)[[:space:]]*(cookie|authorization|sec-fetch-dest|sec-fetch-mode|range|x-im-render-site)[[:space:]]*(,|$)
+	}
+	handle @delivery {
+		reverse_proxy {$UPSTREAM} {
+			header_up X-IM-Render-Site 1
+		}
+	}
+	handle {
+		header Cache-Control no-store
+		respond 403
+	}
 }
