@@ -54,6 +54,22 @@ func NewHandler(db *pgxpool.Pool, key []byte, nc *nats.Conn, coreURL string) (ht
 	if err != nil {
 		return nil, err
 	}
-	m.Handle("/v1/", httputil.NewSingleHostReverseProxy(u))
-	return m, nil
+	proxy := httputil.NewSingleHostReverseProxy(u)
+	m.Handle("/v1/", proxy)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		site := r.Header.Values("X-IM-Render-Site")
+		path := r.URL.Path
+		render := path == "/frame" || strings.HasPrefix(path, "/boot/") || strings.HasPrefix(path, "/r/")
+		if !render && len(site) == 0 {
+			m.ServeHTTP(w, r)
+			return
+		}
+		// Only the trusted TLS listener marks requests for the isolated Core entry.
+		if !render || len(site) != 1 || site[0] != "1" || r.RequestURI != path {
+			w.Header().Set("Cache-Control", "no-store")
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		proxy.ServeHTTP(w, r)
+	}), nil
 }

@@ -19,6 +19,9 @@ func NewRuntimeHandler(ctx context.Context, db *pgxpool.Pool, key []byte) http.H
 func coreHandler(ctx context.Context, db *pgxpool.Pool, key []byte) http.Handler {
 	s := &authService{db: db, codec: &shared.Codec{Key: key, Now: time.Now}, now: time.Now}
 	m := shared.InfraMux("core")
+	render := &surfaceDelivery{auth: s, loads: make(map[string]*surfaceLoad)}
+	m.HandleFunc("POST /v1/groups/{conversationId}/presentation/loads", render.hostHTTP)
+	m.HandleFunc("DELETE /v1/groups/{conversationId}/presentation/loads/{loadId}", render.hostHTTP)
 	m.Handle("/v1/", s.handler())
 	m.HandleFunc("POST /v1/registry/artifacts", s.registryHTTP)
 	m.HandleFunc("GET /v1/conversations/{conversation}/registry/{plugin}/{version}", s.registryHTTP)
@@ -36,5 +39,12 @@ func coreHandler(ctx context.Context, db *pgxpool.Pool, key []byte) http.Handler
 		m.HandleFunc("POST /__wasm/call", d.endpoint)
 		go d.loop(ctx)
 	}
-	return m
+	// Dispatch the separate site before ServeMux can clean a path or redirect.
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if len(r.Header.Values("X-IM-Render-Site")) != 0 {
+			render.rendererHTTP(w, r)
+			return
+		}
+		m.ServeHTTP(w, r)
+	})
 }

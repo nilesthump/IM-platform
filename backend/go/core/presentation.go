@@ -34,11 +34,10 @@ func (s *authService) presentationHTTP(w http.ResponseWriter, r *http.Request) {
 	registryResponse(w, "Group presentation", id, result, 200, err)
 }
 
-func (s *authService) presentationRequest(r *http.Request, id *string) (any, error) {
-	ctx := r.Context()
+func presentationInput(r *http.Request, id *string) (regObject, error) {
 	var obj regObject
 	switch r.Method {
-	case "GET":
+	case "GET", "DELETE":
 		q, err := url.ParseQuery(r.URL.RawQuery)
 		values := q["requestId"]
 		if len(values) == 1 && groupID.MatchString(values[0]) {
@@ -54,7 +53,7 @@ func (s *authService) presentationRequest(r *http.Request, id *string) (any, err
 		if len(body) != 0 {
 			return nil, groupInvalid()
 		}
-	case "PUT":
+	case "PUT", "POST":
 		body, err := io.ReadAll(io.LimitReader(r.Body, 16385))
 		if err != nil {
 			return nil, err
@@ -77,6 +76,15 @@ func (s *authService) presentationRequest(r *http.Request, id *string) (any, err
 	}
 	if len(r.Header.Values("Cookie")) != 0 || len(r.Header.Values("Authorization")) > 1 {
 		return nil, groupInvalid()
+	}
+	return obj, nil
+}
+
+func (s *authService) presentationRequest(r *http.Request, id *string) (any, error) {
+	ctx := r.Context()
+	obj, err := presentationInput(r, id)
+	if err != nil {
+		return nil, err
 	}
 	token, err := bearer(r)
 	if err != nil {
