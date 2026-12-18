@@ -37,7 +37,13 @@ object Wire {
         try { OffsetDateTime.parse(normalized) } catch(_: java.time.format.DateTimeParseException) { invalid() }
         return s
     }
-    private class Parser(val raw: String,val maxIntegerDigits:Int?=null) {
+    // Only the presentation snapshot admits null and unsigned decimal integer
+    // tokens. WSS, Sync and existing HTTP readers continue using their own rules.
+    object JsonNull
+    fun parseSurface(raw: String) = Parser(raw, surface = true).parse(8388608)
+
+    private class Parser(val raw: String,val maxIntegerDigits:Int?=null, val surface: Boolean = false) {
+        private var nodes = 0
         var at=0
         fun space() { while(at<raw.length && raw[at] in " \t\r\n") at++ }
         fun string(): String {
@@ -45,7 +51,11 @@ object Wire {
             val out=StringBuilder()
             while(at<raw.length) {
                 val c=raw[at++]
-                if(c=='"') return out.toString()
+                if(c=='"') {
+                    val decoded = out.toString()
+                    if (surface && decoded.codePoints().anyMatch { it in 0xd800..0xdfff }) invalid()
+                    return decoded
+                }
                 if(c<' ') invalid()
                 if(c!='\\') out.append(c) else {
                     if(at>=raw.length) invalid()
@@ -60,6 +70,9 @@ object Wire {
             invalid()
         }
         fun value(depth: Int=0): Any {
+            // Even the largest Registry inventory has 32 files and 32 payloads,
+            // under 512 values including the manifest. Bound hostile tiny objects.
+            if (surface && ++nodes > 512) invalid()
             if(depth>32) invalid(); space(); if(at>=raw.length) invalid()
             if(raw[at]=='"') return string()
             if(raw[at]=='{') {
@@ -75,6 +88,13 @@ object Wire {
                 at++; space(); val out=mutableListOf<Any>()
                 if(at<raw.length && raw[at]!=']') while(true) { out.add(value(depth+1)); space(); if(at>=raw.length || raw[at]!=',') break; at++ }
                 if(at>=raw.length || raw[at++]!=']') invalid(); return out
+            }
+            if (surface) {
+                if (raw.startsWith("null", at)) { at += 4; return JsonNull }
+                val start = at
+                while (at < raw.length && raw[at] in '0'..'9') at++
+                if (at == start || at-start > 16 || at-start > 1 && raw[start] == '0') invalid()
+                return BigInteger(raw.substring(start, at))
             }
             if(raw.startsWith("true",at)) {at+=4;return true}
             if(raw.startsWith("false",at)) {at+=5;return false}

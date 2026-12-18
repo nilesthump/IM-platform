@@ -58,6 +58,7 @@ class GuiInstrumentation:Instrumentation() {
         val result=Bundle();result.putString("captureRun",captureRun);val prefs=Preferences(targetContext);val baseline=prefs.loadAppearance();val slot="gui-instrumentation-owned-slot"
         try {
             verify(android.os.Build.VERSION.SDK_INT==34)
+            result.putString("ed25519", im.platform.client.plugin.checkSurfaces(context))
             prefs.write(slot,"fixture-only-secure-value");verify(prefs.read(slot)=="fixture-only-secure-value")
             val saved=targetContext.getSharedPreferences("secure-refresh",0).getString(slot,null)!!
             verify(!saved.contains("fixture-only-secure-value"));verify(saved.split(':').size==2)

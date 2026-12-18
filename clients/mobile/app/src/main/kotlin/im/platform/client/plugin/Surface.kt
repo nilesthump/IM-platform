@@ -1,0 +1,114 @@
+package im.platform.client.plugin
+
+import im.platform.client.send.Wire
+import java.math.BigInteger
+import java.util.UUID
+
+internal data class Selection(val pluginId: String, val version: String, val purpose: String, val packageHash: String)
+internal data class SurfaceReply(val status: Int, val body: ByteArray)
+internal data class SurfaceState(
+    val revision: Long?, val reason: String, val selection: Selection? = null,
+    val content: CheckedContent? = null, val rejection: Rejected? = null
+)
+
+private val uuid = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+private val version = Regex("[0-9]+[.][0-9]+[.][0-9]+(?:-[a-z0-9-]+)?")
+private val digest = Regex("[0-9a-f]{64}")
+
+private fun selection(value: Any?): Selection? {
+    if (value === Wire.JsonNull) return null
+    val p = fields(value, "pluginId", "version", "purpose", "packageHash", "permissions")
+    ensure(p["permissions"] == listOf("ui.conversation_surface"), "grant")
+    val s = Selection(p.string("pluginId"), p.string("version"), p.string("purpose"), p.string("packageHash"))
+    ensure(uuid.matches(s.pluginId) && s.version.length <= 64 && version.matches(s.version) &&
+        digest.matches(s.packageHash) && s.purpose in listOf("PREVIEW", "TEST", "PUBLIC"), "selection")
+    return s
+}
+
+// One per authenticated account and group. The trusted GET adapter must use
+// the given account's live session, HTTPS and no cache. Retire on logout/exit.
+internal class GroupSurface(
+    private val account: String,
+    private val group: String,
+    private val get: suspend (account: String, path: String) -> SurfaceReply
+) {
+    init { require(uuid.matches(account) && uuid.matches(group)) }
+
+    @Volatile var state = SurfaceState(null, "initial")
+        private set
+    private var generation = 0L
+    private var retired = false
+    private var localDefault = false
+
+    @Synchronized fun retire() {
+        retired = true
+        generation++
+        state = SurfaceState(state.revision, "retired")
+    }
+
+    @Synchronized fun chooseDefault(enabled: Boolean) {
+        if (retired) return
+        localDefault = enabled
+        generation++
+        state = SurfaceState(state.revision, if (enabled) "local default" else "refresh required")
+    }
+
+    private suspend fun read(ticket: Long, path: String, operation: String): ByteArray {
+        ensure(synchronized(this) { generation == ticket }, "superseded")
+        val reply = get(account, path)
+        ensure(synchronized(this) { generation == ticket }, "superseded")
+        ensure(reply.status == 200, operation + " HTTP " + reply.status)
+        return reply.body
+    }
+
+    private suspend fun snapshot(ticket: Long): SurfaceState {
+        val id = UUID.randomUUID().toString()
+        val body = read(ticket, "/v1/groups/$group/presentation?requestId=$id", "snapshot")
+        ensure(body.size <= 16384, "snapshot size")
+        val p = fields(json(body), "requestId", "conversationId", "revision", "presentation")
+        ensure(p["requestId"] == id && p["conversationId"] == group, "snapshot identity")
+        val revision = (p["revision"] as? BigInteger)?.longValueExact() ?: throw Rejected("revision")
+        ensure(revision in 0..9007199254740991L, "revision")
+        val chosen = selection(p["presentation"])
+        ensure(revision != 0L || chosen == null, "revision")
+        synchronized(this) {
+            ensure(ticket == generation, "superseded")
+            ensure(revision >= (state.revision ?: 0), "stale revision")
+            state = when {
+                localDefault -> SurfaceState(revision, "local default")
+                chosen == null -> SurfaceState(revision, "no selection")
+                else -> SurfaceState(revision, "checking", chosen)
+            }
+            return state
+        }
+    }
+
+    // Even equal revisions need fresh member eligibility. Registry access alone
+    // cannot confirm the installed instance grant after the download.
+    suspend fun refresh() {
+        val ticket = synchronized(this) {
+            if (retired) return
+            state = SurfaceState(state.revision, "refreshing")
+            ++generation
+        }
+        try {
+            val first = snapshot(ticket)
+            val s = first.selection ?: return
+            val id = UUID.randomUUID().toString()
+            val path = "/v1/conversations/$group/registry/${s.pluginId}/${s.version}" +
+                "?requestId=$id&purpose=${s.purpose}&expectedHash=${s.packageHash}"
+            val checked = preflight(s, id, read(ticket, path, "registry"))
+            val latest = snapshot(ticket)
+            ensure(first == latest, "selection changed")
+            synchronized(this) {
+                if (ticket == generation) state = first.copy(reason = "checked", content = checked)
+            }
+        } catch (failure: Rejected) {
+            // Known malformed/denied replies or unavailable verification keep
+            // the host default. Transport and internal failures propagate.
+            synchronized(this) {
+                if (ticket == generation) state = state.copy(reason = failure.reason, rejection = failure)
+            }
+        }
+    }
+}
