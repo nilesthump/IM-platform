@@ -1,0 +1,51 @@
+# 双后端的历史兼容与隔离交付
+
+LOOP1-PLUGIN-UI-001 本阶段的产品提交为 `87492c50427fd942879e7abba21ea6d6389fe89c`，分支 `task/LOOP1-PLUGIN-UI-001`。已同步基线为 [PR131](pr131-main-audit.json) 的 `a242a1d6b890f9d45751ee554a3c84ba2d733dd4`。本记录只描述本地验证，任务 active，S4 OPEN。
+
+## 范围和预期
+
+- 历史读取使用现有会话与成员资格，按消息 kind 选取 TEXT 或 PLUGIN 的原始回退文本。旧端页面保持身份、次序与分页，独立详情只使用消息原版本的渲染引用。损坏的文本或引用使读取失败。历史不依赖当前安装或取包权限。
+- TLS 入口以 SNI 和 Host 区分应用与独立渲染站点，外部请求不能自行指定内部标识。生产引导为一份无导入、能直接作为经典脚本运行的严格 TypeScript 文件，由两个 Core 从只读挂载提供。部署测试保留签名 CSP 并单独施加祖先、嵌套框架和工作线程限制。
+- 每个 Core 最多保留 4096 个加载记录，每秒最多处理 512 次相关操作。两个限制用于满足契约的内存和请求上界，属于当前实现参数。按单调时钟从框架创建起计 60 秒，重启后失效。逐加载串行化绑定、读取和释放，逐文件重查会话、成员、发布者、配置和已签名字节。仅依赖现有数据库行锁，未引入持久化授权、迁移或插件后台逻辑。
+- 已知资格失效拒绝读取，内容损坏和内部错误失败，渲染站点不披露错误正文。引导在来宾启动前关闭一次性端口。来宾不能通过状态报告请求宿主操作。通道销毁与默认回退仍由后续真实客户端负责。
+
+## 实测
+
+从 `H:/.codex/worktrees/u/IM-platform` 运行，使用已锁定 Web 构建和临时 Compose 项目。两次 parity 都在命令前将本机测试用 WABT 目录加入 PATH。先运行 08543a08 的本地检查，随后在 87492c50 上重跑受影响的检查。命令、退出码和耗时来自 `R-UI-DELIVERY-1219`。表中以 `$D` 表示该运行的外部 delivery 目录。
+
+| 事件 | 命令 | 退出码 | 毫秒 |
+| --- | --- | --- | --- |
+| 142 | `python -Xutf8 -B tests/e2e/parity.py` | 1 | 392234 |
+| 150 | `python -Xutf8 -B tools/verify_sync_transport.py` | 0 | 188 |
+| 152 | `python -Xutf8 -B contracts/websocket/verify.py` | 0 | 125 |
+| 154 | `python -Xutf8 -B tools/verify_frozen_architecture.py` | 0 | 219 |
+| 156 | `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 0 | 1609 |
+| 158 | `python -Xutf8 -B -m unittest discover -s tests/architecture` | 0 | 27328 |
+| 160 | `node contracts/plugin-api/verify-registry.mjs` | 0 | 313 |
+| 162 | `python -Xutf8 -B contracts/http/verify-group.py` | 0 | 781 |
+| 164 | `python -Xutf8 -B -m unittest discover -s tests/contract/group` | 0 | 44546 |
+| 168 | `python -Xutf8 -B tests/clients/web/verify.py` | 0 | 16406 |
+| 175 | `python -Xutf8 -B $D/targeted.py java` | 1 | 31500 |
+| 188 | `python -Xutf8 -B $D/targeted.py java` | 0 | 103860 |
+| 189 | `python -Xutf8 -B tests/e2e/parity.py` | 0 | 579094 |
+| 192 | `go -C backend/go test ./...` | 0 | 6093 |
+| 194 | `git diff --check a242a1d6b890f9d45751ee554a3c84ba2d733dd4..HEAD` | 0 | 110 |
+| 196 | `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance` | 0 | 33578 |
+| 199 | `python -Xutf8 -B $D/edge.py go go-edge-02` | 0 | 32485 |
+| 203 | `python -Xutf8 -B $D/edge.py java java-edge-02` | 0 | 47156 |
+
+### 失败与复查
+
+初始历史实现用 51af0659 提交。任务卡缺 `allowed_paths` 标记，架构检查与回归各有一处失败。37d36eba 补回标记并保持路径范围。历史实现运行 `R-UI-HISTORY-1219` 同时发生一次 Recorder 写锁冲突，事件记录缺少一次命令结束。原记录保持 FAIL，已保留 instrumentation_warning 并串行复查，记录结构验证通过。Go 实现 36949ccf 和 Java 实现 08543a08 均已提交。Java 首轮沙箱中 testCompile 无法解析先前编译的产品类，复跑原 Maven verify 命令，编译、5 项测试及打包通过。
+
+首次 parity 在 Java 的未引导绑定拒绝用例失败，Java 定向检查也复现。两端均返回预期的 403 和错误码，但 Go 复用 Registry 文案，Java 复用会话文案。87492c50 统一会话拒绝，并让群外和无资格用户分别尝试未被使用的加载。拒绝校验保留整份响应比对。最终完整复跑覆盖两端的混合私聊和群聊页面、原版引用、撤权、损坏文本、空查询、表单正文、证明确认、重复及并发读取、损坏文件、实际过期、释放和重启。复查 Web、Sync、ACK、纯 UI 与 Wasm 以及跨后端恢复。两端 Web 构建 SHA-256 均为 `1b20c6dd263dc2bf46755284aeb1ef07c52f31690a50c3e60abb72a07cd8298d`，Java 恢复 Go 的 PostgreSQL 和 A01 备份后验证 16 个版本与两类独立故障。ADR-0004 延后的好友授权反例没有计入通过。
+
+架构全量无违规，104 项回归中 103 项通过、1 项平台条件跳过。群与渲染相关契约 42 项通过。控制面验收核对 active 与唯一队列。控制面验证不代替托管验收。
+
+### 真实浏览器的范围
+
+[Edge 验证程序](edge.py)复用实际 TLS 启动、测试 CA、隔离账号与清理，单独选择本阶段的签名包验证。仅该测试进程将 `IM_RENDER_PARENT` 配置为临时 HTTPS 本机测试页。测试页通过受限中转驱动宿主授权，渲染框架直接连接受信任的实际渲染站点。浏览器使用一次性配置和两个临时 TLS 公钥的精确绑定，未安装系统证书。页面不持有账号令牌。重现时用同一 Python 运行环境、Docker Desktop、Node、Edge 和现有测试用 cryptography，在指定工作树运行表中两条 edge 命令，将脚本路径指向本目录，将脚本按原字节复制到临时输出目录并使用新回执名。库内 JSON 只统一换行。探针拒绝优化断言，子请求失败汇总向上传播，测试项目由原有清理流程核对归属后移除。
+
+[Go](go-edge-02.json) 与 [Java](java-edge-02.json) 都使用 Edge 159。每端独立登记一个新签名的经典脚本 1.1.1，与原样保留的 1.1.0 模块样包分别加载。经典脚本验证不可访问父文档、Cookie 和本地存储，检查实际 CSS 颜色和位图尺寸，并在同一框架重取脚本收到失败。两端均观察到加载成功、重放被拒和释放。旧模块样包均触发一次预期的语法错误、失败通知及释放。用独立 HTTPS 用例确认每种资源的字节、响应码、缓存与授权边界。探针未实现 Chat、用户选择、完整的端侧预检或 GUI，不能证明三端宿主验收。
+
+实现、验证和收据由 /root 整合。当前主目录既有文件归原所有者。提交后按任务卡所列路径独立记录常规审查、错误专项、候选和实际主线 CI 以及主目录同步。

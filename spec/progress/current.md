@@ -17,15 +17,21 @@ Coordinator: /root
 
 [PR131 整合收据](evidence/LOOP1-PLUGIN-UI-001/delivery/pr131-main-audit.json)确认候选 `9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab` 通过 /root/delivery_regular 与 /root/delivery_error 两项独立审查。受保护合入与实际 main 同步完成。
 
+[本轮本地验证](evidence/LOOP1-PLUGIN-UI-001/delivery/verification.md)绑定产品 `87492c50427fd942879e7abba21ea6d6389fe89c`。历史页、绑定、逐文件读取、撤权、重放拒绝及启动模块失败均经双端真实入口核验。
+
 ## Current Blockers
 
-三项前置已生效。双后端、三端实际运行和截图尚无产品验收。
+本阶段须核对最终 SHA 的常规与错误专项审查、受保护集成、实际 main 验收和安全同步。三端 Chat 和界面审批待完成。
 
 ## Verification
 
 - Command: `python -Xutf8 -B tools/verify_frozen_architecture.py`
   - Result: PR131 主线规范通过。全量架构无违规，契约 42 项通过。首轮推送及主线失败均有留证，分别完整复跑。三次成功运行均核实 14 个作业。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/delivery/pr131-main-audit.json`
+
+- Command: `python -Xutf8 -B tests/e2e/parity.py`
+  - Result: 首次 Java 拒绝文案断言失败，修复后双端完整复跑通过。架构和控制面通过，Edge 159 两端均验证成功及失败路径。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/delivery/verification.md`
 
 ## Changed Files or Migrations
 
@@ -39,7 +45,7 @@ Android 37 原 APK 补验通过，但启动时仍有图形故障记录。脚本�
 
 按本阶段最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/delivery/release/` 核验 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。先常规独立审查，再由另一新审查人完成错误专项。两项通过后才可推送。核实候选 push、PR、受保护合入、实际 main 的适用作业与步骤及主目录安全同步。缺失时先完成缺失环节。
 
-继续同一任务。接入历史兼容页和只读详情，再接入两端受限资源与真实浏览器测试。三端应用入口、撤权和截图审批在列出后续产品路径后接入。
+完成本阶段收据链后继续同一任务。按 ADR-0019 和 ADR-0020 在任务卡列明客户端入口、SDK、原生实现、测试和 GUI 证据路径，再接入 Web、Desktop、Android Chat 和截图审批。
 
 ## Last Known Good Commit
 
@@ -47,7 +53,7 @@ Android 37 原 APK 补验通过，但启动时仍有图形故障记录。脚本�
 
 ## Latest Checkpoint
 
-`spec/progress/checkpoints/2026-12-18-ui-delivery.md`
+`spec/progress/checkpoints/2026-12-19-ui-delivery-core.md`
 
 ## Uncommitted Changes / Ownership
 

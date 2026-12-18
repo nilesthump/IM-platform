@@ -117,12 +117,16 @@ PR128 已完成[双后端产品验收与同步](../../progress/evidence/LOOP1-PL
 
 [三项批准与本地验收](../../progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/verification.md) · [ADR-0020](../../architecture/decisions/ADR-0020-surface-delivery-and-history.md)
 
+[双端真实 HTTPS、Edge 159 与失败复查](../../progress/evidence/LOOP1-PLUGIN-UI-001/delivery/verification.md)
+
 # Handoff
 
 分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。PR131 候选 `9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab` 修复首次专项发现的问题，/root/delivery_regular 和 /root/delivery_error 已按最终提交分别审查通过。托管 push 第 2 次、PR 第 1 次、实际 main 第 2 次均通过，主目录安全同步到 `a242a1d6b890f9d45751ee554a3c84ba2d733dd4`，保留 782 个本地路径与原有索引。上次 PR130 的原 APK 在 Android 37 模拟器四次验签通过，图形服务启动时仍有故障记录。产品尚待接入，本任务 active，S4 OPEN。/root 协调整合，主目录未提交工作归原所有者。
+
+本轮本地产品 `87492c50427fd942879e7abba21ea6d6389fe89c` 在同一工作树完成。首次架构卡片标记和拒绝文案差异已修复，双端 parity、实际 Edge、全量架构和恢复检查通过，运行命令、耗时、跳过与风险见验证记录。当前切片候选的常规审查和独立错误专项以同一最终提交的外部收据为准，缺失即未通过，合入前禁止据本地结果推送。三端 Chat、端侧隔离、同修订实时撤回、真实界面及独立 Architect 验收均待完成。
 
 # Next Action
 
 按本阶段最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/delivery/release/` 核验 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。先常规独立审查，再由另一新审查人完成错误专项。两项通过后才可推送。核实候选 push、PR、受保护合入、实际 main 的适用作业与步骤及主目录安全同步。缺失时先完成缺失环节。
 
-继续同一任务。接入历史兼容页和只读详情，再接入两端受限资源与真实浏览器测试。三端应用入口、撤权和截图审批在列出后续产品路径后接入。
+完成本阶段收据链后继续同一任务。按 ADR-0019 和 ADR-0020 在任务卡列明客户端入口、SDK、原生实现、测试和 GUI 证据路径，再接入 Web、Desktop、Android Chat 和截图审批。
