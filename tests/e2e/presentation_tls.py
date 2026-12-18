@@ -5,7 +5,9 @@ import json
 import time
 import uuid
 
-from registry_tls import SURFACE, check, error, exchange
+from registry_tls import SURFACE, check, error, public_read, read_path
+
+PERMISSION = "ui.conversation_surface"
 
 
 def request_id():
@@ -16,27 +18,51 @@ def update(expected, selection):
     return {"requestId": request_id(), "expectedRevision": expected, "selection": selection}
 
 
-def exercise(profile, port, context, sql, users, tokens, direct):
-    owner, member, outsider = tokens
-
-    def call(method, path, token, body=None, **options):
-        return exchange(port, context, method, path, token, body, **options)
-
+def create_group(call, owner, member_id):
     status, created = call("POST", "/v1/groups", owner, {
-        "requestId": request_id(), "memberUserIds": [users[1]],
+        "requestId": request_id(), "memberUserIds": [member_id],
     })
     check(status == 201, "presentation group creation")
-    group = str(uuid.UUID(created["conversationId"]))
+    return str(uuid.UUID(created["conversationId"]))
+
+
+def grants(version, **changes):
+    return json.dumps({"grantFormat": "2", "pluginVersion": version, "purpose": "PUBLIC",
+                       "permissions": [PERMISSION], **changes})
+
+
+def install_surfaces(sql, group, owner_id):
+    # Use the actual signed artifacts registered in the preceding HTTPS suite.
+    vectors = [v for v in SURFACE["positive"] if v["name"] in ("declarative", "custom")]
+    check(len(vectors) == 2 and {v["receipt"]["executionType"] for v in vectors}
+          == {"DECLARATIVE_UI", "CUSTOM_UI"}, "signed UI fixtures")
+    for vector in vectors:
+        artifact = vector["receipt"]
+        plugin, version = artifact["pluginId"], artifact["version"]
+        sql(f"""INSERT INTO plugin_instances(conversation_id,plugin_id,active_version,status,grants)
+                VALUES ('{group}','{plugin}','{version}','ENABLED','{grants(version)}');
+                INSERT INTO registry_grants VALUES
+                ('{owner_id}','{group}','{plugin}','{version}','PUBLIC',true,false,false)""")
+    return vectors
+
+
+def snapshot(call, group, token, revision, presentation):
+    rid = request_id()
+    reply = call("GET", f"/v1/groups/{group}/presentation?requestId={rid}", token)
+    expected = {"requestId": rid, "conversationId": group, "revision": revision,
+                "presentation": presentation}
+    check(reply == (200, expected), f"member projection for {group} at revision {revision}")
+    return reply[1]["presentation"]
+
+
+def exercise(profile, call, sql, users, tokens, direct):
+    owner, member, outsider = tokens
+    group = create_group(call, owner, users[1])
     path = f"/v1/groups/{group}/presentation"
     scope = f"conversation_id='{group}'"
-    permission = "ui.conversation_surface"
 
     def get(token, revision, presentation):
-        rid = request_id()
-        expected = {"requestId": rid, "conversationId": group, "revision": revision,
-                    "presentation": presentation}
-        check(call("GET", path + "?requestId=" + rid, token) == (200, expected),
-              f"{profile} member projection at revision {revision}")
+        snapshot(call, group, token, revision, presentation)
 
     def receipt(body, revision):
         return 200, {"requestId": body["requestId"], "conversationId": group, "revision": revision}
@@ -73,22 +99,8 @@ def exercise(profile, port, context, sql, users, tokens, direct):
         raw = ('{"requestId":"%s","expectedRevision":%s,"selection":null}' % (rid, number)).encode()
         rejected(call("PUT", path, owner, raw), 400, "VALIDATION_FAILED", rid)
 
-    # Use the actual signed artifacts registered in the preceding HTTPS suite.
-    surfaces = [v["receipt"] for v in SURFACE["positive"] if v["name"] in ("declarative", "custom")]
-    check(len(surfaces) == 2, "signed UI fixtures")
-
-    def grants(version, **changes):
-        return json.dumps({"grantFormat": "2", "pluginVersion": version, "purpose": "PUBLIC",
-                           "permissions": [permission], **changes})
-
-    choices = []
-    for artifact in surfaces:
-        plugin, version = artifact["pluginId"], artifact["version"]
-        sql(f"""INSERT INTO plugin_instances(conversation_id,plugin_id,active_version,status,grants)
-                VALUES ('{group}','{plugin}','{version}','ENABLED','{grants(version)}');
-                INSERT INTO registry_grants VALUES
-                ('{users[0]}','{group}','{plugin}','{version}','PUBLIC',true,false,false)""")
-        choices.append(update(0, {"pluginId": plugin, "version": version}))
+    surfaces = [v["receipt"] for v in install_surfaces(sql, group, users[0])]
+    choices = [update(0, {"pluginId": a["pluginId"], "version": a["version"]}) for a in surfaces]
 
     first = update(0, None)
     check(call("PUT", path, owner, first) == receipt(first, 0), "default no-op")
@@ -104,7 +116,7 @@ def exercise(profile, port, context, sql, users, tokens, direct):
     target = selected["selection"]
     plugin, version = target["pluginId"], target["version"]
     view = {**target, "purpose": "PUBLIC", "packageHash": surfaces[winner]["packageHash"],
-            "permissions": [permission]}
+            "permissions": [PERMISSION]}
     instance = f"{scope} AND plugin_id='{plugin}'"
     get(owner, 1, view)
     get(member, 1, None)
@@ -131,7 +143,7 @@ def exercise(profile, port, context, sql, users, tokens, direct):
         sql(f"UPDATE plugin_instances SET grants='{grants(version, **changes)}' WHERE {instance}")
 
     for changes in ({"grantFormat": "1"}, {"pluginVersion": "1.0.0"}, {"permissions": []},
-                    {"permissions": [permission, permission]}, {"permissions": [permission, "ui.unknown"]}):
+                    {"permissions": [PERMISSION, PERMISSION]}, {"permissions": [PERMISSION, "ui.unknown"]}):
         install(**changes)
         get(owner, 1, None)
         deny_put(owner, update(1, target))
@@ -228,3 +240,45 @@ def exercise(profile, port, context, sql, users, tokens, direct):
     print(f"PASS Presentation {profile} TLS: owner CAS, scoped projection, reauthorization, "
           "purpose binding, commit rollback, replay, Sync and Outbox", flush=True)
     return path, clear
+
+
+def exercise_artifact_reads(profile, call, sql, users, tokens):
+    # A separate group makes both presentations deterministic regardless of the CAS winner.
+    owner, member, _ = tokens
+    group = create_group(call, owner, users[1])
+    vectors = install_surfaces(sql, group, users[0])
+    for revision, vector in enumerate(vectors, start=1):
+        artifact = vector["receipt"]
+        plugin, version = artifact["pluginId"], artifact["version"]
+        instance = f"conversation_id='{group}' AND plugin_id='{plugin}'"
+        sql(f"""INSERT INTO registry_grants VALUES
+                ('{users[1]}','{group}','{plugin}','{version}','PUBLIC',true,false,false)""")
+        target = {"pluginId": plugin, "version": version}
+        body = update(revision - 1, target)
+        check(call("PUT", f"/v1/groups/{group}/presentation", owner, body) == (200, {
+            "requestId": body["requestId"], "conversationId": group, "revision": revision,
+        }), "select " + vector["name"])
+        expected = {**target, "purpose": "PUBLIC", "packageHash": artifact["packageHash"],
+                    "permissions": [PERMISSION]}
+        view = snapshot(call, group, member, revision, expected)
+        rid = request_id()
+        path = read_path(group, view["pluginId"], view["version"], rid, view["purpose"], view["packageHash"])
+        check(call("GET", path, member) == (200, dict(vector["request"], requestId=rid)),
+              "snapshot did not resolve the signed " + vector["name"] + " package")
+
+        # The same URL and snapshot must not bypass revocation for just this member.
+        grant = f"{instance} AND version='{version}' AND purpose='PUBLIC' AND actor_id='{users[1]}'"
+        sql(f"UPDATE registry_grants SET granted=false WHERE {grant}")
+        error(call("GET", path, member), 403, "AUTHORIZATION_DENIED", rid)
+        snapshot(call, group, member, revision, None)
+        snapshot(call, group, owner, revision, expected)
+        public_read(call, group, owner, vector["request"])
+
+        # A current Registry grant alone cannot confer the instance's surface permission.
+        sql(f"UPDATE registry_grants SET granted=true WHERE {grant}")
+        snapshot(call, group, member, revision, expected)
+        sql(f"UPDATE plugin_instances SET grants='{grants(version, permissions=[])}' WHERE {instance}")
+        snapshot(call, group, member, revision, None)
+        public_read(call, group, member, vector["request"])
+        print(f"PASS Presentation {profile} {vector['name']} revision {revision}: "
+              "exact signed fetch, member revocation, independent instance permission", flush=True)
