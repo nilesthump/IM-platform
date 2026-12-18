@@ -9,7 +9,7 @@ gate: S4
 
 # Goal
 
-Web、Desktop 和 Android 宿主应能在授权区域呈现声明式 UI 和获准的自定义 Render Bundle。本切片按 PR127 已接受的最小群呈现契约和增量迁移 0006，在 Go 和 Java Core 接入成员读取和群主按预期修订更新两项 HTTPS 操作。
+Web、Desktop 和 Android 宿主应能在授权区域呈现声明式 UI 和获准的自定义 Render Bundle。PR128 已在 Go 和 Java Core 接入群快照与群主更新。本切片从两端真实群快照取回两类签名制品，验证同修订下成员资格和实例权限独立变化的效果，核对三端接入条件。
 
 
 # Inputs
@@ -29,6 +29,8 @@ Web、Desktop 和 Android 宿主应能在授权区域呈现声明式 UI 和获�
 # Dependencies
 
 PR127 实际 main `8c07061f7a073aa7418f9a4f9705e1c63ac7593f` 已通过独立双审、托管 CI、受保护合入和安全同步。[主线收据](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/pr127-main-audit.json)
+
+PR128 已完成[双后端产品验收与同步](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/pr128-main-audit.json)，本轮在相同 HTTPS 入口验证。
 
 # Allowed Paths
 
@@ -61,6 +63,7 @@ PR127 实际 main `8c07061f7a073aa7418f9a4f9705e1c63ac7593f` 已通过独立双�
 6. 在 Go 和 Java 的实际 HTTPS 入口检验三类 2.1 包、签名与回执、不可变版本冲突、成员资格和用途、原始内容读取、停写后的重放与 2.0 新登记，验证混合版本备份恢复。PR126 记录了两项操作的草案。
 7. 新操作只接受群主选择已安装的确定版本或恢复默认。校验会话、群角色、当前成员与实际授权、最小投影、权限撤销、过时修订、同输入回执、异输入冲突、无变化重试和通知收件人。验证 0005 有数据时升级、清空选择后修订保留、旧行不变、回执不可变、存在配置或回执时拒绝有损回退。真实双后端并发、提交故障与通知验收属于冻结后的产品接入。
 8. 在两端真实 HTTPS 入口验证版本和用途绑定、同修订撤权、资格隔离、角色与会话、并发更新及回执重放、事务故障与全部有效成员的 Sync 和 Outbox。
+9. 逐一选择声明式、自定义包。按当前群快照的版本、用途和摘要获取已登记的签名包。撤销一名成员的取包资格后，原 URL 应返回 403，同修订只向该成员返回空呈现。单独撤回实例呈现权后，已有取包资格不能使呈现生效。
 
 # Forbidden
 
@@ -80,12 +83,14 @@ PR127 实际 main `8c07061f7a073aa7418f9a4f9705e1c63ac7593f` 已通过独立双�
 
 # Handoff
 
-已验收主线为 PR127 的 `8c07061f7a073aa7418f9a4f9705e1c63ac7593f`。分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。/root/apply_go_surface、/root/apply_java_surface 依次负责各自 Core，/root 负责双端验收和整合。任务 active，S4 OPEN。
+PR128 的[整合收据](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/pr128-main-audit.json)确认双后端产品已合入并同步到 `19618ce15a5569dc65f36c3e4103f0625ee22d4e`。这是本轮已验收基线。分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。任务 active，S4 OPEN。
 
-[本轮双后端验收](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/verification.md)记录了产品提交 `33ce5af7d7ee1c4b7ea3188dfb13148a03795695`、上述命令与结果。两端 HTTPS、并发竞争、撤权、提交故障和真实 Sync 续读本地通过。原始游标断言的失败与修复、Java 研究追踪中断及复验已保留。客户端仍须在每次使用前重验授权。
+/root/group_artifact 提交 `f2562c978464d5c1063272f7ee8ed036ee3d02de`，在两端真实 HTTPS 入口分别验证两类签名包、成员撤权和实例呈现权限撤销。/root 负责[本地复验与宿主输入核对](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/artifact-reads.md)、交接与整合。完整 parity 复跑通过。测试工具首次缺 WABT，未修改产品、契约或迁移。主目录原有未提交变动归原所有者。
+
+Windows 脚本宿主直接依赖处于 `BLOCKED_BY_ARCHITECTURE`。是否批准仅为独立 WebView2 控件创建、隔离、释放直接引用已锁定的 webview2-com 0.39.1 和 windows 0.62.2？ADR-0019 的控件授权保留 §6.1 的具体依赖约束。Android 34 验签能力和历史插件内容限制见复验记录。
 
 # Next Action
 
-本切片保持 active，S4 OPEN。审查和托管结果按最终提交的完整 SHA 查收，避免在被审提交中预写通过结论。收据目录为 `C:/Users/21441/.codex/visualizations/2026/12/10/01a260e1-0433-72c3-a9c2-c94f5a730251/release/`。按顺序核对 `regular-<sha>.json`、`error-<sha>.json`、`integration-<sha>.json`，三者应绑定同一个任务分支和候选。最后一份记录实际 main SHA、受保护合入、适用 CI 作业、步骤和主目录同步结果。缺少任一项时先恢复该环节。
+本轮为 UI 任务的双后端取包与撤权验证。按最终提交 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/release/` 查收 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`。依次核对独立常规审查、另一位新审查人的错误处理专项、适用的候选及实际 main 作业与步骤、受保护合入和主目录同步。缺一项先补该环节。当前提交不预写独立通过结论。
 
-确认本次整合收据完整后，按已批准的宿主边界推进三端真实制品验收，先核对各端的制品复验、同群同修订撤权、回到默认界面及历史文本回退。Web 选择仅在内存中保存。
+继续同一 active 任务。客户端生产路径未在当前切片开放。先确认三端切片的精确文件和 GUI 证据矩阵。Windows 直接绑定须有 Human 决定并完成冻结验收。按端检查签名、同修订撤权、默认优先、隔离和历史文本回退。Web 选择只驻内存。
