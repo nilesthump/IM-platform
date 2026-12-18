@@ -1,0 +1,409 @@
+{
+  "result": "PASS",
+  "reviewer": "/root/hosted_check",
+  "task": "LOOP1-PLUGIN-UI-001",
+  "state": "active",
+  "stageGate": "S4 OPEN",
+  "scope": "PR129 HTTPS tests of signed declarative and custom package retrieval and revocation on Go and Java, plus handoff. No acceptance of client product, historical PLUGIN fallback, lifecycle or S4.",
+  "independence": "Read-only audit. No implementation, fixes, pre-CI review, dispatch, push, merge or synchronization by this reviewer.",
+  "branch": "task/LOOP1-PLUGIN-UI-001",
+  "base": "19618ce15a5569dc65f36c3e4103f0625ee22d4e",
+  "candidate": "a0828dc4b753f9ee116eef584a245f020525aa67",
+  "actualMain": "597759fc13589aa32964ab6731b5073dd7987f38",
+  "pr": "https://github.com/nilesthump/IM-platform/pull/129",
+  "auditedAt": "2026-12-18T04:07:38.184035+00:00",
+  "mergedAt": "2026-12-18T03:47:51Z",
+  "protected": true,
+  "requiredChecks": [
+    "gate"
+  ],
+  "draft": {
+    "pr": 129,
+    "url": "https://github.com/nilesthump/IM-platform/pull/129",
+    "head": "a0828dc4b753f9ee116eef584a245f020525aa67",
+    "base": "19618ce15a5569dc65f36c3e4103f0625ee22d4e",
+    "draft": true,
+    "protected": true,
+    "requiredChecks": [
+      "gate"
+    ],
+    "openedAt": "2026-12-18T03:15:44Z",
+    "mergedAt": null,
+    "observedAt": "2026-12-18T03:41:50.507422+00:00",
+    "tree": "9c64dd5d67215ee2ed2e525d8c670eb4cfc75fb1",
+    "observedMain": "19618ce15a5569dc65f36c3e4103f0625ee22d4e"
+  },
+  "parents": [
+    "19618ce15a5569dc65f36c3e4103f0625ee22d4e",
+    "a0828dc4b753f9ee116eef584a245f020525aa67"
+  ],
+  "verifiedCommit": true,
+  "tree": "9c64dd5d67215ee2ed2e525d8c670eb4cfc75fb1",
+  "hosted": [
+    {
+      "phase": "push",
+      "run": 50215739941,
+      "attempt": 2,
+      "sha": "a0828dc4b753f9ee116eef584a245f020525aa67",
+      "base": "71e7326429ee24b1e8268cc8e0dfe945fd959359",
+      "event": "push",
+      "branch": "task/LOOP1-PLUGIN-UI-001",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/50215739941",
+      "createdAt": "2026-12-18T03:15:26Z",
+      "completedAt": "2026-12-18T03:45:26Z",
+      "jobs": {
+        "classify": "success",
+        "architecture": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "go": "success",
+        "java": "success",
+        "web": "skipped",
+        "desktop": "skipped",
+        "mobile": "skipped",
+        "shared": "success",
+        "compatibility": "skipped",
+        "deploy": "success",
+        "gate": "success"
+      },
+      "stepCount": 94,
+      "logs": {
+        "classify": {
+          "job": 154877776946,
+          "logSha256": "b7c94214514b6c507093d5ff0ff95f427fbb25e0fb60b7a097b90a31e3b81576",
+          "head": "a0828dc4b753f9ee116eef584a245f020525aa67",
+          "base": "71e7326429ee24b1e8268cc8e0dfe945fd959359",
+          "checkoutStatusEntries": 0
+        },
+        "deploy": {
+          "job": 154878175479,
+          "logSha256": "b7e3d54a534f8bcd4b1b9e5298daa37b9899c860541787371f9ff3c128d412b0",
+          "entryPoint": "go_tls_messaging",
+          "profiles": [
+            "go"
+          ],
+          "markers": [
+            "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation go declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation go custom revision 2: exact signed fetch, member revocation, independent instance permission"
+          ]
+        },
+        "java": {
+          "job": 154878175243,
+          "logSha256": "4f07b0546eb84c7306ad8245fcfa3ecf0a4f54fde832133fc1dd02c63734f9c5",
+          "sameWebArtifactSha256": "58bc0ef831639eecea2a71fec77db588a5b32a93e13efe05b96aebcb6b017577",
+          "entryPoint": "parity",
+          "profiles": [
+            "go",
+            "java"
+          ],
+          "markers": [
+            "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation go declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation go custom revision 2: exact signed fetch, member revocation, independent instance permission",
+            "PASS Registry java TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation java TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation java declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation java custom revision 2: exact signed fetch, member revocation, independent instance permission"
+          ]
+        },
+        "shared": {
+          "job": 154878175235,
+          "logSha256": "9d20cb999fbdaadea7d8dd3d4b5b82da162fce7b2af6ddaef17119c5a43702b2",
+          "passed": 33,
+          "methods": [
+            "test_https_statuses_and_identity",
+            "test_member_projection",
+            "test_serialized_updates_receipts_and_invalidation",
+            "test_closed_data_and_revision_boundaries"
+          ]
+        }
+      },
+      "observedPRs": [],
+      "receipt": "hosted-push-50215739941-attempt2.json",
+      "receiptSha256": "5210592ee12f35a7c20d5012d36ccbebfd7b751b4e9271ea39c511a748074b7e",
+      "jobsAndStepsSha256": "e49fc2692ba012f567efea3e3bd1fdafca116d238daa80e3d6a7339562e2845d"
+    },
+    {
+      "phase": "pr",
+      "run": 50215787687,
+      "attempt": 2,
+      "sha": "a0828dc4b753f9ee116eef584a245f020525aa67",
+      "base": "19618ce15a5569dc65f36c3e4103f0625ee22d4e",
+      "event": "pull_request",
+      "branch": "task/LOOP1-PLUGIN-UI-001",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/50215787687",
+      "createdAt": "2026-12-18T03:15:48Z",
+      "completedAt": "2026-12-18T03:43:33Z",
+      "jobs": {
+        "classify": "success",
+        "architecture": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "go": "success",
+        "java": "success",
+        "web": "skipped",
+        "desktop": "skipped",
+        "mobile": "skipped",
+        "shared": "success",
+        "compatibility": "skipped",
+        "deploy": "success",
+        "gate": "success"
+      },
+      "stepCount": 94,
+      "logs": {
+        "classify": {
+          "job": 154877788857,
+          "logSha256": "d7348c89e29748697044d618c5eebfd9f9ee9c6d2981fe92575f82ff953dc7fa",
+          "head": "a0828dc4b753f9ee116eef584a245f020525aa67",
+          "base": "19618ce15a5569dc65f36c3e4103f0625ee22d4e",
+          "checkoutStatusEntries": 0
+        },
+        "deploy": {
+          "job": 154878321549,
+          "logSha256": "262e305bff7d92d509c90bfb87df9c3015cfabd577253c65991adb1b4cfda181",
+          "entryPoint": "go_tls_messaging",
+          "profiles": [
+            "go"
+          ],
+          "markers": [
+            "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation go declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation go custom revision 2: exact signed fetch, member revocation, independent instance permission"
+          ]
+        },
+        "java": {
+          "job": 154878321527,
+          "logSha256": "175f15c9c7b5cc176142cb008b8003ad0daf0eecd62703d2c5e81dea0865fd11",
+          "sameWebArtifactSha256": "58bc0ef831639eecea2a71fec77db588a5b32a93e13efe05b96aebcb6b017577",
+          "entryPoint": "parity",
+          "profiles": [
+            "go",
+            "java"
+          ],
+          "markers": [
+            "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation go declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation go custom revision 2: exact signed fetch, member revocation, independent instance permission",
+            "PASS Registry java TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation java TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation java declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation java custom revision 2: exact signed fetch, member revocation, independent instance permission"
+          ]
+        },
+        "shared": {
+          "job": 154878321542,
+          "logSha256": "1f36b73638f1369e145487cae65d5969177ec0eda74d6133cc9d15aa552be6e3",
+          "passed": 33,
+          "methods": [
+            "test_https_statuses_and_identity",
+            "test_member_projection",
+            "test_serialized_updates_receipts_and_invalidation",
+            "test_closed_data_and_revision_boundaries"
+          ]
+        }
+      },
+      "observedPRs": [],
+      "receipt": "hosted-pr-50215787687-attempt2.json",
+      "receiptSha256": "06ddac8d7584009bb1496a6bd7e0b1e498008415e0481753499e3bc5238003e3",
+      "jobsAndStepsSha256": "c7d77fdae47059e04c24f2f4c43ed4d3fc3ff08680519c1455b0a07ae64559eb"
+    },
+    {
+      "phase": "main",
+      "run": 50219851095,
+      "attempt": 1,
+      "sha": "597759fc13589aa32964ab6731b5073dd7987f38",
+      "base": "19618ce15a5569dc65f36c3e4103f0625ee22d4e",
+      "event": "push",
+      "branch": "main",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/50219851095",
+      "createdAt": "2026-12-18T03:47:53Z",
+      "completedAt": "2026-12-18T04:01:49Z",
+      "jobs": {
+        "classify": "success",
+        "architecture": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "go": "success",
+        "java": "success",
+        "web": "skipped",
+        "desktop": "skipped",
+        "mobile": "skipped",
+        "shared": "success",
+        "compatibility": "skipped",
+        "deploy": "success",
+        "gate": "success"
+      },
+      "stepCount": 94,
+      "logs": {
+        "classify": {
+          "job": 154884468823,
+          "logSha256": "27cfc445c23d29985c66316a2ad95cb59e263b08ea73872ad770f4d3b402a3d6",
+          "head": "597759fc13589aa32964ab6731b5073dd7987f38",
+          "base": "19618ce15a5569dc65f36c3e4103f0625ee22d4e",
+          "checkoutStatusEntries": 0
+        },
+        "deploy": {
+          "job": 154884796275,
+          "logSha256": "772fe0fdc68b411c5d0aa130bc5af18f72ef83f0aad3d0164ced38af0d305dfc",
+          "entryPoint": "go_tls_messaging",
+          "profiles": [
+            "go"
+          ],
+          "markers": [
+            "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation go declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation go custom revision 2: exact signed fetch, member revocation, independent instance permission"
+          ]
+        },
+        "java": {
+          "job": 154884796267,
+          "logSha256": "e23cbf893d4ca1732c7a183a84cd30fdfd6bde83aa88bbaebdcd55cd0eaebd5c",
+          "sameWebArtifactSha256": "58bc0ef831639eecea2a71fec77db588a5b32a93e13efe05b96aebcb6b017577",
+          "entryPoint": "parity",
+          "profiles": [
+            "go",
+            "java"
+          ],
+          "markers": [
+            "PASS Registry go TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation go declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation go custom revision 2: exact signed fetch, member revocation, independent instance permission",
+            "PASS Registry java TLS 2.1 three signed execution types, nine rejection cases, immutable versions, member grants, original publisher, durable replay and independent 2.0/2.1 stops",
+            "PASS Presentation java TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation java declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation java custom revision 2: exact signed fetch, member revocation, independent instance permission"
+          ]
+        },
+        "shared": {
+          "job": 154884796295,
+          "logSha256": "3eec9ee4e1e8974753d4d07595e28dfbb1d7f3b9ef72e31088e0cb508814eaec",
+          "passed": 33,
+          "methods": [
+            "test_https_statuses_and_identity",
+            "test_member_projection",
+            "test_serialized_updates_receipts_and_invalidation",
+            "test_closed_data_and_revision_boundaries"
+          ]
+        }
+      },
+      "observedPRs": [],
+      "receipt": "hosted-main-50219851095-attempt1.json",
+      "receiptSha256": "317efe6dc9908449cafdd3fad609072e22de62b7a42bf711035739bee4a6b655",
+      "jobsAndStepsSha256": "d77ef75a8dae572d7d36c70163630935120fe65fe04a53b01f5584d417afb18a"
+    }
+  ],
+  "failedAttempts": [
+    {
+      "phase": "push",
+      "run": 50215739941,
+      "sha": "a0828dc4b753f9ee116eef584a245f020525aa67",
+      "attempt": 1,
+      "result": "FAIL",
+      "event": "push",
+      "createdAt": "2026-12-18T03:15:26Z",
+      "failures": [
+        "deploy",
+        "gate"
+      ],
+      "deploy": 154871237317,
+      "step": "Go S1 strict TLS messaging E2E",
+      "logSha256": "645cfb772f83db18d6d0b6e30ce2edf2d208de98e0064862b839dc8350451335",
+      "lines": [
+        "2026-12-18T03:19:32.2826999Z ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)",
+        "2026-12-18T03:19:32.2837503Z   File \"/home/runner/work/IM-platform/IM-platform/tests/e2e/go_tls_messaging.py\", line 242, in check_health",
+        "2026-12-18T03:19:32.2847877Z urllib.error.URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)>",
+        "2026-12-18T03:19:32.2994983Z ##[error]Process completed with exit code 1."
+      ],
+      "beforeArtifactTestsInDeploy": true,
+      "receipt": "failed-push-50215739941-attempt1.json",
+      "receiptSha256": "c556efb0a073b7f5899dc93723364ef9dc350142b27f733a4d21a15bc902c484"
+    },
+    {
+      "phase": "pr",
+      "run": 50215787687,
+      "sha": "a0828dc4b753f9ee116eef584a245f020525aa67",
+      "attempt": 1,
+      "result": "FAIL",
+      "event": "pull_request",
+      "createdAt": "2026-12-18T03:15:48Z",
+      "failures": [
+        "deploy",
+        "gate"
+      ],
+      "deploy": 154871429274,
+      "step": "Go transport smoke",
+      "logSha256": "d3f001ce3ba8df3b875c6fcd78854e62ee011999a7ddbdd186953c042a0dff5c",
+      "lines": [
+        "2026-12-18T03:19:08.9507543Z ParentContainsErrorRecordException: /home/runner/work/IM-platform/IM-platform/tests/infrastructure/smoke.ps1:24",
+        "2026-12-18T03:19:08.9509066Z   24 |              $tls.AuthenticateAsClient('localhost')",
+        "2026-12-18T03:19:08.9510597Z      | Exception calling \"AuthenticateAsClient\" with \"1\" argument(s): \"Received",
+        "2026-12-18T03:19:08.9511424Z      | an unexpected EOF or 0 bytes from the transport stream.\"",
+        "2026-12-18T03:19:08.9708584Z ##[error]Process completed with exit code 1."
+      ],
+      "beforeArtifactTestsInDeploy": true,
+      "receipt": "failed-pr-50215787687-attempt1.json",
+      "receiptSha256": "2729631d75b3bf38f5f7d22364e85dd4f9272b8119a6c143f9b309c9bb2773bf"
+    }
+  ],
+  "reviews": [
+    {
+      "role": "regular",
+      "file": "regular-a0828dc4b753f9ee116eef584a245f020525aa67.json",
+      "sha256": "18aa1fd9fbb759d715b5f203eb25c52b4e5ec752af1b1207ae216495ffcc267a",
+      "reviewer": "/root/artifact_regular",
+      "result": "PASS",
+      "candidate": "a0828dc4b753f9ee116eef584a245f020525aa67",
+      "signedAt": "2026-12-18T02:58:17.149231Z",
+      "recorder": "R-UI-1218-REG-A082"
+    },
+    {
+      "role": "error",
+      "file": "error-a0828dc4b753f9ee116eef584a245f020525aa67.json",
+      "sha256": "0c692521452b240ac7112c2e1913979ca7f1aab2ade5b6f19b08077a95ff5a12",
+      "reviewer": "/root/artifact_error",
+      "result": "PASS",
+      "candidate": "a0828dc4b753f9ee116eef584a245f020525aa67",
+      "signedAt": "2026-12-18T03:10:37.080157Z",
+      "recorder": "R-UI-1218-ARTERR"
+    }
+  ],
+  "safeSync": {
+    "root": "H:\\IM-platform",
+    "preserved": {
+      "status": "7737c2e881455d6211d305f21ce414eb8f208a3af0930674b9528d1822f6e4c2",
+      "localFileCount": 782,
+      "localContents": "ae4efaf63ed03ef11723403db0212372476547898d1a8a757c6ede9ca67bf023",
+      "staged": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unstaged": "d29d604a7c2e2d6c0ec0b7b68ad490431a84415b5db960edd4bcd6b9362d6625",
+      "branch": "recovery/s1-handoff-20261001",
+      "otherIndex": "8e489a633d798e361cca914148f48e8e7d919d80cb4ad5cccf4dfba20a9feb84"
+    },
+    "manifestSha256": "c6e710a3e92939592e83d62ac2c9cbe072bf1c78207bfcd0392af6bff671c514",
+    "preflightSha256": "a8fa81f704b8b1d6ebe7b47fd1632504879e762c2e174c483c94bbac8052488e",
+    "receiptSha256": "8c64b61fb97af5d07c2fbb1bc1a859de9004667a15a66af54dd01482d2c03711",
+    "changedPaths": [
+      "spec/progress/checkpoints/2026-12-12-ui-presentation-core.md",
+      "spec/progress/current.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/artifact-reads.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/pr128-main-audit.json",
+      "spec/tasks/active/LOOP1-PLUGIN-UI-001.md",
+      "tests/e2e/go_tls_messaging.py",
+      "tests/e2e/presentation_tls.py"
+    ],
+    "filesMatchedCommittedBytes": true
+  },
+  "recorder": "R-UI-1218-HOST129",
+  "preflightReportSha256": "b501d395a16b8a7995f8a3f9595156c9f4cdf72165e8a7ac68ebf8fc4943bae9",
+  "limitations": [
+    "The first audit expected a live PR link in the closed run. GitHub returned an empty pull_requests field after merge. The pre-merge API response (event 55) bound attempt 2 directly to PR 129. Rechecked the merged commit association, exact classifier base, checkout and SHA.",
+    "Windows native direct dependencies remain BLOCKED_BY_ARCHITECTURE. No product client verification or Gate closure.",
+    "Initial sandbox raw log reads returned 403. Authenticated read-only GitHub CLI and connector recovered original logs."
+  ]
+}

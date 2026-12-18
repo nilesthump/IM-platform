@@ -1,0 +1,253 @@
+package im.platform.client.plugin
+
+import im.platform.client.send.Wire
+import im.platform.client.send.WireFailure
+import java.math.BigInteger
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.charset.CharacterCodingException
+import java.security.InvalidKeyException
+import java.security.KeyFactory
+import java.security.MessageDigest
+import java.security.NoSuchAlgorithmException
+import java.security.Signature
+import java.security.SignatureException
+import java.security.spec.InvalidKeySpecException
+import java.security.spec.X509EncodedKeySpec
+import java.util.Base64
+
+// No renderer bytes, callable actions or HTML leave this boundary.
+internal sealed interface CheckedContent {
+    data class Text(val text: String, val tone: String?) : CheckedContent
+    data class Stack(val direction: String, val gap: String, val children: List<Text>) : CheckedContent
+    data object ScriptChecked : CheckedContent
+}
+
+internal class Rejected(val reason: String, cause: Throwable? = null) : Exception(reason, cause)
+
+internal fun ensure(ok: Boolean, reason: String) {
+    if (!ok) throw Rejected(reason)
+}
+
+internal fun fields(value: Any?, vararg keys: String): Map<*, *> {
+    if (value !is Map<*, *> || value.keys != keys.toSet()) throw Rejected("schema")
+    return value
+}
+
+internal fun Map<*, *>.string(key: String) = get(key) as? String ?: throw Rejected("schema")
+
+private fun utf8(bytes: ByteArray): String = try {
+    bytes.decodeToString(throwOnInvalidSequence = true)
+} catch (e: CharacterCodingException) {
+    throw Rejected("utf8", e)
+}
+
+internal fun json(bytes: ByteArray): Any {
+    ensure(bytes.size <= 8388608, "body size")
+    return try {
+        Wire.parseSurface(utf8(bytes))
+    } catch (e: WireFailure) {
+        throw Rejected("json", e)
+    }
+}
+
+private fun base64(value: String, limit: Int): ByteArray {
+    ensure(value.length <= limit, "size")
+    val bytes = try {
+        Base64.getDecoder().decode(value)
+    } catch (e: IllegalArgumentException) {
+        throw Rejected("base64", e)
+    }
+    ensure(Base64.getEncoder().encodeToString(bytes) == value, "base64")
+    return bytes
+}
+
+private fun hash(bytes: ByteArray): String =
+    BigInteger(1, MessageDigest.getInstance("SHA-256").digest(bytes)).toString(16).padStart(64, '0')
+
+// Called only after schema validation. Every Registry string is restricted
+// ASCII without escapes. Keep array order and sort object keys per RFC 8785.
+private fun canonical(value: Map<*, *>): ByteArray = buildString {
+    fun emit(v: Any?) {
+        when (v) {
+            is String -> append('"').append(v).append('"')
+            is Map<*, *> -> {
+                append('{')
+                v.keys.map { it as String }.sorted().forEachIndexed { i, key ->
+                    if (i > 0) append(',')
+                    emit(key)
+                    append(':')
+                    emit(v[key])
+                }
+                append('}')
+            }
+            is List<*> -> {
+                append('[')
+                v.forEachIndexed { i, item ->
+                    if (i > 0) append(',')
+                    emit(item)
+                }
+                append(']')
+            }
+            else -> error("Unexpected value in validated package")
+        }
+    }
+    emit(value)
+}.encodeToByteArray()
+
+private fun verifySignature(key: ByteArray, signature: ByteArray, input: ByteArray) {
+    // RFC 8410 SubjectPublicKeyInfo wrapper for the raw Ed25519 public key.
+    val prefix = byteArrayOf(0x30,0x2a,0x30,0x05,0x06,0x03,0x2b,0x65,0x70,0x03,0x21,0x00)
+    try {
+        val publicKey = KeyFactory.getInstance("Ed25519").generatePublic(X509EncodedKeySpec(prefix + key))
+        val verifier = Signature.getInstance("Ed25519")
+        verifier.initVerify(publicKey)
+        verifier.update(input)
+        ensure(verifier.verify(signature), "signature")
+    } catch (e: NoSuchAlgorithmException) {
+        // Some Android system providers offer neither primitive. Never skip the signature.
+        throw Rejected("Ed25519 unavailable", e)
+    } catch (e: InvalidKeySpecException) {
+        throw Rejected("signer key", e)
+    } catch (e: InvalidKeyException) {
+        throw Rejected("signer key", e)
+    } catch (e: SignatureException) {
+        throw Rejected("signature verification failed", e)
+    }
+}
+
+private fun textView(raw: Any?): CheckedContent.Text {
+    val value = if (raw is Map<*, *> && raw.containsKey("tone")) {
+        fields(raw, "component", "text", "tone").also {
+            ensure(it["tone"] in listOf("normal", "muted", "emphasis"), "tone")
+        }
+    } else fields(raw, "component", "text")
+    val text = value.string("text")
+    ensure(value["component"] == "text" && text.codePointCount(0, text.length) in 1..4096, "text")
+    return CheckedContent.Text(text, value["tone"] as String?)
+}
+
+private fun view(raw: Any): CheckedContent {
+    if (raw !is Map<*, *> || raw["component"] != "stack") return textView(raw)
+    fields(raw, "component", "direction", "gap", "children")
+    val direction = raw.string("direction")
+    val gap = raw.string("gap")
+    val children = raw["children"] as? List<*> ?: throw Rejected("children")
+    ensure(direction in listOf("row", "column") && gap in listOf("none", "small", "medium") &&
+        children.size in 1..32, "stack")
+    return CheckedContent.Stack(direction, gap, children.map(::textView))
+}
+
+private fun bitmap(bytes: ByteArray) {
+    ensure(bytes.size >= 54, "bitmap")
+    val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+    val w = b.getInt(18)
+    val h = b.getInt(22)
+    ensure(w in 1..1024 && h in 1..1024, "bitmap")
+    val pixels = h * ((3 * w + 3) / 4) * 4
+    ensure(b.getShort(0).toInt() == 0x4d42 && b.getInt(2) == bytes.size && b.getInt(6) == 0 &&
+        b.getInt(10) == 54 && b.getInt(14) == 40 && b.getShort(26).toInt() == 1 &&
+        b.getShort(28).toInt() == 24 && b.getInt(30) == 0 && b.getInt(34) in listOf(0, pixels) &&
+        b.getInt(46) == 0 && b.getInt(50) == 0 && bytes.size == 54 + pixels, "bitmap")
+}
+
+private const val WS = "[ \\t\\r\\n]*+"
+private val css = Regex(WS + "(?:\\.[a-z][a-z0-9-]{0,47}" + WS + "\\{" + WS +
+    "(?:(?:background-color|color)" + WS + ":" + WS + "#[a-fA-F0-9]{6}" + WS + ";" + WS + ")++\\}" + WS + ")++")
+private val asset = Regex("ui/assets/[a-z0-9-]{1,48}[.](txt|bmp)")
+
+private fun inventory(pkg: Map<*, *>, entry: String, script: Boolean): CheckedContent {
+    val files = pkg["files"] as? List<*> ?: throw Rejected("inventory")
+    val payloads = pkg["payloads"] as? List<*> ?: throw Rejected("inventory")
+    ensure(files.size in 1..32 && files.size == payloads.size, "inventory")
+    var prior = ""
+    var total = 0
+    var content: CheckedContent? = null
+    for (i in files.indices) {
+        val file = fields(files[i], "path", "role", "sha256")
+        val payload = fields(payloads[i], "path", "base64")
+        val path = file.string("path")
+        ensure(prior < path && path == payload["path"], "inventory")
+        prior = path
+        ensure(path == entry || script && path == "ui/render.css" || asset.matches(path), "path")
+        ensure(file["role"] == (if (path == entry) "RENDERER" else "RESOURCE"), "role")
+        val bytes = base64(payload.string("base64"), 1398104)
+        total += bytes.size
+        ensure(bytes.size <= 1048576 && total <= 4194304, "size")
+        ensure(file["sha256"] == hash(bytes), "file hash")
+        if (path.endsWith(".bmp")) {
+            bitmap(bytes)
+            continue
+        }
+        val text = utf8(bytes)
+        ensure(text.none { it == '\u007f' || it < ' ' && it !in "\t\n\r" }, "text content")
+        when (path) {
+            "ui/render.css" -> ensure(css.matches(text), "css")
+            "ui/view.json" -> content = view(json(bytes))
+            "ui/render.bundle.js" -> {
+                ensure(text.any { !it.isWhitespace() && it != '\ufeff' }, "renderer")
+                content = CheckedContent.ScriptChecked
+            }
+        }
+    }
+    return content ?: throw Rejected("entry")
+}
+
+private val slots = setOf("page", "modal", "panel", "menu", "form", "toolbar", "message_renderer", "conversation_surface")
+private const val CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+
+private fun Map<*, *>.names(key: String, max: Int): Set<String> {
+    val list = this[key] as? List<*> ?: throw Rejected(key)
+    ensure(list.size in 1..max, key)
+    val names = list.filterIsInstance<String>().toSet()
+    ensure(names.size == list.size, key)
+    return names
+}
+
+private fun manifest(m: Map<*, *>, selection: Selection): Boolean {
+    val keys = listOf("type", "apiVersion", "executionType", "pluginId", "version", "signerKey", "platforms",
+        "minimumHostApi", "slots", "permissions", "capabilities", "rendererEntry")
+    val script = when (m["executionType"]) {
+        "CUSTOM_UI" -> true
+        "DECLARATIVE_UI" -> false
+        else -> throw Rejected("execution type")
+    }
+    ensure(m.keys == (if (script) keys + "csp" else keys).toSet() && m["type"] == "manifest", "manifest")
+    ensure(m["pluginId"] == selection.pluginId && m["version"] == selection.version, "identity")
+    ensure(m["apiVersion"] == "2.1" && m["minimumHostApi"] == "1.1", "api")
+    val platforms = m.names("platforms", 3)
+    ensure("MOBILE" in platforms && setOf("WEB", "DESKTOP", "MOBILE").containsAll(platforms), "platform")
+    val declared = m.names("slots", 8)
+    ensure("conversation_surface" in declared && slots.containsAll(declared), "slots")
+    val permissions = m.names("permissions", 24)
+    val expected = declared.map { "ui." + it }.toSet()
+    ensure(permissions.containsAll(expected), "permissions")
+    val used = mutableSetOf("ui")
+    for (permission in permissions - expected) {
+        when (permission) {
+            "query.conversation", "query.members", "query.messages", "query.friendship" -> used.add("queries")
+            "action.send_message", "action.ui" -> used.add("actions")
+            else -> throw Rejected("permissions")
+        }
+    }
+    ensure(m.names("capabilities", 4) == used, "capabilities")
+    if (script) ensure(m["csp"] == CSP, "csp")
+    ensure(m["rendererEntry"] == (if (script) "ui/render.bundle.js" else "ui/view.json"), "entry")
+    return script
+}
+
+internal fun preflight(selection: Selection, requestId: String, response: ByteArray): CheckedContent {
+    val fetched = fields(json(response), "requestId", "packageHash", "package")
+    ensure(fetched["requestId"] == requestId, "request")
+    ensure(fetched["packageHash"] == selection.packageHash, "package hash")
+    val pkg = fields(fetched["package"], "manifest", "files", "payloads", "signature")
+    val m = pkg["manifest"] as? Map<*, *> ?: throw Rejected("manifest")
+    val script = manifest(m, selection)
+    val content = inventory(pkg, m.string("rendererEntry"), script)
+    val key = base64(m.string("signerKey"), 44)
+    val signature = base64(pkg.string("signature"), 88)
+    ensure(key.size == 32 && signature.size == 64, "signature format")
+    verifySignature(key, signature, canonical(mapOf("files" to pkg["files"], "manifest" to m)))
+    ensure(hash(canonical(pkg)) == selection.packageHash, "package hash")
+    return content
+}

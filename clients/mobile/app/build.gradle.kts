@@ -3,7 +3,15 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+val surfaceFixtures = tasks.register<Sync>("surfaceFixtures") {
+    from("../../../contracts/fixtures") {
+        include("registry/surface-v2.1.json", "group/presentation.json")
+    }
+    into(layout.buildDirectory.dir("generated/surfaceFixtures"))
+}
+tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach { dependsOn(surfaceFixtures) }
 android {
+    sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/surfaceFixtures"))
     namespace = "im.platform.client"
     compileSdk = 35
     defaultConfig {

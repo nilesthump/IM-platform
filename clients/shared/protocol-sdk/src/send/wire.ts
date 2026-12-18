@@ -29,9 +29,10 @@ export function content(v: unknown): {kind: "TEXT"; text: string} {
 }
 // Parse integers before JavaScript Number can round them. Reject duplicate keys,
 // exponent/fraction values where the canonical fields require positive integers.
-export function parse(raw: string, maxLength=131072): unknown {
+// Only opt in at HTTP boundaries with nullable fields or narrower number lexemes.
+export function parse(raw: string, maxLength=131072, options: {allowNull?: boolean; numbers?: 'unsigned' | 'none'; maxValues?: number} = {}): unknown {
   if(raw.length>maxLength) return invalid();
-  let at=0, depth=0;
+  let at=0, depth=0, values=0;
   const whitespace=()=>{ while(/[\x20\t\r\n]/.test(raw[at]??"x")) at++; };
   function string(): string {
     const start=at++;
@@ -43,7 +44,7 @@ export function parse(raw: string, maxLength=131072): unknown {
     return invalid();
   }
   function value(): unknown {
-    whitespace(); if(++depth>32) return invalid();
+    whitespace(); if(++depth>32 || (options.maxValues !== undefined && ++values > options.maxValues)) return invalid();
     let out: unknown;
     if(raw[at]==='"') out=string();
     else if(raw[at]==="{") {
@@ -60,7 +61,13 @@ export function parse(raw: string, maxLength=131072): unknown {
       if(raw[at++]!=="]") return invalid(); out=items;
     } else if(raw.startsWith("true",at)) { at+=4; out=true;
     } else if(raw.startsWith("false",at)) { at+=5; out=false;
+    } else if(options.allowNull && raw.startsWith("null",at)) { at+=4; out=null; }
+    else if(options.numbers==='unsigned') {
+      const digits=raw.slice(at).match(/^(?:0|[1-9][0-9]{0,15})/);
+      if(!digits) return invalid();
+      at+=digits[0].length; out=BigInt(digits[0]);
     } else {
+      if(options.numbers==='none') return invalid();
       const number=raw.slice(at).match(/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/);
       if(number) { at+=number[0].length; const parts=number[0].toLowerCase().split("e"), exponent=Number(parts[1]??"0");
         const [whole,fraction=""]=parts[0].split("."); const scale=fraction.length-exponent;
