@@ -1,0 +1,571 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Isolated Web surface delivery",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://api.example.invalid"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/groups/{conversationId}/presentation/loads": {
+      "post": {
+        "operationId": "bindSurfaceLoad",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bound to the authenticated host and checked snapshot.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bound"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Denied"
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          },
+          "500": {
+            "$ref": "./registry.openapi.json#/components/responses/RegistryFailure"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Bind"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/groups/{conversationId}/presentation/loads/{loadId}": {
+      "delete": {
+        "operationId": "releaseSurfaceLoad",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "loadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LoadId"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Release processed. No body.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/frame": {
+      "get": {
+        "operationId": "openSurfaceFrame",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Fixed frame with a fresh bootstrap path. Both policies in x-render-binding.frame are mandatory.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "nosniff"
+                }
+              },
+              "Referrer-Policy": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-referrer"
+                }
+              },
+              "Content-Security-Policy": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The exact signed policy and additional frame policy as separate enforced policies."
+              }
+            },
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/RendererDenied"
+          },
+          "default": {
+            "$ref": "#/components/responses/RendererFailure"
+          }
+        },
+        "servers": [
+          {
+            "url": "https://renderer.invalid"
+          }
+        ],
+        "security": []
+      }
+    },
+    "/boot/{loadId}.js": {
+      "get": {
+        "operationId": "bootSurfaceFrame",
+        "parameters": [
+          {
+            "name": "loadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LoadId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fixed trusted bootstrap only.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "nosniff"
+                }
+              },
+              "Referrer-Policy": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-referrer"
+                }
+              },
+              "Set-Cookie": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^__Secure-im-render=[a-f0-9]{64}; Secure; HttpOnly; SameSite=None; Partitioned; Path=/r/[a-f0-9]{64}/$"
+                },
+                "description": "Path must contain this exact loadId. Set only on a successful first bootstrap."
+              }
+            },
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/RendererDenied"
+          },
+          "default": {
+            "$ref": "#/components/responses/RendererFailure"
+          }
+        },
+        "servers": [
+          {
+            "url": "https://renderer.invalid"
+          }
+        ],
+        "security": []
+      }
+    },
+    "/r/{loadId}/{digest}": {
+      "get": {
+        "operationId": "readSurfaceFile",
+        "parameters": [
+          {
+            "name": "loadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LoadId"
+            }
+          },
+          {
+            "name": "digest",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Digest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exact decoded, signed bytes with the required destination and type.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "nosniff"
+                }
+              },
+              "Referrer-Policy": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-referrer"
+                }
+              }
+            },
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/css": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/bmp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/RendererDenied"
+          },
+          "default": {
+            "$ref": "#/components/responses/RendererFailure"
+          }
+        },
+        "servers": [
+          {
+            "url": "https://renderer.invalid"
+          }
+        ],
+        "security": [
+          {
+            "renderProof": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "$ref": "./auth-user-friend.openapi.json#/components/securitySchemes/bearerAuth"
+      },
+      "renderProof": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Secure-im-render"
+      }
+    },
+    "schemas": {
+      "LoadId": {
+        "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Digest"
+      },
+      "Bind": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "loadId",
+          "revision",
+          "presentation",
+          "rendererHash"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+          },
+          "loadId": {
+            "$ref": "#/components/schemas/LoadId"
+          },
+          "revision": {
+            "$ref": "./presentation.openapi.json#/components/schemas/Revision"
+          },
+          "presentation": {
+            "$ref": "./presentation.openapi.json#/components/schemas/Presentation"
+          },
+          "rendererHash": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Digest"
+          }
+        }
+      },
+      "Bound": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "loadId"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "./auth-user-friend.openapi.json#/components/schemas/Id"
+          },
+          "loadId": {
+            "$ref": "#/components/schemas/LoadId"
+          }
+        }
+      }
+    },
+    "responses": {
+      "Invalid": {
+        "description": "Canonical rejection without new effects.",
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED"
+        ]
+      },
+      "Unauthenticated": {
+        "description": "Canonical rejection without new effects.",
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "AUTH_REQUIRED",
+          "AUTH_TOKEN_INVALID",
+          "AUTH_TOKEN_EXPIRED",
+          "AUTH_SESSION_REVOKED",
+          "AUTH_SESSION_EPOCH_STALE",
+          "AUTH_CLIENT_TYPE_MISMATCH"
+        ]
+      },
+      "Denied": {
+        "description": "Canonical rejection without new effects.",
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "AUTHORIZATION_DENIED"
+        ]
+      },
+      "Failure": {
+        "description": "Unexpected non-2xx failure. Never synthesize a canonical rejection or assume rollback on an uncertain commit.",
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        }
+      },
+      "RendererDenied": {
+        "description": "Rejected. Empty body.",
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        }
+      },
+      "RendererFailure": {
+        "description": "Non-2xx server failure. Empty body.",
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        }
+      }
+    }
+  },
+  "x-render-binding": {
+    "authority": "ADR-0020. Apply x-presentation-binding in presentation.openapi.json for the database Session, group, permission and Registry eligibility checks. No changes to persisted state, no backend plugin execution, subscription or scheduler.",
+    "origins": "Use different HTTPS sites with fixed deployment origins. Route by trusted TLS host and exact path only. Do not log load identifiers, nonces, proofs, query contents or file plans. Do not trust forwarded client headers. Neither site serves routes of the other. No redirects, ranges, caches, CORS, credential logging or URL credentials. Never reflect request data in executable content.",
+    "host": "WEB Session only. A wrong client type is 401 AUTH_CLIENT_TYPE_MISMATCH. Bearer in Authorization only, credentials omitted, no Cookie. Apply presentation request parsing and requestId correlation, including strict UTF-8, unique JSON keys and exact whole strings. POST has application/json up to 16384 bytes, no query. DELETE has exactly one requestId query and no body. Reject unknown fields. No retry with an uncertain load, retire it and start over.",
+    "frame": {
+      "credentialless": true,
+      "sandbox": "allow-scripts",
+      "signedCsp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'",
+      "additionalCsp": "worker-src 'none'; frame-src 'none'; object-src 'none'; frame-ancestors https://api.example.invalid",
+      "navigation": "Pin the embedding document frame-src to the sole renderer /frame URL. Substitute only the configured host page origin for the frame-ancestors example. No other embedding or navigation. Install both policies before bootstrap. No service workers, permissions, native, data or host interfaces."
+    },
+    "challenge": "On GET /frame issue a fresh 32-byte random lowercase hex loadId and include only its fixed external /boot/{loadId}.js entry. The loadId is a correlation value, never a bearer secret. On the first valid boot GET atomically mark booted, set an independent 32-byte random lowercase hex proof in the path-scoped cookie and serve trusted static bootstrap code. No other cookies, Domain, lifetime attributes or access by scripts. Never use the proof for account or API access.",
+    "handshake": "The host first verifies the exact signed package and member snapshot. Use a new 256-bit host nonce in the frame fragment. Bootstrap must confirm credentialless, opaque sandbox and expected parent, send the nonce, loadId and one new MessagePort to the exact host origin. Host verifies current iframe window, opaque origin, nonce, generation and port exactly once before binding. Neither a URL, a message nor null origin grants access. Never accept another bootstrap from that view. Bootstrap must isolate the channel from guest code and close it before executing the guest. Send only the approved file plan through it after a successful bind and a fresh authorization check. Match requestId and loadId on success. Consume the bootstrap nonce before running any guest. No account tokens or account, group or message data.",
+    "lifetimeSeconds": 60,
+    "state": "Core limits outstanding records and request rates. Expire from frame creation using monotonic time. Exhaustion or unavailable authority fails closed. The only forward transitions are frame issuance, first bootstrap and first successful bind. Unknown, expired, already bootstrapped or already bound IDs cannot repeat those transitions. Reject out-of-order or repeated bootstrap and bind with 403. Release, expiry, loss of authority or state ends delivery. Never recreate missing state from the caller. Serialize all transitions including consumption and release. Pin each load to its issuing Core, fail on loss or restart. No persistent state.",
+    "bind": [
+      "actorId",
+      "sessionId",
+      "sessionEpoch",
+      "conversationId",
+      "revision",
+      "pluginId",
+      "version",
+      "purpose",
+      "packageHash",
+      "rendererHash"
+    ],
+    "eligibility": "At bind and at each file decision verify the original current, unexpired, unrevoked WEB Session and epoch, current group membership, exact revision and non-null presentation, enabled instance, actual grants, key, purpose and member-specific eligibility even at unchanged revision. Require VERIFIED Registry 2.1 WEB CUSTOM_UI, exact package hash, signature, manifest, CSP, slot, resource rules and renderer digest. Never allow a second bind. Stale or unauthorized binds return uniform 403. Bind does not mint any account credential.",
+    "renderer": "Only GET with no query, body, Authorization, extra cookies or path normalization. Require Sec-Fetch-Dest iframe and mode navigate for the document, script for bootstrap, exact destination below for each resource, mode no-cors for all subresources. On file reads reject bad, absent or duplicate proof, noncanonical identifiers, path aliases and unlisted files. Never serve raw archives, text assets, source maps, arbitrary paths or content negotiated by the caller.",
+    "files": {
+      "script": "text/javascript",
+      "style": "text/css",
+      "image": "image/bmp"
+    },
+    "consume": "Compare the unique cookie proof for this load and revalidate at release of bytes. For each signed digest and destination serve at most once across concurrent requests, exact SHA-256 checked original bytes with the listed MIME. Serve only the declared ui/render.bundle.js for loading in classic script mode, optional ui/render.css and signed BMP assets. Consume atomically before sending. Never retry a consumed resource. HTTP 200 only confirms delivery. A Registry-valid entry may require module syntax. A parsing or execution error must be reported by the host and retire the view, never retry as a module. No inline scripts, eval, rewriting, cross-origin modules or CSP exceptions. Inert text may only be projected as literal text after host verification.",
+    "retire": "Stop projections and calls immediately on revocation, default, exit, account or eligibility change, navigation, error, timeout or lost isolation. Close the port and remove the view, then DELETE the load. DELETE with a current WEB Session retires its own exact group and Session binding even after membership loss. Cancel unbound pending IDs as well so a delayed bind cannot revive a cancelled load. A delayed successful bind response must never reactivate a closed frame. A missing or foreign binding is a no-op with identical 204. Unconfirmed release must surface and remaining reads expire. Transport expiry stops reads only, never extends permission to display. Revalidate the live surface as in presentation.openapi.json.",
+    "failures": "Return canonical errors on the host API only. Proven missing or corrupt referenced content after authorization uses RegistryFailure at bind. Renderer rejects uniformly with empty 403 and no disclosure. Damaged content or unexpected storage, integrity, I/O or control failures on the renderer are non-2xx server failures without content. Keep real causes internally. No false success, partial substitute, persistent preference or silent execution on any error."
+  }
+}

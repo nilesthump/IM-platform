@@ -241,35 +241,67 @@ WEB_APPEARANCE = {
 }
 
 
+WINDOWS_BINDINGS = {'webview2-com', 'windows'}
+WINDOWS_WEBVIEW2 = {
+    'manifest': 'clients/desktop/src-tauri/Cargo.toml',
+    'target': 'cfg(windows)',
+    'webview2-com': '=0.39.1',
+    'windows': '=0.62.2',
+    'features': ['Win32_Foundation', 'Win32_System_Com', 'Win32_UI_Shell', 'Win32_UI_WindowsAndMessaging'],
+}
+
+
 def client_policy(root):
     """Resolve hash-bound canonical policy; Task Specs cannot extend this policy."""
+    def unavailable(reason):
+        return {}, ['CLIENT authority unavailable (never skipped): ' + str(reason)]
+
+    adrpath = 'spec/architecture/decisions/ADR-0005-client-technology-clarification.md'
+    web_adr = 'spec/architecture/decisions/ADR-0011-web-appearance-storage.md'
+    web_approval = 'spec/progress/evidence/LOOP1-WEB-001/freeze-20261009/human-approval.txt'
+    # Unreadable authority inputs deny client changes. Internal verifier errors must propagate.
     try:
         manifest = (root / 'spec/architecture/baseline.md').read_text(encoding='utf-8')
-        fields = dict(re.findall(r'^- ([a-z_0-9]+): `([^`]+)`\s*$', manifest, re.M))
-        docpath = root / 'spec/architecture/frozen-architecture.md'
-        doc = docpath.read_text(encoding='utf-8')
-        if fields.get('repository_path') != 'spec/architecture/frozen-architecture.md' or fields.get('sha256') != hashlib.sha256(docpath.read_bytes()).hexdigest():
-            raise ValueError('canonical hash/resolver mismatch')
-        adrpath = 'spec/architecture/decisions/ADR-0005-client-technology-clarification.md'
-        if fields.get('revision_adr') != adrpath or 'Human-approved' not in (root / adrpath).read_text(encoding='utf-8'):
-            raise ValueError('approved ADR-0005 linkage missing')
-        match = re.search(r'<!-- client-technology-policy -->\s*```json\s*(.*?)\s*```', doc, re.S)
-        policy = json.loads(match.group(1)) if match else {}
-        if policy.get('decision') != 'ADR-0005-client-technology-clarification' or policy.get('mobile_framework') != 'Jetpack Compose' or policy.get('native_boundary') != 'clients/desktop/src-tauri/':
-            raise ValueError('client decision/boundary missing')
-        for key in ('languages', 'frameworks', 'runtimes', 'packages', 'native_packages', 'mobile_languages', 'mobile_frameworks', 'mobile_runtimes', 'mobile_plugins', 'mobile_dependencies', 'mobile_tooling', 'mobile_import_prefixes'):
-            if not isinstance(policy.get(key), list) or not all(isinstance(x, str) for x in policy[key]):
-                raise ValueError('invalid policy ' + key)
-        web_adr = 'spec/architecture/decisions/ADR-0011-web-appearance-storage.md'
-        web_approval = 'spec/progress/evidence/LOOP1-WEB-001/freeze-20261009/human-approval.txt'
-        if (policy.get('web_appearance') != WEB_APPEARANCE or fields.get('web_revision_adr') != web_adr
-                or fields.get('web_approval_source') != web_approval
-                or 'Human-approved' not in (root / web_adr).read_text(encoding='utf-8')
-                or (root / web_approval).read_text(encoding='utf-8').strip() != '批准最小前置方案并继续'):
-            raise ValueError('Web appearance approved ADR/policy/approval linkage missing')
-        return policy, []
-    except (OSError, ValueError, AttributeError) as error:
-        return {}, ['CLIENT authority unavailable (never skipped): ' + str(error)]
+        canonical = (root / 'spec/architecture/frozen-architecture.md').read_bytes()
+        doc = canonical.decode('utf-8')
+        decision = (root / adrpath).read_text(encoding='utf-8')
+        web_decision = (root / web_adr).read_text(encoding='utf-8')
+        approval = (root / web_approval).read_text(encoding='utf-8')
+    except (OSError, UnicodeDecodeError) as error:
+        return unavailable(error)
+    fields = dict(re.findall(r'^- ([a-z_0-9]+): `([^`]+)`\s*$', manifest, re.M))
+    if fields.get('repository_path') != 'spec/architecture/frozen-architecture.md' or fields.get('sha256') != hashlib.sha256(canonical).hexdigest():
+        return unavailable('canonical hash/resolver mismatch')
+    if fields.get('revision_adr') != adrpath or 'Human-approved' not in decision:
+        return unavailable('approved ADR-0005 linkage missing')
+    match = re.search(r'<!-- client-technology-policy -->\s*```json\s*(.*?)\s*```', doc, re.S)
+    if not match:
+        return unavailable('client decision/boundary missing')
+    try:
+        policy = json.loads(match.group(1))
+    except json.JSONDecodeError as error:
+        return unavailable(error)
+    if (not isinstance(policy, dict) or policy.get('decision') != 'ADR-0005-client-technology-clarification'
+            or policy.get('mobile_framework') != 'Jetpack Compose' or policy.get('native_boundary') != 'clients/desktop/src-tauri/'):
+        return unavailable('client decision/boundary missing')
+    for key in ('languages', 'frameworks', 'runtimes', 'packages', 'native_packages', 'mobile_languages', 'mobile_frameworks', 'mobile_runtimes', 'mobile_plugins', 'mobile_dependencies', 'mobile_tooling', 'mobile_import_prefixes'):
+        if not isinstance(policy.get(key), list) or not all(isinstance(x, str) for x in policy[key]):
+            return unavailable('invalid policy ' + key)
+    if (policy.get('web_appearance') != WEB_APPEARANCE or fields.get('web_revision_adr') != web_adr
+            or fields.get('web_approval_source') != web_approval or 'Human-approved' not in web_decision
+            or approval.strip() != '批准最小前置方案并继续'):
+        return unavailable('Web appearance approved ADR/policy/approval linkage missing')
+    # Reuse the frozen verifier's binding to the approved decision and original prompt.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('frozen', ROOT / 'tools/verify_frozen_architecture.py')
+    frozen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(frozen)
+    if (policy.get('windows_webview2') != WINDOWS_WEBVIEW2
+            or any(WINDOWS_BINDINGS.intersection(policy[key]) for key in
+                   ('native_packages', 'packages', 'mobile_dependencies', 'mobile_plugins', 'mobile_tooling'))
+            or not frozen.delivery_approved(root, fields)):
+        return unavailable('Windows WebView2 policy or ADR-0020 approval linkage missing')
+    return policy, []
 
 
 FORBIDDEN_CLIENT = re.compile(r'(?:dart-lang/setup-dart|subosito/flutter-action|\bflutter\b|\bdart\b|pubspec\.(?:yaml|lock))', re.I)
@@ -557,6 +589,80 @@ def check_native_language(relative, text, enabled):
     return errors
 
 
+def webview2_dependency_allowed(rule, name, value):
+    if isinstance(value, str):
+        return value == rule[name]
+    if not isinstance(value, dict) or value.keys() - {'version', 'features'}:
+        return False
+    features = value.get('features', [])
+    allowed = rule['features'] if name == 'windows' else []
+    return (value.get('version') == rule[name] and isinstance(features, list)
+            and all(feature in allowed for feature in features))
+
+
+def check_cargo(relative, text, policy, config):
+    import tomllib
+    try:
+        manifest = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        # A malformed declaration cannot establish authority. Report it and fail the check.
+        return [f'CLIENT {relative}: invalid Cargo TOML: {error}']
+    invalid = [f'CLIENT {relative}: invalid Cargo table or dependency']
+    if any(not isinstance(manifest.get(key, {}), dict)
+           for key in ('workspace', 'target', 'patch', 'replace', 'features', 'source')):
+        return invalid
+    errors = []
+    if config and ('paths' in manifest or 'crates-io' in manifest.get('source', {})):
+        errors.append(f'CLIENT {relative}: Cargo path or crates.io source override forbidden')
+    for overrides in (*manifest.get('patch', {}).values(), manifest.get('replace', {})):
+        if not isinstance(overrides, dict):
+            return invalid
+        for name, value in overrides.items():
+            # [replace] keys may be fully qualified Cargo package IDs.
+            package = re.split('[:@]', name.rpartition('#')[2], 1)[0]
+            renamed = value.get('package', name) if isinstance(value, dict) else name
+            if not isinstance(renamed, str):
+                return invalid
+            if package in WINDOWS_BINDINGS or renamed in WINDOWS_BINDINGS:
+                errors.append(f'CLIENT {relative}: WebView2 dependency override forbidden')
+    if config:
+        return errors
+    for refs in manifest.get('features', {}).values():
+        if not isinstance(refs, list) or not all(isinstance(ref, str) for ref in refs):
+            return invalid
+        if any(ref.partition('/')[0].rstrip('?') in WINDOWS_BINDINGS for ref in refs):
+            errors.append(f'CLIENT {relative}: WebView2 features must be declared directly')
+
+    rule = policy['windows_webview2']
+    native = relative.startswith(policy['native_boundary'])
+    tables = [(None, manifest), (None, manifest.get('workspace', {})), *manifest.get('target', {}).items()]
+    for target, table in tables:
+        if not isinstance(table, dict):
+            return invalid
+        for key in ('dependencies', 'build-dependencies', 'dev-dependencies', 'build_dependencies', 'dev_dependencies'):
+            dependencies = table.get(key, {})
+            if not isinstance(dependencies, dict):
+                return invalid
+            for name, value in dependencies.items():
+                package = value.get('package', name) if isinstance(value, dict) else name
+                if not isinstance(package, str):
+                    return invalid
+                if name in WINDOWS_BINDINGS or package in WINDOWS_BINDINGS:
+                    if (relative != rule['manifest'] or target != rule['target'] or key != 'dependencies'
+                            or name != package or not webview2_dependency_allowed(rule, name, value)):
+                        errors.append(f'CLIENT {relative}: unapproved Windows WebView2 dependency {name}')
+                    continue
+                if not native or not client_package_allowed(package, relative, policy, native=True):
+                    errors.append(f'CLIENT {relative}: unapproved native dependency {package}; Desktop SQLite is SQLx only')
+                if package == 'sqlx' and isinstance(value, dict):
+                    features = value.get('features', [])
+                    if not isinstance(features, list):
+                        return invalid
+                    if any(x in features for x in ('postgres', 'mysql', 'any')):
+                        errors.append(f'CLIENT {relative}: SQLx is approved for SQLite only')
+    return errors
+
+
 def check_clients(root):
     policy, errors = client_policy(root)
     if errors:
@@ -573,6 +679,12 @@ def check_clients(root):
             errors.append(f'CLIENT {base}: symlink boundary bypass')
             continue
         files.extend(base.rglob('*'))
+    # Cargo also reads workspace patches and configuration above the Desktop crate.
+    native_dir = root / policy['native_boundary']
+    cargo_dirs = (root, root / 'clients', root / 'clients/desktop', native_dir)
+    cargo_configs = {d / '.cargo' / name for d in cargo_dirs for name in ('config', 'config.toml')}
+    for d in (root, root / 'clients'):
+        files.extend(p for p in (d / 'Cargo.toml', d / '.cargo', d / '.cargo/config', d / '.cargo/config.toml') if p.exists())
     # Active configuration only: immutable research/evidence/history not scanned.
     files += list((root / '.github/workflows').glob('*'))
     files += [root / p for p in ('package.json', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lock', 'bun.lockb', 'tsconfig.json') if (root / p).exists()]
@@ -625,22 +737,8 @@ def check_clients(root):
                             errors.append(f'CLIENT {relative}: unapproved dependency {name}; task/tests cannot authorize selection')
             except (ValueError, AttributeError, TypeError):
                 errors.append(f'CLIENT {relative}: invalid package manifest')
-        if path.name == 'Cargo.toml':
-            # Standard-library TOML parser, no product/tooling dependency added.
-            import tomllib
-            try:
-                manifest = tomllib.loads(text)
-                tables = [manifest, manifest.get('workspace', {})] + list(manifest.get('target', {}).values())
-                for table in tables:
-                    for key in ('dependencies', 'build-dependencies', 'dev-dependencies'):
-                        for name, value in table.get(key, {}).items():
-                            package = value.get('package', name) if isinstance(value, dict) else name
-                            if not native or not client_package_allowed(package, relative, policy, native=True):
-                                errors.append(f'CLIENT {relative}: unapproved native dependency {package}; Desktop SQLite is SQLx only')
-                            if package == 'sqlx' and isinstance(value, dict) and any(x in value.get('features', []) for x in ('postgres', 'mysql', 'any')):
-                                errors.append(f'CLIENT {relative}: SQLx is approved for SQLite only')
-            except (ValueError, AttributeError, TypeError):
-                errors.append(f'CLIENT {relative}: invalid Cargo manifest')
+        if path.name == 'Cargo.toml' or path in cargo_configs:
+            errors += check_cargo(relative, text, policy, path in cargo_configs)
         if suffix in CLIENT_SOURCE or config_js:
             imports = re.findall(r'''(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']([^"']+)["']''', text)
             for dependency in imports:
@@ -681,6 +779,14 @@ def client_task_violations(text, path, root):
             approved = approved + policy['mobile_dependencies'] + policy['mobile_plugins'] + policy['mobile_tooling']
         if kind == 'client_dependency' and 'clients/desktop/src-tauri/' in text:
             approved = approved + policy['native_packages']
+            if value in WINDOWS_BINDINGS:
+                try:
+                    paths = task_paths(text)
+                except ValueError as error:
+                    # An invalid scope cannot authorize a Desktop dependency.
+                    return errors + [f'CLIENT {path}: {error}']
+                if policy['windows_webview2']['manifest'] in paths:
+                    approved = approved + [value]
         native_language_outside_boundary = kind == 'client_language' and value == 'Rust' and 'clients/desktop/src-tauri/' not in text
         if value not in approved or native_language_outside_boundary or (not 'clients/mobile/' in text and value in policy['mobile_languages'] + policy['mobile_frameworks'] + policy['mobile_runtimes']):
             errors.append(f'CLIENT {path}: unapproved {kind} {value}; Task Spec cannot authorize technology')

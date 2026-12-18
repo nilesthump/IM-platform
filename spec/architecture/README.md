@@ -93,3 +93,7 @@ REG 的四项架构决定依 [ADR-0016](decisions/ADR-0016-registry-contract-bou
 ## 群会话呈现区域及三端宿主
 
 [ADR-0019](decisions/ADR-0019-conversation-surface.md) 记录 Registry 2.1、实例权限和三端隔离的批准。规范正文和 Human 批准摘要见 [manifest](baseline.md)，验收状态见[任务进度](../progress/current.md)。
+
+## 三端宿主加载及历史读取
+
+[ADR-0020](decisions/ADR-0020-surface-delivery-and-history.md) 记录 [Human 批准](../progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/human-approval.md) 的边界。通过 [manifest](baseline.md) 验证现行正文、上次摘要及批准链，再从[当前任务](../progress/current.md)核对冻结及产品状态。

@@ -90,8 +90,30 @@ def structural_errors(doc):
         need(token in chapter(doc, 2), 'universal technology selection rule missing: ' + token)
     for token in ('Web = React + TypeScript', 'Desktop = Tauri + React + TypeScript', 'Mobile = Android + Kotlin + Jetpack Compose', '移除 Mobile TypeScript 技术栈', '同一 canonical contracts/fixtures', '不要求直接复用 TypeScript SDK', 'Android Studio emulator', 'Web/Desktop/shared', 'clients/desktop/src-tauri/**', 'Desktop SQLite native boundary 使用 Tauri + SQLx(SQLite)', '不得通过多个独立 tauri-plugin-sql execute() 调用模拟跨调用事务', 'Repository API', 'protocol/model/plugin SDK 仍为 TypeScript', '无 SQLite', '无离线历史加载', 'S2 Gate OPEN', '<!-- client-technology-policy -->'):
         need(token in chapter(doc, 6), 'approved client boundary missing: ' + token)
+    for key, boundary in (('6-1', '原生层不承接账号、会话、授权与插件的业务逻辑'),
+                          ('8-2', '地址或来源字符串不能单独授权'),
+                          ('9-4', '投影原始 fallback TEXT'),
+                          ('11-5', '不得跳号、截断、伪造文本或推进游标')):
+        current = section(doc, 'section-' + key)
+        need('ADR-0020' in current and boundary in current, f'ADR-0020 boundary missing in {key}')
     need('不等于可自行选型' in chapter(doc, 11), 'backend variation bypasses selection governance')
     return errors
+
+
+def delivery_approved(root, fields):
+    adr = 'spec/architecture/decisions/ADR-0020-surface-delivery-and-history.md'
+    approval = 'spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/human-approval.md'
+    digest = 'e2822e608989c21c84e964654c3a3fee583e00e3f6ffd16f4642aec6e5852838'
+    if (fields.get('delivery_revision_task_id') != 'LOOP1-PLUGIN-UI-001'
+            or fields.get('delivery_revision_adr') != adr or not (root / adr).is_file()
+            or fields.get('delivery_previous_sha256') != 'a1a8dd0000d1d1beb14e07930d7596ca26c96f256949b84c33fb68ca8ac121eb'
+            or fields.get('delivery_approval_source') != approval or not (root / approval).is_file()
+            or fields.get('delivery_approval_sha256') != digest
+            or hashlib.sha256((root / approval).read_bytes()).hexdigest() != digest):
+        return False
+    decision = (root / adr).read_text(encoding='utf-8')
+    return all(token in decision for token in ('Human-approved', 'semantic_change=true', '../../' + approval.removeprefix('spec/'),
+                                              'webview2-com 0.39.1', 'windows 0.62.2'))
 
 
 def verify(root, base_commit=''):
@@ -102,6 +124,8 @@ def verify(root, base_commit=''):
     for key, value in expected.items():
         if fields.get(key) != value:
             errors.append(f'manifest {key} mismatch')
+    if not delivery_approved(root, fields):
+        errors.append('ADR-0020 approval, revision or decision linkage mismatch')
     surface_approval = 'spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md'
     surface_adr = 'spec/architecture/decisions/ADR-0019-conversation-surface.md'
     approval_file = root / surface_approval

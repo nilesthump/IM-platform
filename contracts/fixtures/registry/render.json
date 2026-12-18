@@ -1,0 +1,332 @@
+{
+  "conversationId": "30000000-0000-4000-8000-000000000002",
+  "bind": {
+    "requestId": "40000000-0000-4000-8000-0000000000a2",
+    "loadId": "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0",
+    "revision": 5,
+    "presentation": {
+      "pluginId": "70000000-0000-4000-8000-000000000002",
+      "version": "1.1.0",
+      "purpose": "TEST",
+      "packageHash": "f8efc8e5f89745b09b01a18a475565baec42c8353022ee2bc1aea6952651897b",
+      "permissions": [
+        "ui.conversation_surface"
+      ]
+    },
+    "rendererHash": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c"
+  },
+  "bound": {
+    "requestId": "40000000-0000-4000-8000-0000000000a2",
+    "loadId": "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0"
+  },
+  "proof": "abababababababababababababababababababababababababababababababab",
+  "files": {
+    "ui/assets/icon.bmp": "b5ea5817e331338276da8705330dce76db850a18b7c4956e73b7a06bc1d331e7",
+    "ui/assets/title.txt": "4da199fae933d4fa14bb7495676aed4269884851ee727a67297b4035c74d7d43",
+    "ui/render.bundle.js": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c",
+    "ui/render.css": "7cd4434eec85dbd849e5d6983402101e6a3f6361606134ec5ed5dd7471b6ea23"
+  },
+  "reads": [
+    {
+      "id": "entry",
+      "status": 200
+    },
+    {
+      "id": "stylesheet",
+      "status": 200,
+      "path": "ui/render.css",
+      "dest": "style"
+    },
+    {
+      "id": "image",
+      "status": 200,
+      "path": "ui/assets/icon.bmp",
+      "dest": "image"
+    },
+    {
+      "id": "literal",
+      "status": 403,
+      "path": "ui/assets/title.txt"
+    },
+    {
+      "id": "missing proof",
+      "status": 403,
+      "proof": null
+    },
+    {
+      "id": "wrong proof",
+      "status": 403,
+      "proof": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    {
+      "id": "wrong load",
+      "status": 403,
+      "loadId": "fefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe"
+    },
+    {
+      "id": "unlisted",
+      "status": 403,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "id": "mime confusion",
+      "status": 403,
+      "dest": "style"
+    },
+    {
+      "id": "wrong origin",
+      "status": 403,
+      "site": "api"
+    },
+    {
+      "id": "Bearer forbidden",
+      "status": 403,
+      "authorization": true
+    },
+    {
+      "id": "expired",
+      "status": 403,
+      "age": 60
+    },
+    {
+      "id": "just before expiry",
+      "status": 200,
+      "age": 59
+    },
+    {
+      "id": "issued",
+      "status": 403,
+      "state": "issued"
+    },
+    {
+      "id": "booted",
+      "status": 403,
+      "state": "booted"
+    },
+    {
+      "id": "released",
+      "status": 403,
+      "state": "released"
+    },
+    {
+      "id": "consumed",
+      "status": 403,
+      "state": "consumed"
+    },
+    {
+      "id": "lost",
+      "status": 403,
+      "state": "lost"
+    },
+    {
+      "id": "changed sessionEpoch",
+      "status": 403,
+      "live": {
+        "sessionEpoch": 8
+      }
+    },
+    {
+      "id": "changed actorId",
+      "status": 403,
+      "live": {
+        "actorId": "another"
+      }
+    },
+    {
+      "id": "changed sessionId",
+      "status": 403,
+      "live": {
+        "sessionId": "replacement"
+      }
+    },
+    {
+      "id": "changed revision",
+      "status": 403,
+      "live": {
+        "revision": 6
+      }
+    },
+    {
+      "id": "changed conversationId",
+      "status": 403,
+      "live": {
+        "conversationId": "30000000-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "id": "changed purpose",
+      "status": 403,
+      "live": {
+        "purpose": "PREVIEW"
+      }
+    },
+    {
+      "id": "changed packageHash",
+      "status": 403,
+      "live": {
+        "packageHash": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "changed pluginId",
+      "status": 403,
+      "live": {
+        "pluginId": "70000000-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "id": "changed version",
+      "status": 403,
+      "live": {
+        "version": "1.1.1"
+      }
+    },
+    {
+      "id": "changed rendererHash",
+      "status": 403,
+      "live": {
+        "rendererHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "id": "revoked keyTrusted",
+      "status": 403,
+      "live": {
+        "keyTrusted": false
+      }
+    },
+    {
+      "id": "revoked eligible",
+      "status": 403,
+      "live": {
+        "eligible": false
+      }
+    },
+    {
+      "id": "revoked member",
+      "status": 403,
+      "live": {
+        "member": false
+      }
+    },
+    {
+      "id": "revoked enabled",
+      "status": 403,
+      "live": {
+        "enabled": false
+      }
+    },
+    {
+      "id": "revoked permission",
+      "status": 403,
+      "live": {
+        "permission": false
+      }
+    },
+    {
+      "id": "revoked validSession",
+      "status": 403,
+      "live": {
+        "validSession": false
+      }
+    },
+    {
+      "id": "file corrupted",
+      "status": 500,
+      "damage": true
+    },
+    {
+      "id": "storage error",
+      "status": 500,
+      "storageError": true
+    }
+  ],
+  "scope": "Resource delivery only. The unmodified signed Registry 2.1 custom sample contains an ES module. A successful byte read must still fail classic-script execution and leave the host default visible.",
+  "sequences": [
+    {
+      "case": "normal release",
+      "operations": [
+        "boot",
+        "bind",
+        "read",
+        "read",
+        "delete",
+        "delete",
+        "bind",
+        "otherFile"
+      ],
+      "statuses": [
+        200,
+        200,
+        200,
+        403,
+        204,
+        204,
+        403,
+        403
+      ]
+    },
+    {
+      "case": "retire before bind",
+      "operations": [
+        "boot",
+        "delete",
+        "bind",
+        "read"
+      ],
+      "statuses": [
+        200,
+        204,
+        403,
+        403
+      ]
+    },
+    {
+      "case": "no rebind or foreign release",
+      "operations": [
+        "boot",
+        "boot",
+        "bind",
+        "bind",
+        "foreignDelete",
+        "read"
+      ],
+      "statuses": [
+        200,
+        403,
+        200,
+        403,
+        204,
+        200
+      ]
+    },
+    {
+      "case": "bind requires bootstrap",
+      "operations": [
+        "bind",
+        "read"
+      ],
+      "statuses": [
+        403,
+        403
+      ]
+    },
+    {
+      "case": "same revision revocation",
+      "operations": [
+        "boot",
+        "bind",
+        "read",
+        "revokedRead",
+        "otherFile"
+      ],
+      "statuses": [
+        200,
+        200,
+        200,
+        403,
+        403
+      ]
+    }
+  ]
+}

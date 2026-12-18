@@ -3,6 +3,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('client_checker', ROOT/'ci/check_architecture.py')
@@ -14,7 +15,12 @@ class ClientTechnologyControls(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        for name in ('spec/architecture/baseline.md', 'spec/architecture/frozen-architecture.md', 'spec/architecture/decisions/ADR-0005-client-technology-clarification.md', 'spec/architecture/decisions/ADR-0011-web-appearance-storage.md', 'spec/progress/evidence/LOOP1-WEB-001/freeze-20261009/human-approval.txt'):
+        for name in ('spec/architecture/baseline.md', 'spec/architecture/frozen-architecture.md',
+                     'spec/architecture/decisions/ADR-0005-client-technology-clarification.md',
+                     'spec/architecture/decisions/ADR-0011-web-appearance-storage.md',
+                     'spec/progress/evidence/LOOP1-WEB-001/freeze-20261009/human-approval.txt',
+                     'spec/architecture/decisions/ADR-0020-surface-delivery-and-history.md',
+                     'spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/human-approval.md'):
             destination = self.root/name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT/name, destination)
@@ -98,6 +104,99 @@ class ClientTechnologyControls(unittest.TestCase):
             'clients/web/logo.svg': '<svg/>',
         }.items(): self.put(name, content)
         self.assertEqual([], checker.check_clients(self.root))
+
+    def test_webview2_bindings_only_in_pinned_windows_runtime(self):
+        path = 'clients/desktop/src-tauri/Cargo.toml'
+        header = "[target.'cfg(windows)'.dependencies]\n"
+        bindings = ('webview2-com = "=0.39.1"\n'
+                    'windows = {version="=0.62.2", features=["Win32_Foundation","Win32_UI_Shell"]}\n')
+        valid = header + bindings
+        self.put(path, valid)
+        self.assertEqual([], checker.check_clients(self.root))
+        for table in ('dependencies', 'workspace.dependencies', 'target.linux.dependencies',
+                      "target.'cfg(windows)'.build-dependencies", "target.'cfg(windows)'.dev-dependencies"):
+            with self.subTest(table=table):
+                self.put(path, f'[{table}]\n' + bindings)
+                self.assertTrue(checker.check_clients(self.root))
+        for entry in (
+            'webview2-com = "0.39.1"', 'windows = "=0.62.3"',
+            'native = {package="windows",version="=0.62.2"}',
+            'windows = {package="tauri",version="2"}',
+            'windows = {workspace=true}',
+            'webview2-com = {version="=0.39.1",path="../local"}',
+            'windows = {version="=0.62.2",git="https://example.invalid/fork"}',
+            'windows = {version="=0.62.2",registry="other"}',
+            'windows = {version="=0.62.2",features=["Win32_Networking"]}',
+            'webview2-com = {version="=0.39.1",features=["Win32_Foundation"]}',
+            bindings + '[features]\nextra = ["windows?/Win32_Networking"]',
+            bindings + '[patch.crates-io]\nother = {package="windows",path="../windows"}',
+            bindings + '[replace]\n"webview2-com:0.39.1" = {path="../local"}',
+            bindings + '[replace]\n"registry+https://example.invalid/index#windows@0.62.2" = {path="../local"}',
+        ):
+            with self.subTest(entry=entry):
+                self.put(path, header + entry)
+                self.assertTrue(checker.check_clients(self.root))
+        self.put(path, valid)
+        self.put('clients/desktop/src-tauri/extra/Cargo.toml', valid)
+        self.assertTrue(checker.check_clients(self.root))
+
+    def test_webview2_overrides_in_desktop_cargo_ancestors(self):
+        patch = '[patch.crates-io]\nwindows = {path="../other"}'
+        for path, content in (
+            ('clients/Cargo.toml', patch),
+            ('clients/desktop/.cargo/config.toml', patch),
+            ('.cargo/config', '[source.crates-io]\nreplace-with = "other"'),
+            ('clients/.cargo/config.toml', 'paths = ["../other"]'),
+        ):
+            with self.subTest(path=path):
+                candidate = self.put(path, content)
+                self.assertTrue(any('override' in e for e in checker.check_clients(self.root)))
+                candidate.unlink()
+
+    def test_client_policy_propagates_loader_and_verifier_faults(self):
+        for fault in (AttributeError('defective verifier'), ValueError('defective validation')):
+            for stage in ('load', 'verify'):
+                with self.subTest(stage=stage, fault=type(fault)):
+                    binding = importlib.util.spec_from_file_location('frozen', ROOT/'tools/verify_frozen_architecture.py')
+                    if stage == 'load':
+                        binding.loader.exec_module = Mock(side_effect=fault)
+                    else:
+                        binding.loader.exec_module = lambda module: setattr(module, 'delivery_approved', Mock(side_effect=fault))
+                    with patch.object(importlib.util, 'spec_from_file_location', return_value=binding):
+                        with self.assertRaises(type(fault)) as raised:
+                            checker.client_policy(self.root)
+                    self.assertIs(raised.exception, fault)
+
+    def test_client_policy_rejects_invalid_or_missing_delivery_approval(self):
+        approval = self.root/'spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/human-approval.md'
+        approval.write_bytes(b'changed')
+        for state in ('changed', 'missing'):
+            with self.subTest(state=state):
+                if state == 'missing':
+                    approval.unlink()
+                policy, errors = checker.client_policy(self.root)
+                self.assertEqual({}, policy)
+                self.assertIn('ADR-0020', errors[0])
+
+    def test_webview2_authority_is_narrow_even_after_rehash(self):
+        import hashlib, re
+        task = '# Allowed Paths\n- clients/desktop/src-tauri/Cargo.toml\n# Technology Authorization\nclient_dependency: windows\n'
+        self.assertEqual([], checker.client_task_violations(task, 'TASK.md', self.root))
+        self.assertTrue(checker.client_task_violations(task.replace('Cargo.toml', 'src/lib.rs'), 'TASK.md', self.root))
+        self.assertTrue(checker.client_task_violations(task.replace('# Allowed Paths', '# Notes'), 'TASK.md', self.root))
+        canonical = self.root/'spec/architecture/frozen-architecture.md'
+        original = canonical.read_text(encoding='utf8')
+        manifest = self.root/'spec/architecture/baseline.md'
+        baseline = manifest.read_text(encoding='utf8')
+        for old, new in (('=0.62.2', '0.62.2'), ('Win32_UI_Shell', 'Win32_Networking'),
+                         ('"native_packages": [', '"native_packages": ["windows",')):
+            with self.subTest(new=new):
+                self.assertIn(old, original)
+                changed = original.replace(old, new).encode('utf8')
+                canonical.write_bytes(changed)
+                digest = hashlib.sha256(changed).hexdigest()
+                manifest.write_text(re.sub(r'(?m)^- sha256: `[^`]+`$', f'- sha256: `{digest}`', baseline), encoding='utf8')
+                self.assertTrue(checker.check_clients(self.root))
 
     def test_forbidden_source_and_config_controls(self):
         cases = {

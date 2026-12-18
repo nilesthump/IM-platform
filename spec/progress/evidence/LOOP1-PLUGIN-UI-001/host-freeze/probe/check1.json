@@ -1,0 +1,357 @@
+{
+  "host": "https://127.0.0.1:62636",
+  "render": "https://localhost:62636",
+  "csp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'",
+  "source_sha256": "525c01d7eb6964833de21ac91a53ba06dbb4e7198349fd7878d687971ec5238d",
+  "time": "2026-12-18T15:17:50.104365+00:00",
+  "observed": {
+    "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "supported": true,
+    "results": [
+      [
+        {
+          "kind": "activate",
+          "report": {
+            "credentialless": true,
+            "origin": "null",
+            "cookie": "SecurityError",
+            "storage": "SecurityError",
+            "parent": "SecurityError",
+            "before": "blocked"
+          }
+        },
+        {
+          "kind": "revoke",
+          "report": {
+            "wrong": "blocked",
+            "css": "loaded",
+            "color": "rgb(34, 85, 136)",
+            "bitmap": "loaded",
+            "classic": "loaded",
+            "text": "synthetic active",
+            "replay": "blocked",
+            "bootReplay": "blocked"
+          }
+        },
+        {
+          "kind": "done",
+          "report": {
+            "after": "blocked"
+          }
+        }
+      ],
+      [
+        {
+          "kind": "activate",
+          "report": {
+            "credentialless": true,
+            "origin": "null",
+            "cookie": "SecurityError",
+            "storage": "SecurityError",
+            "parent": "SecurityError",
+            "before": "blocked"
+          }
+        },
+        {
+          "kind": "revoke",
+          "report": {
+            "wrong": "blocked",
+            "cross": "blocked",
+            "css": "loaded",
+            "color": "rgb(34, 85, 136)",
+            "bitmap": "loaded",
+            "classic": "loaded",
+            "text": "synthetic active",
+            "replay": "blocked",
+            "bootReplay": "blocked"
+          }
+        },
+        {
+          "kind": "done",
+          "report": {
+            "after": "blocked"
+          }
+        }
+      ]
+    ],
+    "violations": [
+      [
+        "frame-src",
+        "https://127.0.0.1:62636/blocked-self"
+      ],
+      [
+        "frame-src",
+        "https://127.0.0.1:62636/blocked-self"
+      ]
+    ]
+  },
+  "requests": [
+    {
+      "hostCookie": false,
+      "cookie": false,
+      "auth": false,
+      "referer": false,
+      "dest": "iframe",
+      "mode": "navigate",
+      "request": "frame",
+      "n": 1,
+      "status": 200
+    },
+    {
+      "hostCookie": false,
+      "cookie": false,
+      "auth": false,
+      "referer": false,
+      "dest": "script",
+      "mode": "no-cors",
+      "request": "boot",
+      "n": 1,
+      "status": 200
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "image",
+      "mode": "no-cors",
+      "request": "bmp",
+      "n": 1,
+      "state": "pending",
+      "bound": true,
+      "status": 403
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "image",
+      "mode": "no-cors",
+      "request": "unknown",
+      "n": 1,
+      "state": "active",
+      "bound": true,
+      "status": 403
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "style",
+      "mode": "no-cors",
+      "request": "css",
+      "n": 1,
+      "state": "active",
+      "bound": true,
+      "status": 200
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "image",
+      "mode": "no-cors",
+      "request": "bmp",
+      "n": 1,
+      "state": "active",
+      "bound": true,
+      "status": 200
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "script",
+      "mode": "no-cors",
+      "request": "js",
+      "n": 1,
+      "state": "active",
+      "bound": true,
+      "status": 200
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "script",
+      "mode": "no-cors",
+      "request": "js",
+      "n": 1,
+      "state": "active",
+      "bound": true,
+      "status": 403
+    },
+    {
+      "hostCookie": false,
+      "cookie": false,
+      "auth": false,
+      "referer": false,
+      "dest": "script",
+      "mode": "no-cors",
+      "request": "boot",
+      "n": 1,
+      "status": 403
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "image",
+      "mode": "no-cors",
+      "request": "after",
+      "n": 1,
+      "state": "retired",
+      "bound": true,
+      "status": 403
+    },
+    {
+      "hostCookie": false,
+      "cookie": false,
+      "auth": false,
+      "referer": false,
+      "dest": "iframe",
+      "mode": "navigate",
+      "request": "frame",
+      "n": 2,
+      "status": 200
+    },
+    {
+      "hostCookie": false,
+      "cookie": false,
+      "auth": false,
+      "referer": false,
+      "dest": "script",
+      "mode": "no-cors",
+      "request": "boot",
+      "n": 2,
+      "status": 200
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "image",
+      "mode": "no-cors",
+      "request": "bmp",
+      "n": 2,
+      "state": "pending",
+      "bound": true,
+      "status": 403
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "image",
+      "mode": "no-cors",
+      "request": "unknown",
+      "n": 2,
+      "state": "active",
+      "bound": true,
+      "status": 403
+    },
+    {
+      "hostCookie": false,
+      "cookie": false,
+      "auth": false,
+      "referer": false,
+      "dest": "image",
+      "mode": "no-cors",
+      "request": "after",
+      "n": 1,
+      "state": "retired",
+      "bound": false,
+      "status": 403
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "style",
+      "mode": "no-cors",
+      "request": "css",
+      "n": 2,
+      "state": "active",
+      "bound": true,
+      "status": 200
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "image",
+      "mode": "no-cors",
+      "request": "bmp",
+      "n": 2,
+      "state": "active",
+      "bound": true,
+      "status": 200
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "script",
+      "mode": "no-cors",
+      "request": "js",
+      "n": 2,
+      "state": "active",
+      "bound": true,
+      "status": 200
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "script",
+      "mode": "no-cors",
+      "request": "js",
+      "n": 2,
+      "state": "active",
+      "bound": true,
+      "status": 403
+    },
+    {
+      "hostCookie": false,
+      "cookie": false,
+      "auth": false,
+      "referer": false,
+      "dest": "script",
+      "mode": "no-cors",
+      "request": "boot",
+      "n": 2,
+      "status": 403
+    },
+    {
+      "hostCookie": false,
+      "cookie": true,
+      "auth": false,
+      "referer": false,
+      "dest": "image",
+      "mode": "no-cors",
+      "request": "after",
+      "n": 2,
+      "state": "retired",
+      "bound": true,
+      "status": 403
+    }
+  ],
+  "digest": {
+    "css": "7cd4434eec85dbd849e5d6983402101e6a3f6361606134ec5ed5dd7471b6ea23",
+    "js": "9bf541e6602f8228ff1044bda7fb793daad24cd265b50cc0952af63cef066d55",
+    "bmp": "b5ea5817e331338276da8705330dce76db850a18b7c4956e73b7a06bc1d331e7",
+    "after": "96be3c8c2f4aaf0b424dc91437380d8ddb089679e10bb0e545c84eb6e600cd70"
+  }
+}

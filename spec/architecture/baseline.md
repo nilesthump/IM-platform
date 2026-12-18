@@ -2,10 +2,10 @@
 
 - baseline_title: 面向十万级在线连接的可扩展分布式即时通信平台
 - version: `v1.1`
-- status: ADR-0019 已获 Human 批准，待独立冻结验收；S4 Gate OPEN
+- status: ADR-0020 已获 Human 批准，待独立冻结验收；S4 Gate OPEN
 - canonical_format: `markdown`
 - repository_path: `spec/architecture/frozen-architecture.md`
-- sha256: `a1a8dd0000d1d1beb14e07930d7596ca26c96f256949b84c33fb68ca8ac121eb`
+- sha256: `d269e5b2bf33ca3dd4869284080e50732fa3c45c6d4f04c7bd2b13adf0b5aef3`
 - previous_canonical_format: `pdf`
 - previous_repository_path: `scalable-distributed-im-architecture.pdf`
 - previous_sha256: `546915f639f30cd294f11390da3ade2ce6a85b620bf55727c2a90ca6017d7510`
@@ -222,3 +222,13 @@ APPROVED_PENDING_FREEZE; previous acceptance/PDF unchanged. New dual Review/exac
 - surface_previous_sha256: `ae49a3a2724abe992da642ce3d705904400df320bdcc5ebd933fa6f589b14d31`
 
 本次修订位于 §6.1、§8.1 和 §8.2。首部哈希绑定现行规范；实际验收状态从任务进度与独立收据恢复。
+
+## Windows 独立绑定、Web 受限资源及历史读取
+
+- delivery_revision_task_id: `LOOP1-PLUGIN-UI-001`
+- delivery_revision_adr: `spec/architecture/decisions/ADR-0020-surface-delivery-and-history.md`
+- delivery_approval_source: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/human-approval.md`
+- delivery_approval_sha256: `e2822e608989c21c84e964654c3a3fee583e00e3f6ffd16f4642aec6e5852838`
+- delivery_previous_sha256: `a1a8dd0000d1d1beb14e07930d7596ca26c96f256949b84c33fb68ca8ac121eb`
+
+正文 §6.1、§8.2、§9.4 和 §11.5 记录本次语义修订。接受状态按任务的确切候选、独立审查和主线收据核验。

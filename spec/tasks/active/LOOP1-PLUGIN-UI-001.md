@@ -9,7 +9,7 @@ gate: S4
 
 # Goal
 
-Web、Desktop 和 Android 宿主应能在授权区域呈现声明式 UI 和获准的自定义 Render Bundle。本轮接续 PR129。将群快照与逐人实际资格关联，在 Web/Desktop 共用 TypeScript 与 Android Kotlin 宿主分别复验两类纯 UI 制品。在加载边界验证同修订撤权、显式默认与资源限制。独立脚本视图、整机 UI 和历史消息需分别实测，预检通过不能授予执行权限。
+Web、Desktop 和 Android 宿主应能在授权区域呈现声明式 UI 和获准的自定义 Render Bundle。本轮落实 PR130 后获批的三项决定。先冻结 Windows 直接依赖边界、Web 独立来源受限读取及历史 PLUGIN 兼容投影，独立验收后再接入各端产品。
 
 # Inputs
 
@@ -21,13 +21,11 @@ Web、Desktop 和 Android 宿主应能在授权区域呈现声明式 UI 和获�
 
 当前输入还包括 [Human 决定与范围](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation/approval.md)、[草案](../../progress/evidence/LOOP1-PLUGIN-UI-001/registry21/presentation-contract-draft.md)、`contracts/http/group.openapi.json`、`contracts/errors/http-errors.schema.json`、`contracts/plugin-api/instance-grants-v2.schema.json`、`contracts/websocket/sync-v1.schema.json`、`contracts/database/README.md` 及当前有序迁移 0001 至 0006。产品权威为 `contracts/http/presentation.openapi.json`、`contracts/fixtures/group/presentation.json`、`contracts/database/migrations/0006_group_presentation.up.sql` 及配套回退脚本。群会话呈现遵循 §8.1、§8.2 及 ADR-0019。
 
+补充输入为 [PR130 实测和三项问题](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/preflight.md)、§4.3、§9.4、§11.5、ADR-0008、`contracts/http/sync.openapi.json` 以及 `contracts/http/verify-group.py`。以 PR130 为兼容基线，不从端侧代码推导公共协议。
+
 # Technology Authorization
 
-client_language: TypeScript
-client_language: Kotlin
-client_runtime: Android
-
-§6.1、§8.1–8.2、§10–11、ADR-0005、0016、0019 已批准共享 TypeScript 插件 SDK 和等价 Kotlin 适配。只用系统加密、内建语言库和既有客户端解析器。不开新脚本通道或原生依赖。
+本阶段仅冻结已批准的独立 WebView2 直接绑定范围并更新守卫，未启用新依赖。先通过独立验收，再按 §6.1、§8.2、§10 和 ADR-0019 接入实际设备。
 
 # Dependencies
 
@@ -37,26 +35,30 @@ PR128 已完成[双后端产品验收与同步](../../progress/evidence/LOOP1-PL
 
 [PR129 制品与同修订撤权验收](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/pr129-main-audit.json)确认已安全同步至 `597759fc13589aa32964ab6731b5073dd7987f38`。
 
+[PR130 双审、主线验收与同步](../../progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/pr130-main-audit.json)确认 `5a4ade7b23806b43134b8e212b7425e1194706a4` 已同步。
+
 # Allowed Paths
 
 - spec/tasks/active/LOOP1-PLUGIN-UI-001.md
 - spec/progress/current.md
-- spec/progress/checkpoints/2026-12-18-ui-host.md
-- spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/**
-- clients/shared/plugin-sdk/package.json
-- clients/shared/plugin-sdk/src/preflight.ts
-- clients/shared/plugin-sdk/src/surface.ts
-- clients/shared/protocol-sdk/src/send/wire.ts
-- clients/mobile/app/src/main/kotlin/im/platform/client/plugin/Preflight.kt
-- clients/mobile/app/src/main/kotlin/im/platform/client/plugin/Surface.kt
-- clients/mobile/app/src/main/kotlin/im/platform/client/send/Wire.kt
-- clients/mobile/app/src/androidTest/kotlin/im/platform/client/plugin/SurfaceChecks.kt
-- clients/mobile/app/src/androidTest/kotlin/im/platform/client/ui/GuiInstrumentation.kt
-- clients/mobile/app/build.gradle.kts
-- tests/clients/group/verify.py
-- tests/clients/group/surface.cjs
+- spec/progress/checkpoints/2026-12-18-ui-delivery.md
+- spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/**
+- spec/architecture/README.md
+- spec/architecture/baseline.md
+- spec/architecture/frozen-architecture.md
+- spec/architecture/decisions/ADR-0020-surface-delivery-and-history.md
+- tools/verify_frozen_architecture.py
+- ci/check_architecture.py
+- tests/architecture/test_client_technology.py
+- tests/architecture/test_frozen_architecture.py
+- contracts/http/plugin-history.openapi.json
+- contracts/http/render.openapi.json
+- contracts/fixtures/sync-plugin/history.json
+- contracts/fixtures/registry/render.json
+- tests/contract/group/test_plugin_history.py
+- tests/contract/group/test_render.py
 
-PR129 的双后端验收已结束。当前按 §6.1 和 SRC-01 至 SRC-07 限于宿主取用与复验、严格 JSON 解析的按需扩展及对应真实制品测试。Android 构建配置只可用于把权威向量提供给测试包。不得变更 WSS 既有解析语义、引入依赖或修改后端。
+本轮变更限于 Human 批准的三项前置决定、机读契约、兼容向量、相关守卫和验收证据。旧版本契约和迁移保持原样，产品接入须在冻结验收后另列实际路径。
 
 # GUI 验收矩阵
 
@@ -80,6 +82,8 @@ PR129 的双后端验收已结束。当前按 §6.1 和 SRC-01 至 SRC-07 限于
 
 10. 读取同一契约向量。按本端资格复核确定包哈希、签名、文件及资源、清单、API、插槽、权限、CSP 和入口。声明式只输出有界文字结构。自定义只校验，不在宿主执行。测试空选择、篡改、同修订撤权、旧结果和缺少系统验签能力时的实际拒绝。
 
+11. 核对两项 Windows 直接依赖的版本、平台、职责和绕过拒绝。验证 Web 按次、按原始资源摘要读取与撤权，禁止宿主凭据、公开 URL 授权及 CSP 放宽。验证历史 PLUGIN 文本兼容、原始引用和真实读取资格，覆盖旧端连续分页、无权限、无效数据与旧签名。不开放 WSS PLUGIN 投递或业务调用。
+
 # Forbidden
 
 不改已发布的 v1、Registry 2.0、历史迁移、签名、既有 ACK 和权限语义。不把原型当作产品或以试验格式签发真实授权。不扩大 Web 存储、不放开宿主凭据、顶层导航、原生接口、任意网络或跨空间访问。基础 IM、生命周期及 S4 Gate 不在当前切片内。
@@ -90,22 +94,24 @@ PR129 的双后端验收已结束。当前按 §6.1 和 SRC-01 至 SRC-07 限于
 
 # Verification
 
-运行 `python -Xutf8 -B tools/verify_frozen_architecture.py`、`python -Xutf8 -B ci/check_architecture.py --scope all --json`、`python -Xutf8 -B -m unittest discover -s tests/architecture`、`node contracts/plugin-api/verify-registry.mjs`、`python -Xutf8 -B contracts/http/verify-group.py`、`python -Xutf8 -B tests/clients/group/verify.py`、`python -Xutf8 -B tools/verify_client_send.py --scope shared`、`python -Xutf8 -B tools/verify_client_sync.py --scope shared`、Android 客户端和测试构建、Android Studio 模拟器真实验签及拒绝向量、`tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`。
+运行 `python -Xutf8 -B tools/verify_frozen_architecture.py`、`python -Xutf8 -B ci/check_architecture.py --scope all --json`、`python -Xutf8 -B -m unittest discover -s tests/architecture`、`node contracts/plugin-api/verify-registry.mjs`、`python -Xutf8 -B contracts/http/verify-group.py`、`python -Xutf8 -B -m unittest discover -s tests/contract/group`、`tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`。
 
 # Evidence
 
 [原型](../../progress/evidence/LOOP1-PLUGIN-UI-001/prototype/report.md) · [Registry 2.1 冻结](../../progress/evidence/LOOP1-PLUGIN-UI-001/freeze/verification.md) · [双后端接入](../../progress/evidence/LOOP1-PLUGIN-UI-001/registry21/acceptance.md) · [本轮批准](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation/approval.md)
 
+[三项批准与本地验收](../../progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/verification.md) · [ADR-0020](../../architecture/decisions/ADR-0020-surface-delivery-and-history.md)
+
 # Handoff
 
-分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。已验收基线为 PR129 实际 main `597759fc13589aa32964ab6731b5073dd7987f38`。/root/host_kotlin 提交 `11ee7a79b8acb89f0faaaa538554a372d057c381`，/root 提交 `4d60d52c0cf1d82d0f1c9b5154f5a20d643d4ed6` 并负责整合。原主目录变动归原所有者。本任务 active，S4 OPEN。
+分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。上个稳定点为已接受的 PR130 实际 main `5a4ade7b23806b43134b8e212b7425e1194706a4`。/root 协调整合，主目录原有变动保持原所有权。PR130 常规与错误专项均通过，双后端 HTTPS 各 20 项通过，Android 37 仅完成 DEX，未完成整机 APK，随后独立补验见下方记录。任务 active，S4 OPEN。
 
-[预检与实测](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/preflight.md)记录命令、返回码、时长及已知问题。共享模块通过 Edge 和两端 HTTPS 验证，Android 34 缺能力时拒载，Android 37 独立 DEX 通过验签。尚未连接 Chat、执行包内脚本或完成历史 PLUGIN 回退。Windows 直接依赖、Web 资源交付和历史读取的受影响部分为 BLOCKED_BY_ARCHITECTURE。
+候选 `2c5685c8` 未推送。首次常规审查通过，错误处理专项复现了架构守卫错误分类与浏览器探针误判。/root/delivery_fix 在 `9538394c02926b696883819398083dcc09258583` 修复。修复后架构 103 项通过、1 项平台跳过，契约 42 项与 Sync 单测 4 项通过。最终提交须重新双审。
 
-首次常规独立审查发现同步取消回调可恢复已退役结果，候选 `7495c062` 未通过。/root/sdk_fix 在 `3dd40049bbf5cf52ef1f1b9259122147089eea31` 修复请求归属并补回归。以新提交重审，逐项核对两份审查及整合结果。
+另行复验 PR130 原 APK。新建两台 Android 37 模拟器并使用三键导航，每台两次应用内验签均通过。启动早期有图形进程崩溃记录，运行中稳定。尚无真实三端界面验收。
 
 # Next Action
 
-本阶段按分支最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/host/release/` 查验 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。常规独立审查、另一新审查人的错误专项均通过后才推送，核对候选 push、PR、受保护合入、实际 main 的适用作业与步骤及主目录安全同步。缺失时先完成缺失环节。
+按本阶段最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/freeze/release/` 核验 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。先常规独立审查，再由另一新审查人完成错误专项。两项通过后才可推送。核实候选 push、PR、受保护合入、实际 main 的适用作业与步骤及主目录安全同步。缺失时先完成缺失环节。
 
-继续同一任务。按 [宿主复验与待决项](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/preflight.md) 核对 Windows 直接绑定、独立渲染来源受限交付和旧端兼容的历史 PLUGIN 读取决定。涉及冻结或公共契约的工作须先获明确决定并独立验收。界面接入前列明各端生产路径，按矩阵验证真实会话、重连、资格变化、显式默认、隔离、撤权释放及截图审批。
+继续同一任务。冻结正式接受后，在任务中逐项列出双后端和三端接入路径，再实施历史读取、受限资源交付、实际界面及隔离验证。产品接入、三端截图审批与 S4 验收尚未完成。
