@@ -17,7 +17,9 @@ Coordinator: /root
 
 [PR130 整合收据](evidence/LOOP1-PLUGIN-UI-001/host-freeze/pr130-main-audit.json)确认共享 TypeScript 和 Android Kotlin 的制品验签与撤权处理已通过双审、托管 CI 和主目录同步。两端实际 HTTPS 各 20 项通过。
 
-冻结实现 `8b699b4599cedb06f134762235f68d6ef53b76b1` 已通过本地验证。全量架构无违规，架构单测 101 项通过、1 项既有跳过，群组与历史、受限读取等 42 项契约测试和 4 项 Sync 单测通过。两轮 Edge 合成测试覆盖 42 次渲染请求。未验证生产宿主与完整 APK。
+候选 `2c5685c8` 未推送。首次常规审查通过，错误处理专项复现了架构守卫错误分类与浏览器探针误判。/root/delivery_fix 在 `9538394c02926b696883819398083dcc09258583` 修复。修复后架构 103 项通过、1 项平台跳过，契约 42 项与 Sync 单测 4 项通过。最终提交须重新双审。
+
+另行复验 PR130 原 APK。新建两台 Android 37 模拟器并使用三键导航，每台两次应用内验签均通过。启动早期有图形进程崩溃记录，运行中稳定。尚无真实三端界面验收。
 
 ## Current Blockers
 
@@ -38,13 +40,13 @@ Coordinator: /root
 
 ## Known Failures, Risks, and Assumptions
 
-Android 37 图形故障后仅有独立 DEX 验签通过。未验证整机、脚本实际隔离、历史回退和界面截图。
+API 37 启动时仍存在图形进程故障。尚未验证真实脚本隔离、历史回退和界面截图。
 
 ## Next Exact Action
 
 按本阶段最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/freeze/release/` 核验 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。先常规独立审查，再由另一新审查人完成错误专项。两项通过后才可推送。核实候选 push、PR、受保护合入、实际 main 的适用作业与步骤及主目录安全同步。缺失时先完成缺失环节。
 
-继续同一任务。冻结正式接受后，在任务中逐项列出双后端和三端接入路径，再实施历史读取、受限资源交付、实际界面及隔离验证。完整 APK、三端截图审批与 S4 验收尚未完成。
+继续同一任务。冻结正式接受后，在任务中逐项列出双后端和三端接入路径，再实施历史读取、受限资源交付、实际界面及隔离验证。产品接入、三端截图审批与 S4 验收尚未完成。
 
 ## Last Known Good Commit
 
