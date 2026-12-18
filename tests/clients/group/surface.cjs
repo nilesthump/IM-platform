@@ -47,7 +47,7 @@ function session(client, input = declarative) {
       assert.deepEqual([...url.searchParams.keys()], ['requestId']);
       const presentation = state.revoked ? null : {pluginId, version, packageHash, purpose:'TEST', permissions:['ui.conversation_surface']};
       const reply = {requestId, conversationId: group, revision: state.revision, presentation};
-      return state.snapshot ? state.snapshot(reply) : encoded(reply);
+      return state.snapshot ? state.snapshot(reply, signal) : encoded(reply);
     }
     state.fetches++;
     assert.equal(limit, 8388608);
@@ -67,10 +67,56 @@ async function refused(input, reason, options = {}) {
   assert.equal(state.host.current.checked, undefined);
 }
 
+async function abortReentry(client) {
+  const closed = session(client);
+  let reopen;
+  closed.snapshot = (reply, signal) => {
+    signal.addEventListener('abort', () => { reopen = closed.host.open(group); }, {once:true});
+    return encoded(reply);
+  };
+  const opening = closed.host.open(group);
+  closed.host.close();
+  assert(reopen);
+  await Promise.all([opening, reopen]);
+  assert.equal(closed.host.current, undefined);
+  assert.equal(closed.snapshots, 1);
+  assert.equal(closed.fetches, 0);
+
+  for (const stop of ['retire', 'close', 'default']) {
+    const state = session(client), host = state.host;
+    const held = Promise.withResolvers();
+    let nested;
+    state.snapshot = async (reply, signal) => {
+      if (state.snapshots === 1) {
+        signal.addEventListener('abort', () => { nested = host.open(group); }, {once:true});
+        await held.promise;
+      }
+      return encoded(reply);
+    };
+    const first = host.open(group);
+    const next = host.open(group);
+    assert(nested);
+    if (stop === 'default') host.preferDefault(group, true);
+    else host[stop]();
+    assert.equal(host.current, undefined);
+    held.resolve();
+    await Promise.all([first, next, nested]);
+    assert.equal(host.current, undefined);
+    assert.equal(state.fetches, 0);
+    assert.equal(state.snapshots, 2);
+    if (stop === 'default') {
+      await host.open(group);
+      assert.equal(host.current.reason, 'explicit-default');
+      assert.equal(state.fetches, 0);
+    }
+  }
+}
+
 async function checks() {
   assert.throws(() => parse('null'), WireFailure);
   assert.equal(parse('1.1e1'), 11n);
   for (const client of ['WEB', 'DESKTOP']) {
+    await abortReentry(client);
     const s = session(client), host = s.host;
     await host.open(group);
     assert.deepEqual(host.current.checked, {kind: 'declarative', view: {component:'stack', direction:'column',

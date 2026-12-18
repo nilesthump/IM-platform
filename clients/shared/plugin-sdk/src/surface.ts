@@ -39,6 +39,7 @@ export class ConversationSurface {
   private pending?: AbortController;
   private status?: Status;
   private retired = false;
+  private closing = false;
 
   constructor(private readonly client: 'WEB' | 'DESKTOP', private readonly actor: string, private readonly get: Get) {
     id(actor);
@@ -49,7 +50,11 @@ export class ConversationSurface {
   close() {
     const pending = this.pending;
     this.status = this.pending = undefined;
-    pending?.abort();
+    if (!pending) return;
+    // A transport's synchronous abort listener must not reopen a closed region.
+    this.closing = true;
+    try { pending.abort(); }
+    finally { this.closing = false; }
   }
 
   retire() {
@@ -62,19 +67,24 @@ export class ConversationSurface {
   preferDefault(group: string, enabled: boolean) {
     check(!this.retired, 'retired');
     id(group);
-    if (this.status?.group === group) this.close();
     if (enabled) this.defaults.add(group);
     else this.defaults.delete(group);
+    if (this.status?.group === group) this.close();
   }
 
   // Call for each open, notification and reconnect, including unchanged revisions.
   // Supersede the old binding before I/O. Never carry a prior view through a failure.
   async open(group: string): Promise<void> {
-    this.close();
     check(!this.retired, 'retired');
-    id(group);
+    if (this.closing) return;
+    // Abort dispatch is synchronous. Install this request first so a reentrant
+    // open supersedes it and a reentrant close can invalidate it before I/O.
+    const previous = this.pending;
     const request = new AbortController();
     this.pending = request;
+    this.status = {group, reason: 'checking'};
+    previous?.abort();
+    if (this.pending !== request) return;
     const {signal} = request;
     const read = async () => {
       const rid = crypto.randomUUID();
@@ -82,10 +92,10 @@ export class ConversationSurface {
       return snapshot(raw, rid, group);
     };
     let revision: bigint | undefined, selection: Selection | undefined;
-    this.status = {group, reason: 'checking'};
     try {
+      id(group);
       ({revision, selection} = await read());
-      if (signal.aborted) return;
+      if (this.pending !== request) return;
       check(revision >= (this.revisions.get(group) ?? 0n), 'stale');
       this.revisions.set(group, revision);
       if (!selection || this.defaults.has(group)) {
@@ -98,14 +108,14 @@ export class ConversationSurface {
       const query = new URLSearchParams({requestId: rid, purpose, expectedHash: packageHash});
       const path = '/v1/conversations/' + group + '/registry/' + pluginId + '/' + version + '?' + query;
       const bytes = await this.get(this.actor, path, 8388608, signal);
-      if (signal.aborted) return;
+      if (this.pending !== request) return;
       const checked = await preflight(bytes, rid, selection, this.client);
-      if (signal.aborted) return;
+      if (this.pending !== request) return;
 
       // Registry retrieval remains possible after revocation of the instance
       // permission. Recheck that independent authorization immediately before use.
       const latest = await read();
-      if (signal.aborted) return;
+      if (this.pending !== request) return;
       check(latest.revision >= revision, 'stale');
       this.revisions.set(group, latest.revision);
       if (latest.revision !== revision || latest.selection?.pluginId !== pluginId ||
@@ -119,7 +129,7 @@ export class ConversationSurface {
       // Cancellation invalidates only this load. Unknown failures, including
       // failures from a superseded transport, must still reach the caller.
       if (signal.aborted && error instanceof DOMException && error.name === 'AbortError') return;
-      if (!signal.aborted) {
+      if (this.pending === request) {
         const reason = error instanceof SurfaceFailure ? error.reason : error instanceof WireFailure ? 'wire' : 'failed';
         this.status = {group, revision, selection, reason};
       }
