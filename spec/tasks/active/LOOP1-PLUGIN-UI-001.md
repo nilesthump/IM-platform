@@ -98,8 +98,12 @@ PR129 的双后端验收已结束。当前按 §6.1 和 SRC-01 至 SRC-07 限于
 
 # Handoff
 
-已接受基线为 PR129 实际 main `597759fc13589aa32964ab6731b5073dd7987f38`。分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。任务 active，S4 OPEN。/root 负责协调与共享 SDK，主目录的原有变动归原所有者。Windows 独立控件的直接依赖仍 BLOCKED_BY_ARCHITECTURE，详见[边界与最小问题](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/artifact-reads.md)。
+分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。已验收基线为 PR129 实际 main `597759fc13589aa32964ab6731b5073dd7987f38`。/root/host_kotlin 提交 `11ee7a79b8acb89f0faaaa538554a372d057c381`，/root 提交 `4d60d52c0cf1d82d0f1c9b5154f5a20d643d4ed6` 并负责整合。原主目录变动归原所有者。本任务 active，S4 OPEN。
+
+[预检与实测](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/preflight.md)记录命令、返回码、时长及已知问题。共享模块通过 Edge 和两端 HTTPS 验证，Android 34 缺能力时拒载，Android 37 独立 DEX 通过验签。尚未连接 Chat、执行包内脚本或完成历史 PLUGIN 回退。Windows 直接依赖、Web 资源交付和历史读取的受影响部分为 BLOCKED_BY_ARCHITECTURE。
 
 # Next Action
 
 本阶段按分支最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/host/release/` 查验 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。常规独立审查、另一新审查人的错误专项均通过后才推送，核对候选 push、PR、受保护合入、实际 main 的适用作业与步骤及主目录安全同步。缺失时先完成缺失环节。
+
+继续同一任务。按 [宿主复验与待决项](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/preflight.md) 核对 Windows 直接绑定、独立渲染来源受限交付和旧端兼容的历史 PLUGIN 读取决定。涉及冻结或公共契约的工作须先获明确决定并独立验收。界面接入前列明各端生产路径，按矩阵验证真实会话、重连、资格变化、显式默认、隔离、撤权释放及截图审批。
