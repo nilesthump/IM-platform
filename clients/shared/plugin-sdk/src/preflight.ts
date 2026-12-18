@@ -18,6 +18,12 @@ export interface Selection {
 type Text = { component: 'text'; text: string; tone: 'normal' | 'muted' | 'emphasis' };
 type Stack = { component: 'stack'; direction: 'row' | 'column'; gap: 'none' | 'small' | 'medium'; children: Text[] };
 export type Checked = { kind: 'declarative'; view: Text | Stack } | { kind: 'custom' };
+export interface Bundle {
+  entry: string;
+  style: string | null;
+  images: string[];
+  files: {path: string; sha256: string; bytes: Uint8Array}[];
+}
 
 const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'";
 const slots = ['page', 'modal', 'panel', 'menu', 'form', 'toolbar', 'message_renderer', 'conversation_surface'];
@@ -128,7 +134,7 @@ function view(text: string): Stack | Text {
   return {component: 'stack', direction, gap, children: children.map(literal)};
 }
 
-export async function preflight(response: Uint8Array, requestId: string, selected: Selection, client: 'WEB' | 'DESKTOP'): Promise<Checked> {
+export async function preflight(response: Uint8Array, requestId: string, selected: Selection, client: 'WEB' | 'DESKTOP') {
   check(response.length <= 8388608, 'size');
   const reply = object(parse(utf8(response), 8388608, {numbers: 'none', maxValues: 512}), ['requestId', 'packageHash', 'package']);
   check(reply.requestId === requestId && reply.packageHash === selected.packageHash, 'binding');
@@ -144,6 +150,7 @@ export async function preflight(response: Uint8Array, requestId: string, selecte
 
   let total = 0, previous = '';
   let renderer: Checked | undefined;
+  const bundle: Bundle = {entry:'', style:null, images:[], files:[]};
   for (const [i, row] of files.entries()) {
     const {path, role, sha256} = object(row, ['path', 'role', 'sha256']);
     const payload = object(payloads[i], ['path', 'base64']);
@@ -153,9 +160,15 @@ export async function preflight(response: Uint8Array, requestId: string, selecte
     const bytes = decode(payload.base64);
     total += bytes.length;
     check(bytes.length <= 1048576 && total <= 4194304, 'size');
-    check(await hash(bytes) === sha256, 'file-hash');
+    check(typeof sha256 === 'string' && await hash(bytes) === sha256, 'file-hash');
     check(path === entry || (custom && path === 'ui/render.css') ||
       /^ui\/assets\/[a-z0-9-]{1,48}\.(txt|bmp)$/.test(path), 'path');
+    if (custom && !path.endsWith('.txt')) {
+      bundle.files.push({path, sha256, bytes});
+      if (path === entry) bundle.entry = sha256;
+      else if (path === 'ui/render.css') bundle.style = sha256;
+      else bundle.images.push(sha256);
+    }
     if (path.endsWith('.bmp')) {
       bitmap(bytes);
       continue;
@@ -170,5 +183,5 @@ export async function preflight(response: Uint8Array, requestId: string, selecte
     }
   }
   check(renderer, 'entry');
-  return renderer;
+  return {checked: renderer, bundle: custom ? bundle : undefined};
 }

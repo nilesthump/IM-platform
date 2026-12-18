@@ -27,3 +27,64 @@ await import('./regressions.mjs');
 
 const {verifyCompiledI18n}=await import('../i18n/compiled.mjs');
 await verifyCompiledI18n(root);
+
+// The currently selected, committed in-memory row is the only history input.
+// Its reference never becomes a Registry request or advances the Sync prefix.
+const {Http}=await import(pathToFileURL(root+'/web/src/application/http.js'));
+let histories=0,held;
+const detailsApi=async(url,options)=>{
+  const endpoint=new URL(url);
+  if(!endpoint.pathname.endsWith('/plugin-history'))return api(url,options);
+  histories++;
+  assert.equal(options.method,'GET');
+  assert.equal(options.credentials,'omit');
+  assert.equal(options.cache,'no-store');
+  assert.equal(options.redirect,'error');
+  assert.equal(options.headers.Authorization,'Bearer '+result.tokens.accessToken);
+  assert.deepEqual([...endpoint.searchParams.keys()],['requestId']);
+  assert.equal(endpoint.pathname,'/v1/conversations/'+c+'/messages/'+id(20)+'/plugin-history');
+  const requestId=endpoint.searchParams.get('requestId');
+  const value={conversationId:c,messageId:id(20),seq:100,requestId,plugin:null};
+  if(held)await held.promise;
+  return response(value);
+};
+const live=new WebClient('https://fixture.invalid',detailsApi,factory);
+await live.login('alice','test-password');
+await new Promise(resolve=>setTimeout(resolve,0));
+const link=sockets.at(-1);
+link.onopen();
+link.onmessage({data:frame('auth.ack',link.sent[0].requestId,{status:'bound',userId:u,sessionId:session,clientType:'WEB',sessionEpoch:1})});
+live.open(c);
+const details=(conv,message)=>live.details(conv,message,new AbortController().signal);
+assert.throws(()=>details(c,id(20)),{reason:'unavailable'});
+const request=live.send('online');
+assert.throws(()=>details(c,id(20)),{reason:'unavailable'});
+link.onmessage({data:frame('message.ack',request,{status:'committed',conversationId:c,messageId:id(20),seq:100,createdAt:'2026-10-09T09:00:00Z'})});
+assert.throws(()=>details(id(77),id(20)),{reason:'unavailable'});
+assert.throws(()=>details(c,id(21)),{reason:'unavailable'});
+assert.equal(histories,0);
+const rows=live.repository.snapshot(c);
+assert.equal(await details(c,id(20)),null);
+assert.equal(histories,1);
+assert.deepEqual(live.repository.snapshot(c),rows);
+assert.equal(live.repository.after(c),100n);
+held=Promise.withResolvers();
+const pendingDetails=details(c,id(20));
+await live.logout();
+held.resolve();
+await assert.rejects(pendingDetails,{reason:'cancelled'});
+live.dispose();
+
+const signal=new AbortController().signal;
+const readRaw=(fetcher,limit=16)=>new Http('https://fixture.invalid',fetcher).resource('/test',result.tokens.accessToken,limit,signal);
+for(const status of [201,204,302,403,500]){
+  await assert.rejects(readRaw(async()=>new Response(null,{status})),{reason:'http-'+status});
+}
+let cancelled=false;
+const tooLarge=new ReadableStream({start(control){control.enqueue(new Uint8Array(17));},cancel(){cancelled=true;}});
+await assert.rejects(readRaw(async()=>new Response(tooLarge,{headers:{'cache-control':'no-store','content-type':'application/json'}})),{reason:'size'});
+assert(cancelled);
+await assert.rejects(readRaw(async()=>{throw new TypeError('network');}),{reason:'transport'});
+const bug=new Error('resource adapter bug');
+await assert.rejects(readRaw(async()=>{throw bug;}),e=>e===bug);
+console.log('PASS Web visible row history binding, cancellation, raw body limits, HTTP failures and cause propagation');

@@ -1,4 +1,5 @@
 import {object,uuid,parse,positive} from '../../../shared/protocol-sdk/src/send/wire.js';
+import {check, SurfaceFailure} from '../../../shared/plugin-sdk/src/preflight.js';
 export interface User {userId:string;username:string;displayName:string}
 export interface Friend {user:User;friendshipId:string;directConversationId:string}
 export interface Session {userId:string;sessionId:string;sessionEpoch:bigint;accessToken:string;expires:number}
@@ -15,6 +16,53 @@ export function auth(v:unknown):Session {
 export class Http {
   readonly origin:string;
   constructor(origin:string,private fetcher:typeof fetch=(input,init)=>fetch(input,init)){const u=new URL(origin);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/')throw new ApiFailure('HTTPS_REQUIRED',0);this.origin=u.origin;}
+  // Plugin GETs need the exact bytes, with a separate cap for each operation.
+  // Never send the Web refresh cookie, including on render bind and release.
+  async resource(path:string, token:string, limit:number, signal:AbortSignal,
+                 method:'GET'|'POST'|'DELETE'='GET', body?:string):Promise<Uint8Array>{
+    const transport=(error:unknown):never=>{
+      if(error instanceof TypeError || error instanceof DOMException)
+        throw new SurfaceFailure(signal.aborted?'cancelled':'transport',{cause:error});
+      throw error;
+    };
+    const response=await this.fetcher(this.origin+path,{
+      method, body, signal, headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},
+      credentials:'omit', redirect:'error', cache:'no-store', keepalive:method==='DELETE',
+    }).catch(transport);
+    const reader=response.body?.getReader();
+    try {
+      check(!response.redirected,'redirect');
+      check(response.status===(method==='DELETE'?204:200),'http-'+response.status);
+      check(response.headers.get('cache-control')==='no-store','cache');
+      if(method==='DELETE'){
+        check(!reader || (await reader.read().catch(transport)).done,'release-body');
+        return new Uint8Array();
+      }
+      check(reader && /^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')??''),'response');
+      const parts:Uint8Array[]=[];
+      let size=0;
+      for(;;){
+        const part=await reader.read().catch(transport);
+        if(part.done)break;
+        size+=part.value.byteLength;
+        check(size<=limit,'size');
+        parts.push(part.value);
+      }
+      const bytes=new Uint8Array(size);
+      let at=0;
+      for(const part of parts){bytes.set(part,at);at+=part.length;}
+      return bytes;
+    } catch(error) {
+      // Stop a rejected/oversized response. Preserve any independent cleanup
+      // failure as well as the original cause (an errored stream repeats it).
+      try { await reader?.cancel(); }
+      catch(cleanup) {
+        if(cleanup!==error && !(error instanceof SurfaceFailure && cleanup===error.cause))
+          throw new AggregateError([error,cleanup],'Surface response and cleanup failed');
+      }
+      throw error;
+    }
+  }
   async request(path:string,method:string,body:unknown,token:string|undefined,signal:AbortSignal):Promise<unknown>{
     const encoded=body===undefined?undefined:JSON.stringify(body);
     let r:Response;try {r=await this.fetcher(this.origin+path,{method,body:encoded,headers:{'Content-Type':'application/json',...(token?{'Authorization':'Bearer '+token}:{})},credentials:'same-origin',redirect:'error',cache:'no-store',signal});}catch(error){if(error instanceof TypeError || error instanceof DOMException)throw new ApiFailure('CONNECTION_UNAVAILABLE',0);throw error;}

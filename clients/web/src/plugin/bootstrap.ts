@@ -17,7 +17,7 @@
 
   const send = window.parent.postMessage.bind(window.parent);
   const {port1, port2} = new MessageChannel();
-  port1.onmessage = async event => {
+  port1.onmessage = event => {
     // Only the host has the transferred endpoint. Consume it before starting the guest.
     port1.close();
     const {entry, style, images, confirmation} = event.data;
@@ -39,39 +39,48 @@
     addEventListener('error', fail);
     addEventListener('unhandledrejection', fail);
     addEventListener('securitypolicyviolation', fail);
-    const root = '/r/' + loadId + '/';
-    const resources = [];
-    if (style !== null) {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = root + style;
-      resources.push(link);
-    }
-    for (const digest of new Set(images)) {
-      const image = document.createElement('img');
-      image.alt = '';
-      image.dataset.digest = digest;
-      resources.push(image);
-    }
-    for (const element of resources) {
-      const ok = await new Promise(resolve => {
-        element.onload = () => resolve(true);
-        element.onerror = () => resolve(false);
-        if (element instanceof HTMLLinkElement) document.head.append(element);
-        else {
-          element.src = root + element.dataset.digest;
-          view.append(element);
-        }
-      });
-      if (!ok || failed) return fail();
-    }
-    const script = document.createElement('script');
-    script.src = root + entry;
-    script.onerror = fail;
-    script.onload = () => {
-      if (!failed) send({type: 'surface.loaded', confirmation}, site);
+    addEventListener('pagehide', fail);
+    const start = async () => {
+      const root = '/r/' + loadId + '/';
+      const resources = [];
+      if (style !== null) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = root + style;
+        resources.push(link);
+      }
+      for (const digest of new Set(images)) {
+        const image = document.createElement('img');
+        image.alt = '';
+        image.dataset.digest = digest;
+        resources.push(image);
+      }
+      for (const element of resources) {
+        const ok = await new Promise(resolve => {
+          element.onload = () => resolve(true);
+          element.onerror = () => resolve(false);
+          if (element instanceof HTMLLinkElement) document.head.append(element);
+          else {
+            element.src = root + element.dataset.digest;
+            view.append(element);
+          }
+        });
+        if (!ok || failed) return fail();
+      }
+      const script = document.createElement('script');
+      script.src = root + entry;
+      script.onerror = fail;
+      script.onload = () => {
+        if (!failed) send({type: 'surface.loaded', confirmation}, site);
+      };
+      document.head.append(script);
     };
-    document.head.append(script);
+    // The fixed loader owns this promise. Retire immediately on failure even
+    // where the browser suppresses opaque-origin rejection notifications.
+    void start().catch(error => {
+      fail();
+      throw error;
+    });
   };
   send({type: 'surface.ready', nonce, loadId}, site, [port2]);
 })();

@@ -4,15 +4,16 @@
 // enforce the byte cap while reading and reject every non-200 response.
 import { object, parse, WireFailure } from '../../protocol-sdk/src/send/wire.js';
 import { id } from '../../protocol-sdk/src/group/wire.js';
-import { check, preflight, SurfaceFailure, utf8, type Checked, type Selection } from './preflight.js';
+import { check, preflight, SurfaceFailure, utf8, type Bundle, type Checked, type Selection } from './preflight.js';
 
-type Get = (actor: string, path: string, limit: number, signal: AbortSignal) => Promise<Uint8Array>;
+export type Get = (actor: string, path: string, limit: number, signal: AbortSignal) => Promise<Uint8Array>;
 interface Status {
   group: string;
   revision?: bigint;
   selection?: Selection;
   reason: string;
   checked?: Checked;
+  bundle?: Bundle;
 }
 
 function snapshot(bytes: Uint8Array, request: string, group: string) {
@@ -46,6 +47,28 @@ export class ConversationSurface {
   }
 
   get current(): Readonly<Status> | undefined { return this.status; }
+  isDefault(group: string) { return this.defaults.has(group); }
+
+  private async read(group: string, signal: AbortSignal) {
+    const rid = crypto.randomUUID();
+    const raw = await this.get(this.actor, '/v1/groups/' + group + '/presentation?requestId=' + rid, 16384, signal);
+    return snapshot(raw, rid, group);
+  }
+
+  // Never infer authorization from a revision alone. The host may keep a live
+  // view only if the entire projection is still current for the same binding.
+  async revalidate() {
+    const active = this.status, request = this.pending;
+    if (!request || !active?.checked || !active.selection) return false;
+    const {group, revision, selection} = active;
+    const latest = await this.read(group, request.signal);
+    if (request !== this.pending || active !== this.status) return false;
+    check(latest.revision >= (this.revisions.get(group) ?? 0n), 'stale');
+    this.revisions.set(group, latest.revision);
+    return latest.revision === revision && latest.selection?.pluginId === selection.pluginId &&
+      latest.selection.version === selection.version && latest.selection.packageHash === selection.packageHash &&
+      latest.selection.purpose === selection.purpose;
+  }
 
   close() {
     const pending = this.pending;
@@ -86,15 +109,10 @@ export class ConversationSurface {
     previous?.abort();
     if (this.pending !== request) return;
     const {signal} = request;
-    const read = async () => {
-      const rid = crypto.randomUUID();
-      const raw = await this.get(this.actor, '/v1/groups/' + group + '/presentation?requestId=' + rid, 16384, signal);
-      return snapshot(raw, rid, group);
-    };
     let revision: bigint | undefined, selection: Selection | undefined;
     try {
       id(group);
-      ({revision, selection} = await read());
+      ({revision, selection} = await this.read(group, signal));
       if (this.pending !== request) return;
       check(revision >= (this.revisions.get(group) ?? 0n), 'stale');
       this.revisions.set(group, revision);
@@ -109,12 +127,12 @@ export class ConversationSurface {
       const path = '/v1/conversations/' + group + '/registry/' + pluginId + '/' + version + '?' + query;
       const bytes = await this.get(this.actor, path, 8388608, signal);
       if (this.pending !== request) return;
-      const checked = await preflight(bytes, rid, selection, this.client);
+      const {checked, bundle} = await preflight(bytes, rid, selection, this.client);
       if (this.pending !== request) return;
 
       // Registry retrieval remains possible after revocation of the instance
       // permission. Recheck that independent authorization immediately before use.
-      const latest = await read();
+      const latest = await this.read(group, signal);
       if (this.pending !== request) return;
       check(latest.revision >= revision, 'stale');
       this.revisions.set(group, latest.revision);
@@ -124,7 +142,7 @@ export class ConversationSurface {
         this.status = {group, revision: latest.revision, reason: 'authorization-changed'};
         return;
       }
-      this.status = {group, revision, selection, reason: 'checked', checked};
+      this.status = {group, revision, selection, reason: 'checked', checked, bundle};
     } catch (error) {
       // Cancellation invalidates only this load. Unknown failures, including
       // failures from a superseded transport, must still reach the caller.
