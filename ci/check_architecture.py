@@ -253,43 +253,55 @@ WINDOWS_WEBVIEW2 = {
 
 def client_policy(root):
     """Resolve hash-bound canonical policy; Task Specs cannot extend this policy."""
+    def unavailable(reason):
+        return {}, ['CLIENT authority unavailable (never skipped): ' + str(reason)]
+
+    adrpath = 'spec/architecture/decisions/ADR-0005-client-technology-clarification.md'
+    web_adr = 'spec/architecture/decisions/ADR-0011-web-appearance-storage.md'
+    web_approval = 'spec/progress/evidence/LOOP1-WEB-001/freeze-20261009/human-approval.txt'
+    # Unreadable authority inputs deny client changes. Internal verifier errors must propagate.
     try:
         manifest = (root / 'spec/architecture/baseline.md').read_text(encoding='utf-8')
-        fields = dict(re.findall(r'^- ([a-z_0-9]+): `([^`]+)`\s*$', manifest, re.M))
-        docpath = root / 'spec/architecture/frozen-architecture.md'
-        doc = docpath.read_text(encoding='utf-8')
-        if fields.get('repository_path') != 'spec/architecture/frozen-architecture.md' or fields.get('sha256') != hashlib.sha256(docpath.read_bytes()).hexdigest():
-            raise ValueError('canonical hash/resolver mismatch')
-        adrpath = 'spec/architecture/decisions/ADR-0005-client-technology-clarification.md'
-        if fields.get('revision_adr') != adrpath or 'Human-approved' not in (root / adrpath).read_text(encoding='utf-8'):
-            raise ValueError('approved ADR-0005 linkage missing')
-        match = re.search(r'<!-- client-technology-policy -->\s*```json\s*(.*?)\s*```', doc, re.S)
-        policy = json.loads(match.group(1)) if match else {}
-        if policy.get('decision') != 'ADR-0005-client-technology-clarification' or policy.get('mobile_framework') != 'Jetpack Compose' or policy.get('native_boundary') != 'clients/desktop/src-tauri/':
-            raise ValueError('client decision/boundary missing')
-        for key in ('languages', 'frameworks', 'runtimes', 'packages', 'native_packages', 'mobile_languages', 'mobile_frameworks', 'mobile_runtimes', 'mobile_plugins', 'mobile_dependencies', 'mobile_tooling', 'mobile_import_prefixes'):
-            if not isinstance(policy.get(key), list) or not all(isinstance(x, str) for x in policy[key]):
-                raise ValueError('invalid policy ' + key)
-        web_adr = 'spec/architecture/decisions/ADR-0011-web-appearance-storage.md'
-        web_approval = 'spec/progress/evidence/LOOP1-WEB-001/freeze-20261009/human-approval.txt'
-        if (policy.get('web_appearance') != WEB_APPEARANCE or fields.get('web_revision_adr') != web_adr
-                or fields.get('web_approval_source') != web_approval
-                or 'Human-approved' not in (root / web_adr).read_text(encoding='utf-8')
-                or (root / web_approval).read_text(encoding='utf-8').strip() != '批准最小前置方案并继续'):
-            raise ValueError('Web appearance approved ADR/policy/approval linkage missing')
-        # Reuse the frozen verifier's binding to the approved decision and original prompt.
-        import importlib.util
-        spec = importlib.util.spec_from_file_location('frozen', ROOT / 'tools/verify_frozen_architecture.py')
-        frozen = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(frozen)
-        if (policy.get('windows_webview2') != WINDOWS_WEBVIEW2
-                or any(WINDOWS_BINDINGS.intersection(policy[key]) for key in
-                       ('native_packages', 'packages', 'mobile_dependencies', 'mobile_plugins', 'mobile_tooling'))
-                or not frozen.delivery_approved(root, fields)):
-            raise ValueError('Windows WebView2 policy or ADR-0020 approval linkage missing')
-        return policy, []
-    except (OSError, ValueError, AttributeError) as error:
-        return {}, ['CLIENT authority unavailable (never skipped): ' + str(error)]
+        canonical = (root / 'spec/architecture/frozen-architecture.md').read_bytes()
+        doc = canonical.decode('utf-8')
+        decision = (root / adrpath).read_text(encoding='utf-8')
+        web_decision = (root / web_adr).read_text(encoding='utf-8')
+        approval = (root / web_approval).read_text(encoding='utf-8')
+    except (OSError, UnicodeDecodeError) as error:
+        return unavailable(error)
+    fields = dict(re.findall(r'^- ([a-z_0-9]+): `([^`]+)`\s*$', manifest, re.M))
+    if fields.get('repository_path') != 'spec/architecture/frozen-architecture.md' or fields.get('sha256') != hashlib.sha256(canonical).hexdigest():
+        return unavailable('canonical hash/resolver mismatch')
+    if fields.get('revision_adr') != adrpath or 'Human-approved' not in decision:
+        return unavailable('approved ADR-0005 linkage missing')
+    match = re.search(r'<!-- client-technology-policy -->\s*```json\s*(.*?)\s*```', doc, re.S)
+    if not match:
+        return unavailable('client decision/boundary missing')
+    try:
+        policy = json.loads(match.group(1))
+    except json.JSONDecodeError as error:
+        return unavailable(error)
+    if (not isinstance(policy, dict) or policy.get('decision') != 'ADR-0005-client-technology-clarification'
+            or policy.get('mobile_framework') != 'Jetpack Compose' or policy.get('native_boundary') != 'clients/desktop/src-tauri/'):
+        return unavailable('client decision/boundary missing')
+    for key in ('languages', 'frameworks', 'runtimes', 'packages', 'native_packages', 'mobile_languages', 'mobile_frameworks', 'mobile_runtimes', 'mobile_plugins', 'mobile_dependencies', 'mobile_tooling', 'mobile_import_prefixes'):
+        if not isinstance(policy.get(key), list) or not all(isinstance(x, str) for x in policy[key]):
+            return unavailable('invalid policy ' + key)
+    if (policy.get('web_appearance') != WEB_APPEARANCE or fields.get('web_revision_adr') != web_adr
+            or fields.get('web_approval_source') != web_approval or 'Human-approved' not in web_decision
+            or approval.strip() != '批准最小前置方案并继续'):
+        return unavailable('Web appearance approved ADR/policy/approval linkage missing')
+    # Reuse the frozen verifier's binding to the approved decision and original prompt.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('frozen', ROOT / 'tools/verify_frozen_architecture.py')
+    frozen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(frozen)
+    if (policy.get('windows_webview2') != WINDOWS_WEBVIEW2
+            or any(WINDOWS_BINDINGS.intersection(policy[key]) for key in
+                   ('native_packages', 'packages', 'mobile_dependencies', 'mobile_plugins', 'mobile_tooling'))
+            or not frozen.delivery_approved(root, fields)):
+        return unavailable('Windows WebView2 policy or ADR-0020 approval linkage missing')
+    return policy, []
 
 
 FORBIDDEN_CLIENT = re.compile(r'(?:dart-lang/setup-dart|subosito/flutter-action|\bflutter\b|\bdart\b|pubspec\.(?:yaml|lock))', re.I)

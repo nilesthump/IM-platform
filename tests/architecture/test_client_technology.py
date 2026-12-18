@@ -3,6 +3,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('client_checker', ROOT/'ci/check_architecture.py')
@@ -151,6 +152,31 @@ class ClientTechnologyControls(unittest.TestCase):
                 candidate = self.put(path, content)
                 self.assertTrue(any('override' in e for e in checker.check_clients(self.root)))
                 candidate.unlink()
+
+    def test_client_policy_propagates_loader_and_verifier_faults(self):
+        for fault in (AttributeError('defective verifier'), ValueError('defective validation')):
+            for stage in ('load', 'verify'):
+                with self.subTest(stage=stage, fault=type(fault)):
+                    binding = importlib.util.spec_from_file_location('frozen', ROOT/'tools/verify_frozen_architecture.py')
+                    if stage == 'load':
+                        binding.loader.exec_module = Mock(side_effect=fault)
+                    else:
+                        binding.loader.exec_module = lambda module: setattr(module, 'delivery_approved', Mock(side_effect=fault))
+                    with patch.object(importlib.util, 'spec_from_file_location', return_value=binding):
+                        with self.assertRaises(type(fault)) as raised:
+                            checker.client_policy(self.root)
+                    self.assertIs(raised.exception, fault)
+
+    def test_client_policy_rejects_invalid_or_missing_delivery_approval(self):
+        approval = self.root/'spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/human-approval.md'
+        approval.write_bytes(b'changed')
+        for state in ('changed', 'missing'):
+            with self.subTest(state=state):
+                if state == 'missing':
+                    approval.unlink()
+                policy, errors = checker.client_policy(self.root)
+                self.assertEqual({}, policy)
+                self.assertIn('ADR-0020', errors[0])
 
     def test_webview2_authority_is_narrow_even_after_rehash(self):
         import hashlib, re

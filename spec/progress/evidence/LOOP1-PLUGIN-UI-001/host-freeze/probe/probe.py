@@ -1,9 +1,12 @@
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives import serialization as ser, hashes
 from cryptography import x509
 from cryptography.x509.oid import NameOID
 import base64,datetime as dt,hashlib,http.server,ipaddress,json,os,secrets,ssl,subprocess as sp,tempfile,threading,time,sys
+if not __debug__:
+    raise RuntimeError('The probe requires Python assertions, remove -O or PYTHONOPTIMIZE')
 assert Path.cwd().as_posix() == 'H:/.codex/worktrees/u/IM-platform'
 here=Path(__file__).parent
 browser=Path("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe")
@@ -26,7 +29,8 @@ def cert(directory):
     context.load_cert_chain(path)
     return context,sha(key.public_key().public_bytes(ser.Encoding.DER,ser.PublicFormat.SubjectPublicKeyInfo))
 host_src="""<!doctype html><meta charset="utf-8"><body>Local fixture<script>
-const origin2='RENDER', results=[], violations=[];
+const origin2='RENDER', results=[], violations=[], errors=[];
+for(const type of ['error','unhandledrejection'])addEventListener(type,()=>errors.push('host '+type));
 const assert=(ok,label)=>{if(!ok)throw new Error(label)};
 addEventListener('securitypolicyviolation',e=>violations.push([e.effectiveDirective,e.blockedURI]));
 async function exercise() {
@@ -46,13 +50,14 @@ async function exercise() {
      activePort.onmessage=async e=>{
        try {
          const {kind,report}=e.data;
+         if(kind==='error'||kind==='unhandledrejection')errors.push('frame '+kind);
          events.push({kind,report});
          if(kind==='done'){clearTimeout(timer);resolve();return;}
          assert(["activate","revoke"].includes(kind),'wrong operation');
          const ans=await fetch('/'+kind,{method:'POST',body:key,credentials:"omit",redirect:"error",cache:"no-store"});
          assert(ans.status===204,'synthetic host operation failed');
          activePort.postMessage(kind);
-       } catch(err){reject(err)}
+       } catch(err){errors.push('port callback');reject(err)}
      };
    }
    addEventListener('message',receive);
@@ -65,18 +70,18 @@ async function exercise() {
  frame.remove();
 }
 onload=async()=>{
- let error;
- try {await exercise();await exercise()} catch(e){error=String(e)}
- await fetch('/outcome',{method:'POST',body:JSON.stringify({agent:navigator.userAgent,supported:'credentialless' in HTMLIFrameElement.prototype,results,violations,error})});
+ try {await exercise();await exercise()} catch(e){errors.push('exercise')}
+ await fetch('/outcome',{method:'POST',body:JSON.stringify({agent:navigator.userAgent,supported:'credentialless' in HTMLIFrameElement.prototype,results,violations,errors})});
 };
 </script>"""
 boot_src="""(()=>{
  const meta=document.currentScript.dataset;
  const chan=new MessageChannel();
  const tell=(kind,report)=>chan.port1.postMessage({kind,report});
+ for(const type of ['error','unhandledrejection'])addEventListener(type,()=>tell(type));
  const info={credentialless:window.credentialless,origin:window.origin};
  for(const [name,fn] of [['cookie',()=>document.cookie],['storage',()=>localStorage.length],['parent',()=>parent.document.title]]){
-  try {fn();info[name]='accessible'} catch(e){info[name]=e.name}
+  try {fn();info[name]='accessible'} catch(e){if(e.name!=='SecurityError')throw e;info[name]=e.name}
  }
  if(!info.credentialless||info.origin!=='null')throw Error('opaque context missing');
  const key=meta.key;
@@ -122,9 +127,21 @@ done=threading.Event()
 calls=[]
 loads={}
 report={}
+failures=[]
+class ProbeServer(http.server.ThreadingHTTPServer):
+    # server_close joins pending requests. Relay worker failures before checking evidence.
+    daemon_threads=False
+    def handle_error(self,request,client_address):
+        failures.append(sys.exception())
+        done.set()
+
 class Handler(http.server.BaseHTTPRequestHandler):
+    def log_error(self,*args):
+        # BaseHTTPRequestHandler otherwise logs a timed-out read/write and continues.
+        if isinstance(sys.exception(),TimeoutError): raise
+        raise AssertionError('Unexpected HTTP error')
     def log_message(self,*args):pass
-    def respond(self,code,mime,payload,headers=[]):
+    def respond(self,code,mime,payload,headers=(),*,entry=None):
         body=payload if isinstance(payload,bytes) else payload.encode()
         self.send_response(code)
         self.send_header("Content-Type",mime)
@@ -134,7 +151,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options","nosniff")
         for k,v in headers:self.send_header(k,v)
         self.end_headers()
-        self.wfile.write(body)
+        if self.wfile.write(body)!=len(body):
+            raise OSError('Incomplete response write')
+        self.wfile.flush()
+        if entry is not None:
+            calls.append(dict(entry,status=code))
     def do_POST(self):
         assert self.headers['Host']==host[8:]
         length=int(self.headers['Content-Length'])
@@ -160,27 +181,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
               ('Set-Cookie','__Host-synthetic=hostonly; Path=/; Secure; HttpOnly; SameSite=Strict')])
         if self.path=='/favicon.ico':return self.respond(204,'text/plain','')
         data={'hostCookie':'hostonly' in auth,'cookie':bool(auth),'auth':bool(hdr.get("Authorization")),'referer':bool(hdr.get("Referer")),'dest':hdr.get("Sec-Fetch-Dest"),'mode':hdr.get('Sec-Fetch-Mode')}
-        calls.append(data)
         ok=hdr['Host']==render[8:]
         if ok and self.path=='/frame':
             key=secrets.token_hex(16)
             previous=next(reversed(loads),'')
             loads[key]={'state':'fresh','used':set(),'n':len(loads)+1}
-            data.update(request='frame',n=len(loads),status=200)
+            data.update(request='frame',n=len(loads))
             attrs=''.join(' data-'+n+'="'+d+'"' for n,d in hashes_by_name.items())
             html='<!doctype html><meta charset="utf-8"><main class="title" id="view">Synthetic</main><script src="/boot/'+key+'.js" data-key="'+key+'" data-previous="'+previous+'"'+attrs+'></script>'
             return self.respond(200,'text/html',html,[
                ('Content-Security-Policy',signed),
-               ('Content-Security-Policy',"frame-ancestors "+host+"; worker-src 'none'; frame-src 'none'; object-src 'none'")])
+               ('Content-Security-Policy',"frame-ancestors "+host+"; worker-src 'none'; frame-src 'none'; object-src 'none'")],entry=data)
         if ok and self.path.startswith('/boot/') and self.path.endswith('.js'):
             key=self.path[6:-3]
             g=loads[key]
             data.update(request='boot',n=g['n'])
             if g['state']=='fresh':
                 g.update(secret=secrets.token_hex(32),state='pending')
-                data['status']=200
                 return self.respond(200,'text/javascript',boot_src.replace('HOST',host),[
-                 ('Set-Cookie','__Secure-render='+g['secret']+'; Secure; HttpOnly; SameSite=None; Partitioned; Path=/r/'+key+'/')])
+                 ('Set-Cookie','__Secure-render='+g['secret']+'; Secure; HttpOnly; SameSite=None; Partitioned; Path=/r/'+key+'/')],entry=data)
         parts=self.path.split('/')
         if ok and len(parts)==4 and parts[1]=='r' and parts[2] in loads:
             key,digest=parts[2:]
@@ -191,12 +210,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 mime,content=payloads[name]
                 assert hashlib.sha256(content).hexdigest()==digest
                 g['used'].add(digest)
-                data['status']=200
-                return self.respond(200,mime,content)
-        data['status']=403
-        self.respond(403,'text/plain','denied')
+                return self.respond(200,mime,content,entry=data)
+        self.respond(403,'text/plain','denied',entry=data)
 def verify():
-    assert not report.get('error') and report['supported'] and len(report['results'])==2
+    assert report['errors']==[], report['errors']
+    assert report['supported'] and len(report['results'])==2
     assert len(report['violations'])==2 and all(v==['frame-src',host+'/blocked-self'] for v in report['violations'])
     assert not any(c['hostCookie'] or c['auth'] or c['referer'] for c in calls)
     assert all(c.get('request') in ['frame','boot','unknown','css','bmp','js','after'] for c in calls)
@@ -219,24 +237,38 @@ def verify():
 with tempfile.TemporaryDirectory(prefix='render-',dir=here) as t:
     root=Path(t)
     ctx,spki=cert(root)
-    with http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler) as srv:
+    with ProbeServer(('127.0.0.1',0),Handler) as srv:
         srv.socket=ctx.wrap_socket(srv.socket,server_side=True)
-        server=threading.Thread(target=srv.serve_forever,daemon=True)
-        server.start()
+        srv.timeout=0.2
         port=str(srv.server_address[1])
         host,render='https://127.0.0.1:'+port,'https://localhost:'+port
-        cmd=[str(browser),'--headless=new','--no-first-run','--disable-gpu','--disable-background-networking','--no-proxy-server','--ignore-certificate-errors-spki-list='+spki,'--user-data-dir='+str(root/'profile'),host+'/']
-        proc=sp.Popen(cmd,stdout=sp.DEVNULL,stderr=sp.DEVNULL,creationflags=sp.CREATE_NO_WINDOW)
-        try:
-            success=done.wait(28)
-            receipt={'host':host,'render':render,'csp':signed,'source_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'time':dt.datetime.now(dt.timezone.utc).isoformat(),'observed':report,'requests':calls,'digest':hashes_by_name}
-            path=here/(sys.argv[1]+'.json')
-            with path.open('x',encoding='utf-8') as f: json.dump(receipt,f,indent=2)
-            print(json.dumps(report),flush=True)
-            assert success
-            verify()
-            print('PASS: two synthetic loads, 21 renderer-origin HTTPS requests, temporary bootstrap cookie, signed policy, single-use consumption and revocation',flush=True)
-        finally:
-            srv.shutdown()
-            if proc.poll() is None:proc.terminate();proc.wait(timeout=30)
-            time.sleep(4)
+        cmd=[str(browser),'--headless=new','--enable-logging=stderr','--no-first-run','--disable-gpu','--disable-background-networking','--no-proxy-server','--ignore-certificate-errors-spki-list='+spki,'--user-data-dir='+str(root/'profile'),host+'/']
+        proc=sp.Popen(cmd,stdout=sp.DEVNULL,stderr=sp.PIPE,creationflags=sp.CREATE_NO_WINDOW)
+        # Opaque frames can suppress unhandledrejection. Drain Edge diagnostics in memory only.
+        with ThreadPoolExecutor(max_workers=1) as reader:
+            output=reader.submit(proc.communicate,timeout=40)
+            try:
+                deadline=time.monotonic()+28
+                while not done.is_set() and time.monotonic()<deadline:
+                    srv.handle_request()
+            finally:
+                if proc.poll() is None:proc.terminate()
+                _,diagnostics=output.result()
+                time.sleep(4)
+    if failures:
+        raise BaseExceptionGroup('Probe request failures',failures)
+    if not done.is_set():
+        raise TimeoutError('No browser outcome')
+    verify()
+    console=[line for line in diagnostics.splitlines() if b':CONSOLE:' in line]
+    # Both known CSP denials must be observable on this Edge build.
+    blocked=sum((host+'/blocked-self').encode() in line for line in console)
+    uncaught=sum(b'Uncaught' in line for line in console)
+    if blocked!=2 or uncaught:
+        raise AssertionError(f'Edge console: {blocked} expected CSP blocks observed, {uncaught} uncaught exceptions')
+    report.update(consoleBlocks=blocked,consoleUncaught=uncaught)
+
+receipt={'host':host,'render':render,'csp':signed,'source_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'time':dt.datetime.now(dt.timezone.utc).isoformat(),'observed':report,'requests':calls,'digest':hashes_by_name}
+path=here/(sys.argv[1]+'.json')
+with path.open('x',encoding='utf-8') as f: json.dump(receipt,f,indent=2)
+print('PASS: two synthetic loads, 21 renderer-origin HTTPS requests, temporary bootstrap cookie, signed policy, single-use consumption and revocation',flush=True)
