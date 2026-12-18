@@ -240,5 +240,93 @@
       "status": 500,
       "storageError": true
     }
+  ],
+  "scope": "Resource delivery only. The unmodified signed Registry 2.1 custom sample contains an ES module. A successful byte read must still fail classic-script execution and leave the host default visible.",
+  "sequences": [
+    {
+      "case": "normal release",
+      "operations": [
+        "boot",
+        "bind",
+        "read",
+        "read",
+        "delete",
+        "delete",
+        "bind",
+        "otherFile"
+      ],
+      "statuses": [
+        200,
+        200,
+        200,
+        403,
+        204,
+        204,
+        403,
+        403
+      ]
+    },
+    {
+      "case": "retire before bind",
+      "operations": [
+        "boot",
+        "delete",
+        "bind",
+        "read"
+      ],
+      "statuses": [
+        200,
+        204,
+        403,
+        403
+      ]
+    },
+    {
+      "case": "no rebind or foreign release",
+      "operations": [
+        "boot",
+        "boot",
+        "bind",
+        "bind",
+        "foreignDelete",
+        "read"
+      ],
+      "statuses": [
+        200,
+        403,
+        200,
+        403,
+        204,
+        200
+      ]
+    },
+    {
+      "case": "bind requires bootstrap",
+      "operations": [
+        "bind",
+        "read"
+      ],
+      "statuses": [
+        403,
+        403
+      ]
+    },
+    {
+      "case": "same revision revocation",
+      "operations": [
+        "boot",
+        "bind",
+        "read",
+        "revokedRead",
+        "otherFile"
+      ],
+      "statuses": [
+        200,
+        200,
+        200,
+        403,
+        403
+      ]
+    }
   ]
 }

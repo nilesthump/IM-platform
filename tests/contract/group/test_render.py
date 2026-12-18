@@ -1,6 +1,5 @@
 """Offline binding and byte vectors. HTTPS and browser acceptance also require real hosts."""
 import base64
-from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -46,6 +45,18 @@ class SurfaceDeliveryTests(unittest.TestCase):
             self.assertEqual(list(self.paths[path]), [method])
             op = self.paths[path][method]
             self.assertEqual("requestBody" in op, method == "post")
+            names = {HOST: ["conversationId"], HOST + "/{loadId}": ["conversationId", "loadId", "requestId"],
+                     "/frame": [], BOOT: ["loadId"], READ: ["loadId", "digest"]}
+            self.assertEqual([p["name"] for p in op["parameters"]], names[path])
+            for field in op["parameters"]:
+                name = field["name"]
+                self.assertTrue(field["required"])
+                self.assertEqual(field["in"], "query" if name == "requestId" else "path")
+                value = self.vectors["bind"]["rendererHash"] if name == "digest" else (
+                    self.vectors["conversationId"] if name == "conversationId" else self.vectors["bind"][name])
+                check_schema(value, field["schema"])
+                with self.assertRaises(HTTP["Invalid"]):
+                    check_schema(value + "0", field["schema"])
             if method == "get":
                 self.assertEqual(op["servers"], [{"url": "https://renderer.invalid"}])
                 self.assertEqual(op["security"], [{"renderProof": []}] if path == READ else [])
@@ -105,7 +116,7 @@ class SurfaceDeliveryTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(HTTP["Invalid"]):
                 check_schema({**bind, **change}, schema)
         for key in bind:
-            missing = deepcopy(bind)
+            missing = bind.copy()
             del missing[key]
             with self.subTest(key=key), self.assertRaises(HTTP["Invalid"]):
                 check_schema(missing, schema)
@@ -143,3 +154,27 @@ class SurfaceDeliveryTests(unittest.TestCase):
                 statuses.add(status)
         self.assertEqual(changed, set(current))
         self.assertEqual(statuses, {200, 403, 500})
+
+    def test_per_load_lifecycle(self):
+        # One issued ID per vector. The second file remains unread when the first is consumed.
+        for case in self.vectors["sequences"]:
+            with self.subTest(case=case["case"]):
+                state, used, statuses = "issued", set(), []
+                for step in case["operations"]:
+                    self.assertIn(step, {"boot", "bind", "delete", "foreignDelete", "revokedRead", "read", "otherFile"})
+                    status = 403
+                    if step == "boot" and state == "issued":
+                        state, status = "booted", 200
+                    elif step == "bind" and state == "booted":
+                        state, status = "bound", 200
+                    elif step == "revokedRead":
+                        state = "retired"
+                    elif step in ("delete", "foreignDelete"):
+                        status = 204
+                        if step == "delete":
+                            state = "retired"
+                    elif step in ("read", "otherFile") and state == "bound" and step not in used:
+                        used.add(step)
+                        status = 200
+                    statuses.append(status)
+                self.assertEqual(statuses, case["statuses"])
