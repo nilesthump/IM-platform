@@ -49,3 +49,22 @@ LOOP1-PLUGIN-UI-001 本阶段的产品提交为 `87492c50427fd942879e7abba21ea6d
 [Go](go-edge-02.json) 与 [Java](java-edge-02.json) 都使用 Edge 159。每端独立登记一个新签名的经典脚本 1.1.1，与原样保留的 1.1.0 模块样包分别加载。经典脚本验证不可访问父文档、Cookie 和本地存储，检查实际 CSS 颜色和位图尺寸，并在同一框架重取脚本收到失败。两端均观察到加载成功、重放被拒和释放。旧模块样包均触发一次预期的语法错误、失败通知及释放。用独立 HTTPS 用例确认每种资源的字节、响应码、缓存与授权边界。探针未实现 Chat、用户选择、完整的端侧预检或 GUI，不能证明三端宿主验收。
 
 实现、验证和收据由 /root 整合。当前主目录既有文件归原所有者。提交后按任务卡所列路径独立记录常规审查、错误专项、候选和实际主线 CI 以及主目录同步。
+
+## 4193da9e 的独立审查及修复
+
+/root/reads_regular 对 29 个文件作常规审查，复现 R1 和 R2，结论 FAIL。未推送此候选。原始外部报告 `regular-4193da9e8786be0900a4a2be1bc6ac97fdb4538b.json` 位于任务卡所列目录，SHA-256 为 `d53466bcf4f377eb4d886658999f3fc2d49408180e3bbf7f905151486259a852`。首次 TLS 启动健康检查失败，两次以完整证书校验重跑复现。审查运行 `R-UI-READS-REGULAR-4193da9e` 结构验证通过。
+
+R1 为 Java 处理历史读取畸形查询时，创建 URI 抛错，导致 500 和日志回显。R2 为应用站点对加载和释放路径的重复斜杠分别重定向或反射路径。/root/reads_fix 在 `bc2151306decb898dffe5735c560dbcdde3e035d` 修复，补充两后端通过真实 TLS 路径的拒绝、关联、无缓存、日志和无状态变化检查。
+
+首次修复在扩展检查中仍出现路径前缀和重复坏字段的差异，修复人进一步统一了两端行为。R-UI-FIX-4193-1219 事件 97、99 分别通过额外路径探针与四套专项。复测使用同一工作树、测试项目归属和 Recorder。事件 284 运行时源文件仍有变动，仅以事件 295 的完整复测作为修复后的 parity 记录。启动前和修复提交后均核对本阶段 29 个文件的原字节，清单摘要为 `1843ff7ceb2b5a224f2671558a26df32cde60b067fe92f3862b602ecb8d2a463`。完整 parity 重新执行，另见 [Go 浏览器](go-edge-04.json) 与 [Java 浏览器](java-edge-04.json)。对修复后的最终提交重新进行常规和错误专项两项独立审查。以上本地和先前审查结论均不能授权推送。
+
+| 事件 | 命令 | 退出码 | 毫秒 |
+| --- | --- | --- | --- |
+| 295 | `python -Xutf8 -B tests/e2e/parity.py` | 0 | 631328 |
+| 296 | `python -Xutf8 -B $D/edge.py go go-edge-04` | 0 | 41266 |
+| 300 | `python -Xutf8 -B $D/edge.py java java-edge-04` | 0 | 78766 |
+| 301 | `python -Xutf8 -B tools/verify_frozen_architecture.py` | 0 | 344 |
+| 303 | `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 0 | 3594 |
+| 305 | `python -Xutf8 -B -m unittest discover -s tests/architecture` | 0 | 55093 |
+| 307 | `python -Xutf8 -B -m unittest discover -s tests/contract/group` | 0 | 46531 |
+| 310 | `go -C backend/go test ./...` | 0 | 5297 |

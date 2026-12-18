@@ -125,6 +125,8 @@ PR128 已完成[双后端产品验收与同步](../../progress/evidence/LOOP1-PL
 
 本轮本地产品 `87492c50427fd942879e7abba21ea6d6389fe89c` 在同一工作树完成。首次架构卡片标记和拒绝文案差异已修复，双端 parity、实际 Edge、全量架构和恢复检查通过，运行命令、耗时、跳过与风险见验证记录。当前切片候选的常规审查和独立错误专项以同一最终提交的外部收据为准，缺失即未通过，合入前禁止据本地结果推送。三端 Chat、端侧隔离、同修订实时撤回、真实界面及独立 Architect 验收均待完成。
 
+首次常规独立审查 4193da9e FAIL，未推送。/root/reads_fix 在 `bc2151306decb898dffe5735c560dbcdde3e035d` 修复 R1 畸形查询和 R2 非规范路由，双端 TLS 和 Edge 全部重跑。沿用已同步的 PR131 恢复点。新提交须重新取得独立常规与错误专项 PASS。
+
 # Next Action
 
 按本阶段最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/delivery/release/` 核验 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。先常规独立审查，再由另一新审查人完成错误专项。两项通过后才可推送。核实候选 push、PR、受保护合入、实际 main 的适用作业与步骤及主目录安全同步。缺失时先完成缺失环节。

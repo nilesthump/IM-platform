@@ -3,3 +3,5 @@
 2026-12-19，LOOP1-PLUGIN-UI-001，active，S4 OPEN。已同步恢复点为 [PR131 审计](../evidence/LOOP1-PLUGIN-UI-001/delivery/pr131-main-audit.json) 的 `a242a1d6b890f9d45751ee554a3c84ba2d733dd4`。后续在 `task/LOOP1-PLUGIN-UI-001` 的 `H:/.codex/worktrees/u/IM-platform` 继续。
 
 [本地产品核验](../evidence/LOOP1-PLUGIN-UI-001/delivery/verification.md)覆盖 `87492c50427fd942879e7abba21ea6d6389fe89c`，包括混合历史页面、受限 TLS 资源读取、真实 Edge 成功与失败两类加载。未涉及新表或签名格式。恢复时按任务卡核验最终提交、两项独立审查及实际主线验收和安全同步回执，缺失时保留 active。三端实际 Chat 宿主和截图审批尚未完成。
+
+首次常规审查 4193da9e 未通过。修复提交 `bc2151306decb898dffe5735c560dbcdde3e035d` 已完整复测，最终双审和主线验收须另行核实。

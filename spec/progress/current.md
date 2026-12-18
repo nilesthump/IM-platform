@@ -19,6 +19,8 @@ Coordinator: /root
 
 [本轮本地验证](evidence/LOOP1-PLUGIN-UI-001/delivery/verification.md)绑定产品 `87492c50427fd942879e7abba21ea6d6389fe89c`。历史页、绑定、逐文件读取、撤权、重放拒绝及启动模块失败均经双端真实入口核验。
 
+首次独立常规审查 4193da9e 因 R1、R2 失败。修复 `bc2151306decb898dffe5735c560dbcdde3e035d` 复验通过，等待新提交的独立常规和错误专项。
+
 ## Current Blockers
 
 本阶段须核对最终 SHA 的常规与错误专项审查、受保护集成、实际 main 验收和安全同步。三端 Chat 和界面审批待完成。
