@@ -100,9 +100,13 @@ PR128 已完成[双后端产品验收与同步](../../progress/evidence/LOOP1-PL
 
 [原型](../../progress/evidence/LOOP1-PLUGIN-UI-001/prototype/report.md) · [Registry 2.1 冻结](../../progress/evidence/LOOP1-PLUGIN-UI-001/freeze/verification.md) · [双后端接入](../../progress/evidence/LOOP1-PLUGIN-UI-001/registry21/acceptance.md) · [本轮批准](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation/approval.md)
 
+[三项批准与本地验收](../../progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/verification.md) · [ADR-0020](../../architecture/decisions/ADR-0020-surface-delivery-and-history.md)
+
 # Handoff
 
 分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。上个稳定点为已接受的 PR130 实际 main `5a4ade7b23806b43134b8e212b7425e1194706a4`。/root 协调整合，主目录原有变动保持原所有权。PR130 常规与错误专项均通过，双后端 HTTPS 各 20 项通过，Android 37 仅完成 DEX，未完成整机 APK。任务 active，S4 OPEN。
+
+冻结实现 `8b699b4599cedb06f134762235f68d6ef53b76b1` 已通过本地验证。全量架构无违规，架构单测 101 项通过、1 项既有跳过，群组与历史、受限读取等 42 项契约测试和 4 项 Sync 单测通过。两轮 Edge 合成测试覆盖 42 次渲染请求。未验证生产宿主与完整 APK。
 
 # Next Action
 

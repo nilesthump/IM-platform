@@ -17,18 +17,20 @@ Coordinator: /root
 
 [PR130 整合收据](evidence/LOOP1-PLUGIN-UI-001/host-freeze/pr130-main-audit.json)确认共享 TypeScript 和 Android Kotlin 的制品验签与撤权处理已通过双审、托管 CI 和主目录同步。两端实际 HTTPS 各 20 项通过。
 
+冻结实现 `8b699b4599cedb06f134762235f68d6ef53b76b1` 已通过本地验证。全量架构无违规，架构单测 101 项通过、1 项既有跳过，群组与历史、受限读取等 42 项契约测试和 4 项 Sync 单测通过。两轮 Edge 合成测试覆盖 42 次渲染请求。未验证生产宿主与完整 APK。
+
 ## Current Blockers
 
 三项前置决定已获批准。冻结验收之前不新增生产依赖、提供受限资源或改变历史消息读取。
 
 ## Verification
 
-- Command: `python -Xutf8 -B tests/clients/group/verify.py`
-  - Result: Web 与 Desktop 共用的 TypeScript 验包及群回归通过。Edge 159 两种包通过，另在真实 Go 与 Java HTTPS 各完成 20 项 SDK 检查。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/preflight.md`
+- Command: `python -Xutf8 -B -m unittest discover -s tests/contract/group`
+  - Result: 42 项通过。两项新读取契约通过离线验证。真实双后端在冻结接受后验证。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/verification.md`
 - Command: `python -Xutf8 -B ci/check_architecture.py --scope all --json`
-  - Result: 无违规。架构用例通过 98，跳过 1。Android 34 明确拒载，37 通过 DEX 验签，设备测试细节见记录。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/preflight.md`
+  - Result: 无违规。冻结正文、谱系和受限直接依赖检查通过。控制面 Acceptance 通过。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/verification.md`
 
 ## Changed Files or Migrations
 
@@ -50,11 +52,11 @@ Android 37 图形故障后仅有独立 DEX 验签通过。未验证整机、脚�
 
 ## Latest Checkpoint
 
-`spec/progress/checkpoints/2026-12-18-ui-host.md`
+`spec/progress/checkpoints/2026-12-18-ui-delivery.md`
 
 ## Uncommitted Changes / Ownership
 
-/root 负责本轮证据、交接和整合。主目录原有改动归原所有者，保留原分支和索引。
+/root/history_scope 负责历史契约，/root/win_scope 负责依赖与冻结守卫，/root 负责其余本轮变更和整合。主目录原有改动归原所有者，保留原分支和索引。
 
 ## Architecture Conflicts / ACP / ADR
 
