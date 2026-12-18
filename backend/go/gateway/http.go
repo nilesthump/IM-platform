@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nats-io/nats.go"
 	"im-platform/backend/go/shared"
+	"log"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -54,8 +55,18 @@ func NewHandler(db *pgxpool.Pool, key []byte, nc *nats.Conn, coreURL string) (ht
 	if err != nil {
 		return nil, err
 	}
-	proxy := httputil.NewSingleHostReverseProxy(u)
-	m.Handle("/v1/", proxy)
+	m.Handle("/v1/", httputil.NewSingleHostReverseProxy(u))
+	// Keep the standard proxy error and empty 502 on Core transport failure.
+	// These routes require no-store even when Core cannot supply headers.
+	delivery := httputil.NewSingleHostReverseProxy(u)
+	delivery.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, err error) {
+		log.Printf("http: proxy error: %v", err)
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusBadGateway)
+	}
+	m.Handle("/v1/conversations/{conversationId}/messages/{messageId}/plugin-history", delivery)
+	m.Handle("/v1/groups/{conversationId}/presentation/loads", delivery)
+	m.Handle("/v1/groups/{conversationId}/presentation/loads/{loadId}", delivery)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		site := r.Header.Values("X-IM-Render-Site")
 		path := r.URL.Path
@@ -70,6 +81,6 @@ func NewHandler(db *pgxpool.Pool, key []byte, nc *nats.Conn, coreURL string) (ht
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}
-		proxy.ServeHTTP(w, r)
+		delivery.ServeHTTP(w, r)
 	}), nil
 }

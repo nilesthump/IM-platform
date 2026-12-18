@@ -7,6 +7,7 @@ import http.client
 import json
 import os
 import re
+import secrets
 import socket
 import subprocess
 import time
@@ -70,6 +71,36 @@ def request(port, context, path, headers, *, site="render.localhost", method="GE
                 if not (response.status == 200 and path.startswith("/boot/")):
                     check("Set-Cookie" not in response.headers, "unexpected cookie")
                 return response.status, response.headers, data
+
+
+def exercise_outages(profile, port, context, compose):
+    """Run last. Stop only this temporary project's upstream services before cleanup."""
+    fixture = json.loads((ROOT / "contracts/fixtures/registry/render.json").read_text(encoding="utf-8"))
+    group, message, rid = request_id(), request_id(), request_id()
+    load, proof, bearer, digest = (secrets.token_hex(32) for _ in range(4))
+    markers = (group, message, rid, load, proof, bearer, digest)
+    payload = dict(fixture["bind"], loadId=load, requestId=rid, rendererHash=digest)
+    loads = f"/v1/groups/{group}/presentation/loads"
+    history = f"/v1/conversations/{group}/messages/{message}/plugin-history?requestId={rid}"
+    auth = {"Authorization": "Bearer " + bearer}
+    files = {**SCRIPT, "Cookie": "__Secure-im-render=" + proof}
+    for role in ("core", "gateway"):
+        compose("stop", role + "-" + profile)
+        for method, path, headers, body in (
+            ("GET", "/frame", NAV, None),
+            ("GET", f"/boot/{load}.js", SCRIPT, None),
+            ("GET", f"/r/{load}/{digest}", files, None),
+            ("GET", history, auth, None),
+            ("POST", loads, {**auth, "Content-Type": "application/json"}, json.dumps(payload).encode()),
+            ("DELETE", f"{loads}/{load}?requestId={rid}", auth, None),
+        ):
+            site = "localhost" if path.startswith("/v1/") else "render.localhost"
+            status, response, raw = request(port, context, path, headers, site=site, method=method, body=body)
+            check(all(s not in str(response) for s in markers), "outage leaked request data in headers")
+            check(status == 502 and not raw, f"{role} unavailable, expected empty 502, got {status}")
+        logs = compose("logs", "--no-color", "tls-" + profile, "gateway-" + profile)
+        check(all(s.encode() not in logs for s in markers), "outage leaked request data")
+        print(f"PASS {profile} TLS six uncached, empty failures with {role} stopped", flush=True)
 
 
 def release(port, context, loads, token, load_id):
