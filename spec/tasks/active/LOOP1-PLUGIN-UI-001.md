@@ -102,6 +102,8 @@ PR129 的双后端验收已结束。当前按 §6.1 和 SRC-01 至 SRC-07 限于
 
 [预检与实测](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/preflight.md)记录命令、返回码、时长及已知问题。共享模块通过 Edge 和两端 HTTPS 验证，Android 34 缺能力时拒载，Android 37 独立 DEX 通过验签。尚未连接 Chat、执行包内脚本或完成历史 PLUGIN 回退。Windows 直接依赖、Web 资源交付和历史读取的受影响部分为 BLOCKED_BY_ARCHITECTURE。
 
+首次常规独立审查发现同步取消回调可恢复已退役结果，候选 `7495c062` 未通过。/root/sdk_fix 在 `3dd40049bbf5cf52ef1f1b9259122147089eea31` 修复请求归属并补回归。以新提交重审，逐项核对两份审查及整合结果。
+
 # Next Action
 
 本阶段按分支最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/host/release/` 查验 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。常规独立审查、另一新审查人的错误专项均通过后才推送，核对候选 push、PR、受保护合入、实际 main 的适用作业与步骤及主目录安全同步。缺失时先完成缺失环节。

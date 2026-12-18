@@ -19,6 +19,8 @@ Coordinator: /root
 
 Android 提交 `11ee7a79b8acb89f0faaaa538554a372d057c381` 和共享 SDK 提交 `4d60d52c0cf1d82d0f1c9b5154f5a20d643d4ed6` 完成了两类纯 UI 包的加载前校验与同修订撤权检查。
 
+首次常规独立审查发现同步取消回调可恢复已退役结果，候选 `7495c062` 未通过。/root/sdk_fix 在 `3dd40049bbf5cf52ef1f1b9259122147089eea31` 修复请求归属并补回归。以新提交重审，逐项核对两份审查及整合结果。
+
 ## Current Blockers
 
 [三项最小问题](evidence/LOOP1-PLUGIN-UI-001/host/preflight.md)涉及独立控件依赖、受限脚本来源和历史读取。未接入真实 Chat，没有新界面或截图结论。
