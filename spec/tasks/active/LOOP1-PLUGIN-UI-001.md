@@ -9,8 +9,7 @@ gate: S4
 
 # Goal
 
-Web、Desktop 和 Android 宿主应能在授权区域呈现声明式 UI 和获准的自定义 Render Bundle。PR128 已在 Go 和 Java Core 接入群快照与群主更新。本切片从两端真实群快照取回两类签名制品，验证同修订下成员资格和实例权限独立变化的效果，核对三端接入条件。
-
+Web、Desktop 和 Android 宿主应能在授权区域呈现声明式 UI 和获准的自定义 Render Bundle。本轮接续 PR129。将群快照与逐人实际资格关联，在 Web/Desktop 共用 TypeScript 与 Android Kotlin 宿主分别复验两类纯 UI 制品。在加载边界验证同修订撤权、显式默认与资源限制。独立脚本视图、整机 UI 和历史消息需分别实测，预检通过不能授予执行权限。
 
 # Inputs
 
@@ -24,7 +23,11 @@ Web、Desktop 和 Android 宿主应能在授权区域呈现声明式 UI 和获�
 
 # Technology Authorization
 
-按 §3.2、§8.2、§11 和 ADR-0014、0019，沿用现有 Go HTTP、pgx、Java Spring MVC、Spring JDBC、Jackson 与 PostgreSQL。两种 Core 负责群授权、配置、回执、Sync 及 Outbox 事务。Java Gateway 负责代理已批准的路由。
+client_language: TypeScript
+client_language: Kotlin
+client_runtime: Android
+
+§6.1、§8.1–8.2、§10–11、ADR-0005、0016、0019 已批准共享 TypeScript 插件 SDK 和等价 Kotlin 适配。只用系统加密、内建语言库和既有客户端解析器。不开新脚本通道或原生依赖。
 
 # Dependencies
 
@@ -32,22 +35,32 @@ PR127 实际 main `8c07061f7a073aa7418f9a4f9705e1c63ac7593f` 已通过独立双�
 
 PR128 已完成[双后端产品验收与同步](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/pr128-main-audit.json)，本轮在相同 HTTPS 入口验证。
 
+[PR129 制品与同修订撤权验收](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/pr129-main-audit.json)确认已安全同步至 `597759fc13589aa32964ab6731b5073dd7987f38`。
+
 # Allowed Paths
 
 - spec/tasks/active/LOOP1-PLUGIN-UI-001.md
 - spec/progress/current.md
-- spec/progress/checkpoints/2026-12-12-ui-presentation-core.md
-- spec/progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/**
-- backend/go/core/http.go
-- backend/go/core/presentation.go
-- backend/go/core/registry.go
-- backend/java/gateway/auth/Gateway.java
-- backend/java/core/auth/CoreAuth.java
-- backend/java/core/im/Presentation.java
-- tests/e2e/go_tls_messaging.py
-- tests/e2e/presentation_tls.py
+- spec/progress/checkpoints/2026-12-18-ui-host.md
+- spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/**
+- clients/shared/plugin-sdk/package.json
+- clients/shared/plugin-sdk/src/preflight.ts
+- clients/shared/plugin-sdk/src/surface.ts
+- clients/shared/protocol-sdk/src/send/wire.ts
+- clients/mobile/app/src/main/kotlin/im/platform/client/plugin/Preflight.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/plugin/Surface.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/send/Wire.kt
+- clients/mobile/app/src/androidTest/kotlin/im/platform/client/plugin/SurfaceChecks.kt
+- clients/mobile/app/src/androidTest/kotlin/im/platform/client/ui/GuiInstrumentation.kt
+- clients/mobile/app/build.gradle.kts
+- tests/clients/group/verify.py
+- tests/clients/group/surface.cjs
 
-上述 `allowed_paths` 按 SRC-01 至 SRC-07 限定为 Core 接入、Java Gateway 路由、双后端 HTTPS 实测及任务交接。
+PR129 的双后端验收已结束。当前按 §6.1 和 SRC-01 至 SRC-07 限于宿主取用与复验、严格 JSON 解析的按需扩展及对应真实制品测试。Android 构建配置只可用于把权威向量提供给测试包。不得变更 WSS 既有解析语义、引入依赖或修改后端。
+
+# GUI 验收矩阵
+
+本阶段不改界面。后续界面接入需在修改前列明入口文件。Web 在真实浏览器、Desktop 在 Windows Tauri、Mobile 在 Android Studio 模拟器，从 Chat 打开受控群。逐端截图记录默认、已授权、撤权、显式默认、重连和异常，覆盖 Cold AI、Warm Creative、受影响的极值布局。保留历史消息与发送栏，脚本须独立验证隔离和释放。原始截图、SHA/构建和重现清单、Architect 决定在 `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/<平台>/<候选>/`。不以本轮预检代替运行截图、独立审批或 S4 验收。
 
 # Error Handling Review
 
@@ -65,6 +78,8 @@ PR128 已完成[双后端产品验收与同步](../../progress/evidence/LOOP1-PL
 8. 在两端真实 HTTPS 入口验证版本和用途绑定、同修订撤权、资格隔离、角色与会话、并发更新及回执重放、事务故障与全部有效成员的 Sync 和 Outbox。
 9. 逐一选择声明式、自定义包。按当前群快照的版本、用途和摘要获取已登记的签名包。撤销一名成员的取包资格后，原 URL 应返回 403，同修订只向该成员返回空呈现。单独撤回实例呈现权后，已有取包资格不能使呈现生效。
 
+10. 读取同一契约向量。按本端资格复核确定包哈希、签名、文件及资源、清单、API、插槽、权限、CSP 和入口。声明式只输出有界文字结构。自定义只校验，不在宿主执行。测试空选择、篡改、同修订撤权、旧结果和缺少系统验签能力时的实际拒绝。
+
 # Forbidden
 
 不改已发布的 v1、Registry 2.0、历史迁移、签名、既有 ACK 和权限语义。不把原型当作产品或以试验格式签发真实授权。不扩大 Web 存储、不放开宿主凭据、顶层导航、原生接口、任意网络或跨空间访问。基础 IM、生命周期及 S4 Gate 不在当前切片内。
@@ -75,7 +90,7 @@ PR128 已完成[双后端产品验收与同步](../../progress/evidence/LOOP1-PL
 
 # Verification
 
-运行 `go -C backend/go test ./...`、`python -Xutf8 -B tests/e2e/parity.py`、`tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`、`python -Xutf8 -B tools/verify_frozen_architecture.py`、`python -Xutf8 -B ci/check_architecture.py --scope all --json`、`python -Xutf8 -B contracts/http/verify-group.py`、`pwsh -NoProfile -File contracts/http/verify-auth-user-friend.ps1`、`python -Xutf8 -B -m unittest discover -s tests/contract/group -v`、`node contracts/plugin-api/verify-registry.mjs`、`python -Xutf8 -B contracts/plugin-api/verify-instance-grants.py` 和 PostgreSQL 16 上 DB_TEST_ENABLE=1 的 `python -Xutf8 -B -m unittest discover -s tests/database -v`。
+运行 `python -Xutf8 -B tools/verify_frozen_architecture.py`、`python -Xutf8 -B ci/check_architecture.py --scope all --json`、`python -Xutf8 -B -m unittest discover -s tests/architecture`、`node contracts/plugin-api/verify-registry.mjs`、`python -Xutf8 -B contracts/http/verify-group.py`、`python -Xutf8 -B tests/clients/group/verify.py`、`python -Xutf8 -B tools/verify_client_send.py --scope shared`、`python -Xutf8 -B tools/verify_client_sync.py --scope shared`、Android 客户端和测试构建、Android Studio 模拟器真实验签及拒绝向量、`tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`。
 
 # Evidence
 
@@ -83,14 +98,8 @@ PR128 已完成[双后端产品验收与同步](../../progress/evidence/LOOP1-PL
 
 # Handoff
 
-PR128 的[整合收据](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/pr128-main-audit.json)确认双后端产品已合入并同步到 `19618ce15a5569dc65f36c3e4103f0625ee22d4e`。这是本轮已验收基线。分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。任务 active，S4 OPEN。
-
-/root/group_artifact 提交 `f2562c978464d5c1063272f7ee8ed036ee3d02de`，在两端真实 HTTPS 入口分别验证两类签名包、成员撤权和实例呈现权限撤销。/root 负责[本地复验与宿主输入核对](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/artifact-reads.md)、交接与整合。完整 parity 复跑通过。测试工具首次缺 WABT，未修改产品、契约或迁移。主目录原有未提交变动归原所有者。
-
-Windows 脚本宿主直接依赖处于 `BLOCKED_BY_ARCHITECTURE`。是否批准仅为独立 WebView2 控件创建、隔离、释放直接引用已锁定的 webview2-com 0.39.1 和 windows 0.62.2？ADR-0019 的控件授权保留 §6.1 的具体依赖约束。Android 34 验签能力和历史插件内容限制见复验记录。
+已接受基线为 PR129 实际 main `597759fc13589aa32964ab6731b5073dd7987f38`。分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。任务 active，S4 OPEN。/root 负责协调与共享 SDK，主目录的原有变动归原所有者。Windows 独立控件的直接依赖仍 BLOCKED_BY_ARCHITECTURE，详见[边界与最小问题](../../progress/evidence/LOOP1-PLUGIN-UI-001/presentation-core/artifact-reads.md)。
 
 # Next Action
 
-本轮为 UI 任务的双后端取包与撤权验证。按最终提交 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/release/` 查收 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`。依次核对独立常规审查、另一位新审查人的错误处理专项、适用的候选及实际 main 作业与步骤、受保护合入和主目录同步。缺一项先补该环节。当前提交不预写独立通过结论。
-
-继续同一 active 任务。客户端生产路径未在当前切片开放。先确认三端切片的精确文件和 GUI 证据矩阵。Windows 直接绑定须有 Human 决定并完成冻结验收。按端检查签名、同修订撤权、默认优先、隔离和历史文本回退。Web 选择只驻内存。
+本阶段按分支最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/host/release/` 查验 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。常规独立审查、另一新审查人的错误专项均通过后才推送，核对候选 push、PR、受保护合入、实际 main 的适用作业与步骤及主目录安全同步。缺失时先完成缺失环节。
