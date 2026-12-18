@@ -19,9 +19,7 @@ Coordinator: /root
 
 [本轮本地验证](evidence/LOOP1-PLUGIN-UI-001/delivery/verification.md)绑定产品 `87492c50427fd942879e7abba21ea6d6389fe89c`。历史页、绑定、逐文件读取、撤权、重放拒绝及启动模块失败均经双端真实入口核验。
 
-首次独立常规审查 4193da9e 因 R1、R2 失败。修复 `bc2151306decb898dffe5735c560dbcdde3e035d` 复验通过，等待新提交的独立常规和错误专项。
-
-第二轮独立常规审查 2c1382af 因 R3、R4 失败。修复 `dd378f822eb78d08ab04dedfaa7d991b214e871e` 复验通过，等待新提交的独立常规和错误专项。
+两轮常规审查发现 R1 至 R4，已复验修复。第三轮 dded5657 常规 PASS，错误专项 FAIL，未推送。旧 Edge 记录不能证明重放返回 403 或排除晚到异常。/root/edge_fix 在 `586246c01c52dd3ec9353f9ab4b35a287bf5d5db` 修复 E1 至 E3 并复验。最终候选须重新双审。
 
 ## Current Blockers
 
