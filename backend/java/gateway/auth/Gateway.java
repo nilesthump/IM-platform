@@ -100,13 +100,14 @@ public class Gateway implements WebSocketConfigurer,DisposableBean {
         return new EncodedSlashSegment("/v1/conversations/[^/]+/registry/[^/]+/[^/]+");
     }
     @RequestMapping("/__infra/health") public String health(){return "profile=java role=gateway";}
-    @RequestMapping({"/v1/auth/**","/v1/users/**","/v1/friends","/v1/friends/*","/v1/groups","/v1/groups/*/members","/v1/groups/*/presentation","/v1/conversations","/v1/sync/user","/v1/sync/conversation","/v1/registry/artifacts","/v1/conversations/*/registry/*/*","/v1/conversations/*/messages/*/plugin-history"})
+    @RequestMapping({"/v1/auth/**","/v1/users/**","/v1/friends","/v1/friends/*","/v1/groups","/v1/groups/*/members","/v1/groups/*/presentation","/v1/conversations","/v1/sync/user","/v1/sync/conversation","/v1/registry/artifacts","/v1/conversations/*/registry/*/*"})
     public ResponseEntity<byte[]> proxy(HttpServletRequest r)throws IOException,InterruptedException {
         return forward(r, r.getQueryString(), List.of("Authorization", "Cookie", "Content-Type"));
     }
 
-    @RequestMapping({"/frame", "/boot/**", "/r/**", "/v1/groups/*/presentation/loads", "/v1/groups/*/presentation/loads/*"})
-    public ResponseEntity<byte[]> surface(HttpServletRequest r) throws InterruptedException {
+    @RequestMapping({"/frame", "/boot/**", "/r/**", "/v1/groups/*/presentation/loads", "/v1/groups/*/presentation/loads/*",
+                     "/v1/conversations/*/messages/*/plugin-history"})
+    public ResponseEntity<byte[]> delivery(HttpServletRequest r) throws InterruptedException {
         boolean renderer = !r.getRequestURI().startsWith("/v1/");
         if (renderer && (!Collections.list(r.getHeaders("X-IM-Render-Site")).equals(List.of("1"))
                 || !r.getMethod().equals("GET") || r.getQueryString() != null))
@@ -114,9 +115,9 @@ public class Gateway implements WebSocketConfigurer,DisposableBean {
         try {
             String query = r.getQueryString();
             if (query != null) {
-                // HttpClient drops a bare '?'. Keep even an empty query invalid for Core.
-                // Encode literal '%' and '#' that would otherwise break or truncate the URI.
-                query = query.isEmpty() ? "=" : query.replaceAll("%(?![0-9a-fA-F]{2})", "%25").replace("#", "%23");
+                // Preserve a bare '?' and malformed fields for Core validation and requestId correlation.
+                // Literal '%' and '#' would otherwise break or truncate the URI before validation.
+                query = query.isEmpty() ? "invalid" : query.replaceAll("%(?![0-9a-fA-F]{2})", "%25").replace("#", "%23");
             }
             if (renderer) return forward(r, query, List.of("X-IM-Render-Site",
                     "Sec-Fetch-Mode", "Sec-Fetch-Dest", "Cookie", "Authorization", "Range"));
@@ -125,7 +126,7 @@ public class Gateway implements WebSocketConfigurer,DisposableBean {
                     : List.of("Authorization", "Cookie", "Content-Type", "Range"));
         } catch (IOException failure) {
             // Do not dispatch an upstream failure to the default error page, which includes the URI.
-            org.slf4j.LoggerFactory.getLogger(Gateway.class).error("Surface transport failed", failure);
+            org.slf4j.LoggerFactory.getLogger(Gateway.class).error("Plugin delivery transport failed", failure);
             return ResponseEntity.status(502).header("Cache-Control", "no-store").build();
         }
     }

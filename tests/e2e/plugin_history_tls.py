@@ -10,7 +10,7 @@ HISTORY = json.loads((Path(__file__).resolve().parents[2] /
                       "contracts/fixtures/sync-plugin/history.json").read_text(encoding="utf-8"))
 
 
-def exercise(profile, exchange, call, sql, users, tokens, registration, login_input):
+def exercise(profile, exchange, call, sql, users, tokens, registration, login_input, compose):
     # Use a separate account so logout and both message streams leave the WSS pair intact.
     signup = dict(registration["request"]["body"], username="history" + uuid.uuid4().hex)
     status, registered = call("POST", "/v1/auth/register", signup)
@@ -97,6 +97,15 @@ def exercise(profile, exchange, call, sql, users, tokens, registration, login_in
         reject(exchange("GET", target, None, body), 400, "VALIDATION_FAILED")
     for suffix in ("", "?requestId=" + invalid, query + "&requestId=" + rid):
         reject(exchange("GET", endpoint + suffix), 400, "VALIDATION_FAILED", None)
+    marker = "invalid-history-" + uuid.uuid4().hex
+    for suffix, expected in (("?", None), ("?requestId=%", None), (query + "&bad=%", rid),
+                             (query + "&requestId=%", rid), (query + "&requestId=;", rid),
+                             ("?requestId=invalid&requestId=" + rid, rid),
+                             ("?" + marker + "=%&requestId=" + rid, rid)):
+        result = reject(exchange("GET", endpoint + suffix), 400, "VALIDATION_FAILED", expected)
+        check(marker not in json.dumps(result), "history query reflected")
+    logs = compose("logs", "--no-color", "tls-" + profile, "gateway-" + profile, "core-" + profile)
+    check(marker.encode() not in logs, "history query in logs")
     reject(exchange("GET", endpoint + query), 401, "AUTH_REQUIRED")
 
     def page(request):

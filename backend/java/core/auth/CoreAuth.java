@@ -152,13 +152,15 @@ public class CoreAuth {
     }
 
     private ResponseEntity<?> pluginHistory(HttpServletRequest request) throws java.io.IOException {
-        String id=request.getParameter("requestId");
-        boolean correlated=Groups.validId(id) && request.getParameterValues("requestId").length==1;
-        if(correlated) request.setAttribute("im.correlation",id);
+        // Repeated fields still fail below. Only one valid UUID can correlate the error.
+        String[] ids=request.getParameterValues("requestId");
+        var valid=ids==null ? List.<String>of() : Arrays.stream(ids).filter(Groups::validId).toList();
+        String id=valid.size()==1 ? valid.getFirst() : null;
+        if(id!=null) request.setAttribute("im.correlation",id);
         var path=request.getRequestURI().split("/");
         String conversation=java.net.URLDecoder.decode(path[3],StandardCharsets.UTF_8);
         String message=java.net.URLDecoder.decode(path[5],StandardCharsets.UTF_8);
-        if(!correlated || request.getQueryString().contains("&") || !Groups.validId(conversation) || !Groups.validId(message) ||
+        if(id==null || request.getQueryString().contains("&") || !Groups.validId(conversation) || !Groups.validId(message) ||
             request.getInputStream().read()!=-1 || Collections.list(request.getHeaders("Authorization")).size()>1)
             throw invalid("History request is invalid.");
         String token=bearer(request);

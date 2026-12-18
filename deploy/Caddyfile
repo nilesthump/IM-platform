@@ -26,6 +26,19 @@ https://localhost {
 		path /v1/groups/*/presentation/loads/*
 	}
 	request_header @release -Content-Type
+	# Match the decoded path even with dot segments before /v1, then require
+	# the original route spelling. Core validates IDs and query fields.
+	# An encoded slash in a legacy Registry version remains data, not a route.
+	@loadAlias {
+		expression `{http.request.uri.path}.matches('(?i)/groups[/;].*/loads')`
+		not expression `method('GET') && {http.request.orig_uri}.matches('^/v1/conversations/[^/?]+/registry/[^/?]+/[^/?]+([?].*)?$')`
+		not expression `method('POST') && {http.request.orig_uri}.matches('^/v1/groups/[A-Za-z0-9_-]+/presentation/loads([?].*)?$')`
+		not expression `method('DELETE') && {http.request.orig_uri}.matches('^/v1/groups/[A-Za-z0-9_-]+/presentation/loads/[A-Za-z0-9_-]+([?].*)?$')`
+	}
+	handle @loadAlias {
+		header Cache-Control no-store
+		respond 400
+	}
 	@renderer path /frame /boot/* /r/*
 	handle @renderer {
 		header Cache-Control no-store

@@ -194,6 +194,9 @@ def exercise(profile, port, context, call, sql, users, tokens, compose, pipe, ch
     error(call("POST", loads+"?", owner, data), 400, "VALIDATION_FAILED", rid)
     for method, endpoint, payload in (("POST", loads, data), ("DELETE", loads+"/"+load+"?requestId="+rid, None)):
         error(call(method, endpoint, owner, payload, headers={"Range": "bytes=0-1"}), 400, "VALIDATION_FAILED", rid)
+    error(call("POST", loads.replace(group, "bad"), owner, data), 400, "VALIDATION_FAILED", rid)
+    for invalid in ("bad", "F"*64):
+        error(call("DELETE", loads+"/"+invalid+"?requestId="+rid, owner), 400, "VALIDATION_FAILED", rid)
     status, _, raw = request(port, context, loads+"/"+load+"?requestId="+rid,
                              {"Content-Type": "application/x-www-form-urlencoded", "Authorization": "Bearer "+owner},
                              method="DELETE", site="localhost", body=b"arg=1")
@@ -207,7 +210,25 @@ def exercise(profile, port, context, call, sql, users, tokens, compose, pipe, ch
     pair = load, cookie
     reject(f"/boot/{load}.js")
     check(read(pair) == 403, "unbound file")
-    bind(load)
+    # A rejected application target must neither bind nor retire this live load.
+    data = body(load)
+    for method in ("POST", "DELETE"):
+        target = loads if method == "POST" else loads + "/" + load
+        query = "" if method == "POST" else "?requestId=" + data["requestId"]
+        payload = json.dumps(data).encode() if method == "POST" else None
+        headers = {"Content-Type": "application/json", "Authorization": "Bearer " + owner}
+        aliases = ["/." + target, target.replace("/v1/", "/v1/./"), "/%2e" + target,
+                   target.replace("/presentation", "//presentation"), target + "/",
+                   target.replace("/loads", "/./loads"), target.replace("/loads", "/a/../loads"),
+                   target.replace("/loads", "/%6coads"), target.replace("/loads", "%2Floads")]
+        if method == "DELETE":
+            aliases += [loads + "//" + load, loads + "/%2e/" + load, loads + "/" + load + "/.."]
+        for n, alias in enumerate(aliases):
+            status, response, raw = send(alias + query, headers, site="localhost", method=method, body=payload)
+            check(status == 400 and not raw and load not in str(response), f"{method} alias {n} returned {status}")
+        reject(target + query, {}, method=method, body=payload)
+        if method == "POST":
+            bind(load)
     deny_bind(body(load))
     release(port, context, loads, tokens[1], load)
     url = f"/r/{load}/{digest[ENTRY]}"

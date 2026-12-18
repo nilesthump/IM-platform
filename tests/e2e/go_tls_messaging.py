@@ -358,7 +358,7 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
                 snapshot(registry_handoff,compose,conv,names[0])
 
             from plugin_history_tls import exercise as exercise_history
-            exercise_history(profile, surface_call, call, sql, users, tokens, registration, login_input)
+            exercise_history(profile, surface_call, call, sql, users, tokens, registration, login_input, compose)
 
             from render_tls import exercise as exercise_render
             desktop_login = dict(login_input, username=names[0], clientType='DESKTOP',

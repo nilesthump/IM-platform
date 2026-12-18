@@ -80,17 +80,24 @@ func (s *authService) pluginHistoryHTTP(w http.ResponseWriter, r *http.Request) 
 
 func (s *authService) pluginHistory(r *http.Request, id *string) (_ any, err error) {
 	q, err := url.ParseQuery(r.URL.RawQuery)
-	values := q["requestId"]
-	correlated := len(values) == 1 && groupID.MatchString(values[0])
-	if correlated {
-		*id = values[0]
+	// Repeated fields still fail below. Only one valid UUID can correlate the error.
+	var supplied string
+	valid := 0
+	for _, value := range q["requestId"] {
+		if groupID.MatchString(value) {
+			supplied = value
+			valid++
+		}
+	}
+	if valid == 1 {
+		*id = supplied
 	}
 	conversation, message := r.PathValue("conversationId"), r.PathValue("messageId")
 	body, readErr := io.ReadAll(io.LimitReader(r.Body, 1))
 	if readErr != nil {
 		return nil, readErr
 	}
-	if r.Method != http.MethodGet || err != nil || !correlated || strings.Contains(r.URL.RawQuery, "&") ||
+	if r.Method != http.MethodGet || err != nil || valid != 1 || strings.Contains(r.URL.RawQuery, "&") ||
 		!groupID.MatchString(conversation) || !groupID.MatchString(message) || len(body) != 0 || len(r.Header.Values("Authorization")) > 1 {
 		return nil, fail(400, "VALIDATION_FAILED", "History request is invalid.")
 	}
