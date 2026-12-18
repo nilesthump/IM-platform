@@ -121,6 +121,22 @@ public class CoreAuth {
         return new Sync(db,tx,config.signingKey()).page(uuid(claims.userId()),id,body,conversation,sessionCheck(token,claims));
     }
 
+    private ResponseEntity<?> pluginHistory(HttpServletRequest request) throws java.io.IOException {
+        String id=request.getParameter("requestId");
+        boolean correlated=Groups.validId(id) && request.getParameterValues("requestId").length==1;
+        if(correlated) request.setAttribute("im.correlation",id);
+        var path=request.getRequestURI().split("/");
+        String conversation=java.net.URLDecoder.decode(path[3],StandardCharsets.UTF_8);
+        String message=java.net.URLDecoder.decode(path[5],StandardCharsets.UTF_8);
+        if(!correlated || request.getQueryString().contains("&") || !Groups.validId(conversation) || !Groups.validId(message) ||
+            request.getInputStream().read()!=-1 || Collections.list(request.getHeaders("Authorization")).size()>1)
+            throw invalid("History request is invalid.");
+        String token=bearer(request);
+        var claims=authenticate(token);
+        var detail=tx.execute(status -> PluginHistory.read(db,uuid(claims.userId()),id,uuid(conversation),uuid(message),sessionCheck(token,claims)));
+        return ResponseEntity.ok().header("Cache-Control","no-store").body(detail);
+    }
+
     private static boolean isGroupJson(String raw) {
         try {
             var media=org.springframework.http.MediaType.parseMediaType(raw);
@@ -192,8 +208,12 @@ public class CoreAuth {
     public ResponseEntity<?> request(HttpServletRequest request)throws java.io.IOException {
         String route=request.getMethod()+" "+request.getRequestURI();
         boolean presentation=route.matches("(GET|PUT) /v1/groups/[^/]+/presentation");
-        if(presentation || route.equals("POST /v1/registry/artifacts") || route.matches("GET "+REGISTRY_READ)){
+        boolean history=route.matches("GET /v1/conversations/[^/]+/messages/[^/]+/plugin-history");
+        boolean page=route.equals("POST /v1/sync/conversation");
+        if(history || page || presentation || route.equals("POST /v1/registry/artifacts") || route.matches("GET "+REGISTRY_READ)){
             try{
+                if(history) return pluginHistory(request);
+                if(page) return sync(request,true);
                 java.util.function.Supplier<Registry.Caller> caller=()->{
                     String token=bearer(request);
                     var claims=authenticate(token);
@@ -204,12 +224,13 @@ public class CoreAuth {
             }catch(ApiFailure rejection){throw rejection;}
             catch(java.io.IOException|RuntimeException failure){
                 org.slf4j.LoggerFactory.getLogger(CoreAuth.class).error(
+                    history || page ? "Conversation history request failed" :
                     presentation?"Group presentation request failed":"Registry request failed",failure);
                 return ResponseEntity.internalServerError().header("Cache-Control","no-store")
                     .contentType(org.springframework.http.MediaType.TEXT_PLAIN).body("Internal Server Error");
             }
         }
-        if(route.equals("POST /v1/sync/user") || route.equals("POST /v1/sync/conversation")) return sync(request,route.endsWith("/conversation"));
+        if(route.equals("POST /v1/sync/user")) return sync(request,false);
         if(route.equals("POST /v1/groups")) return group(request,null);
         if(route.matches("POST /v1/groups/[^/]+/members")) return group(request,request.getRequestURI().split("/")[3]);
         if(route.equals("GET /v1/conversations")) return conversations(request);

@@ -27,6 +27,7 @@ func coreHandler(ctx context.Context, db *pgxpool.Pool, key []byte) http.Handler
 	m.HandleFunc("PUT /v1/groups/{conversationId}/presentation", s.presentationHTTP)
 	m.HandleFunc("POST /v1/groups/{conversationId}/members", s.mutateGroup)
 	m.HandleFunc("GET /v1/conversations", s.listConversations)
+	m.HandleFunc("GET /v1/conversations/{conversationId}/messages/{messageId}/plugin-history", s.pluginHistoryHTTP)
 	m.HandleFunc("POST /__core/message", s.sendMessage)
 	m.HandleFunc("POST /__core/history", s.conversationHistory)
 	if ctx != nil {

@@ -357,6 +357,9 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
             if registry_handoff is not None and profile == 'go':
                 snapshot(registry_handoff,compose,conv,names[0])
 
+            from plugin_history_tls import exercise as exercise_history
+            exercise_history(profile, surface_call, call, sql, users, tokens, registration, login_input)
+
             def bind(token):
                 ws = WS(context, port)
                 resources.callback(ws.close)

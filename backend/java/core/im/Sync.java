@@ -91,17 +91,14 @@ public final class Sync {
         if(raw==null||!Groups.validId(raw.toLowerCase(Locale.ROOT))||!body.path("afterSeq").isIntegralNumber()||body.path("afterSeq").longValue()<0) throw invalid();
         UUID conversation=UUID.fromString(raw);
         long after=body.path("afterSeq").longValue();
-        var membership=db.queryForList("SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id=? AND left_at IS NULL FOR SHARE",conversation,user);
+        PluginHistory.requireMember(db,user,conversation,checkSession);
+        var messages=db.query(PluginHistory.SELECT+" AND m.seq>? ORDER BY m.seq LIMIT ?",(r,i)->{
+            if(r.getLong("seq")!=Math.addExact(after,i+1L)) throw new IllegalStateException("Invalid committed message history");
+            return Map.of("conversationId",conversation,"seq",r.getLong("seq"),"messageId",r.getObject("server_message_id"),
+                "senderId",r.getObject("sender_id"),"requestId",r.getObject("request_id"),
+                "createdAt",r.getTimestamp("created_at").toInstant().toString(),"content",Map.of("kind","TEXT","text",PluginHistory.text(r)));
+        },conversation,after,limit+1);
         checkSession.run();
-        if(membership.isEmpty()) throw Groups.denied();
-        var messages=db.query("""
-            SELECT seq,server_message_id,sender_id,request_id,created_at,text_body,kind
-            FROM messages WHERE conversation_id=? AND seq>? ORDER BY seq LIMIT ?
-            """,(r,i)->{
-                if(r.getLong(1)!=Math.addExact(after,i+1L) || !"TEXT".equals(r.getString(7))) throw new IllegalStateException("Invalid committed message history");
-                return Map.of("conversationId",conversation,"seq",r.getLong(1),"messageId",r.getObject(2),"senderId",r.getObject(3),"requestId",r.getObject(4),
-                    "createdAt",r.getTimestamp(5).toInstant().toString(),"content",Map.of("kind","TEXT","text",r.getString(6)));
-            },conversation,after,limit+1);
         boolean more=messages.size()>limit;
         if(more) messages.removeLast();
         return Map.of("syncVersion","1.0","type","sync.conversation.page","requestId",request,"conversationId",conversation,"messages",messages,"hasMore",more);
