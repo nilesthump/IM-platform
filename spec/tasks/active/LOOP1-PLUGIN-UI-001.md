@@ -127,6 +127,8 @@ PR128 已完成[双后端产品验收与同步](../../progress/evidence/LOOP1-PL
 
 首次常规独立审查 4193da9e FAIL，未推送。/root/reads_fix 在 `bc2151306decb898dffe5735c560dbcdde3e035d` 修复 R1 畸形查询和 R2 非规范路由，双端 TLS 和 Edge 全部重跑。沿用已同步的 PR131 恢复点。新提交须重新取得独立常规与错误专项 PASS。
 
+第二轮常规独立审查 2c1382af FAIL，未推送。/root/reads_transport_fix 在 `dd378f822eb78d08ab04dedfaa7d991b214e871e` 修复 R3 和 R4 的两层断链缓存问题，双端 TLS 和 Edge 全部重跑。沿用已同步的 PR131 恢复点。新提交须重新取得独立常规与错误专项 PASS。
+
 # Next Action
 
 按本阶段最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/delivery/release/` 核验 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。先常规独立审查，再由另一新审查人完成错误专项。两项通过后才可推送。核实候选 push、PR、受保护合入、实际 main 的适用作业与步骤及主目录安全同步。缺失时先完成缺失环节。

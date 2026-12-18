@@ -21,6 +21,8 @@ Coordinator: /root
 
 首次独立常规审查 4193da9e 因 R1、R2 失败。修复 `bc2151306decb898dffe5735c560dbcdde3e035d` 复验通过，等待新提交的独立常规和错误专项。
 
+第二轮独立常规审查 2c1382af 因 R3、R4 失败。修复 `dd378f822eb78d08ab04dedfaa7d991b214e871e` 复验通过，等待新提交的独立常规和错误专项。
+
 ## Current Blockers
 
 本阶段须核对最终 SHA 的常规与错误专项审查、受保护集成、实际 main 验收和安全同步。三端 Chat 和界面审批待完成。

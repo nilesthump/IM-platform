@@ -68,3 +68,31 @@ R1 为 Java 处理历史读取畸形查询时，创建 URI 抛错，导致 500 �
 | 305 | `python -Xutf8 -B -m unittest discover -s tests/architecture` | 0 | 55093 |
 | 307 | `python -Xutf8 -B -m unittest discover -s tests/contract/group` | 0 | 46531 |
 | 310 | `go -C backend/go test ./...` | 0 | 5297 |
+
+## 2c1382af 的独立审查及修复
+
+/root/reads_regular2 对 31 个文件作常规审查，复现 R3 和 R4，结论 FAIL。未推送此候选。原始外部报告 `regular-2c1382affd88af1ab8169c64439b47b00727f393.json` 位于任务卡所列目录，SHA-256 为 `c3c5595355f091732c700880fad273f938695242e8c329761950e4beea5a0d1e`。审查人确认 R1、R2 修复有效，又通过独立故障注入与两轮真实 HTTPS 断链发现两处不可缓存策略遗漏。审查运行 `R-UI-DELIVERY-R2-2C1382AFFD` 结构验证通过。
+
+R3 为 Go Gateway 无法连接 Core 时的 502 缺失 no-store，R4 为 Caddy 无法连接 Gateway 时的同类遗漏。/root/reads_transport_fix 在 `dd378f822eb78d08ab04dedfaa7d991b214e871e` 修复，补充两端在独立测试项目中依次断开上游的故障测试，覆盖六条路由的空响应、不可缓存、无重定向和日志检查。
+
+修复人运行 `R-UI-READS-TRANSPORT-FIX-1219`。事件 63 复现原故障，事件 83 在最终版用专用探针验证 24 个中断请求和正常及拒绝路径。Go 和 Java 两端都在 Gateway 记录 6 次原始失败，Caddy 分别记录 6 和 13 次，后者含启动时探测。保留代理错误原因并过滤请求内容。修复运行共 106 个事件，结构校验通过。
+
+本次协调者在事件 366 和 404 核对了测试启动前和提交后的 31 个路径，原字节相同，清单 SHA-256 为 `25882bf8c1f93cfd285c6ebb13b7bfacc6d6f2227e693546b0ec674da8a86cb8`。Recorder 记录只读检查 375 的结束事件时发生锁冲突，事件 384 重跑成功。事件 420 明示记录缺口，未补写缺失事件。该检查不参与测试判定。架构测试 103 项通过，保留 1 项原有平台跳过，群契约 42 项通过。
+
+复测使用同一工作树、测试项目归属和 Recorder。完整 parity 使用同一 Web 构建 `1b20c6dd263dc2bf46755284aeb1ef07c52f31690a50c3e60abb72a07cd8298d`，双端各自通过两层中断，Java 从 Go 备份还原并核实 16 个版本。沿用 ADR-0004 的好友添加拒绝延期项，不计通过。另见 [Go 浏览器](go-edge-05.json) 与 [Java 浏览器](java-edge-05.json)。对修复后的最终提交重新进行常规和错误专项两项独立审查。以上本地和先前审查结论均不能授权推送。
+
+| 事件 | 命令 | 退出码 | 毫秒 |
+| --- | --- | --- | --- |
+| 368 | `python -Xutf8 -B tests/e2e/parity.py` | 0 | 694750 |
+| 369 | `python -Xutf8 -B $D/edge.py go go-edge-05` | 0 | 42266 |
+| 370 | `python -Xutf8 -B tools/verify_frozen_architecture.py` | 0 | 172 |
+| 372 | `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 0 | 4110 |
+| 374 | `python -Xutf8 -B -m unittest discover -s tests/architecture` | 0 | 53062 |
+| 377 | `python -Xutf8 -B $D/edge.py java java-edge-05` | 0 | 70172 |
+| 379 | `python -Xutf8 -B -m unittest discover -s tests/contract/group` | 0 | 60250 |
+| 382 | `go -C backend/go test ./...` | 0 | 2218 |
+| 408 | `python -Xutf8 -B tools/verify_sync_transport.py` | 0 | 141 |
+| 410 | `python -Xutf8 -B contracts/websocket/verify.py` | 0 | 94 |
+| 412 | `node contracts/plugin-api/verify-registry.mjs` | 0 | 140 |
+| 414 | `python -Xutf8 -B contracts/http/verify-group.py` | 0 | 359 |
+| 416 | `python -Xutf8 -B tests/clients/web/verify.py` | 0 | 14593 |
