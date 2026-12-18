@@ -17,6 +17,8 @@ Coordinator: /root
 
 [PR132 整合收据](evidence/LOOP1-PLUGIN-UI-001/host/gui/pr132-main-audit.json)。PR132 候选 `a51a72e971f06244f040b6b0ac404e15733b7e21` 经 /root/reads_regular4 与 /root/reads_error2 独立双审通过。托管 push 第 2 次、PR 第 1 次及实际 main 第 2 次各 10 项作业、102 步骤均成功，主目录安全同步到 `7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c`，原 782 个本地路径与索引保留。
 
+共享宿主、Web 呈现及三端词条已在 `5c0df683d3ce0b0e818fdb0d9b77a95030aeed33` 提交。锁定 Web 构建及群客户端行为通过，初次浏览器诊断因账号切换时用响应时间标注旧请求而失败。改为按请求发起账号记录后 14 个页面状态诊断通过。正式运行、截图审批和最终双审仍需完成。
+
 ## Current Blockers
 
 三端产品与截图审批待验收。无新增架构决策。
