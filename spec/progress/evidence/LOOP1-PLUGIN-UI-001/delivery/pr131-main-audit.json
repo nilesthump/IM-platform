@@ -1,0 +1,2754 @@
+{
+  "result": "PASS",
+  "reviewer": "/root/delivery_audit",
+  "independence": "Independent read-only integration audit. No implementation, fix, prior pre-CI review, repository changes, workflow dispatch, PR change, merge or synchronization by this auditor.",
+  "task": "LOOP1-PLUGIN-UI-001",
+  "state": "active",
+  "stageGate": "S4 OPEN",
+  "scope": "PR131 AC11 ADR-0020 Windows bindings, restricted Web reads and plugin history prerequisite freeze only",
+  "branch": "task/LOOP1-PLUGIN-UI-001",
+  "worktree": "H:/.codex/worktrees/u/IM-platform",
+  "base": "5a4ade7b23806b43134b8e212b7425e1194706a4",
+  "candidate": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+  "actualMain": "a242a1d6b890f9d45751ee554a3c84ba2d733dd4",
+  "pr": "https://github.com/nilesthump/IM-platform/pull/131",
+  "auditedAt": "2026-12-18T17:55:12.989431+00:00",
+  "mergedAt": "2026-12-18T17:26:29Z",
+  "protected": true,
+  "strict": true,
+  "requiredChecks": {
+    "enforcement_level": "everyone",
+    "contexts": [
+      "gate"
+    ],
+    "checks": [
+      {
+        "context": "gate",
+        "app_id": 15368
+      }
+    ]
+  },
+  "draft": {
+    "reviewer": "/root/delivery_audit",
+    "pr": {
+      "pr": 131,
+      "id": 5911144324,
+      "url": "https://github.com/nilesthump/IM-platform/pull/131",
+      "state": "open",
+      "draft": true,
+      "head": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+      "base": "5a4ade7b23806b43134b8e212b7425e1194706a4",
+      "branch": "task/LOOP1-PLUGIN-UI-001",
+      "tree": "6e80720bca470fafe863e1fff018d4b37f3cbd05",
+      "createdAt": "2026-12-18T16:46:23Z",
+      "mergedAt": null,
+      "observedMain": "5a4ade7b23806b43134b8e212b7425e1194706a4",
+      "protected": true,
+      "requiredChecks": {
+        "enforcement_level": "everyone",
+        "contexts": [
+          "gate"
+        ],
+        "checks": [
+          {
+            "context": "gate",
+            "app_id": 15368
+          }
+        ]
+      },
+      "observedAt": "2026-12-18T16:54:55.967193+00:00"
+    },
+    "runs": [
+      {
+        "phase": "push",
+        "run": 50341700786,
+        "attempt": 1,
+        "sha": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+        "base": "8421ddd71efe8a36d1da4be0bd9195f6e5243d0f",
+        "event": "push",
+        "branch": "task/LOOP1-PLUGIN-UI-001",
+        "status": "in_progress",
+        "result": null,
+        "url": "https://github.com/nilesthump/IM-platform/actions/runs/50341700786",
+        "createdAt": "2026-12-18T16:46:08Z",
+        "observedPRs": [
+          {
+            "number": 131,
+            "head": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+            "base": "5a4ade7b23806b43134b8e212b7425e1194706a4"
+          }
+        ],
+        "classify": {
+          "id": 155295670087,
+          "head": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+          "base": "8421ddd71efe8a36d1da4be0bd9195f6e5243d0f",
+          "logSha256": "d37447d0e090620b190439b3f44fcbaeeb155c38e7ee8248dc4e02f0116fe5b8",
+          "checkoutStatusEntries": 0
+        }
+      },
+      {
+        "phase": "pr",
+        "run": 50341759927,
+        "attempt": 1,
+        "sha": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+        "base": "5a4ade7b23806b43134b8e212b7425e1194706a4",
+        "event": "pull_request",
+        "branch": "task/LOOP1-PLUGIN-UI-001",
+        "status": "in_progress",
+        "result": null,
+        "url": "https://github.com/nilesthump/IM-platform/actions/runs/50341759927",
+        "createdAt": "2026-12-18T16:46:27Z",
+        "observedPRs": [
+          {
+            "number": 131,
+            "head": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+            "base": "5a4ade7b23806b43134b8e212b7425e1194706a4"
+          }
+        ],
+        "classify": {
+          "id": 155295878685,
+          "head": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+          "base": "5a4ade7b23806b43134b8e212b7425e1194706a4",
+          "logSha256": "f91de08e20b7e6e6ab4530b2df76cebc93a7452cc7a2d2e7a782365b39d12fe9",
+          "checkoutStatusEntries": 0
+        }
+      }
+    ],
+    "strict": true,
+    "enforceAdmins": true,
+    "requireConversationResolution": true,
+    "allowForcePush": false,
+    "allowDeletion": false,
+    "previousTaskTip": "8421ddd71efe8a36d1da4be0bd9195f6e5243d0f",
+    "baseTree": "cd28b286ed44d8494d3a25b8b43316a4936b7e08",
+    "capturedAt": "2026-12-18T16:55:01.539480+00:00"
+  },
+  "ready": {
+    "readyAt": "2026-12-18T17:25:44Z",
+    "readyEvent": 39877476070,
+    "mergedEvent": 39877551186,
+    "premergeCheck": "R-UI-FREEZE-1218 events 325-326",
+    "premergeLogSha256": "ff326a40e2f193e34955184ad15de76fba494f1daed25e26996512cd795eb5a4",
+    "mergeableCheckedBy": "coordinator",
+    "verifiedBy": "GitHub PR timeline and coordinator premerge receipt"
+  },
+  "parents": [
+    "5a4ade7b23806b43134b8e212b7425e1194706a4",
+    "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab"
+  ],
+  "verifiedCommit": true,
+  "tree": "6e80720bca470fafe863e1fff018d4b37f3cbd05",
+  "workflow": ".github/workflows/ci.yml",
+  "workflowSha256": "29f9fa8d79c7dd7e709206533b101663267591679afa63a727a6fc43bf34ca85",
+  "selection": "Every classifier flag selected. Each successful run independently verified 14 jobs and 140 steps including setup and cleanup. Only 3 desktop runner-specific steps per run were correctly skipped, with the matching work executed on the other OS.",
+  "hosted": [
+    {
+      "phase": "push",
+      "run": 50341700786,
+      "attempt": 2,
+      "sha": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+      "base": "8421ddd71efe8a36d1da4be0bd9195f6e5243d0f",
+      "event": "push",
+      "branch": "task/LOOP1-PLUGIN-UI-001",
+      "status": "completed",
+      "result": "success",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/50341700786",
+      "createdAt": "2026-12-18T16:46:08Z",
+      "observedPRs": [
+        {
+          "number": 131,
+          "head": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+          "base": "5a4ade7b23806b43134b8e212b7425e1194706a4"
+        }
+      ],
+      "gateReceipt": "gate-50341700786-attempt2.json",
+      "gateReceiptSha256": "03ba937dc21f0e928ce4cd23b1df31bfa74813b9699e5f816a905d1e8d02fc91",
+      "completedAt": "2026-12-18T17:15:51Z",
+      "logs": {
+        "classify": {
+          "id": 155305849226,
+          "head": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+          "base": "8421ddd71efe8a36d1da4be0bd9195f6e5243d0f",
+          "logSha256": "0241da86ecb9319334a06dcd48e88c9e8e0b8a04f923b54e0e72274e937a7980",
+          "checkoutStatusEntries": 0
+        },
+        "shared": {
+          "id": 155306601523,
+          "logSha256": "3974306c1cb3b63daf74f0c5b90a2a1cc3dcd30e76ebd1923f9d99a430996777",
+          "contractTests": [
+            "test_separate_https_authorities",
+            "test_frame_and_file_constraints",
+            "test_bound_host_body_and_signed_bytes",
+            "test_independent_read_attempts",
+            "test_per_load_lifecycle",
+            "test_authenticated_read_only_binding",
+            "test_original_message_and_member_scope",
+            "test_old_sync_page_across_plugin_row",
+            "test_closed_detail_and_legacy_shapes"
+          ],
+          "markers": [
+            "PASS Web/Desktop shared signed surface preflight, independent grants, retirement and rejection cases",
+            "Ran 42 tests in",
+            "PASS Registry 2.1 surface contract: 3 signed packages, 9 package failures, 23 grant/host cases, 14 mixed-format registration/read transitions.",
+            "test_old_sync_page_across_plugin_row",
+            "test_per_load_lifecycle",
+            "PASS WSS v1",
+            "PASS: Sync/Plugin v1 schemas"
+          ]
+        },
+        "mobile": {
+          "id": 155306601545,
+          "logSha256": "785f7d2c502eb6ad79e35487fb5a2f33f346077c52ebb38791fc3bde4e0417ba",
+          "markers": [
+            "INSTRUMENTATION_RESULT: ed25519=unavailable",
+            "INSTRUMENTATION_RESULT: result=PASS",
+            "INSTRUMENTATION_RESULT: sdkInt=34",
+            "INSTRUMENTATION_CODE: -1",
+            "PASS actual API34 Compose navigation, appearance extrema, encrypted SDK credentials and cleanup"
+          ]
+        },
+        "java": {
+          "id": 155306601300,
+          "logSha256": "271581c59128b3137f14db9cfd827c0e857cd5526eecbd395ca0bdb00f01ce4b",
+          "sameWebArtifactSha256": "6c5294dae0e050d5fafac1427b89d3945526566e4eaadb26b6b9446373807679",
+          "markers": [
+            "PASS Registry go TLS 2.1 three signed execution types",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation go declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation go custom revision 2: exact signed fetch, member revocation, independent instance permission",
+            "PASS Registry java TLS 2.1 three signed execution types",
+            "PASS Presentation java TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation java declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation java custom revision 2: exact signed fetch, member revocation, independent instance permission"
+          ]
+        },
+        "gate": {
+          "id": 155314769722,
+          "logSha256": "2a1ba6cb5e90d7859c92af1c7e5fd30d6d17807c1449ea7588d65ccf4c26eb6a",
+          "markers": [
+            "PASS: every selected CI job succeeded"
+          ]
+        },
+        "deploy": {
+          "id": 155306601511,
+          "logSha256": "ed93628083346e823a3bc642d7fdc144f5ea74b461c58d82313d77a1503304e5",
+          "markers": [
+            "PASS: go profile, PostgreSQL migration, Core NATS, HTTPS and WSS over Tls13",
+            "PASS: java profile, PostgreSQL migration, Core NATS, HTTPS and WSS over Tls13",
+            "PASS: actual3 Go roles/HTTP forwarding",
+            "PASS: strict trusted-CA HTTPS",
+            "no runtime skips",
+            "DEFERRED_BY_HUMAN: friend-add-authorization-denied only (ADR-0004)"
+          ]
+        },
+        "architecture": {
+          "id": 155306601348,
+          "logSha256": "bb7e7687f3f4cd5b610a04acc5620e355986473fc48450c1478aec109a1aa4c0",
+          "markers": [
+            "test_webview2_bindings_only_in_pinned_windows_runtime",
+            "test_webview2_overrides_in_desktop_cargo_ancestors",
+            "test_client_policy_propagates_loader_and_verifier_faults",
+            "test_client_policy_rejects_invalid_or_missing_delivery_approval",
+            "test_webview2_authority_is_narrow_even_after_rehash",
+            "test_symlink_cannot_bypass_boundary",
+            "Ran 104 tests in",
+            "PASS: scope=governance violations=0",
+            "PASS: v1.1 current SHA/PDF provenance/ADR and section-bound semantic structure"
+          ]
+        },
+        "compatibility": {
+          "id": 155306601506,
+          "logSha256": "8ae6001026dae357b9ff67e05ce2f3a5f1251dd98e54e7028d6bff9eed5ce66b",
+          "markers": [
+            "PASS Registry 2.0 offline contract",
+            "PASS Registry 2.1 surface contract",
+            "PASS: actual locked Web build, behavior, appearance and source verification",
+            "Ran 19 tests in",
+            "PASS WSS v1"
+          ]
+        }
+      },
+      "jobs": {
+        "classify": "success",
+        "architecture": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "go": "success",
+        "java": "success",
+        "web": "success",
+        "mobile": "success",
+        "shared": "success",
+        "compatibility": "success",
+        "deploy": "success",
+        "gate": "success",
+        "desktop (ubuntu-latest)": "success",
+        "desktop (windows-latest)": "success"
+      },
+      "selected": 14,
+      "stepCount": 140,
+      "successfulSteps": 137,
+      "skippedSteps": 3,
+      "actual": [
+        {
+          "id": 155305849226,
+          "name": "classify",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Diagnose checkout status",
+              "success"
+            ],
+            [
+              "Verify clean repository recovery",
+              "success"
+            ],
+            [
+              "Test path matrix",
+              "success"
+            ],
+            [
+              "Classify full diff, including deletions",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155306601247,
+          "name": "source_go",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Real Go source ownership and AST dependency graph",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155306601300,
+          "name": "java",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Initialize containers",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Build Java Auth and canonical runner",
+              "success"
+            ],
+            [
+              "Independently migrate disposable database",
+              "success"
+            ],
+            [
+              "Same canonical live Auth fixtures on Java and Go",
+              "success"
+            ],
+            [
+              "Live Java and Go IM contract fixtures",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Parity runner failure handling",
+              "success"
+            ],
+            [
+              "Both TLS messaging goldens and identical Web client on Go and Java",
+              "success"
+            ],
+            [
+              "Go TLS Sync and cursor recovery on the same vectors",
+              "success"
+            ],
+            [
+              "Java TLS Sync and cursor recovery",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Stop containers",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155306601348,
+          "name": "architecture",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Canonical integrity and authority structure",
+              "success"
+            ],
+            [
+              "Current governance references and task scopes",
+              "success"
+            ],
+            [
+              "Active client technology/source/dependency/configuration guard",
+              "success"
+            ],
+            [
+              "Checker positive and negative controls",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155306601372,
+          "name": "source_java",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Java current source and explicit placeholder boundary",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155306601431,
+          "name": "go",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Initialize containers",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Install PostgreSQL client",
+              "success"
+            ],
+            [
+              "Migrate canonical schema",
+              "success"
+            ],
+            [
+              "Verify the shared Wasmtime execution process",
+              "success"
+            ],
+            [
+              "Go Auth build, integration and contract verification",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Stop containers",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155306601459,
+          "name": "desktop (windows-latest)",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Native Tauri prerequisites and approved Rust compiler",
+              "skipped"
+            ],
+            [
+              "Actual TypeScript Repository on SQLx SQLite",
+              "skipped"
+            ],
+            [
+              "Approved Windows GUI assembly and auth controls",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155306601506,
+          "name": "compatibility",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Initialize containers",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Install PostgreSQL client",
+              "success"
+            ],
+            [
+              "Shared fixture compatibility and migration",
+              "success"
+            ],
+            [
+              "Current client source and actual Web verification",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Stop containers",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155306601511,
+          "name": "deploy",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Prepare disposable Go profile configuration",
+              "success"
+            ],
+            [
+              "Validate both Compose profiles",
+              "success"
+            ],
+            [
+              "Prepare disposable Java profile configuration",
+              "success"
+            ],
+            [
+              "Frozen architecture integrity",
+              "success"
+            ],
+            [
+              "Go transport smoke",
+              "success"
+            ],
+            [
+              "Go Auth actual roles and TLS event smoke",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Current shared Sync client actual Go TLS runtime",
+              "success"
+            ],
+            [
+              "Go public Sync strict TLS runtime",
+              "success"
+            ],
+            [
+              "Install the Wasm test compiler",
+              "success"
+            ],
+            [
+              "Go S1 strict TLS messaging E2E",
+              "success"
+            ],
+            [
+              "Java transport smoke",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155306601523,
+          "name": "shared",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Actual shared TypeScript storage compile",
+              "success"
+            ],
+            [
+              "HTTP, WSS, Sync and Plugin contracts",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155306601545,
+          "name": "mobile",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Run android-actions/setup-android@v3",
+              "success"
+            ],
+            [
+              "Enable hosted Linux KVM permissions",
+              "success"
+            ],
+            [
+              "Run reactivecircus/android-emulator-runner@v2",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155306601717,
+          "name": "desktop (ubuntu-latest)",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Native Tauri prerequisites and approved Rust compiler",
+              "success"
+            ],
+            [
+              "Actual TypeScript Repository on SQLx SQLite",
+              "success"
+            ],
+            [
+              "Approved Windows GUI assembly and auth controls",
+              "skipped"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155306602269,
+          "name": "web",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Web prerequisite and product verification negative controls",
+              "success"
+            ],
+            [
+              "Actual locked Web build, behavior, appearance and source verification",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155314769722,
+          "name": "gate",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Require every selected job to pass",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        }
+      ],
+      "receipt": "hosted-push-50341700786-attempt2.json",
+      "receiptSha256": "46252845d0ac9592a44a3046a955420402573a298933ce196cae4ce8d1e28dcf",
+      "jobsAndStepsSha256": "898d8efee9d5bd38667520727f9b751f5553c0c8978a82fffea3c661b0719692",
+      "postMergeRunLinks": []
+    },
+    {
+      "phase": "pr",
+      "run": 50341759927,
+      "attempt": 1,
+      "sha": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+      "base": "5a4ade7b23806b43134b8e212b7425e1194706a4",
+      "event": "pull_request",
+      "branch": "task/LOOP1-PLUGIN-UI-001",
+      "status": "completed",
+      "result": "success",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/50341759927",
+      "createdAt": "2026-12-18T16:46:27Z",
+      "observedPRs": [
+        {
+          "number": 131,
+          "head": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+          "base": "5a4ade7b23806b43134b8e212b7425e1194706a4"
+        }
+      ],
+      "gateReceipt": "gate-50341759927-attempt1.json",
+      "gateReceiptSha256": "80d6832ebb8139e43e9c949b0b21466ab49a1768613eb4fc80f900bda647301f",
+      "completedAt": "2026-12-18T17:00:08Z",
+      "logs": {
+        "classify": {
+          "id": 155295878685,
+          "head": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+          "base": "5a4ade7b23806b43134b8e212b7425e1194706a4",
+          "logSha256": "f91de08e20b7e6e6ab4530b2df76cebc93a7452cc7a2d2e7a782365b39d12fe9",
+          "checkoutStatusEntries": 0
+        },
+        "shared": {
+          "id": 155296462829,
+          "logSha256": "e256d0c0beb5f3cecda8212ceb5e3fe58a81a20c8b2e82f6ba09eb78e456405a",
+          "contractTests": [
+            "test_separate_https_authorities",
+            "test_frame_and_file_constraints",
+            "test_bound_host_body_and_signed_bytes",
+            "test_independent_read_attempts",
+            "test_per_load_lifecycle",
+            "test_authenticated_read_only_binding",
+            "test_original_message_and_member_scope",
+            "test_old_sync_page_across_plugin_row",
+            "test_closed_detail_and_legacy_shapes"
+          ],
+          "markers": [
+            "PASS Web/Desktop shared signed surface preflight, independent grants, retirement and rejection cases",
+            "Ran 42 tests in",
+            "PASS Registry 2.1 surface contract: 3 signed packages, 9 package failures, 23 grant/host cases, 14 mixed-format registration/read transitions.",
+            "test_old_sync_page_across_plugin_row",
+            "test_per_load_lifecycle",
+            "PASS WSS v1",
+            "PASS: Sync/Plugin v1 schemas"
+          ]
+        },
+        "mobile": {
+          "id": 155296462811,
+          "logSha256": "9f63d6973c3468adf6719dd7fe5e4ac4bdaedb1da8051d5b8d8113a06f6288e2",
+          "markers": [
+            "INSTRUMENTATION_RESULT: ed25519=unavailable",
+            "INSTRUMENTATION_RESULT: result=PASS",
+            "INSTRUMENTATION_RESULT: sdkInt=34",
+            "INSTRUMENTATION_CODE: -1",
+            "PASS actual API34 Compose navigation, appearance extrema, encrypted SDK credentials and cleanup"
+          ]
+        },
+        "java": {
+          "id": 155296462621,
+          "logSha256": "0670cb4fb13b3ba09469c030d0ef0ec163d7bb74722c778ad01e90e50720c90b",
+          "sameWebArtifactSha256": "6c5294dae0e050d5fafac1427b89d3945526566e4eaadb26b6b9446373807679",
+          "markers": [
+            "PASS Registry go TLS 2.1 three signed execution types",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation go declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation go custom revision 2: exact signed fetch, member revocation, independent instance permission",
+            "PASS Registry java TLS 2.1 three signed execution types",
+            "PASS Presentation java TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation java declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation java custom revision 2: exact signed fetch, member revocation, independent instance permission"
+          ]
+        },
+        "gate": {
+          "id": 155304463989,
+          "logSha256": "5eef0d0f33b0841e058e6eecf3b9a390091fb785390593ee4e25ef13d6aaa508",
+          "markers": [
+            "PASS: every selected CI job succeeded"
+          ]
+        },
+        "deploy": {
+          "id": 155296462553,
+          "logSha256": "cad0bd8f2e579e20445b3f4d3263fc702d2ae3372955b752fe0924be6625f788",
+          "markers": [
+            "PASS: go profile, PostgreSQL migration, Core NATS, HTTPS and WSS over Tls13",
+            "PASS: java profile, PostgreSQL migration, Core NATS, HTTPS and WSS over Tls13",
+            "PASS: actual3 Go roles/HTTP forwarding",
+            "PASS: strict trusted-CA HTTPS",
+            "no runtime skips",
+            "DEFERRED_BY_HUMAN: friend-add-authorization-denied only (ADR-0004)"
+          ]
+        },
+        "architecture": {
+          "id": 155296462571,
+          "logSha256": "96cac7b4b74ee93d83ed539f08894ef2f699e2c3d62bd22d9bc595d38155b683",
+          "markers": [
+            "test_webview2_bindings_only_in_pinned_windows_runtime",
+            "test_webview2_overrides_in_desktop_cargo_ancestors",
+            "test_client_policy_propagates_loader_and_verifier_faults",
+            "test_client_policy_rejects_invalid_or_missing_delivery_approval",
+            "test_webview2_authority_is_narrow_even_after_rehash",
+            "test_symlink_cannot_bypass_boundary",
+            "Ran 104 tests in",
+            "PASS: scope=governance violations=0",
+            "PASS: v1.1 current SHA/PDF provenance/ADR and section-bound semantic structure"
+          ]
+        },
+        "compatibility": {
+          "id": 155296462699,
+          "logSha256": "c906d28eea170f2599511e4dde2a5a1349ac70d8d06c7d8327f77c87cd68b693",
+          "markers": [
+            "PASS Registry 2.0 offline contract",
+            "PASS Registry 2.1 surface contract",
+            "PASS: actual locked Web build, behavior, appearance and source verification",
+            "Ran 19 tests in",
+            "PASS WSS v1"
+          ]
+        }
+      },
+      "jobs": {
+        "classify": "success",
+        "architecture": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "go": "success",
+        "java": "success",
+        "web": "success",
+        "mobile": "success",
+        "shared": "success",
+        "compatibility": "success",
+        "deploy": "success",
+        "gate": "success",
+        "desktop (ubuntu-latest)": "success",
+        "desktop (windows-latest)": "success"
+      },
+      "selected": 14,
+      "stepCount": 140,
+      "successfulSteps": 137,
+      "skippedSteps": 3,
+      "actual": [
+        {
+          "id": 155295878685,
+          "name": "classify",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Diagnose checkout status",
+              "success"
+            ],
+            [
+              "Verify clean repository recovery",
+              "success"
+            ],
+            [
+              "Test path matrix",
+              "success"
+            ],
+            [
+              "Classify full diff, including deletions",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155296462518,
+          "name": "source_go",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Real Go source ownership and AST dependency graph",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155296462553,
+          "name": "deploy",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Prepare disposable Go profile configuration",
+              "success"
+            ],
+            [
+              "Validate both Compose profiles",
+              "success"
+            ],
+            [
+              "Prepare disposable Java profile configuration",
+              "success"
+            ],
+            [
+              "Frozen architecture integrity",
+              "success"
+            ],
+            [
+              "Go transport smoke",
+              "success"
+            ],
+            [
+              "Go Auth actual roles and TLS event smoke",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Current shared Sync client actual Go TLS runtime",
+              "success"
+            ],
+            [
+              "Go public Sync strict TLS runtime",
+              "success"
+            ],
+            [
+              "Install the Wasm test compiler",
+              "success"
+            ],
+            [
+              "Go S1 strict TLS messaging E2E",
+              "success"
+            ],
+            [
+              "Java transport smoke",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155296462566,
+          "name": "source_java",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Java current source and explicit placeholder boundary",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155296462571,
+          "name": "architecture",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Canonical integrity and authority structure",
+              "success"
+            ],
+            [
+              "Current governance references and task scopes",
+              "success"
+            ],
+            [
+              "Active client technology/source/dependency/configuration guard",
+              "success"
+            ],
+            [
+              "Checker positive and negative controls",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155296462597,
+          "name": "go",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Initialize containers",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Install PostgreSQL client",
+              "success"
+            ],
+            [
+              "Migrate canonical schema",
+              "success"
+            ],
+            [
+              "Verify the shared Wasmtime execution process",
+              "success"
+            ],
+            [
+              "Go Auth build, integration and contract verification",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Stop containers",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155296462621,
+          "name": "java",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Initialize containers",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Build Java Auth and canonical runner",
+              "success"
+            ],
+            [
+              "Independently migrate disposable database",
+              "success"
+            ],
+            [
+              "Same canonical live Auth fixtures on Java and Go",
+              "success"
+            ],
+            [
+              "Live Java and Go IM contract fixtures",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Parity runner failure handling",
+              "success"
+            ],
+            [
+              "Both TLS messaging goldens and identical Web client on Go and Java",
+              "success"
+            ],
+            [
+              "Go TLS Sync and cursor recovery on the same vectors",
+              "success"
+            ],
+            [
+              "Java TLS Sync and cursor recovery",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Stop containers",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155296462694,
+          "name": "desktop (ubuntu-latest)",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Native Tauri prerequisites and approved Rust compiler",
+              "success"
+            ],
+            [
+              "Actual TypeScript Repository on SQLx SQLite",
+              "success"
+            ],
+            [
+              "Approved Windows GUI assembly and auth controls",
+              "skipped"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155296462699,
+          "name": "compatibility",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Initialize containers",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Install PostgreSQL client",
+              "success"
+            ],
+            [
+              "Shared fixture compatibility and migration",
+              "success"
+            ],
+            [
+              "Current client source and actual Web verification",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Stop containers",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155296462776,
+          "name": "desktop (windows-latest)",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Native Tauri prerequisites and approved Rust compiler",
+              "skipped"
+            ],
+            [
+              "Actual TypeScript Repository on SQLx SQLite",
+              "skipped"
+            ],
+            [
+              "Approved Windows GUI assembly and auth controls",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155296462811,
+          "name": "mobile",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Run android-actions/setup-android@v3",
+              "success"
+            ],
+            [
+              "Enable hosted Linux KVM permissions",
+              "success"
+            ],
+            [
+              "Run reactivecircus/android-emulator-runner@v2",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155296462829,
+          "name": "shared",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Actual shared TypeScript storage compile",
+              "success"
+            ],
+            [
+              "HTTP, WSS, Sync and Plugin contracts",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155296462983,
+          "name": "web",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Web prerequisite and product verification negative controls",
+              "success"
+            ],
+            [
+              "Actual locked Web build, behavior, appearance and source verification",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155304463989,
+          "name": "gate",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Require every selected job to pass",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        }
+      ],
+      "receipt": "hosted-pr-50341759927-attempt1.json",
+      "receiptSha256": "a7150bba603c4bfb4001b476766ecfd811d9f7528b2544c15fcf680f4ffbb2c4",
+      "jobsAndStepsSha256": "38b67dafec69360d539518501a1f693de4097f4ae1f075efe10c3c894518261e",
+      "postMergeRunLinks": []
+    },
+    {
+      "phase": "main",
+      "run": 50349355719,
+      "attempt": 2,
+      "sha": "a242a1d6b890f9d45751ee554a3c84ba2d733dd4",
+      "base": "5a4ade7b23806b43134b8e212b7425e1194706a4",
+      "event": "push",
+      "branch": "main",
+      "status": "completed",
+      "result": "success",
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/50349355719",
+      "createdAt": "2026-12-18T17:26:31Z",
+      "observedPRs": [],
+      "gateReceipt": "gate-50349355719-attempt2.json",
+      "gateReceiptSha256": "d0b07c84a484ba3c72e887f2872dc8e328e65b2d89f8ff8492fe466c05697056",
+      "completedAt": "2026-12-18T17:49:23Z",
+      "logs": {
+        "classify": {
+          "id": 155329555296,
+          "head": "a242a1d6b890f9d45751ee554a3c84ba2d733dd4",
+          "base": "5a4ade7b23806b43134b8e212b7425e1194706a4",
+          "logSha256": "d9133a9c6119f2a58347684672907cb53448d34f38dcd60b713dd055d6c56de3",
+          "checkoutStatusEntries": 0
+        },
+        "shared": {
+          "id": 155330005555,
+          "logSha256": "3ded93c19954fbabcaaeb01b27c3e3fabf23197a47c1c8ff624d37a5920b546c",
+          "contractTests": [
+            "test_separate_https_authorities",
+            "test_frame_and_file_constraints",
+            "test_bound_host_body_and_signed_bytes",
+            "test_independent_read_attempts",
+            "test_per_load_lifecycle",
+            "test_authenticated_read_only_binding",
+            "test_original_message_and_member_scope",
+            "test_old_sync_page_across_plugin_row",
+            "test_closed_detail_and_legacy_shapes"
+          ],
+          "markers": [
+            "PASS Web/Desktop shared signed surface preflight, independent grants, retirement and rejection cases",
+            "Ran 42 tests in",
+            "PASS Registry 2.1 surface contract: 3 signed packages, 9 package failures, 23 grant/host cases, 14 mixed-format registration/read transitions.",
+            "test_old_sync_page_across_plugin_row",
+            "test_per_load_lifecycle",
+            "PASS WSS v1",
+            "PASS: Sync/Plugin v1 schemas"
+          ]
+        },
+        "mobile": {
+          "id": 155330005487,
+          "logSha256": "1d5367b40491039fe13cfdb1f307ef0f42866a540208dfc9514f0fcf1b984b5c",
+          "markers": [
+            "INSTRUMENTATION_RESULT: ed25519=unavailable",
+            "INSTRUMENTATION_RESULT: result=PASS",
+            "INSTRUMENTATION_RESULT: sdkInt=34",
+            "INSTRUMENTATION_CODE: -1",
+            "PASS actual API34 Compose navigation, appearance extrema, encrypted SDK credentials and cleanup"
+          ]
+        },
+        "java": {
+          "id": 155330005340,
+          "logSha256": "35fa314d46ff79811721648aeb266f75c691d8c406b980ac9d9c310870f30e8d",
+          "sameWebArtifactSha256": "6c5294dae0e050d5fafac1427b89d3945526566e4eaadb26b6b9446373807679",
+          "markers": [
+            "PASS Registry go TLS 2.1 three signed execution types",
+            "PASS Presentation go TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation go declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation go custom revision 2: exact signed fetch, member revocation, independent instance permission",
+            "PASS Registry java TLS 2.1 three signed execution types",
+            "PASS Presentation java TLS: owner CAS, scoped projection, reauthorization, purpose binding, commit rollback, replay, Sync and Outbox",
+            "PASS Presentation java declarative revision 1: exact signed fetch, member revocation, independent instance permission",
+            "PASS Presentation java custom revision 2: exact signed fetch, member revocation, independent instance permission"
+          ]
+        },
+        "gate": {
+          "id": 155336683430,
+          "logSha256": "cae7476af9aa2999628fb9c28cac6872557cfbe214b29b47a9385ec4181756a4",
+          "markers": [
+            "PASS: every selected CI job succeeded"
+          ]
+        },
+        "deploy": {
+          "id": 155330005597,
+          "logSha256": "197b2de76208aba73269df4bdcd1d13fe0d3d2b0114390e6a4dff8f523847026",
+          "markers": [
+            "PASS: go profile, PostgreSQL migration, Core NATS, HTTPS and WSS over Tls13",
+            "PASS: java profile, PostgreSQL migration, Core NATS, HTTPS and WSS over Tls13",
+            "PASS: actual3 Go roles/HTTP forwarding",
+            "PASS: strict trusted-CA HTTPS",
+            "no runtime skips",
+            "DEFERRED_BY_HUMAN: friend-add-authorization-denied only (ADR-0004)"
+          ]
+        },
+        "architecture": {
+          "id": 155330005428,
+          "logSha256": "c78f2cd41f9800f4e067ab5a8dc1d4b995bb97c4f3266dea9c39a6e94e96225f",
+          "markers": [
+            "test_webview2_bindings_only_in_pinned_windows_runtime",
+            "test_webview2_overrides_in_desktop_cargo_ancestors",
+            "test_client_policy_propagates_loader_and_verifier_faults",
+            "test_client_policy_rejects_invalid_or_missing_delivery_approval",
+            "test_webview2_authority_is_narrow_even_after_rehash",
+            "test_symlink_cannot_bypass_boundary",
+            "Ran 104 tests in",
+            "PASS: scope=governance violations=0",
+            "PASS: v1.1 current SHA/PDF provenance/ADR and section-bound semantic structure"
+          ]
+        },
+        "compatibility": {
+          "id": 155330005653,
+          "logSha256": "0b322e11841cd9e5e1aea41268b63138133ef40629289d76cab77ff390f12704",
+          "markers": [
+            "PASS Registry 2.0 offline contract",
+            "PASS Registry 2.1 surface contract",
+            "PASS: actual locked Web build, behavior, appearance and source verification",
+            "Ran 19 tests in",
+            "PASS WSS v1"
+          ]
+        }
+      },
+      "jobs": {
+        "classify": "success",
+        "architecture": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "go": "success",
+        "java": "success",
+        "web": "success",
+        "mobile": "success",
+        "shared": "success",
+        "compatibility": "success",
+        "deploy": "success",
+        "gate": "success",
+        "desktop (ubuntu-latest)": "success",
+        "desktop (windows-latest)": "success"
+      },
+      "selected": 14,
+      "stepCount": 140,
+      "successfulSteps": 137,
+      "skippedSteps": 3,
+      "actual": [
+        {
+          "id": 155329555296,
+          "name": "classify",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Diagnose checkout status",
+              "success"
+            ],
+            [
+              "Verify clean repository recovery",
+              "success"
+            ],
+            [
+              "Test path matrix",
+              "success"
+            ],
+            [
+              "Classify full diff, including deletions",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155330005340,
+          "name": "java",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Initialize containers",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Build Java Auth and canonical runner",
+              "success"
+            ],
+            [
+              "Independently migrate disposable database",
+              "success"
+            ],
+            [
+              "Same canonical live Auth fixtures on Java and Go",
+              "success"
+            ],
+            [
+              "Live Java and Go IM contract fixtures",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Parity runner failure handling",
+              "success"
+            ],
+            [
+              "Both TLS messaging goldens and identical Web client on Go and Java",
+              "success"
+            ],
+            [
+              "Go TLS Sync and cursor recovery on the same vectors",
+              "success"
+            ],
+            [
+              "Java TLS Sync and cursor recovery",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Stop containers",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155330005428,
+          "name": "architecture",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Canonical integrity and authority structure",
+              "success"
+            ],
+            [
+              "Current governance references and task scopes",
+              "success"
+            ],
+            [
+              "Active client technology/source/dependency/configuration guard",
+              "success"
+            ],
+            [
+              "Checker positive and negative controls",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155330005452,
+          "name": "web",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Web prerequisite and product verification negative controls",
+              "success"
+            ],
+            [
+              "Actual locked Web build, behavior, appearance and source verification",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155330005487,
+          "name": "mobile",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Run android-actions/setup-android@v3",
+              "success"
+            ],
+            [
+              "Enable hosted Linux KVM permissions",
+              "success"
+            ],
+            [
+              "Run reactivecircus/android-emulator-runner@v2",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155330005511,
+          "name": "desktop (ubuntu-latest)",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Native Tauri prerequisites and approved Rust compiler",
+              "success"
+            ],
+            [
+              "Actual TypeScript Repository on SQLx SQLite",
+              "success"
+            ],
+            [
+              "Approved Windows GUI assembly and auth controls",
+              "skipped"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155330005537,
+          "name": "source_go",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Real Go source ownership and AST dependency graph",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155330005555,
+          "name": "shared",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Actual shared TypeScript storage compile",
+              "success"
+            ],
+            [
+              "HTTP, WSS, Sync and Plugin contracts",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155330005573,
+          "name": "desktop (windows-latest)",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Native Tauri prerequisites and approved Rust compiler",
+              "skipped"
+            ],
+            [
+              "Actual TypeScript Repository on SQLx SQLite",
+              "skipped"
+            ],
+            [
+              "Approved Windows GUI assembly and auth controls",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155330005597,
+          "name": "deploy",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Prepare disposable Go profile configuration",
+              "success"
+            ],
+            [
+              "Validate both Compose profiles",
+              "success"
+            ],
+            [
+              "Prepare disposable Java profile configuration",
+              "success"
+            ],
+            [
+              "Frozen architecture integrity",
+              "success"
+            ],
+            [
+              "Go transport smoke",
+              "success"
+            ],
+            [
+              "Go Auth actual roles and TLS event smoke",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Current shared Sync client actual Go TLS runtime",
+              "success"
+            ],
+            [
+              "Go public Sync strict TLS runtime",
+              "success"
+            ],
+            [
+              "Install the Wasm test compiler",
+              "success"
+            ],
+            [
+              "Go S1 strict TLS messaging E2E",
+              "success"
+            ],
+            [
+              "Java transport smoke",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155330005653,
+          "name": "compatibility",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Initialize containers",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Install PostgreSQL client",
+              "success"
+            ],
+            [
+              "Shared fixture compatibility and migration",
+              "success"
+            ],
+            [
+              "Current client source and actual Web verification",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-node@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Stop containers",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155330005816,
+          "name": "go",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Initialize containers",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Install PostgreSQL client",
+              "success"
+            ],
+            [
+              "Migrate canonical schema",
+              "success"
+            ],
+            [
+              "Verify the shared Wasmtime execution process",
+              "success"
+            ],
+            [
+              "Go Auth build, integration and contract verification",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Stop containers",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155330005833,
+          "name": "source_java",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Java current source and explicit placeholder boundary",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155336683430,
+          "name": "gate",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Require every selected job to pass",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        }
+      ],
+      "receipt": "hosted-main-50349355719-attempt2.json",
+      "receiptSha256": "74b79ed05c9cf1ac67393b5a2cb58c989daa8e86d0d6e56ffd0cee81ca8f3efa",
+      "jobsAndStepsSha256": "50e870a3cbd4d408c33ad6dadad3fc50f2aa0c225ae0bbd22890fc03dd54b540"
+    }
+  ],
+  "failedAttempts": [
+    {
+      "phase": "push",
+      "run": 50341700786,
+      "attempt": 1,
+      "sha": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+      "base": "8421ddd71efe8a36d1da4be0bd9195f6e5243d0f",
+      "event": "push",
+      "branch": "task/LOOP1-PLUGIN-UI-001",
+      "result": "FAIL",
+      "createdAt": "2026-12-18T16:46:08Z",
+      "completedAt": "2026-12-18T16:58:19Z",
+      "failedSteps": {
+        "deploy": [
+          "Go transport smoke"
+        ],
+        "gate": [
+          "Require every selected job to pass"
+        ]
+      },
+      "failedJobs": {
+        "deploy": 155296219479,
+        "gate": 155303392288
+      },
+      "receipt": "failed-push-50341700786-attempt1.json",
+      "receiptSha256": "952a886168c7459c3568093b90340fa4bfcd69bb653ea3d8490a7e1d4088942b",
+      "deployLogSha256": "db98092bd9fcd27c0b21cc84549e43266af6df2dd56734d204781e0e945b8b2e",
+      "detail": "Go transport smoke TLS localhost handshake returned unexpected EOF or 0 bytes. Following seven steps skipped. Gate failed. Full second attempt audited separately.",
+      "gateReceipt": "gate-50341700786-attempt1.json",
+      "gateReceiptSha256": "21750b5e2a0c9be7e7aa93b247b7a935a55ee19a41842f80ea8677568429837c"
+    },
+    {
+      "phase": "main",
+      "run": 50349355719,
+      "attempt": 1,
+      "sha": "a242a1d6b890f9d45751ee554a3c84ba2d733dd4",
+      "base": "5a4ade7b23806b43134b8e212b7425e1194706a4",
+      "event": "push",
+      "branch": "main",
+      "result": "FAIL",
+      "createdAt": "2026-12-18T17:26:31Z",
+      "completedAt": "2026-12-18T17:36:20Z",
+      "failedSteps": {
+        "java": [
+          "Independently migrate disposable database"
+        ],
+        "deploy": [
+          "Go S1 strict TLS messaging E2E"
+        ],
+        "gate": [
+          "Require every selected job to pass"
+        ]
+      },
+      "failedJobs": {
+        "java": 155322860301,
+        "deploy": 155322860387,
+        "gate": 155328333746
+      },
+      "receipt": "failed-main-50349355719-attempt1.json",
+      "receiptSha256": "6a4f1bc2958fae618184459b013dac08cda3c8cfd0754927d11ad1c4e0edff72",
+      "logs": {
+        "java": {
+          "id": 155322860301,
+          "logSha256": "948958d31e921539198ef5440306d33c9fcb0269bf46aadce0f7f3af0ca0e175"
+        },
+        "deploy": {
+          "id": 155322860387,
+          "logSha256": "a4d63b1b49888a6acc72675ac9625640e82df81f22a91081ff003a132b13b1e0"
+        }
+      },
+      "detail": "Microsoft Ubuntu repository 403 during apt refresh in Java; TLSV1_ALERT_INTERNAL_ERROR in Go messaging check_health during deploy. Gate failed.",
+      "gateReceipt": "gate-50349355719-attempt1.json",
+      "gateReceiptSha256": "8cfc35683412879aede3c6409cde6d92a60524ca5af860959eaa52e3a90a4de7"
+    }
+  ],
+  "reviews": [
+    {
+      "file": "regular-9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab.json",
+      "sha256": "952ed800d33f8936695a394cc993ab416daff826f874d44292919b2ea4d2f35b",
+      "startedAt": "2026-12-18T16:25:16.259351Z",
+      "finishedAt": "2026-12-18T16:32:49.369923Z",
+      "commandsMatched": 35,
+      "failedAndRecoveredCommandStarts": [
+        [
+          39,
+          43
+        ],
+        [
+          66,
+          68
+        ]
+      ],
+      "pathsChecked": 27,
+      "recorder": "R-UI-FREEZE-REG-9b0502e8-1218",
+      "reviewer": "/root/delivery_regular",
+      "role": "regular",
+      "candidate": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+      "independence": "Fresh read-only reviewer. No involvement in design, implementation, repair, prior reviews, pushing, CI dispatch or integration. Independently repeated checks on the assigned candidate.",
+      "result": "PASS",
+      "signedAt": "2026-12-18T16:33:46.656853Z"
+    },
+    {
+      "file": "error-9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab.json",
+      "sha256": "bf4c7f46cdaa2571877594dfb39efa6613a1703e26d54d90f51865813d9eeee7",
+      "startedAt": "2026-12-18T16:35:59.539560Z",
+      "finishedAt": "2026-12-18T16:44:15.119890Z",
+      "commandsMatched": 38,
+      "failedAndRecoveredCommandStarts": [
+        [
+          70,
+          72
+        ]
+      ],
+      "pathsChecked": 27,
+      "recorder": "R-UI-ERR-9B0502E8-B",
+      "reviewer": "/root/delivery_error",
+      "role": "error",
+      "candidate": "9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab",
+      "independence": "Fresh independent reviewer. No implementation, repair, prior review, regular review, publication or integration of this candidate. Only my external Recorder run and this review report were written.",
+      "result": "PASS",
+      "signedAt": "2026-12-18T16:44:50.320598Z"
+    }
+  ],
+  "safeSync": {
+    "root": "H:/IM-platform",
+    "result": "PASS",
+    "beforeHead": "5a4ade7b23806b43134b8e212b7425e1194706a4",
+    "mainSHA": "a242a1d6b890f9d45751ee554a3c84ba2d733dd4",
+    "receipt": "sync-a242a1d6b890f9d45751ee554a3c84ba2d733dd4.json",
+    "receiptSha256": "6bf71f94fd8667b7b7715c875f51ddc4d1086d9c00545c8015d694d8c6607d6d",
+    "preserved": {
+      "branch": "recovery/s1-handoff-20261001",
+      "status": "7737c2e881455d6211d305f21ce414eb8f208a3af0930674b9528d1822f6e4c2",
+      "staged": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unstaged": "d29d604a7c2e2d6c0ec0b7b68ad490431a84415b5db960edd4bcd6b9362d6625",
+      "localContents": "ae4efaf63ed03ef11723403db0212372476547898d1a8a757c6ede9ca67bf023",
+      "localFileCount": 782,
+      "otherIndex": "de45ac9a769ea58f9a0d937c1b925c1336a043a0dcb6d7bc2c0e132b3fcbd73c"
+    },
+    "paths": [
+      "ci/check_architecture.py",
+      "contracts/fixtures/registry/render.json",
+      "contracts/fixtures/sync-plugin/history.json",
+      "contracts/http/plugin-history.openapi.json",
+      "contracts/http/render.openapi.json",
+      "spec/architecture/README.md",
+      "spec/architecture/baseline.md",
+      "spec/architecture/decisions/ADR-0020-surface-delivery-and-history.md",
+      "spec/architecture/frozen-architecture.md",
+      "spec/progress/checkpoints/2026-12-18-ui-delivery.md",
+      "spec/progress/current.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/human-approval.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/pr130-main-audit.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/probe/README.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/probe/check1.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/probe/check2.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/probe/fix.md",
+      "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/probe/fixed1.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/probe/fixed2.json",
+      "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/probe/probe.py",
+      "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/verification.md",
+      "spec/tasks/active/LOOP1-PLUGIN-UI-001.md",
+      "tests/architecture/test_client_technology.py",
+      "tests/architecture/test_frozen_architecture.py",
+      "tests/contract/group/test_plugin_history.py",
+      "tests/contract/group/test_render.py",
+      "tools/verify_frozen_architecture.py"
+    ],
+    "committedBytesMatched": true,
+    "scopeManifestSha256": "55837efee0db8fdf3dc95a8e08049540c22b0bbc5f3d5c63e6a741ab6070c9e2",
+    "preflightSha256": "3fbb90041b686a382d2f39ef4686b1e2086c2e3b0d25467db3343099ffb5dfca"
+  },
+  "recorder": "R-UI-FREEZE-131-AUDIT-1218",
+  "preflightReportSha256": "86c23b6d6523f4012b209eb997ba3c4eabaf8c22aa34a84c82d6a783fed13591",
+  "draftReportSha256": "93d57dcfd07399ab6935eb1b116b7afcdb7d2fe97861059e90f667d13f6d943b",
+  "limitations": [
+    "AC11 covers the prerequisite architecture, guards, contract and fixture freeze. No application, production dependencies, migrations, WSS, ACK, or historical data write changes. Live product history, cross-site delivery, script isolation, GUI approval and S4 acceptance remain open.",
+    "Hosted API 34 confirms rejection when Ed25519 is unavailable. Local API 37 evidence is separate. The hosted parity checks cover established flows, not future delivery/history endpoints. ADR-0004 deferred friend-add denial is excluded.",
+    "Both failed first attempts and their failed gates are retained. Complete same-head reruns passed. TLS root causes were not established.",
+    "The auditor observed draft and merged directly. Ready state is corroborated via the GitHub timeline and the coordinator's premerge probe.",
+    "Read-only audit recovered from an initial recorder option order error, unresolved future GUI path placeholder, unauthenticated protection query, Windows command quoting mismatch, and a Python maxsplit deprecation warning splitting the test's success line. The warning is visible in logs and did not skip the test."
+  ]
+}
