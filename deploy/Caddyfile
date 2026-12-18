@@ -17,6 +17,15 @@
 
 https://localhost {
 	tls internal
+	# A Connection token must not remove validation headers in the upstream proxy.
+	@loads path /v1/groups/*/presentation/loads /v1/groups/*/presentation/loads/*
+	request_header @loads -Connection
+	# Preserve any DELETE body for Core even if the caller claims a form encoding.
+	@release {
+		method DELETE
+		path /v1/groups/*/presentation/loads/*
+	}
+	request_header @release -Content-Type
 	@renderer path /frame /boot/* /r/*
 	handle @renderer {
 		header Cache-Control no-store

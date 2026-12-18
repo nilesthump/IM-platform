@@ -65,7 +65,7 @@ def request(port, context, path, headers, *, site="render.localhost", method="GE
                 if response.status == 200:
                     check(response.getheader("X-Content-Type-Options") == "nosniff" and
                           response.getheader("Referrer-Policy") == "no-referrer", "file isolation headers")
-                else:
+                elif site == "render.localhost" or response.status == 204:
                     check(not data, "renderer rejection or release disclosed content")
                 if not (response.status == 200 and path.startswith("/boot/")):
                     check("Set-Cookie" not in response.headers, "unexpected cookie")
@@ -185,6 +185,15 @@ def exercise(profile, port, context, call, sql, users, tokens, compose, pipe, ch
         check(code == 400 and obj["error"]["code"] == "VALIDATION_FAILED", "strict bind parsing")
     error(call("POST", loads, owner, data, headers={"Cookie": "foreign=1"}), 400, "VALIDATION_FAILED", rid)
     error(call("POST", loads+"?x", owner, data), 400, "VALIDATION_FAILED", rid)
+    error(call("POST", loads, owner, data, headers={"Cookie": "extra=1", "Connection": "Cookie"}),
+          400, "VALIDATION_FAILED", rid)
+    error(call("POST", loads+"?", owner, data), 400, "VALIDATION_FAILED", rid)
+    for method, endpoint, payload in (("POST", loads, data), ("DELETE", loads+"/"+load+"?requestId="+rid, None)):
+        error(call(method, endpoint, owner, payload, headers={"Range": "bytes=0-1"}), 400, "VALIDATION_FAILED", rid)
+    status, _, raw = request(port, context, loads+"/"+load+"?requestId="+rid,
+                             {"Content-Type": "application/x-www-form-urlencoded", "Authorization": "Bearer "+owner},
+                             method="DELETE", site="localhost", body=b"arg=1")
+    error((status, json.loads(raw)), 400, "VALIDATION_FAILED", rid)
     for suffix in ("", "?requestId="+rid+"&requestId="+rid):
         status, obj = call("DELETE", loads+"/"+load+suffix, owner)
         check(status == 400 and obj["error"]["code"] == "VALIDATION_FAILED", "release query")

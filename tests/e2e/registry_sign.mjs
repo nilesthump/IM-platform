@@ -92,6 +92,15 @@ function surfaceCases() {
     document.getElementById('view').append(title);
     if (getComputedStyle(title).color !== 'rgb(34, 85, 136)' ||
         document.querySelector('#view img').naturalWidth !== 1) throw Error('Resources missing');
+    // The browser probe observes the actual denial in this same cookie partition.
+    if (document.querySelector('#replay')) throw Error('Entry ran twice');
+    const replay = document.createElement('script');
+    replay.id = 'replay';
+    replay.src = document.currentScript.src;
+    const site = document.querySelector('script[data-parent]').dataset.parent;
+    replay.onerror = () => parent.postMessage({type: 'probe.replayRejected'}, site);
+    replay.onload = () => { throw Error('Replay succeeded'); };
+    document.head.append(replay);
 })();`);
         files.find(f => f.path === manifest.rendererEntry).sha256 = hash(entry);
         payloads.find(f => f.path === manifest.rendererEntry).base64 = entry.toString('base64');
