@@ -21,6 +21,10 @@ class ArchitectureIntegrityTests(unittest.TestCase):
             'Mobile premature framework': ('Mobile = Android + Kotlin + Jetpack Compose', 'Mobile = Flutter'),
             'Web SQLite permission': ('无 SQLite', '允许 SQLite'),
             'missing Mobile TS removal': ('移除 Mobile TypeScript 技术栈', '保留 Mobile TypeScript 技术栈'),
+            'Windows responsibility': ('原生层不承接账号、会话、授权与插件的业务逻辑', '原生层自行授权'),
+            'Web credential boundary': ('地址或来源字符串不能单独授权', '地址即可授权'),
+            'history fallback': ('投影原始 fallback TEXT', '跳过历史消息'),
+            'history continuity': ('不得跳号、截断、伪造文本或推进游标', '遇错跳过'),
             'historical reverse arrow': ('NATS --> Gateway','NATS --> PG'),
             'missing native chapter': ('## 8. 插件平台架构','## Removed'),
             'missing index entry': ('- [0. 执行摘要](#section-0)','- removed'),
@@ -54,7 +58,8 @@ class ArchitectureIntegrityTests(unittest.TestCase):
         # Minimal temporary authority copy; never mutate product or historical tree.
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
-            for name in ('spec/architecture','AGENTS.md','spec/handoff/agent-context.md','scalable-distributed-im-architecture.pdf','spec/progress/evidence/LOOP1-ARCH-REMEDIATION-001/approval-and-recovery.md','spec/progress/evidence/LOOP1-CLIENT-ARCH-CLARIFICATION-001/approval-and-recovery.md','spec/progress/evidence/LOOP1-CLIENT-ARCH-CLARIFICATION-001/human-mobile-kotlin-compose-decision.txt','spec/progress/evidence/LOOP1-CLIENT-SUPPLEMENT-PLAN-001/human-request.txt','spec/progress/evidence/LOOP1-GROUP-PLAN-001/human-request.txt','spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md'):
+            for name in ('spec/architecture','AGENTS.md','spec/handoff/agent-context.md','scalable-distributed-im-architecture.pdf','spec/progress/evidence/LOOP1-ARCH-REMEDIATION-001/approval-and-recovery.md','spec/progress/evidence/LOOP1-CLIENT-ARCH-CLARIFICATION-001/approval-and-recovery.md','spec/progress/evidence/LOOP1-CLIENT-ARCH-CLARIFICATION-001/human-mobile-kotlin-compose-decision.txt','spec/progress/evidence/LOOP1-CLIENT-SUPPLEMENT-PLAN-001/human-request.txt','spec/progress/evidence/LOOP1-GROUP-PLAN-001/human-request.txt','spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md',
+                         'spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/human-approval.md'):
                 src=ROOT/name; dst=root/name; dst.parent.mkdir(parents=True,exist_ok=True)
                 if src.is_dir(): shutil.copytree(src,dst)
                 else: shutil.copyfile(src,dst)
@@ -64,6 +69,16 @@ class ArchitectureIntegrityTests(unittest.TestCase):
             approval.write_bytes(original_approval + b'changed')
             self.assertIn('conversation surface approval or ADR linkage mismatch', frozen.verify(root))
             approval.write_bytes(original_approval)
+            delivery = root/'spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/human-approval.md'
+            saved = delivery.read_bytes()
+            delivery.write_bytes(saved + b'changed')
+            self.assertTrue(any('ADR-0020' in error for error in frozen.verify(root)))
+            delivery.write_bytes(saved)
+            decision = root/'spec/architecture/decisions/ADR-0020-surface-delivery-and-history.md'
+            saved = decision.read_bytes()
+            decision.write_bytes(saved.replace(b'Human-approved', b'proposed'))
+            self.assertTrue(any('ADR-0020' in error for error in frozen.verify(root)))
+            decision.write_bytes(saved)
             mobile = root/'spec/progress/evidence/LOOP1-CLIENT-ARCH-CLARIFICATION-001/human-mobile-kotlin-compose-decision.txt'
             mobile_raw = mobile.read_bytes(); mobile.write_bytes(mobile_raw + b'altered approval')
             self.assertTrue(any('Mobile Human approval' in e for e in frozen.verify(root)))
