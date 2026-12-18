@@ -357,6 +357,16 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
             if registry_handoff is not None and profile == 'go':
                 snapshot(registry_handoff,compose,conv,names[0])
 
+            from plugin_history_tls import exercise as exercise_history
+            exercise_history(profile, surface_call, call, sql, users, tokens, registration, login_input, compose)
+
+            from render_tls import exercise as exercise_render, exercise_outages
+            desktop_login = dict(login_input, username=names[0], clientType='DESKTOP',
+                                 password=registration['request']['body']['password'])
+            _, desktop = call('POST', '/v1/auth/login', desktop_login)
+            exercise_render(profile, port, context, surface_call, sql, users, tokens, compose, pipe,
+                            change_core, desktop['tokens']['accessToken'])
+
             def bind(token):
                 ws = WS(context, port)
                 resources.callback(ws.close)
@@ -481,6 +491,7 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
                 recover(registry_handoff,Path(temp),command,docker,compose,config,call,port,context,
                         login_input,registration['request']['body']['password'],
                         wait_core,lambda: wait_for_startup(check_health,gateway_starting,'restored Java Gateway'))
+            exercise_outages(profile, port, context, compose)
             print('DEFERRED_BY_HUMAN: friend-add-authorization-denied only (ADR-0004); not counted PASS', flush=True)
 
 

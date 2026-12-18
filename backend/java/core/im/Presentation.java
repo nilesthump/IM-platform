@@ -25,7 +25,7 @@ import java.util.function.Supplier;
 
 public final class Presentation {
     private static final ObjectMapper JSON = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
-    private static final String PERMISSION = "ui.conversation_surface";
+    static final String PERMISSION = "ui.conversation_surface";
     private static final long MAX_REVISION = 9007199254740991L;
     private final JdbcTemplate db;
     private final TransactionTemplate tx;
@@ -49,7 +49,7 @@ public final class Presentation {
         }
     }
 
-    private static String query(HttpServletRequest request) throws IOException {
+    static String query(HttpServletRequest request) throws IOException {
         var fields = Objects.requireNonNullElse(request.getQueryString(), "").split("&", -1);
         String id = null;
         int ids = 0;
@@ -66,9 +66,16 @@ public final class Presentation {
         return id;
     }
 
-    private record Update(JsonNode body, String revision) {}
+    record Update(JsonNode body, String revision) {
+        long checkedRevision() {
+            if (revision == null || !revision.matches("[0-9]{1,16}")) throw Groups.invalid();
+            long value = Long.parseLong(revision);
+            if (value > MAX_REVISION) throw Groups.invalid();
+            return value;
+        }
+    }
 
-    private static Update read(HttpServletRequest request) throws IOException {
+    static Update read(HttpServletRequest request, String revisionField) throws IOException {
         byte[] bytes = request.getInputStream().readNBytes(16385);
         var body = JSON.createObjectNode();
         String revision = null;
@@ -79,7 +86,7 @@ public final class Presentation {
                 while (parser.nextToken() != JsonToken.END_OBJECT) {
                     String key = parser.currentName();
                     // Keep the unsigned decimal token. A numeric tree would lose the sign of -0.
-                    if (parser.nextToken() == JsonToken.VALUE_NUMBER_INT && "expectedRevision".equals(key))
+                    if (parser.nextToken() == JsonToken.VALUE_NUMBER_INT && revisionField.equals(key))
                         revision = parser.getText();
                     body.set(key, JSON.readTree(parser));
                 }
@@ -110,13 +117,16 @@ public final class Presentation {
     private static Selection selection(JsonNode node) {
         if (node.isNull()) return new Selection(null, null);
         String plugin = node.path("pluginId").textValue(), version = node.path("version").textValue();
-        if (node.size() != 2 || !Groups.validId(plugin) || version == null || version.length() > 64
-                || !version.matches("[0-9]+[.][0-9]+[.][0-9]+(?:-[a-z0-9-]+)?")) throw Groups.invalid();
+        if (node.size() != 2 || !Groups.validId(plugin) || !validVersion(version)) throw Groups.invalid();
         return new Selection(plugin, version);
     }
 
+    static boolean validVersion(String version) {
+        return version != null && version.length() <= 64 && version.matches("[0-9]+[.][0-9]+[.][0-9]+(?:-[a-z0-9-]+)?");
+    }
+
     public ResponseEntity<?> handle(HttpServletRequest request, Supplier<Registry.Caller> authenticate) throws IOException {
-        var update = request.getMethod().equals("PUT") ? read(request) : null;
+        var update = request.getMethod().equals("PUT") ? read(request, "expectedRevision") : null;
         String id = update == null ? query(request) : update.body.path("requestId").textValue();
         if (request.getHeaders("Cookie").hasMoreElements() || Collections.list(request.getHeaders("Authorization")).size() > 1)
             throw Groups.invalid();
@@ -128,16 +138,13 @@ public final class Presentation {
         if (update == null) {
             result = tx.execute(status -> snapshot(who, conversation, requestId));
         } else {
-            if (update.body.size() != 3 || !update.body.has("selection") || update.revision == null
-                    || !update.revision.matches("[0-9]{1,16}")) throw Groups.invalid();
-            long expected = Long.parseLong(update.revision);
-            if (expected > MAX_REVISION) throw Groups.invalid();
-            result = change(who, conversation, requestId, expected, selection(update.body.get("selection")));
+            if (update.body.size() != 3 || !update.body.has("selection")) throw Groups.invalid();
+            result = change(who, conversation, requestId, update.checkedRevision(), selection(update.body.get("selection")));
         }
         return ResponseEntity.ok().header("Cache-Control", "no-store").body(result);
     }
 
-    private record Access(String purpose, String hash) {}
+    private record Access(String purpose, String hash, Map<String, Object> artifact, JsonNode manifest) {}
 
     private static JsonNode stored(String json) {
         try {
@@ -183,7 +190,7 @@ public final class Presentation {
             String name = permission.textValue();
             if (name == null || !actual.add(name) || !contains(manifest.path("permissions"), name)) return null;
         }
-        return new Access(purpose, hash);
+        return new Access(purpose, hash, artifact, manifest);
     }
 
     private record Configuration(long revision, Selection selection, String purpose) {}
@@ -199,13 +206,31 @@ public final class Presentation {
         return Map.of("conversationId", group, "requestId", request, "revision", revision);
     }
 
-    private Map<String, Object> snapshot(Registry.Caller who, UUID group, UUID request) {
-        who.check().run();
-        // Keep the session, membership, configuration and all effective grants stable as we read.
+    private void requireMember(UUID actor, UUID group) {
         if (db.queryForList("""
             SELECT c.kind FROM conversations c JOIN conversation_members m USING(conversation_id)
             WHERE c.conversation_id=? AND c.kind='GROUP' AND m.user_id=? AND m.left_at IS NULL FOR SHARE OF c,m
-            """, group, who.actor()).isEmpty()) throw Groups.denied();
+            """, group, actor).isEmpty()) throw Groups.denied();
+    }
+
+    // Called under the Session lock on both bind and consumption. Never probe the volume first.
+    JsonNode webPackage(UUID actor, UUID group, String requestId, long revision, JsonNode selection, String renderer) {
+        requireMember(actor, group);
+        var state = current(group);
+        if (state.revision != revision || !selection.get("pluginId").textValue().equals(state.selection.plugin)
+                || !selection.get("version").textValue().equals(state.selection.version)
+                || !selection.get("purpose").textValue().equals(state.purpose)) throw Groups.denied();
+        var access = resolve(actor, group, state.selection, state.purpose);
+        if (access == null || !access.hash.equals(selection.get("packageHash").textValue())
+                || !renderer.equals(access.artifact.get("renderer_hash"))
+                || !"CUSTOM_UI".equals(access.artifact.get("execution_type"))
+                || !contains(access.manifest.path("platforms"), "WEB")) throw Groups.denied();
+        return registry.verifiedSurface(access.artifact, access.manifest, requestId);
+    }
+
+    private Map<String, Object> snapshot(Registry.Caller who, UUID group, UUID request) {
+        who.check().run();
+        requireMember(who.actor(), group);
         var state = current(group);
         var access = resolve(who.actor(), group, state.selection, state.purpose);
         var result = new HashMap<>(receipt(group, request, state.revision));

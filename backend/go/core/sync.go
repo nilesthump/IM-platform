@@ -296,50 +296,33 @@ func (s *authService) syncConversation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	conversation = strings.ToLower(conversation)
-	ctx := r.Context()
+	page, err := s.historyPage(r.Context(), token, c, conversation, id, after, limit)
+	registryResponse(w, "Conversation history", id, page, 200, err)
+}
+
+func (s *authService) historyPage(ctx context.Context, token string, c claims, conversation, id string, after, limit int64) (_ any, err error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
-		reject(err)
-		return
+		return nil, err
 	}
-	defer tx.Rollback(ctx)
-	var locked string
-	if err = tx.QueryRow(ctx, `SELECT session_id FROM sessions WHERE user_id=$1 AND client_type=$2 FOR SHARE`, c.UserID, c.ClientType).Scan(&locked); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		reject(err)
-		return
+	defer groupRollback(ctx, tx, &err)
+	if err = s.authorizeHistory(ctx, tx, token, c, conversation); err != nil {
+		return nil, err
 	}
-	if _, err = s.syncAuthenticate(ctx, tx, token); err != nil {
-		reject(err)
-		return
-	}
-	err = tx.QueryRow(ctx, `SELECT user_id FROM conversation_members WHERE conversation_id=$1 AND user_id=$2 AND left_at IS NULL FOR SHARE`, conversation, c.UserID).Scan(&locked)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		reject(err)
-		return
-	}
-	if _, authErr := s.syncAuthenticate(ctx, tx, token); authErr != nil {
-		reject(authErr)
-		return
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
-		reject(fail(403, "AUTHORIZATION_DENIED", "Conversation access is denied."))
-		return
-	}
-	rows, err := tx.Query(ctx, `SELECT conversation_id,seq,server_message_id,sender_id,request_id,created_at,text_body FROM messages WHERE conversation_id=$1 AND seq>$2 ORDER BY seq LIMIT $3`, conversation, after, limit+1)
+	rows, err := tx.Query(ctx, historySelect+` AND m.seq>$2 ORDER BY m.seq LIMIT $3`, conversation, after, limit+1)
 	if err != nil {
-		reject(err)
-		return
+		return nil, err
 	}
 	messages := make([]storedMessage, 0)
 	previous := after
 	for rows.Next() {
 		var m storedMessage
-		m.Content.Kind = "TEXT"
-		if err = rows.Scan(&m.ConversationID, &m.Seq, &m.MessageID, &m.SenderID, &m.RequestID, &m.CreatedAt, &m.Content.Text); err != nil {
+		if _, err = scanHistory(rows, &m); err != nil {
 			break
 		}
 		if previous == math.MaxInt64 || m.Seq != previous+1 {
-			panic("noncontiguous authoritative message history")
+			err = errors.New("noncontiguous authoritative message history")
+			break
 		}
 		previous = m.Seq
 		messages = append(messages, m)
@@ -349,18 +332,19 @@ func (s *authService) syncConversation(w http.ResponseWriter, r *http.Request) {
 	}
 	rows.Close()
 	if err != nil {
-		reject(err)
-		return
+		return nil, err
+	}
+	if _, err = s.syncAuthenticate(ctx, tx, token); err != nil {
+		return nil, err
 	}
 	if err = tx.Commit(ctx); err != nil {
-		reject(err)
-		return
+		return nil, err
 	}
 	more := len(messages) > int(limit)
 	if more {
 		messages = messages[:limit]
 	}
-	writeJSON(w, 200, map[string]any{"syncVersion": "1.0", "type": "sync.conversation.page", "requestId": id, "conversationId": conversation, "messages": messages, "hasMore": more})
+	return map[string]any{"syncVersion": "1.0", "type": "sync.conversation.page", "requestId": id, "conversationId": conversation, "messages": messages, "hasMore": more}, nil
 }
 
 type conversationRequest struct {

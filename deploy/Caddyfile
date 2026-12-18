@@ -1,4 +1,96 @@
+{
+	auto_https disable_redirects
+	servers {
+		strict_sni_host on
+	}
+	# Handled errors are logged at DEBUG. Retain the cause without any request data.
+	log proxy_errors {
+		include http.log.error
+		level DEBUG
+		format filter {
+			wrap json
+			fields {
+				request delete
+			}
+		}
+	}
+	# Reverse-proxy failures can include a complete URI. Keep only error metadata.
+	log default {
+		exclude http.log.error
+		format filter {
+			wrap json
+			fields {
+				request>uri delete
+				request>headers delete
+			}
+		}
+	}
+}
+
 https://localhost {
-    tls internal
-    reverse_proxy {$UPSTREAM}
+	tls internal
+	# A Connection token must not remove validation headers in the upstream proxy.
+	@loads path /v1/groups/*/presentation/loads /v1/groups/*/presentation/loads/*
+	request_header @loads -Connection
+	# Handle Caddy transport errors only. Gateway responses pass through unchanged.
+	handle_errors {
+		@history path /v1/conversations/*/messages/*/plugin-history
+		header @history Cache-Control no-store
+		header @loads Cache-Control no-store
+		respond "" {err.status_code}
+	}
+	# Preserve any DELETE body for Core even if the caller claims a form encoding.
+	@release {
+		method DELETE
+		path /v1/groups/*/presentation/loads/*
+	}
+	request_header @release -Content-Type
+	# Match the decoded path even with dot segments before /v1, then require
+	# the original route spelling. Core validates IDs and query fields.
+	# An encoded slash in a legacy Registry version remains data, not a route.
+	@loadAlias {
+		expression `{http.request.uri.path}.matches('(?i)/groups[/;].*/loads')`
+		not expression `method('GET') && {http.request.orig_uri}.matches('^/v1/conversations/[^/?]+/registry/[^/?]+/[^/?]+([?].*)?$')`
+		not expression `method('POST') && {http.request.orig_uri}.matches('^/v1/groups/[A-Za-z0-9_-]+/presentation/loads([?].*)?$')`
+		not expression `method('DELETE') && {http.request.orig_uri}.matches('^/v1/groups/[A-Za-z0-9_-]+/presentation/loads/[A-Za-z0-9_-]+([?].*)?$')`
+	}
+	handle @loadAlias {
+		header Cache-Control no-store
+		respond 400
+	}
+	@renderer path /frame /boot/* /r/*
+	handle @renderer {
+		header Cache-Control no-store
+		respond 403
+	}
+	handle {
+		reverse_proxy {$UPSTREAM} {
+			header_up -X-IM-Render-Site
+		}
+	}
+}
+
+https://render.localhost {
+	tls internal
+	handle_errors {
+		header Cache-Control no-store
+		respond "" {err.status_code}
+	}
+	# Match the original request target, including any escaping or query delimiter.
+	@delivery {
+		method GET
+		expression `{http.request.orig_uri}.matches('^/(frame|boot/[a-f0-9]{64}[.]js|r/[a-f0-9]{64}/[a-f0-9]{64})$')`
+		not header Range *
+		not header Authorization *
+		not header_regexp Connection (?i)(^|,)[[:space:]]*(cookie|authorization|sec-fetch-dest|sec-fetch-mode|range|x-im-render-site)[[:space:]]*(,|$)
+	}
+	handle @delivery {
+		reverse_proxy {$UPSTREAM} {
+			header_up X-IM-Render-Site 1
+		}
+	}
+	handle {
+		header Cache-Control no-store
+		respond 403
+	}
 }

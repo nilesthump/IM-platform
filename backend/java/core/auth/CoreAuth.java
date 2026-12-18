@@ -73,7 +73,9 @@ public class CoreAuth {
     private static long number(Map<String,Object> row,String key){return ((Number)row.get(key)).longValue();}
     private static UUID uuid(String value){return UUID.fromString(value);}
     private Tokens.Claims authenticate(String token){
-        Tokens.Claims c=tokens.parse(token);
+        return authenticate(tokens.parse(token));
+    }
+    private Tokens.Claims authenticate(Tokens.Claims c){
         Map<String,Object> row=one("SELECT session_id,client_type,session_epoch,status,expires_at FROM sessions WHERE user_id=? AND client_type=?",uuid(c.userId()),c.clientType());
         if(row==null){
             Map<String,Object> actual=one("SELECT client_type FROM sessions WHERE user_id=? AND session_id=?",uuid(c.userId()),uuid(c.sessionId()));
@@ -103,11 +105,39 @@ public class CoreAuth {
         else{result.put("refreshToken",s.refresh);result.put("refreshTokenExpiresInSeconds",config.refreshTokenSeconds);result.put("refreshTokenDelivery","RESPONSE_BODY_FOR_OS_SECURE_STORAGE");}
         return response.body(Map.of("session",Map.of("sessionId",s.id.toString(),"userId",s.user.toString(),"clientType",s.type,"sessionEpoch",s.epoch,"status","ACTIVE"),"tokens",result,"replacedExistingSession",s.replaced));
     }
+    private void lockSession(Tokens.Claims claims) {
+        db.queryForList("SELECT session_id FROM sessions WHERE user_id=? AND client_type=? FOR SHARE",
+                uuid(claims.userId()), claims.clientType());
+    }
     private Runnable sessionCheck(String token, Tokens.Claims claims) {
         return () -> {
-            db.queryForList("SELECT session_id FROM sessions WHERE user_id=? AND client_type=? FOR SHARE",uuid(claims.userId()),claims.clientType());
+            lockSession(claims);
             authenticate(token);
         };
+    }
+
+    private SurfaceDelivery delivery;
+    private synchronized SurfaceDelivery delivery() throws java.io.IOException {
+        if (delivery == null) delivery = new SurfaceDelivery(tx, new Presentation(db, tx, registry()), claims -> {
+            lockSession(claims);
+            if (Instant.now().getEpochSecond() >= claims.expires())
+                throw new ApiFailure(401, "AUTH_TOKEN_EXPIRED", "Access token has expired.");
+            authenticate(claims);
+        });
+        return delivery;
+    }
+
+    @RequestMapping({"/frame", "/boot/**", "/r/**"})
+    public ResponseEntity<?> render(HttpServletRequest request) {
+        try {
+            return delivery().render(request);
+        } catch (java.io.IOException | RuntimeException failure) {
+            // The renderer never receives host credentials, catalog errors or storage details.
+            if (failure instanceof ApiFailure rejection && (rejection.status == 401 || rejection.status == 403))
+                return ResponseEntity.status(403).header("Cache-Control", "no-store").build();
+            org.slf4j.LoggerFactory.getLogger(CoreAuth.class).error("Surface delivery failed", failure);
+            return ResponseEntity.internalServerError().header("Cache-Control", "no-store").build();
+        }
     }
 
     private ResponseEntity<?> sync(HttpServletRequest request, boolean conversation)throws java.io.IOException {
@@ -119,6 +149,24 @@ public class CoreAuth {
         String token=bearer(request);
         var claims=authenticate(token);
         return new Sync(db,tx,config.signingKey()).page(uuid(claims.userId()),id,body,conversation,sessionCheck(token,claims));
+    }
+
+    private ResponseEntity<?> pluginHistory(HttpServletRequest request) throws java.io.IOException {
+        // Repeated fields still fail below. Only one valid UUID can correlate the error.
+        String[] ids=request.getParameterValues("requestId");
+        var valid=ids==null ? List.<String>of() : Arrays.stream(ids).filter(Groups::validId).toList();
+        String id=valid.size()==1 ? valid.getFirst() : null;
+        if(id!=null) request.setAttribute("im.correlation",id);
+        var path=request.getRequestURI().split("/");
+        String conversation=java.net.URLDecoder.decode(path[3],StandardCharsets.UTF_8);
+        String message=java.net.URLDecoder.decode(path[5],StandardCharsets.UTF_8);
+        if(id==null || request.getQueryString().contains("&") || !Groups.validId(conversation) || !Groups.validId(message) ||
+            request.getInputStream().read()!=-1 || Collections.list(request.getHeaders("Authorization")).size()>1)
+            throw invalid("History request is invalid.");
+        String token=bearer(request);
+        var claims=authenticate(token);
+        var detail=tx.execute(status -> PluginHistory.read(db,uuid(claims.userId()),id,uuid(conversation),uuid(message),sessionCheck(token,claims)));
+        return ResponseEntity.ok().header("Cache-Control","no-store").body(detail);
     }
 
     private static boolean isGroupJson(String raw) {
@@ -192,8 +240,15 @@ public class CoreAuth {
     public ResponseEntity<?> request(HttpServletRequest request)throws java.io.IOException {
         String route=request.getMethod()+" "+request.getRequestURI();
         boolean presentation=route.matches("(GET|PUT) /v1/groups/[^/]+/presentation");
-        if(presentation || route.equals("POST /v1/registry/artifacts") || route.matches("GET "+REGISTRY_READ)){
+        boolean surface=route.matches("POST /v1/groups/[^/]+/presentation/loads")
+                || route.matches("DELETE /v1/groups/[^/]+/presentation/loads/[^/]+");
+        boolean history=route.matches("GET /v1/conversations/[^/]+/messages/[^/]+/plugin-history");
+        boolean page=route.equals("POST /v1/sync/conversation");
+        if(history || page || presentation || surface || route.equals("POST /v1/registry/artifacts") || route.matches("GET "+REGISTRY_READ)){
             try{
+                if(surface) return delivery().host(request, () -> authenticate(bearer(request)));
+                if(history) return pluginHistory(request);
+                if(page) return sync(request,true);
                 java.util.function.Supplier<Registry.Caller> caller=()->{
                     String token=bearer(request);
                     var claims=authenticate(token);
@@ -204,12 +259,13 @@ public class CoreAuth {
             }catch(ApiFailure rejection){throw rejection;}
             catch(java.io.IOException|RuntimeException failure){
                 org.slf4j.LoggerFactory.getLogger(CoreAuth.class).error(
-                    presentation?"Group presentation request failed":"Registry request failed",failure);
+                    history || page ? "Conversation history request failed" :
+                    presentation || surface ? "Group presentation request failed":"Registry request failed",failure);
                 return ResponseEntity.internalServerError().header("Cache-Control","no-store")
                     .contentType(org.springframework.http.MediaType.TEXT_PLAIN).body("Internal Server Error");
             }
         }
-        if(route.equals("POST /v1/sync/user") || route.equals("POST /v1/sync/conversation")) return sync(request,route.endsWith("/conversation"));
+        if(route.equals("POST /v1/sync/user")) return sync(request,false);
         if(route.equals("POST /v1/groups")) return group(request,null);
         if(route.matches("POST /v1/groups/[^/]+/members")) return group(request,request.getRequestURI().split("/")[3]);
         if(route.equals("GET /v1/conversations")) return conversations(request);

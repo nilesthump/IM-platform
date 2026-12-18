@@ -71,6 +71,41 @@ function surfaceCases() {
         request.packageHash = hash(canonical(request.package));
         return request;
     }
+    if (process.argv[2] === 'renderer') {
+        // A separately signed classic entry. Do not reinterpret or rewrite the module fixture.
+        const request = structuredClone(surface.positive.find(v => v.name === 'custom').request);
+        const {files, manifest, payloads} = request.package;
+        request.requestId = '71000000-0000-4000-8000-0000000000f1';
+        manifest.version = '1.1.1';
+        const entry = Buffer.from(`(() => {
+    if (origin !== 'null' || !window.credentialless) throw Error('Isolation missing');
+    for (const read of [() => parent.document, () => document.cookie, () => localStorage.length]) {
+        try { read(); } catch (e) {
+            if (e.name === 'SecurityError') continue;
+            throw e;
+        }
+        throw Error('Host capability accessible');
+    }
+    const title = document.createElement('strong');
+    title.className = 'title';
+    title.textContent = 'Isolated surface';
+    document.getElementById('view').append(title);
+    if (getComputedStyle(title).color !== 'rgb(34, 85, 136)' ||
+        document.querySelector('#view img').naturalWidth !== 1) throw Error('Resources missing');
+    // The browser probe observes the actual denial in this same cookie partition.
+    if (document.querySelector('#replay')) throw Error('Entry ran twice');
+    const replay = document.createElement('script');
+    replay.id = 'replay';
+    replay.src = document.currentScript.src;
+    const site = document.querySelector('script[data-parent]').dataset.parent;
+    replay.onerror = () => parent.postMessage({type: 'probe.replayRejected'}, site);
+    replay.onload = () => { throw Error('Replay succeeded'); };
+    document.head.append(replay);
+})();`);
+        files.find(f => f.path === manifest.rendererEntry).sha256 = hash(entry);
+        payloads.find(f => f.path === manifest.rendererEntry).base64 = entry.toString('base64');
+        return signed(request);
+    }
     const invalid = surface.negative.map(([name]) => {
         const req = structuredClone(surface.positive[0].request);
         const manifest = req.package.manifest;
@@ -98,5 +133,5 @@ function surfaceCases() {
     fresh20.requestId = '71000000-0000-4000-8000-0000000000f0';
     return {invalid, fresh20: signed(fresh20)};
 }
-process.stdout.write(JSON.stringify(process.argv[2] === 'surface'
+process.stdout.write(JSON.stringify(['surface', 'renderer'].includes(process.argv[2])
     ? surfaceCases() : fixture.negative.map(v=>negative(v.mutation))));

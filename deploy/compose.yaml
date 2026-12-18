@@ -63,11 +63,18 @@ services:
       context: ../backend/go
     command: ["core"]
     environment: &registry-settings
+      IM_RENDER_PARENT: ${IM_RENDER_PARENT:-https://localhost:${IM_HTTPS_PORT:-8443}}
       IM_REGISTRY_WRITES: ${IM_REGISTRY_WRITES:-false}
       IM_REGISTRY_21_WRITES: ${IM_REGISTRY_21_WRITES:-false}
     volumes:
       - registry-content:/var/lib/im/registry
       - ../contracts/plugin-api:/run/im-registry-schema:ro
+      - type: bind
+        source: ../clients/web/src/plugin/bootstrap.ts
+        target: /run/im-render/boot.js
+        read_only: true
+        bind:
+          create_host_path: false
       - type: bind
         source: ${IM_GO_CONFIG_DIR:-../backend/go/local-config}
         target: /run/im-config
@@ -119,6 +126,12 @@ services:
     volumes:
       - registry-content:/var/lib/im/registry
       - ../contracts/plugin-api:/run/im-registry-schema:ro
+      - type: bind
+        source: ../clients/web/src/plugin/bootstrap.ts
+        target: /run/im-render/boot.js
+        read_only: true
+        bind:
+          create_host_path: false
       - type: bind
         source: ${IM_JAVA_CONFIG_DIR:-../../im-java-local-config}
         target: /run/im-config
