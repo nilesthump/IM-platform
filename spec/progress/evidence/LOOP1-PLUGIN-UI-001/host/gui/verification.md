@@ -121,3 +121,28 @@ python -Xutf8 -B "$G/mobile/driver/mobile_capture_cause.py" clients/mobile/app/b
 | Chat 697 | `python -Xutf8 -B tests/clients/web/verify.py` | 15015 | 0 |
 | Chat 702 | `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 1625 | 0 |
 | Chat 704 | `python -Xutf8 -B -m unittest discover -s tests/architecture` | 24734 | 0 |
+
+## 桌面续期中和失败后的订阅修复
+
+/root/chat_regular2 常规复审了 `9618a5e9127bc2b6b96a588bcd444e13218e95e7` 相对 PR132 的全部 184 条路径。R1、R2 已修复。R3 阻断 AC14，结论 FAIL。报告 `$D/release/regular-9618a5e9127bc2b6b96a588bcd444e13218e95e7.json` 的 SHA-256 为 `395725da588af7cb31ad3e5f80fafbb3792f2133aef10554c76ae3948f23df2c`。该版未进入错误专项或单独提交 CI。
+
+/root/chat_fix2 仅在 `0f84cc8f7c261e5569f0ebea43196ff02c718acd` 修改桌面工作区及桌面群回归。会话刷新会更新操作编号。用该编号过滤长期订阅曾导致刷新中和可重试失败后忽略当前群提示及断线，即使保留着同一会话。现在用代次、认证实例和已绑定会话判定长期回调归属，绑定时仍拒绝过期操作。旧套接字及旧视图也不能使新会话过期。
+
+R-UI-CHAT-1219-FIX2-DESKTOP 在事件 98 使用新版测试和精确旧实现。真实编译的 Workspace、Send、Sync 和宿主加载签名自定义包，数据库、IPC、认证和网络输入受控。仅正常对照组能复核并在断线时释放。续期等待中、续期保留旧会话但失败两组都漏掉群复核和关闭。修复后事件 100 的三组都执行一次群复核，断线后离线，关闭正确的视图并清空绑定。另检查重新绑定、换账号或端点、退出后的迟到回调。事件 94 的桌面错误测试也通过，事件 96 缺少测试辅助函数，不作故障依据。该运行以 122 个事件完成结构验证。
+
+Windows 第 12 次沿用上述真实采集步骤，使用第 05 次构建，临时标识 `im.platform.chatqa923b43f3b6fb` 和端口 60815。可执行文件为 `575d34611696b192da791f902f1fa612830f20fd17147d628f549c463f8b6898`。[17 帧与运行回执](desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/verified.json)和[独立批准](desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/architect.json)覆盖同会话刷新、正常断线重连和原视觉矩阵。两类续期故障由受控回归覆盖。审批 SHA-256 为 `8105ae9b3a339e03edc64db3d91b0463d03f2b885dc73a604ed4b2d3cbc3d2d9`。
+
+Android、Web、共享源码及其采集依赖与 `319a4daaeb4a9a728762ee39f50bf1f9d918dd64` 逐文件相同，沿用上节 Web 14 帧、Android 18 帧及双后端同一 Web 产物的结果。批准的画面范围和上文限制仍适用。三端总计 49 帧，旧审阅证据保留。桌面依赖在构建后归档，扫描仅校验源码。下表 Fix2 指上述桌面修复运行，Chat 指协调者运行。
+
+| 运行与事件 | 命令 | 毫秒 | 退出码 |
+| --- | --- | ---: | ---: |
+| Fix2 100 | `python -Xutf8 -B tests/clients/group/verify.py` | 4204 | 0 |
+| Fix2 108 | `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 1234 | 0 |
+| Fix2 110 | `python -Xutf8 -B tools/verify_sync_transport.py` | 141 | 0 |
+| Fix2 112 | `python -Xutf8 -B contracts/websocket/verify.py` | 94 | 0 |
+| Chat 788 | `python -Xutf8 -B $D/package_desktop.py $D/desktop-build-05` | 60797 | 0 |
+| Chat 792 | `python -Xutf8 -B $D/desktop_refresh.py $D/desktop-build-05 $D/desktop-12` | 141531 | 0 |
+| Chat 793 | `node tests/clients/i18n/verify.mjs` | 1391 | 0 |
+| Chat 804 | `python -Xutf8 -B tests/clients/group/verify.py` | 4875 | 0 |
+| Chat 806 | `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 1468 | 0 |
+| Chat 808 | `python -Xutf8 -B -m unittest discover -s tests/architecture` | 21188 | 0 |
