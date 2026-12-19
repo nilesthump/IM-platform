@@ -83,3 +83,6 @@ python -Xutf8 -B "$G/mobile/driver/mobile_capture_cause.py" clients/mobile/app/b
 | Chat 578 | `node tests/clients/i18n/verify.mjs` | 687 | 0 |
 | Android 314 | `python -Xutf8 -B tests/clients/gui/native.py gradle -PimSendInstrumentation=im.platform.client.plugin.SurfaceRuntimeInstrumentation assembleDebug assembleDebugAndroidTest` | 19094 | 0 |
 | Android 320 | `python -Xutf8 -B $D/mobile_capture_cause.py clients/mobile/app/build/outputs/apk $D/mobile-13` | 258968 | 0 |
+
+
+首次控制验收在 afed4789 发现 current.md 同一行有两条命令，未满足逐条命令的格式。已分行列明结果，重新从干净提交执行。

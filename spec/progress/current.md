@@ -25,8 +25,11 @@ Coordinator: /root
 
 ## Verification
 
-- Command: `python -Xutf8 -B tests/e2e/parity.py`、`python -Xutf8 -B ci/check_architecture.py --scope all --json`，其余命令见记录。
-  - Result: 同一 Web 制品、双后端兼容与 16 版本恢复、原生实测、全库架构扫描通过。控制验收待执行。
+- Command: `python -Xutf8 -B tests/e2e/parity.py`
+  - Result: 同一 Web 制品、双后端兼容与 16 版本恢复通过。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md`
+- Command: `python -Xutf8 -B ci/check_architecture.py --scope all --json`
+  - Result: 全库架构扫描零违规。三端运行记录见证据。控制验收待复核。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md`
 
 ## Changed Files or Migrations
