@@ -1,0 +1,50 @@
+# 群聊受限呈现的真实运行
+
+任务 `LOOP1-PLUGIN-UI-001` 隶属 S4。基线为 [PR132](https://github.com/nilesthump/IM-platform/pull/132) 同步后的 `7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c`，工作树 `H:/.codex/worktrees/u/IM-platform`，分支 `task/LOOP1-PLUGIN-UI-001`。范围仅覆盖 Chat 活动群新增区域、可见已提交消息的只读详情及相关状态。未改变的画面沿用既有验收。三端视觉决策分开记录。
+
+## 共同条件
+
+从仓库根按下列步骤运行。示例中 `$Q` 是仓库外专属空目录，`$G` 是 `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui`。各次运行必须使用新的输出目录。使用具备 Docker Compose、Python 3.12、cryptography、Node、npm 及本仓库原生工具链的测试机。保持 Python 断言开启。每轮单独启动项目，创建专属临时账号、密钥准入记录与会话，不复用真实数据和长期登录凭据。脚本保留在本候选，较早的端侧提交只标识相应产品来源。
+
+- `tests/clients/group/surface_runtime.py` 和 `surface_fixture.mjs` 沿用公开测试向量。受控发布者在真实 Registry 2.1 提交三个无 BACKEND 文件的签名包并比对回执。SQL 仅布置已接受的授权状态和两条历史行。A 为 Rowan，有资格。B 为 Jamie，同群无取包资格。群主、发布者与审核者另行分配。群主使用既有 HTTPS PUT 选择确定版本。
+- 初始群修订为 0。声明式 Field notes / Morning walk 为修订 1。经典脚本 Trail journal 为修订 2，执行前需要原始 CSS 和 BMP。它检查不可见宿主桥、Cookie 与存储内容，检查失败时抛错。用户显式默认后恢复跟随，随后仅撤销、恢复 A 的公开读取资格，群主快照仍为 2。加载不兼容模块样包的修订为 3，恢复经典入口后为 4。B 仍能阅读消息。各 `steps` 记载群主选择，受影响成员的本地结果另见截图和运行回执。
+- 两条历史消息依次为旧 PLUGIN 的兼容文本 Field notes · 09:30 和普通消息 See you by the river.。Native 仅从可见消息请求原始引用，引用不触发历史版本执行。Web 只显示会话期间的实时消息。运行尾部检查三个包文件清单和实际读取，并确认该群执行结果、动作回执、尝试和插件 KV 均为零。后台订阅与调度的边界同时依赖既有执行入口和代码审查。数据表计数无法单独证明没有瞬时行为。
+- 导航、显式默认、撤权、失联或退出后不继续展示旧视图。可观测的拒绝必须保留原因。加载回执仅证明该次加载阶段。浏览器可能不向隔离页面派发跨来源来宾内部未处理的 Promise 拒绝，观察器单独记录可见异常。不得据此推断来宾后续异步操作成功。
+
+## Web
+
+候选 `5c0df683d3ce0b0e818fdb0d9b77a95030aeed33`，Edge 159.0.4402.55，1440 × 940。[运行回执](web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/verified.json)、[浏览器观测](web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/browser.json)和[独立审批](web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/architect.json)共同绑定锁定构建 `f75ce095bcde674c9ebc9daaaee65ec895a974759586e866bca47d53222dd16b`。原始回执保留 Windows 换行以维持审核哈希。原图不作编辑。
+
+```powershell
+python -Xutf8 -B tests/clients/web/surface_tls.py "$Q/web" --mode full
+```
+
+实际运行用同字节测试脚本的工作区外版本。Web 01 诊断把账号切换后返回的旧请求归给了 B。改为在请求发起时记下账号，等待登录完成，02 诊断通过。正式 03 运行取得 14 帧。双 HTTPS 站点分别固定本轮证书公钥。观察器只记录拒绝样包的预期语法错误。9 次绑定返回 200，8 次主动释放返回 204，另一次离线释放未确认，界面持续如实提示。断线时仍显示上次同步文案，紧凑模式辅助字偏小。最小字号中文和最大字号日文分别使用冷、暖主题。审阅未涵盖其他窗口尺寸或每一种组合。
+
+## Windows
+
+候选 `bd76d9fd4066938c32d190db018a234576d3306e`，Windows 11 26200，WebView2 159.0.4402.55，窗口 1942 × 1273。[逐帧记录](desktop/bd76d9fd4066938c32d190db018a234576d3306e/verified.json)与[独立审批](desktop/bd76d9fd4066938c32d190db018a234576d3306e/architect.json)绑定 release 可执行文件 `8079ec7b9d446f59917c35f2247606719f6519e04cc89aa8767282b2f97ba4b4`。在 Windows 本机使用已受信的 ASP.NET localhost 开发证书，通过系统 TLS 服务与临时 Caddy 的专用证书链连接。未安装根证书、导出私钥或读取用户密码。
+
+```powershell
+npm.cmd --prefix clients/desktop ci --ignore-scripts --no-audit --no-fund
+python -Xutf8 -B "$G/desktop/driver/package_desktop.py" "$Q/build"
+python -Xutf8 -B "$G/desktop/driver/desktop_capture.py" "$Q/build" "$Q/windows"
+```
+
+测试包独立标识 `im.platform.chatqa82f90f63a4de`，本机端口 53634。编译后打包时仅将临时前端产物中的 8443 改为专用端口，另设 Tauri 标识，防止写入原应用存储或登录指针。回执保留修改前后摘要。原生脚本只在验证过路径、进程和标题的主窗口上使用 UI Automation，直接用 PrintWindow 逐次保存。登录账号由标准输入传入。正式运行未增加调试参数。
+
+初次打包把绝对路径当作外部地址，已改为相对目录。第二次包暴露出桌面 React 的具名导出不含 useLayoutEffect，修正为默认对象上已有的方法后重建。诊断过程中曾有 TLS 初始握手失败，控制器在公共根生成后留出 4 秒供临时服务签发证书，保持完整的后续握手与反例。修正了凭据工具空结果的本地化格式、详情展开控件驱动和第二个账号进入 Chat 的步骤。第 07 轮在前一个浏览器异步回收时过早断言目录唯一，失败后测试进程退出又中断回收。后续检查在导航离开后等目录释放，再打开群，同时在每次稳定状态断言可见控件的数量。对该失败轮已退出的 PID 52924 的两个遗留目录与三个临时包的四个应用数据目录逐项核对后清理。
+
+正式第 10 轮通过 16 个状态，6 次自定义显示使用不同独立目录。第 08 帧和第 10 帧视觉及字节相同，采集时刻和浏览器目录不同，期间第 09 帧处于同修订失权状态。最大字号时末条详情按钮下边线在独立滚动区域边缘。原文、详情、发送区仍可见。账号 B 看到修订 4 的默认界面。退出时会话指针为空，本次 PID 46868 的来宾目录归零。
+
+## Android
+
+在 Android Studio 模拟器的全新 Pixel 5 配置上使用真实 APK。受控私有 adb 服务只连接本轮设备，测试进程校验临时 HTTPS 证书，完成后恢复测试进程的 TLS 设置。原始截图与设备参数在下方清单。采集加载时在专用临时数据库里短暂持有选择表锁，通过真实 HTTPS 读取观察核验中界面。
+
+第 01 次冷启动的模拟器时钟落后，新证书尚未生效。后续等待实际生效时间，未解除证书校验。第 02 至 04 次在真实页面定位到 WebView 自动请求站点图标。固定受控来源仅对精确的非主文档图标 GET 返回一次本地无正文响应，其他未列明的加载继续拒绝。第 05 次安装失败，随后等待系统和 WebView 就绪。第 06 次诊断确定禁用本地存储时 WebView 的 localStorage 对象为 null，旧测试脚本读取 length 导致 TypeError。临时诊断内容不作为正常运行结果。
+
+自定义测试包改用单独登记的 Android 1.2.1，明确断言 localStorage 缺失、sessionStorage 为空。脚本摘要为 `18c2c757242044cd36e25f5338c837584a2a71d266d226516cc4255b4c51f405`，包摘要为 `b5945613fdad26c3fcb7d9992efaacc782a038ff3e10b37e0b5d0f8c7e8abd94`。仍走相同签名与验签、资源复核和授权流程。复核桌面源提交与当前默认夹具生成的全部三包输出逐字节相同，SHA-256 为 `937c4324ea808b0a80eb7781130a94fac8293370203f1e5e2fdc90f55acbaefe`。Android 的声明式包、拒绝样包、CSS 和 BMP 与另一组一致。前两端测试运行时使用的是相同语义的默认夹具路径，其旧驱动源码保留于提交 `8a8c56f34e2d951693970f8def1d4460b84541a2`。
+
+第 07、08 次已能完成自定义显示与同修订撤权，但主动断线时进程崩溃。第 08 次记录的 NetworkOnMainThreadException 定位到关闭 TLS 套接字。
+
+断开与重连在主线程先撤销视图，套接字操作在 IO 调度器执行。第 09、10 次仪器通过但系统进程标识变化，未计作稳定运行，保留旧图及日志。待最终独立审批。

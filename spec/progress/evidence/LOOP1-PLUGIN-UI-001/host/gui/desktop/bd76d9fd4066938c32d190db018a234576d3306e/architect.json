@@ -1,0 +1,404 @@
+{
+  "task": "LOOP1-PLUGIN-UI-001",
+  "role": "Desktop Architect",
+  "reviewer": "/root/desktop_architect",
+  "independence": "全新独立上下文。未参与候选实现、修复、构建、采图、常规审查或错误专项。只读核验原图、代码与运行记录，未重新启动应用或操作用户进程。",
+  "candidate": "bd76d9fd4066938c32d190db018a234576d3306e",
+  "branch": "task/LOOP1-PLUGIN-UI-001",
+  "base": "7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c",
+  "build": {
+    "candidate": "bd76d9fd4066938c32d190db018a234576d3306e",
+    "sha256": "8079ec7b9d446f59917c35f2247606719f6519e04cc89aa8767282b2f97ba4b4",
+    "platform": "x86_64-pc-windows-msvc",
+    "identifier": "im.platform.chatqa82f90f63a4de",
+    "port": 53634,
+    "endpointAsset": "desktop/src/application/ui/workspace.js",
+    "original": "e906a7d5a3f5646ef02c795cac4c839f7dbc37ee9e678735ff6a9316bc328e9d",
+    "isolated": "86f1d8abc080b99e7ee242f64023ce22ee32fe9e2705d7556946559f23e19f66",
+    "executable": "desktop-build-03/im-client-storage.exe",
+    "buildReceiptSha256": "13ab37a2350886c0dc7eac6a1a5266b64e02e4c6bc515f059058955e08a7d5a6",
+    "profileSha256": "5e519cea52dbcde4730b24dbe46e6a44709c7e5e5f06acb8877a1d8550883b7b",
+    "sourceTrees": {
+      "desktop": "90112ec4730aabaa2cc6de0a7aba72a3d5b59b9c",
+      "shared": "9bd0760a2b3dea33ee0738cad56a4d11a8ca47b7"
+    },
+    "configuration": "im-desktop 0.1.0，React 18.3.1，Tauri 2.12.1。通过 npm.cmd run build 构建前端，在临时副本仅把 localhost:8443 改为 localhost:53634。测试标识独立，Tauri 使用该副本执行 --no-bundle release 构建。已复算原始与改端口的 workspace.js 摘要。未修改 UI 组件或 SDK。",
+    "system": "Windows-11-10.0.26200-SP0",
+    "window": "IM+ · PlugWorldIM",
+    "capturePixels": [
+      1942,
+      1273
+    ],
+    "configuredWindow": [
+      1280,
+      840
+    ],
+    "pid": 46868,
+    "locale": "en",
+    "webview": "WebView2 159.0.4402.55。运行后同机 Recorder 383–384 查询和本次安装目录复查均只见该运行时版本，未在进程内读取版本。"
+  },
+  "result": "PASS",
+  "decision": "批准 desktop-10 的 16 张原始截图及对应 desktop-build-03 的 Windows Chat 局部展示效果。未发现需要修复重拍的视觉问题。批准只绑定所列源候选、构建和截图集。",
+  "verification": {
+    "manifest": "verified.json",
+    "manifestSha256": "8e095cdf1faade0b626fe46d8955b33482e83c47606558603b90d8e040de11ea",
+    "captures": 16,
+    "distinctImageHashes": 15,
+    "captureRun": [
+      {
+        "run": "R-UI-CHAT-1219",
+        "events": [
+          310,
+          313
+        ],
+        "id": "C-96656f39-0c09-4ede-b7bd-f99cda22c366",
+        "exitCode": 0,
+        "elapsedMs": 58015.0,
+        "started": "2026-12-19T00:27:00.207801Z",
+        "finished": "2026-12-19T00:27:58.272681Z",
+        "stdoutSha256": "18a20f45192cd71fc87b3317e033c7add33e9a301bfb06f08a0ca37ad362f593",
+        "stderrSha256": "da038762861b2e18c07214689d490e3d418874692119265415daf2f0f6071c6a"
+      },
+      {
+        "run": "R-UI-CHAT-1219",
+        "events": [
+          369,
+          379
+        ],
+        "id": "C-60fadc5f-179e-4981-a3b6-707616cb164a",
+        "exitCode": 0,
+        "elapsedMs": 151375.0,
+        "started": "2026-12-19T00:41:41.263074Z",
+        "finished": "2026-12-19T00:44:12.780115Z",
+        "stdoutSha256": "53e46f864baab102b41f2652d1a50c6b73983e06ed42070316d3859c809e8941",
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "evidence": "独立逐张 view_image 阅读。复算全部 SHA-256，核对 PNG 文件清单、宽高、时间、可见文字、修订和窗口计数。两个命令的输出与错误输出摘要复核一致。PrintWindow 仅捕获核对了路径、标题与 PID 的主窗口，无编辑步骤。受控数据未见凭据或私人信息。",
+    "baseline": "python -Xutf8 -B tools/verify_frozen_architecture.py 退出 0。规范、PDF 和 ADR-0020 批准来源哈希符合 manifest。git diff --exit-code 针对候选的 clients/desktop、clients/shared、运行和签名夹具脚本均为空。后续 Android 提交未用于本次审批。",
+    "fixtures": "重新生成 tests/clients/group/surface_fixture.mjs 三项回执并与清单逐项比较，一致。经典脚本先检查宿主桥、Cookie 与存储，样式和位图检查后才追加 Creek crossing / 09:30。历史引用和安装选择分别核对。",
+    "release": "仅 06、08、10、12、13、15 有一个可见的原生来宾子窗。六个不同的进程专用临时目录。其余帧可见子窗数均为零。采集器对稳定非来宾帧、离开 Chat、换号与退出执行目录消失检查，最终 released 为 true。快速加载帧未单独等待目录清理。",
+    "scripts": {
+      "package_desktop.py": "fce29cb17b081c87706bb0a59ce48a360a4564d197340274d3ae03810acdd882",
+      "desktop_capture.py": "df176a66087bd6d76a100f21b8271176a3d0669836f770e232163761d29f85bb",
+      "desktop_window.ps1": "617408304f60510076d55d946e3b2de3d8aaf8037fee998b1b570b6b606a89a1",
+      "desktop_tls.py": "44eba91520b530c21b0e2b6031990c3650e07bf47ab357725bb02209cee902ab",
+      "devhost.ps1": "57e079be107f0b392b2f1de39ba572e1248f9e82b30f9fd6d6b487a4a1cbc86d"
+    }
+  },
+  "basis": {
+    "acceptance": "spec/acceptance/client-gui.md，当前任务 GUI 验收矩阵及第 13–16 项适用展示部分，spec/acceptance/group.md，spec/acceptance/client-supplement.md。",
+    "authority": "Frozen Architecture v1.1 §§2.3、6.1、6.5、8.1–8.2、9.4、11.5、20，ADR-0005、0006、0007、0009、0012、0013、0019、0020 及 client-ui 设计说明。Registry 2.1、presentation 与 plugin-history 的既有资格和投影规则。",
+    "visualBaseline": {
+      "reference": "LOOP1-GROUP-001/product/completion-20261106，G09 接受集，windows-final-retry-1105/ui/06-original-retry-auto-closed-selected-group-0.jpg",
+      "candidate": "8b1ffea2259e8759a99507856d81b79bc3a82a74",
+      "reportSha256": "32b91b56b670b7e2d2f596c414112e2881853477291ba9206ac95a6b0b4bab6d",
+      "imageSha256": "2684c71b2cf62b11791dd7f3353b78fb4f39c6afd795d16d4ad1f68b5d0ba046",
+      "comparison": "核对接受文件与原图。现有浅冷蓝玻璃、IM+ 标志、三栏层级、群标题与固定输入区保持，新增区位于群标题下方，引用从属于消息。旧图仅作对照。"
+    },
+    "layout": "一级导航、群身份、连接状态、视图选择、详情、发送均由宿主持有。状态通过文字表达，焦点有明显轮廓。颜色随主题，字号和密度由独立设置控制。来宾固有白底和标题色仅限自身区域，未改变宿主主题。",
+    "technical": "Shell 按群挂载 Surface，与 Messages 和 Composer 分离。TypeScript 处理资格与会话，Windows 专项依赖 webview2-com 0.39.1 和 windows 0.62.2 用于独立控件。原生页面 https://surface.invalid/ 使用独立私有目录，禁用宿主对象及 Web 消息。可见证据符合受限呈现边界。"
+  },
+  "reproduction": {
+    "accountA": "Rowan，有呈现资格",
+    "accountB": "Jamie，同群成员，无呈现资格",
+    "sender": "Alice，受控群主",
+    "group": "eb7991b5-881f-42ab-9cd4-a1ced2af2c41",
+    "pluginHistoryMessage": "48a8141e-686a-433d-9cbb-50a47c368932",
+    "commands": [
+      "python -Xutf8 -B <chat>/package_desktop.py <new-build-dir>",
+      "python -Xutf8 -B <chat>/desktop_capture.py <new-build-dir> <new-capture-dir>"
+    ],
+    "steps": [
+      "在指定候选工作树及 Windows 原生构建环境，使用独立空输出目录、可信 localhost 开发证书、Docker Go 夹具和系统 WebView2。启动隔离测试标识的 release 进程，回环 HTTPS/WSS 转发到经 TLS 校验的 Go Gateway。新运行随机分配端口、标识和群 ID。",
+      "以 Rowan 登录，选 Chat 中受控群，Cold AI 16/1。先看修订 0，再分别展开、收起第 1 和第 2 条 Message details。对应 01–03。",
+      "群主依次选择声明式与自定义 1.2.0，在加载和加载完毕时各取证。点击 Default view，再 Follow group。仅撤销 Rowan 的 PUBLIC 取包资格并恢复，两次均等待本端复核。对应 04–10。",
+      "Settings 中 Go offline，回 Chat，选择 Reconnect。切到 Warm Creative，在设置中调至 22/1.2，回 Chat 后群主选择被拒的 1.1.0。对应 11–14。",
+      "调至 14/0.8，回 Chat 并重新选择自定义版本。退出后换 Jamie 打开同一群，再退出并检查临时目录释放。对应 15–16。"
+    ]
+  },
+  "scope": "Windows Desktop 真实主窗口中受影响的群会话呈现、已提交消息详情与宿主边界。未把登录、设置、朋友、托盘、通知、发送重试或其他客户端计入本次新验收。",
+  "screenshots": [
+    {
+      "file": "01-empty.png",
+      "sha256": "1c80b2ae5e4a1ed1451e7fb9699ca32208a4c0d2950b9b375fa42e54574a4933",
+      "utc": "2026-12-19T00:42:29.5315337Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "cold",
+        16,
+        1
+      ],
+      "groupRevision": 0,
+      "guestWindows": 0,
+      "observation": "Rowan 从列表打开 eb7991b5 群。Chat、群标识和选中行相互对应。Inactive 与 Revision 0 表示无活动呈现。两条 Alice 消息、Sent 文本及发送区均可见。"
+    },
+    {
+      "file": "02-history.png",
+      "sha256": "baf19d67b164fd13c7df00582aae9d2bfbf4b5c0d9abbc407a14350c16225f25",
+      "utc": "2026-12-19T00:42:30.5494896Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "cold",
+        16,
+        1
+      ],
+      "groupRevision": 0,
+      "guestWindows": 0,
+      "observation": "焦点位于首条 Message details。原回退文本 Field notes · 09:30 下方展开只读卡片，插件标识尾号 0002、Original version 1.1.0 和完整 renderer 引用与历史夹具一致。下条消息和输入框保留，没有启动来宾。"
+    },
+    {
+      "file": "03-text.png",
+      "sha256": "53f34bccb418e144fcc8442f53b01358d390a908866e3f6b65bfc2ad93cdca58",
+      "utc": "2026-12-19T00:42:31.8475623Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "cold",
+        16,
+        1
+      ],
+      "groupRevision": 0,
+      "guestWindows": 0,
+      "observation": "第二条消息展开后显示 Text message，首条详情收起。焦点跟随选择，普通文本未出现插件引用或启动按钮。"
+    },
+    {
+      "file": "04-declarative.png",
+      "sha256": "2858d91fd43d66f2624acbd408d5a956ed545ccc933458fcb841f20981d4d908",
+      "utc": "2026-12-19T00:42:37.3051963Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "cold",
+        16,
+        1
+      ],
+      "groupRevision": 1,
+      "guestWindows": 0,
+      "observation": "Declarative、Revision 1 和 v1.2.0 在宿主栏中。Field notes 与 Morning walk 通过字重和间距区分，位于现有两条消息上方，无额外视图。"
+    },
+    {
+      "file": "05-loading.png",
+      "sha256": "cc440cc8cdeae5300a504eeaec977fd0dbf55e0cbc9653e9e7bd4d00aea765dc",
+      "utc": "2026-12-19T00:42:40.0733414Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "cold",
+        16,
+        1
+      ],
+      "groupRevision": 2,
+      "guestWindows": 0,
+      "observation": "切到 Revision 2 时显示 Loading… 与 v1.2.0。上一版声明式文案已消失，无已加载假象，输入区与消息不消失。该快速帧直接核对了画面。"
+    },
+    {
+      "file": "06-custom.png",
+      "sha256": "519870e5691f91ddd2c54cbd8302fc8c0244d4798dad9aef149ee65b27221272",
+      "utc": "2026-12-19T00:42:41.1118079Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "cold",
+        16,
+        1
+      ],
+      "groupRevision": 2,
+      "guestWindows": 1,
+      "observation": "Custom、Revision 2 和 v1.2.0 下只有一个来宾。Trail journal · Creek crossing / 09:30 位于独立白色区域，未覆盖群标题、默认选择、消息或发送区。"
+    },
+    {
+      "file": "07-default.png",
+      "sha256": "8ddb95bd4623d5f2c7cc136e8f9fd1c60b98928c0ed067a28a1778451bcbd566",
+      "utc": "2026-12-19T00:42:42.0497918Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "cold",
+        16,
+        1
+      ],
+      "groupRevision": 2,
+      "guestWindows": 0,
+      "observation": "选择 Default view 后，状态显示 Default view，带焦点的操作变为 Follow group。群修订仍为 2，来宾、包版本均已撤下。"
+    },
+    {
+      "file": "08-follow.png",
+      "sha256": "679448be53665974afd202c08671a70ad8840e9dd0c07298f2258be65b52447e",
+      "utc": "2026-12-19T00:42:50.1735218Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "cold",
+        16,
+        1
+      ],
+      "groupRevision": 2,
+      "guestWindows": 1,
+      "observation": "重新跟随后，Revision 2 恢复单个 Trail journal，焦点回到 Default view。历史回退和普通文本原位保留。"
+    },
+    {
+      "file": "09-revoked.png",
+      "sha256": "bd8882825791aecb2ccb3fe8efe957ff353dab61e64c48c6e9f18c986bc6f662",
+      "utc": "2026-12-19T00:42:59.8034895Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "cold",
+        16,
+        1
+      ],
+      "groupRevision": 2,
+      "guestWindows": 0,
+      "observation": "只撤销 Rowan 的取包资格。Revision 2 保持，Inactive 取代 Custom，没有旧版本或来宾残影。宿主赋予的群消息读取仍可用。"
+    },
+    {
+      "file": "10-restored.png",
+      "sha256": "679448be53665974afd202c08671a70ad8840e9dd0c07298f2258be65b52447e",
+      "utc": "2026-12-19T00:43:10.7482279Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "cold",
+        16,
+        1
+      ],
+      "groupRevision": 2,
+      "guestWindows": 1,
+      "observation": "恢复 Rowan 资格后，同一 Revision 2 单个来宾重现。与 08 画面相同，09 和本次新建的独立目录区分两个观测时点。"
+    },
+    {
+      "file": "11-offline.png",
+      "sha256": "1d3c24ad49d94d3a62522792a9e110afe9c5504fe9463322dfa11029e188dec2",
+      "utc": "2026-12-19T00:43:19.2924792Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "cold",
+        16,
+        1
+      ],
+      "groupRevision": 2,
+      "guestWindows": 0,
+      "observation": "Local history、Offline · Showing saved history、Paused 明确表达离线。两条本地消息和 Sent 仍在，实时详情与呈现按钮消失，Reconnect 和输入区清晰可见。"
+    },
+    {
+      "file": "12-reconnected.png",
+      "sha256": "930dd1140e1f80429efd16486b44fdef6eb919825fccfbff52994a708a0d1392",
+      "utc": "2026-12-19T00:43:21.5590685Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "cold",
+        16,
+        1
+      ],
+      "groupRevision": 2,
+      "guestWindows": 1,
+      "observation": "重连按钮保有焦点，Online 和 Up to date 与受控群一致。单个来宾在 Revision 2 恢复，消息无重复，详情入口恢复。"
+    },
+    {
+      "file": "13-warm-large.png",
+      "sha256": "32180031dc6546f57f00c7f5ee2e24f74e983d24665726c1976100f69fbf71c3",
+      "utc": "2026-12-19T00:43:31.8016409Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "warm",
+        22,
+        1.2
+      ],
+      "groupRevision": 2,
+      "guestWindows": 1,
+      "observation": "Warm Creative、22 px、间距 1.2。列表中的群名自然换行，导航、群标题、视图选择、两条消息和发送区可读。末条详情按钮下边框落在滚动区边界，文字仍完整。"
+    },
+    {
+      "file": "14-rejected.png",
+      "sha256": "1235c1972a1020f863a34c68921681bb7f50d882a75db6edf44ef98df30d0ee5",
+      "utc": "2026-12-19T00:43:37.8564429Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "warm",
+        22,
+        1.2
+      ],
+      "groupRevision": 3,
+      "guestWindows": 0,
+      "observation": "最大设置下错误栏以文字 Could not load · renderer、Revision 3 和 v1.1.0 标出失败。Default view 与 Retry 可辨，无来宾。历史与输入区未被错误替换。"
+    },
+    {
+      "file": "15-compact.png",
+      "sha256": "99772e06268c71e79a4bf49188a0e474222ec3e40f40b584d71d81361407e14b",
+      "utc": "2026-12-19T00:43:57.8914181Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "warm",
+        14,
+        0.8
+      ],
+      "groupRevision": 4,
+      "guestWindows": 1,
+      "observation": "Warm Creative、14 px、间距 0.8。Revision 4 单个自定义视图恢复。较小字号下的发言者、时间、状态、详情操作及换行快捷键说明仍然分离可读。"
+    },
+    {
+      "file": "16-no-access.png",
+      "sha256": "ce44bbf640134e173c26b04f4c25c4cf25ba6501b160280a467d1df549d03035",
+      "utc": "2026-12-19T00:44:07.1849406Z",
+      "size": [
+        1942,
+        1273
+      ],
+      "appearance": [
+        "warm",
+        14,
+        0.8
+      ],
+      "groupRevision": 4,
+      "guestWindows": 0,
+      "observation": "换号后左下为 Jamie，同一群 Revision 4 呈现 Inactive。未残留 Rowan 的来宾、版本或详情。成员仍能读取获准的历史，宿主设备外观保持。"
+    }
+  ],
+  "findings": [],
+  "limitations": [
+    "第 13 帧末条详情按钮下边线在滚动区边缘，文字和发送区仍完整。.messages 具有独立 overflow:auto，保留底部内边距。未额外操作窗口验证滚动。未覆盖其他窗口尺寸、每种语言或主题字号的全部排列。",
+    "08 与 10 的 PNG 字节完全相同。两次采集时间、来宾目录不同，其间记录了 09 撤权。共 16 次观察、15 个不同图像摘要。撤权步骤记录的 selection 对应群主视图，受影响成员显示 Inactive。",
+    "依据已有运行证据核对，未重建、重跑原生程序。加载画面只证明所示阶段，无法证明后续全部异步操作或完整隔离安全性。截图不能验证事务、ACK、全量授权或释放时序。",
+    "若后续更改影响视觉、状态或证据，需重新截图审批。未改变的证据沿用需比对摘要并说明理由。最终候选仍须独立常规审查、另一位独立错误专项、对应提交的托管 CI、受保护集成、实际主线验证和安全同步。S4 Gate 保持 OPEN。"
+  ],
+  "reviewedAtUtc": "2026-12-19T00:58:38.925645Z",
+  "recorderRun": "R-UI-CHAT-DESKTOP-ARCH-1219"
+}
