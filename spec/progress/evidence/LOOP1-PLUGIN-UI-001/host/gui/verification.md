@@ -169,3 +169,25 @@ Chat 863 使用与 442 相同的 WABT 目录，验证了双后端和 16 个版�
 | Chat 869 | `python -Xutf8 -B tests/clients/web/verify.py` | 16047 | 0 |
 | Chat 871 | `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 1687 | 0 |
 | Chat 873 | `python -Xutf8 -B -m unittest discover -s tests/architecture` | 25750 | 0 |
+
+## 采集失败处理及重跑
+
+`dd0bd7030a3cca35262b3f143a2c916378b73d5a` 经 /root/chat_regular4 常规独立审查 PASS，/root/chat_error 错误处理专项 FAIL。两份 242 路径报告位于 `$D/release`，依次为 `regular-dd0bd7030a3cca35262b3f143a2c916378b73d5a.json` 和 `error-dd0bd7030a3cca35262b3f143a2c916378b73d5a.json`，SHA-256 依次为 `e140a755067090dc3c91285f861af0c7bef8ce1a50321521580baf627e5c6a01`、`8510b1bccbfce656060153c8e0bf95c4491508eb4e06f6ce2965a6a712fdf8f8`。此提交未单独推送或触发 PR 验收。原有 Web 和 Android 采集记录只作历史证据。本轮使用下列新记录。
+
+/root/chat_fix4 在 `3d86bad98a6a62166842e2c30fbe3f4579bdefaa` 仅修改 Web 观察器和 Android 采集驱动。R-UI-CHAT-FIX4-1219 的 48 和 50 复现原故障。中间检查还发现关闭时收到的迟到事件可能未被判定，PID 稳定检查也可能提前结束。使用完整日志、强制成功的命令和完整稳定期，按次保留错误。保留旧版代码的提交为 `dd0bd7030a3cca35262b3f143a2c916378b73d5a`。
+
+- E1 的旧驱动可能将失败的日志命令返回的空或部分输出与基线判同。现在启动探针只接受成功结果，重新观察连续八次。最终核对所有权，日志读取失败仍清理已确认的专属设备，错误传播，不能写出通过回执。事件 94 以真实 Python 驱动和受控进程、设备、文件替身覆盖空及部分输出、超时、原始错误、清理、组合失败与成功等 11 组，328 毫秒，退出码 0。
+- E2 的旧观察器可能在浏览器关闭前写出局部通过结果，还会被诊断和关闭错误覆盖原始异常。新观察器保留原始及附加失败，关闭后检查迟到事件，全部成功才写回执。事件 100 用 Node 和 Playwright、文件替身验证原始异常对象、组合、关闭顺序和迟到事件等 13 组，79 毫秒，退出码 0。两条命令的内联脚本分别为该运行对应事件的 `argv` 在 `-c`、`--eval` 之后的逐行内容。修复运行 122 个事件结构验证通过。
+- Edge 第 06 次实际 [14 帧](web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/browser.json)与[回执](web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/verified.json)对应原 Web 构建 `a5cf1f0d5f54d835331c55ac3071892982751173be9a3f2cf482558b8197c0bc` 和更新后的观察器。9 次绑定，8 次确认释放，另一次离线未确认。[独立审批](web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/architect.json) 的 SHA-256 为 `4530e991eec5e1d37b0655ee5b47a253c9fe05ec74594f506b503c50915b6b97`。
+- Android 第 17 次使用 [18 帧](mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/manifest.json)、[回执](mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/verified.json)和[仪器结果](mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/instrumentation.txt)。两份 APK 均来自第 16 次相同的构建，重新核验了源码树、归档哈希与本次安装字节。模拟器启动时 PID 变化，重新计满稳定期后安装。安装前已有四条 SurfaceFlinger 和两条系统应用崩溃记录。安装后无新增，PID 保持 5019 和 5092。设备与 ADB 已退出。09b 是注入的回调，10 是真实不兼容模块。[独立审批](mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/architect.json) 的 SHA-256 为 `4f128198d5ab512a63143c86398387848666568c2564aac62587143c8377cbd6`。
+
+三端产品与签名夹具未改，沿用第 12 次 Windows 17 帧和双后端 Chat 863。当前验收输入为上述 Web、Android 新实测及该 Windows 运行。设备与界面限制仍适用。下面的 `$APK` 是前述第 16 次应用和仪器包归档后的 `outputs/apk`。独立双审和托管验收必须重新绑定同一最终提交。
+
+| 运行与事件 | 命令 | 毫秒 | 退出码 |
+| --- | --- | ---: | ---: |
+| Chat 926 | `python -Xutf8 -B tests/clients/web/surface_tls.py $D/web-06 --mode full` | 100562 | 0 |
+| Chat 929 | `python -Xutf8 -B $G/mobile/driver/mobile_capture_cause.py $APK $D/mobile-17` | 268906 | 0 |
+| Chat 940 | `python -Xutf8 -B tests/clients/group/verify.py` | 4844 | 0 |
+| Chat 942 | `python -Xutf8 -B tests/clients/web/verify.py` | 13813 | 0 |
+| Chat 944 | `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 1516 | 0 |
+| Chat 946 | `python -Xutf8 -B -m unittest discover -s tests/architecture` | 21047 | 0 |

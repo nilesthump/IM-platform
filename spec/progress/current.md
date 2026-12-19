@@ -8,7 +8,7 @@ Current Batch: `LOOP1-PLUGIN-UI-001`
 Batch Status: 三端 Chat 受限呈现和真实界面验收
 Current Task: `LOOP1-PLUGIN-UI-001`
 Current Task State: `review`
-Execution Status: 续期和失败恢复已修复，三端复验通过，待新一轮双审和托管验收
+Execution Status: 三端复验与采集驱动故障测试通过，待新一轮双审和托管验收
 Assigned Worktree: H:/.codex/worktrees/u/IM-platform
 Task Branch: task/LOOP1-PLUGIN-UI-001
 Coordinator: /root
@@ -17,7 +17,7 @@ Coordinator: /root
 
 [PR132 整合收据](evidence/LOOP1-PLUGIN-UI-001/host/gui/pr132-main-audit.json)。PR132 候选 `a51a72e971f06244f040b6b0ac404e15733b7e21` 经 /root/reads_regular4 与 /root/reads_error2 独立双审通过。托管 push 第 2 次、PR 第 1 次及实际 main 第 2 次各 10 项作业、102 步骤均成功，主目录安全同步到 `7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c`，原 782 个本地路径与索引保留。
 
-前三轮常规独立审查分别发现 R1/R2、R3、R4，均保留 FAIL 且未进入错误专项。现已修复同会话默认选择、Android 失败恢复、桌面续期期间和失败后的群复核及断线处理。Web 和 Android 在加载来宾前限制网络接口，无法限制时拒载。源 `3ca3ed40cbc310265e0ad205e17243f5b5c5d943` 的 Web 14 帧与 Android 18 帧、源 `0f84cc8f7c261e5569f0ebea43196ff02c718acd` 的 Windows 17 帧已分别获独立视觉批准。 见[复验和限制](evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md)。
+R1 至 R4 的会话、断线和网络限制修复经 `dd0bd703` 常规独立审查通过，错误专项因两处测试驱动问题 FAIL。`3d86bad98a6a62166842e2c30fbe3f4579bdefaa` 修复日志失败误判、原始错误被覆盖及过早发布通过结果。新 Web 14 帧和 Android 18 帧均获视觉批准，Windows 沿用 `0f84cc8f7c261e5569f0ebea43196ff02c718acd` 的 17 帧批准。 见[复验和限制](evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md)。
 
 ## Current Blockers
 
