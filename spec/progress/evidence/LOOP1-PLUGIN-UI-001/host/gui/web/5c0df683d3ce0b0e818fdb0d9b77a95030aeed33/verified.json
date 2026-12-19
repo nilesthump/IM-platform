@@ -1,0 +1,120 @@
+{
+  "task": "LOOP1-PLUGIN-UI-001",
+  "candidate": "5c0df683d3ce0b0e818fdb0d9b77a95030aeed33",
+  "build": "f75ce095bcde674c9ebc9daaaee65ec895a974759586e866bca47d53222dd16b",
+  "steps": [
+    {
+      "step": "declarative",
+      "revision": 1,
+      "selection": {
+        "pluginId": "70000000-0000-4000-8000-000000000005",
+        "version": "1.2.0",
+        "packageHash": "ccec6bb4eeedab7d5e9fb40391287bb4053459165474dbd868ddcd4aaa7015f0",
+        "purpose": "PUBLIC",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    },
+    {
+      "step": "custom",
+      "revision": 2,
+      "selection": {
+        "pluginId": "70000000-0000-4000-8000-000000000006",
+        "version": "1.2.0",
+        "packageHash": "684e06dacf98540025db9985ad4a82206e357eb32db7cc93b99fa55776dc8b9e",
+        "purpose": "PUBLIC",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    },
+    {
+      "step": "revoke",
+      "revision": 2,
+      "selection": {
+        "pluginId": "70000000-0000-4000-8000-000000000006",
+        "version": "1.2.0",
+        "packageHash": "684e06dacf98540025db9985ad4a82206e357eb32db7cc93b99fa55776dc8b9e",
+        "purpose": "PUBLIC",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    },
+    {
+      "step": "restore",
+      "revision": 2,
+      "selection": {
+        "pluginId": "70000000-0000-4000-8000-000000000006",
+        "version": "1.2.0",
+        "packageHash": "684e06dacf98540025db9985ad4a82206e357eb32db7cc93b99fa55776dc8b9e",
+        "purpose": "PUBLIC",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    },
+    {
+      "step": "reject",
+      "revision": 3,
+      "selection": {
+        "pluginId": "70000000-0000-4000-8000-000000000002",
+        "version": "1.1.0",
+        "packageHash": "f8efc8e5f89745b09b01a18a475565baec42c8353022ee2bc1aea6952651897b",
+        "purpose": "PUBLIC",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    },
+    {
+      "step": "customAgain",
+      "revision": 4,
+      "selection": {
+        "pluginId": "70000000-0000-4000-8000-000000000006",
+        "version": "1.2.0",
+        "packageHash": "684e06dacf98540025db9985ad4a82206e357eb32db7cc93b99fa55776dc8b9e",
+        "purpose": "PUBLIC",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    }
+  ],
+  "validPackages": {
+    "declarative": {
+      "requestId": "41000000-0000-4000-8000-0000000000a5",
+      "pluginId": "70000000-0000-4000-8000-000000000005",
+      "version": "1.2.0",
+      "executionType": "DECLARATIVE_UI",
+      "packageHash": "ccec6bb4eeedab7d5e9fb40391287bb4053459165474dbd868ddcd4aaa7015f0",
+      "rendererHash": "a74a51cfd35b8b59dafd1b9dfe2373a602bb411720214fe8f05b24ce76651e80",
+      "validatorVersion": "registry-2.1.0",
+      "result": "VERIFIED"
+    },
+    "custom": {
+      "requestId": "41000000-0000-4000-8000-0000000000a6",
+      "pluginId": "70000000-0000-4000-8000-000000000006",
+      "version": "1.2.0",
+      "executionType": "CUSTOM_UI",
+      "packageHash": "684e06dacf98540025db9985ad4a82206e357eb32db7cc93b99fa55776dc8b9e",
+      "rendererHash": "6bac72e9443b9359e004306cfeaad519ff9c4ded74f4d7671a3bf98f3ca120f6",
+      "validatorVersion": "registry-2.1.0",
+      "result": "VERIFIED"
+    },
+    "reject": {
+      "requestId": "40000000-0000-4000-8000-0000000000a2",
+      "pluginId": "70000000-0000-4000-8000-000000000002",
+      "version": "1.1.0",
+      "executionType": "CUSTOM_UI",
+      "packageHash": "f8efc8e5f89745b09b01a18a475565baec42c8353022ee2bc1aea6952651897b",
+      "rendererHash": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c",
+      "validatorVersion": "registry-2.1.0",
+      "result": "VERIFIED"
+    }
+  },
+  "observer": "8d5dc5a2585ec6dd90ba239b8c1bdce4b14dd1259fa52262eb3d73dfeb74ebf9",
+  "accounts": "Controlled members A and B",
+  "browserReceipt": "61881db2b12115ae2ce4b2fd95c0a5bcfa0e48e2fe23f3bbaaf2322f346976e9"
+}

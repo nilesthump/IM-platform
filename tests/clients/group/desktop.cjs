@@ -115,4 +115,249 @@ const rows=[A,B].map(id=>({conversationId:C,kind:'GROUP',createdBy:A,createdAt:t
   opening.resolve();await pending;assert.equal(calls,1);assert.equal(app.state.selected,'');assert.deepEqual(app.state.groups,[]);
  }
  console.log('Desktop retired post-confirmation Sync cannot refresh a replacement account PASS');
+
+ const until=async ready=>{
+  for(let i=0;i<100&&!ready();i++)await new Promise(resolve=>setTimeout(resolve,2));
+  assert(ready());
+ };
+ // A token rotation rebinds the real Workspace and rechecks membership with
+ // the new token. Neither service nor identity changes may carry the choice.
+ {
+  const {positive}=require('../../../contracts/fixtures/registry/surface-v2.1.json');
+  const {package:pkg,packageHash}=positive.find(v=>v.name==='declarative').request;
+  const {pluginId,version}=pkg.manifest;
+  for(const change of ['token','sessionId','sessionEpoch','userId','endpoint']){
+   const app=new Workspace();
+   const prior={userId:A,sessionId:R,sessionEpoch:1n,accessToken:crypto.randomUUID()};
+   const next={...prior,accessToken:crypto.randomUUID()};
+   if(change==='sessionId')next.sessionId=crypto.randomUUID();
+   if(change==='sessionEpoch')next.sessionEpoch++;
+   if(change==='userId')next.userId=B;
+   const expiries=[];
+   app.socket=(_,expire)=>{expiries.push(expire);return {close(){}}};
+   let downloads=0,reads=0;
+   app.auth={session:prior,refresh:async()=>app.auth.session=next,
+    profile:async()=>rows.find(r=>r.member.user.userId===app.auth.session.userId).member.user,friends:async()=>[]};
+   window.__TAURI_INTERNALS__.invoke=async(command,args)=>{
+    if(command==='database_query'){
+     if(args.sql==='PRAGMA user_version')return [['2']];
+     if(args.sql.includes('FROM user_cursor'))return [['0']];
+     return [];
+    }
+    assert.equal(command,'native_https');
+    assert.ok(args.headers.authorization==='Bearer '+app.auth.session.accessToken);
+    const url=new URL(args.url),requestId=url.searchParams.get('requestId');
+    const reply=body=>[200,{'content-type':'application/json','cache-control':'no-store'},Array.from(Buffer.from(JSON.stringify({...body,requestId})))];
+    if(url.pathname==='/v1/conversations')return reply({items:rows,hasMore:false,next:{afterConversationId:'',afterMemberUserId:''}});
+    if(url.pathname==='/v1/groups/'+C+'/presentation'){
+     reads++;
+     return reply({conversationId:C,revision:4,presentation:{pluginId,version,purpose:'TEST',packageHash,permissions:['ui.conversation_surface']}});
+    }
+    assert(url.pathname.includes('/registry/'));
+    downloads++;
+    return reply({packageHash,package:pkg});
+   };
+   try{
+    await app.bind(prior,app.operation);
+    await until(()=>!app.groupScanning);
+    const old=app.chat,oldSync=app.sync;
+    await old.host.preferDefault(C,true);
+    assert.equal(old.surface.current.reason,'explicit-default');
+    if(change==='endpoint')app.state.endpoint='https://other.invalid';
+    await app.refresh();
+    assert.equal(old.surface.current,undefined);
+    assert.notEqual(app.chat,old);
+    old.notify=()=>assert.fail('Retired Sync notification');
+    oldSync.onGroupChange(C);
+    old.expired();
+    expiries[0]();
+    assert.ok(app.state.session===next,'Retired callbacks must not expire a replacement binding');
+    await app.chat.host.open(C);
+    assert.equal(app.chat.surface.isDefault(C),change==='token',change);
+    assert.equal(downloads,change==='token'?0:1);
+    if(change==='token'){
+     assert.equal(reads,2);
+     assert.equal(app.chat.surface.current.reason,'explicit-default');
+     await app.chat.host.preferDefault(C,false);
+    }
+    assert.equal(app.chat.surface.current.checked.kind,'declarative');
+    assert.equal(downloads,1);
+   }finally{await app.stop();}
+  }
+ }
+ console.log('Desktop refresh preserves only same-session opt-outs and rechecks with the rotated credential PASS');
+ // Exercise the Desktop session/IPC boundary with real signed bytes. These
+ // controlled commands do not replace the Windows controller acceptance run.
+ {
+  const {DesktopSurface}=require(path.join(process.argv[2],'desktop/src/application/ui/surface.js'));
+  const {positive}=require('../../../contracts/fixtures/registry/surface-v2.1.json');
+  const session={userId:A,sessionId:R,sessionEpoch:1n,accessToken:'controlled-only'};
+  const app=new Workspace(),chat=app.chat=new DesktopSurface('https://fixture.invalid',session,()=>assert.fail('Unexpected expiry'));
+  const history=require('../../../contracts/fixtures/sync-plugin/history.json').reads.find(v=>v.response?.plugin&&v.response.conversationId!==C).response;
+  const {messageId,conversationId,seq,plugin}=history;
+  app.state={...app.state,session,connection:'ready',selected:conversationId,
+    messages:[[R,B,plugin.fallbackText,'SENT',messageId,String(seq),time]]};
+  let current=positive.find(v=>v.name==='custom').request,allow=true,held,unknown;
+  const calls=[],views=[];
+  global.document=new EventTarget();
+  global.window=Object.assign(new EventTarget(),{__TAURI_INTERNALS__:{
+   transformCallback:()=>1,
+   invoke:async(command,args)=>{
+    calls.push({command,args});
+    if(command!=='native_https'){
+     assert(!JSON.stringify(args).includes(session.accessToken));
+     return;
+    }
+    assert.equal(args.headers.authorization,'Bearer '+session.accessToken);
+    const url=new URL(args.url),requestId=url.searchParams.get('requestId');
+    const reply=body=>[200,{'content-type':'application/json','cache-control':'no-store'},Array.from(Buffer.from(JSON.stringify({...body,requestId})))];
+    if(url.pathname.endsWith('/plugin-history')){
+     assert.equal(args.responseLimit,6*1024*1024);
+     if(unknown)throw unknown;
+     if(held)await held.promise;
+     return reply(history);
+    }
+    const {packageHash,package:pkg}=current;
+    if(url.pathname.endsWith('/presentation')){
+     assert.equal(args.responseLimit,16384);
+     const {pluginId,version}=pkg.manifest;
+     const presentation=allow?{pluginId,version,purpose:'TEST',packageHash,permissions:['ui.conversation_surface']}:null;
+     return reply({conversationId,revision:7,presentation});
+    }
+    assert.equal(args.responseLimit,8388608);
+    return reply({packageHash,package:pkg});
+   }
+  }});
+  global.cancelAnimationFrame=()=>{};
+  global.requestAnimationFrame=()=>1;
+  const signal=new AbortController().signal;
+  await assert.rejects(app.details(C,messageId,signal),{reason:'binding'});
+  await assert.rejects(app.details(conversationId,R,signal),{reason:'binding'});
+  assert.equal(calls.length,0);
+  assert.deepEqual(await app.details(conversationId,messageId,signal),plugin);
+  unknown=new Error('native programming error');
+  await assert.rejects(app.details(conversationId,messageId,signal),e=>e===unknown);
+  unknown=undefined;
+  const detach=chat.attach(conversationId,{},state=>views.push(state));
+  const commands=command=>calls.filter(c=>c.command===command).map(c=>c.args);
+  try{
+   await until(()=>commands('surface_prepare').length);
+   const first=commands('surface_prepare')[0];
+   await chat.preferDefault(true);
+   assert.equal(views.at(-1).reason,'explicit-default');
+   assert.deepEqual(commands('surface_close'),[{id:first.id}]);
+   first.events.onmessage('ready');
+   assert.equal(commands('surface_load').length,0);
+   await chat.preferDefault(false);
+   const second=commands('surface_prepare')[1];
+   second.events.onmessage('ready');
+   await until(()=>commands('surface_load').length);
+   assert.deepEqual(Object.keys(commands('surface_load')[0]).sort(),['id','images','script','style']);
+   const entry=current.package.payloads.find(p=>p.path===current.package.manifest.rendererEntry);
+   assert.deepEqual(commands('surface_load')[0].script,Array.from(Buffer.from(entry.base64,'base64')));
+   second.events.onmessage('loaded');
+   assert.equal(views.at(-1).reason,'custom');
+   allow=false;
+   await chat.host.refresh();
+   assert.equal(views.at(-1).reason,'no-selection');
+   assert.equal(views.at(-1).revision,7n);
+   assert.equal(commands('surface_close').at(-1).id,second.id);
+   second.events.onmessage('loaded');
+   assert.equal(views.at(-1).reason,'no-selection');
+   allow=true;current=positive.find(v=>v.name==='declarative').request;
+   await chat.notify(C);
+   assert.equal(views.at(-1).reason,'no-selection');
+   await chat.notify(conversationId);
+   assert.equal(views.at(-1).reason,'declarative');
+   held=deferred();
+   const late=app.details(conversationId,messageId,signal);
+   app.page('Friends');held.resolve();
+   await assert.rejects(late,{reason:'cancelled'});
+   assert.equal(app.state.messages[0][2],plugin.fallbackText);
+  }finally{detach();await app.stop();}
+
+  // Keep the actual Send and Sync subscriptions live across a nonterminal
+  // refresh failure. Only credentials, socket and native commands are controlled.
+  const guestInvoke=window.__TAURI_INTERNALS__.invoke;
+  current=positive.find(v=>v.name==='custom').request;
+  const results=[];
+  for(const phase of ['control','pending','failed']){
+   const bound=new Workspace(),rotation=deferred();
+   let socket,bindId,event,release;
+   bound.socket=()=>socket={send(text){
+    const frame=JSON.parse(text);
+    assert.equal(frame.type,'auth.bind');
+    bindId=frame.requestId;
+   },close(){}};
+   bound.auth={session,refresh:()=>rotation.promise,profile:async()=>rows[0].member.user,friends:async()=>[],logout:async()=>{}};
+   window.__TAURI_INTERNALS__.invoke=async(command,args)=>{
+    if(command==='database_query'){
+     if(args.sql==='PRAGMA user_version')return [['2']];
+     if(args.sql.includes('FROM user_cursor'))return [['0']];
+     return [];
+    }
+    if(command==='database_transaction')return;
+    if(command!=='native_https'||args.responseLimit)return guestInvoke(command,args);
+    assert.equal(args.headers.authorization,'Bearer '+session.accessToken);
+    const url=new URL(args.url),requestId=url.searchParams.get('requestId');
+    const reply=body=>[200,{'content-type':'application/json','cache-control':'no-store'},Array.from(Buffer.from(JSON.stringify(body)))];
+    if(url.pathname==='/v1/conversations')return reply({requestId,items:rows.map(r=>({...r,conversationId})),hasMore:false,next:{afterConversationId:'',afterMemberUserId:''}});
+    const request=JSON.parse(Buffer.from(args.body).toString());
+    const page={requestId:request.requestId,syncVersion:'1.0',hasMore:false};
+    if(url.pathname==='/v1/sync/user')return reply({...page,type:'sync.user.page',events:event?[event]:[],nextCursor:event?.cursor??request.cursor});
+    assert.equal(url.pathname,'/v1/sync/conversation');
+    return reply({...page,type:'sync.conversation.page',conversationId,messages:[]});
+   };
+   try{
+    await bound.bind(session,bound.operation);
+    socket.onopen();
+    socket.onmessage({data:JSON.stringify({protocolVersion:'1.0',type:'auth.ack',requestId:bindId,
+     payload:{status:'bound',userId:A,sessionId:R,sessionEpoch:1,clientType:'DESKTOP'}})});
+    await bound.sync.send.idle();
+    await bound.sync.idle();
+    assert.equal(bound.state.connection,'ready');
+    assert.equal(bound.state.sync,'idle');
+    await bound.open(conversationId);
+    allow=false;
+    const updates=[];
+    release=bound.chat.attach(conversationId,{},state=>updates.push(state));
+    await until(()=>updates.at(-1)?.reason==='no-selection');
+    const refresh=phase==='control'?undefined:bound.refresh();
+    if(phase==='failed'){
+     rotation.reject(new ApiFailure('connection_unavailable'));
+     await refresh;
+     assert.equal(bound.state.error,'connection_unavailable');
+    }
+    assert.equal(bound.state.busy,phase==='pending');
+    assert.ok(bound.state.session===session);
+    const reads=()=>commands('native_https').filter(a=>a.url.includes('/presentation?')).length;
+    const before=reads();
+    event={kind:'plugin.changed',eventId:crypto.randomUUID(),subjectId:conversationId,cursor:'1',revision:1};
+    await bound.sync.synchronize();
+    assert.equal(bound.state.sync,'idle');
+    const rechecks=reads()-before;
+    allow=true;
+    await bound.chat.notify(conversationId);
+    const guest=commands('surface_prepare').at(-1);
+    guest.events.onmessage('ready');
+    await until(()=>commands('surface_load').at(-1)?.id===guest.id);
+    guest.events.onmessage('loaded');
+    assert.equal(updates.at(-1).reason,'custom');
+    socket.onclose();
+    assert.equal(bound.sync.send.state.connection,'offline');
+    results.push({phase,rechecks,connection:bound.state.connection,closed:commands('surface_close').at(-1)?.id===guest.id,
+     released:bound.chat.surface.current===undefined});
+    if(phase==='pending'){
+     await bound.logout();
+     rotation.resolve(session);
+     await refresh;
+     assert.equal(bound.state.session,null);
+     assert.equal(bound.chat,undefined,'A late refresh cannot reopen the logged-out account');
+    }
+   }finally{release?.();await bound.stop();}
+  }
+  assert.deepEqual(results,['control','pending','failed'].map(phase=>({phase,rechecks:1,connection:'offline',closed:true,released:true})));
+  console.log('Desktop signed custom view, Sync recheck and disconnect during and after refresh failure PASS');
+ }
+ console.log('Desktop actual Chat authorization, signed bytes, native cancellation, same-revision revocation and bound history PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -37,10 +37,11 @@ object Wire {
         try { OffsetDateTime.parse(normalized) } catch(_: java.time.format.DateTimeParseException) { invalid() }
         return s
     }
-    // Only the presentation snapshot admits null and unsigned decimal integer
-    // tokens. WSS, Sync and existing HTTP readers continue using their own rules.
+    // Projection revisions use up to 16 digits. History matches the full
+    // persisted Long sequence. WSS and Sync keep their own parsing rules.
     object JsonNull
     fun parseSurface(raw: String) = Parser(raw, surface = true).parse(8388608)
+    fun parseHistory(raw: String) = Parser(raw, maxIntegerDigits = 19, surface = true).parse(6291456)
 
     private class Parser(val raw: String,val maxIntegerDigits:Int?=null, val surface: Boolean = false) {
         private var nodes = 0
@@ -93,7 +94,7 @@ object Wire {
                 if (raw.startsWith("null", at)) { at += 4; return JsonNull }
                 val start = at
                 while (at < raw.length && raw[at] in '0'..'9') at++
-                if (at == start || at-start > 16 || at-start > 1 && raw[start] == '0') invalid()
+                if (at == start || at-start > (maxIntegerDigits ?: 16) || at-start > 1 && raw[start] == '0') invalid()
                 return BigInteger(raw.substring(start, at))
             }
             if(raw.startsWith("true",at)) {at+=4;return true}

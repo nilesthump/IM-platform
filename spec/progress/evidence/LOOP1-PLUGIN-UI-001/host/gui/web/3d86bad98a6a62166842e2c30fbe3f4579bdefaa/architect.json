@@ -1,0 +1,345 @@
+{
+  "task": "LOOP1-PLUGIN-UI-001",
+  "role": "Independent visual Architect — Web Chat",
+  "reviewer": "/root/web_architect",
+  "reviewedAtUtc": "2026-12-19T06:15:24.689215Z",
+  "result": "PASS",
+  "decision": "批准 web-06 所列 14 张 Edge 实测原图中的 Web 群会话和已确认文本消息详情展示。批准限定于本次候选、构建及逐图摘要。",
+  "candidate": "3d86bad98a6a62166842e2c30fbe3f4579bdefaa",
+  "build": "a5cf1f0d5f54d835331c55ac3071892982751173be9a3f2cf482558b8197c0bc",
+  "branch": "task/LOOP1-PLUGIN-UI-001",
+  "independence": "继续担任独立视觉 Architect，未参与候选产品、修复、测试驱动开发或取图。本次重新逐张检查 web-06 全部原图并核对新观察器，没有沿用前次审批。旧报告及截图保持原状。",
+  "basis": [
+    "spec/acceptance/client-gui.md",
+    "spec/acceptance/client-supplement.md",
+    "spec/acceptance/group.md",
+    "LOOP1-PLUGIN-UI-001 GUI 验收矩阵和 AC13–16 的 Web 展示范围",
+    "Frozen Architecture §6.1、§6.5、§8.1–8.2、§9.4、§11.5",
+    "ADR-0006、0007、0011、0012、0013、0019、0020"
+  ],
+  "scope": {
+    "platform": "Windows，Microsoft Edge 159.0.4402.55 headless，1440×940 CSS px，deviceScaleFactor=1",
+    "fixture": "Go TLS 受控群 b237466f，群主 Alice，成员 A 为 Rowan、B 为 Jamie。宿主 localhost 与独立渲染站点 render.localhost 均使用 HTTPS。",
+    "entry": "clients/web/src/ui/components/Shell.tsx → Chat → Group",
+    "capture": "web-06",
+    "verifiedSha256": "b8bd70df703910370898e16de30623f327dad889b19bb820c689fba4db9c9400",
+    "browserSha256": "e9606928a781aedebf871284e20072204193769516936c9f648413168ecbd3f2",
+    "scriptsAtReview": {
+      "surface_browser.mjs": "707c3ed6c739aea39374c309b8f307257de9b4b7a16d9ea6ef2b1e46a3ddb728",
+      "surface_tls.py": "a62d8ee884ae63dbc238f28deadeb4c1405763384ac17f07c52e1a4266417859",
+      "surface_runtime.py": "5183c71cbc30c7f00e07cd558a227d1031c89f7932d8ca8b014ec99aabd408fa",
+      "surface_fixture.mjs": "63bf6d4f19c0f611c34dd74b73a789579de208f8ad181e18bc04a775929bab41"
+    }
+  },
+  "verification": [
+    "冻结架构 v1.1 校验通过。候选仅变更 Web 与 Android 采集驱动。与 3ca3ed40cbc310265e0ad205e17243f5b5c5d943 比较，clients 目录无差异。对照候选 git show 原字节，60 个 Web 与 shared 文件及 7 个测试、构建与采集文件一致。Git 无权读取全局 ignore，已另查受控文件字节。",
+    "核对 full 采集入口对构建前后产品源和制品摘要的一致性检查。verified.json 的任务、完整 SHA、构建、观察器和 browser.json 哈希匹配。逐一复算 14 张 PNG 的 SHA-256，文件名、顺序和尺寸匹配回执，均与 web-05 同名图片不同。",
+    "核对本次 Web 驱动修改。主流程异常先记录，诊断与关闭失败分别保留。等待 browser.close() 后才执行末尾观察断言。存在失败则抛出原异常或 AggregateError，全部通过才独占写出 browser.json。采集入口等待子进程成功再核对图片及已提交文本，最后生成 verified.json。",
+    "实测回执仅在拒绝样包阶段记录一次预期的 Uncaught SyntaxError，violations 为空。受控成员 A 有 9 个 POST 200、8 个 DELETE 204，来宾资源响应共 45 个。截图与同修订撤权、恢复、拒绝及重新选择的记录对应，离线时旧视图释放未确认。",
+    "逐图目视复查冷暖主题、入口、群头、受限内容、文字层级、消息和输入区。每帧记录 overflow 为 false，输入区底边 940px，消息区最小高度 254.90625px。"
+  ],
+  "reproduction": [
+    "原采集命令 python -Xutf8 -B tests/clients/web/surface_tls.py <V>/chat/web-06 --mode full，其中 V 为本次外部证据根。重采时须使用新的输出目录。",
+    "成员 A 从 Chat 进入受控群，首次快照暂停一次以观察验证与空态。恢复后发送 Meet at the footbridge.，等待 #3 确认，展开和收起 Message details。",
+    "群主依次选择 1.2.0 声明式及自定义经典脚本。A 选择 Default view，再选 Follow group。撤销并恢复同一修订的资格，断开与恢复时各用一次 Reconnect，切到 1.1.0 拒绝样包后重选有效自定义包。",
+    "从设置切换中文冷色 14px 紧凑、日文暖色 20px 宽松及英文暖色 16px 常规，分别返回 Chat。退出 A 后换 B 重开该群。"
+  ],
+  "screenshots": [
+    {
+      "file": "01-loading.png",
+      "member": "A",
+      "result": "checking",
+      "theme": "cold",
+      "language": "en",
+      "font": "16px",
+      "density": "comfortable",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 488.21875,
+      "overflow": false,
+      "sha256": "2f6d167cf9aaf69dbc73cbda8d194ea3e2c5ee9fcd8ede42267f4ec6cd94a222",
+      "observation": "左栏 Chat 与会话列表中的群 b237466f 同时高亮，成员行可读。群头下方显示 Group view 和 Verifying…，中央 Start now 说明仅展示本页实时消息，底部输入框和 Send 不受加载影响。",
+      "approval": "PASS"
+    },
+    {
+      "file": "02-default.png",
+      "member": "A",
+      "result": "no-selection",
+      "revision": "0",
+      "theme": "cold",
+      "language": "en",
+      "font": "16px",
+      "density": "comfortable",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 488.21875,
+      "overflow": false,
+      "sha256": "5ed798d99e7f17815bf35904639d2ee880bf6b4a19b71c21a89ca0d5ac6ffd2f",
+      "observation": "未选呈现时可见 Inactive、Revision 0 和 Default view。右上气泡显示 Rowan 身份、Meet at the footbridge. 和 Confirmed #3，正文突出，详情入口紧随状态。未见两条预置历史。",
+      "approval": "PASS"
+    },
+    {
+      "file": "03-message.png",
+      "member": "A",
+      "result": "no-selection",
+      "revision": "0",
+      "theme": "cold",
+      "language": "en",
+      "font": "16px",
+      "density": "comfortable",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 488.21875,
+      "overflow": false,
+      "sha256": "2c04def7f1ce54a9325722c859c804921010f1482b1bab0a27a0c7a87305ad90",
+      "observation": "点击 Message details 后同一气泡向下展开一行 Text message，未重复正文或编号。群视图和导航仍在原位置，详情没有遮挡输入区。",
+      "approval": "PASS"
+    },
+    {
+      "file": "04-declarative.png",
+      "member": "A",
+      "result": "declarative",
+      "revision": "1",
+      "version": "1.2.0",
+      "theme": "cold",
+      "language": "en",
+      "font": "16px",
+      "density": "comfortable",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 442.34375,
+      "overflow": false,
+      "sha256": "2e30f9906ca393967801477cf46486ecd3825eefa4cb17d47d5845396b6c39da",
+      "observation": "修订 1 的 Declarative 行与下方白底内容间有细分隔线，Field notes 的字重高于 Morning walk。#3 已收起详情并下移，仍与面板分开。",
+      "approval": "PASS"
+    },
+    {
+      "file": "05-custom.png",
+      "member": "A",
+      "result": "custom",
+      "revision": "2",
+      "version": "1.2.0",
+      "theme": "cold",
+      "language": "en",
+      "font": "16px",
+      "density": "comfortable",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 355.625,
+      "overflow": false,
+      "sha256": "955e5342db498d5c2568007a42f7c00b4a7f757c74b43311b69ae0d1810610fa",
+      "observation": "修订 2 改为 Custom，单个白色内容区显示 Trail journal 和 Creek crossing / 09:30，旧声明式文字消失。面板下方留白较多，消息与发送区仍完整。",
+      "approval": "PASS"
+    },
+    {
+      "file": "06-local.png",
+      "member": "A",
+      "result": "explicit-default",
+      "revision": "2",
+      "theme": "cold",
+      "language": "en",
+      "font": "16px",
+      "density": "comfortable",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 488.21875,
+      "overflow": false,
+      "sha256": "cd2b6ff8ecdb2ff1b7c9fbd9cf2699bc02e383e0e22dc1525b79ca71499aa325",
+      "observation": "修订 2 下显式切到 Default view，自定义内容连同空白占位收起，右端出现 Follow group。原消息回到靠近群状态行的位置，正文和确认状态保持。",
+      "approval": "PASS"
+    },
+    {
+      "file": "07-revoked.png",
+      "member": "A",
+      "result": "no-selection",
+      "revision": "2",
+      "theme": "cold",
+      "language": "en",
+      "font": "16px",
+      "density": "comfortable",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 488.21875,
+      "overflow": false,
+      "sha256": "c67a9ccbaa957c29899250b3b65ff795593d5352ed0ef00fa8e0b8f0f4832686",
+      "observation": "恢复跟随后同修订撤权，群状态显示 Inactive 和 Revision 2，右端为 Default view，能与本机主动选择默认区分。旧内容未出现，消息详情按钮可见。",
+      "approval": "PASS"
+    },
+    {
+      "file": "08-offline.png",
+      "member": "A",
+      "result": "offline",
+      "theme": "cold",
+      "language": "en",
+      "font": "16px",
+      "density": "comfortable",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 489.21875,
+      "overflow": false,
+      "sha256": "df03a2f4fbb386a8216994954921edd02f47cf95383a3ab1c34c7831065d2da8",
+      "observation": "断开时右上显示 Disconnected，群视图显示 Paused，标题右侧有 Reconnect。原视图和详情入口消失，#3 正文、确认与输入区保留。上方有旧视图释放未确认提示，会话内仍留有同步提示。",
+      "approval": "PASS"
+    },
+    {
+      "file": "09-reconnected.png",
+      "member": "A",
+      "result": "custom",
+      "revision": "2",
+      "version": "1.2.0",
+      "theme": "cold",
+      "language": "en",
+      "font": "16px",
+      "density": "comfortable",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 355.625,
+      "overflow": false,
+      "sha256": "9e67304fc0b15a7c4e51d6160242418fe72b6cd29bae3aea8be04033bde15f9a",
+      "observation": "重新在线后修订 2 的 Trail journal 单次出现，Default view 和 Message details 恢复。旧视图释放未确认的横幅仍在，未占用当前群视图或遮挡群头。",
+      "approval": "PASS"
+    },
+    {
+      "file": "10-rejected.png",
+      "member": "A",
+      "result": "renderer",
+      "revision": "3",
+      "version": "1.1.0",
+      "theme": "cold",
+      "language": "en",
+      "font": "16px",
+      "density": "comfortable",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 488.21875,
+      "overflow": false,
+      "sha256": "6a49c578d5cb86c9e1b51040536126909258adbbf26fe2a4226d5156f26f6c7d",
+      "observation": "修订 3 在群视图行用红色 Could not load 说明失败，同行有 Default view 与 Retry。没有过期视图、内部异常文本或空白嵌框，原消息、详情与发送区可见。",
+      "approval": "PASS"
+    },
+    {
+      "file": "11-cold-min.png",
+      "member": "A",
+      "result": "custom",
+      "revision": "4",
+      "version": "1.2.0",
+      "theme": "cold",
+      "language": "zh-CN",
+      "font": "14px",
+      "density": "compact",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 431.578125,
+      "overflow": false,
+      "sha256": "0a9cb58e50ffac6fff7b64da9e4b43650cad6b370ad862c22cd503c4b06a352f",
+      "observation": "冷色中文 14px 紧凑布局中，群聊、自定义、修订 4、默认视图和消息详情均显示中文，内容原文仍为英文。确认文字和编号小于正文，字形可辨且无重叠。",
+      "approval": "PASS"
+    },
+    {
+      "file": "12-warm-max.png",
+      "member": "A",
+      "result": "custom",
+      "revision": "4",
+      "version": "1.2.0",
+      "theme": "warm",
+      "language": "ja-JP",
+      "font": "20px",
+      "density": "spacious",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 254.90625,
+      "overflow": false,
+      "sha256": "b94b54dae49cadf6b1cfb304d6ef4a3470fb204b4c6c68f2291fcf9d7eb226dd",
+      "observation": "暖色日文 20px 宽松布局中，建聊按钮转到标题下方，群标识和 Alice 的账号在各自卡片内换行。群菜单、默认视图、详情与发送控件完整，消息区高度仍约 255px。",
+      "approval": "PASS"
+    },
+    {
+      "file": "13-warm.png",
+      "member": "A",
+      "result": "custom",
+      "revision": "4",
+      "version": "1.2.0",
+      "theme": "warm",
+      "language": "en",
+      "font": "16px",
+      "density": "comfortable",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 355.625,
+      "overflow": false,
+      "sha256": "17b4c5660bcc7694db6f85767aac174d98645994dfbc8f6f79c71f9540ef1665",
+      "observation": "暖色英文 16px 常规间距恢复较紧凑的单行群标题。左栏与群卡的暖色选中态一致，修订 4 的视图、右侧消息气泡和底部输入框分区清楚。",
+      "approval": "PASS"
+    },
+    {
+      "file": "14-account.png",
+      "member": "B",
+      "result": "no-selection",
+      "revision": "4",
+      "theme": "warm",
+      "language": "en",
+      "font": "16px",
+      "density": "comfortable",
+      "viewport": {
+        "width": 1440,
+        "height": 940
+      },
+      "composeBottom": 940,
+      "historyHeight": 488.21875,
+      "overflow": false,
+      "sha256": "91a0120b2ffd913a9491dbfffe1b01fb771b4c4557b39b799ae56380d9ad4bbe",
+      "observation": "成员 B 打开同一群后仍见暖色主题，修订 4 为 Inactive，中央回到 Start now。A 的消息气泡、Trail journal 和未确认横幅均不在画面中。",
+      "approval": "PASS"
+    }
+  ],
+  "findings": [
+    "限定范围内无阻断展示批准的问题。Cold AI 和 Warm Creative 下主导航、选中群、群视图、已确认消息与底部发送区的层级一致，三种宿主语言均能辨明当前状态与操作。",
+    "08 在 Disconnected 和 Paused 之外仍有 Online messages synced，可能让人误读当前连接。08 至 13 持续提示上次释放未经确认。当前视图与旧视图的状态应分开理解。",
+    "11 的确认和编号偏小。12 的联系人标识与群名换行较多。在本次视口内均未裁切或遮挡操作。"
+  ],
+  "limitations": [
+    "本轮按只读要求核对既有实测回执、原图与源码，未重建、重跑浏览器或注入诊断与关闭故障。成功回执仅对应此次运行，异常路径的实现验收另由独立双审处理。",
+    "首帧记录群快照验证，错误帧记录入口语法错误。加载成功只说明当前阶段。隔离页无法观察的来宾内部异步拒绝、持续运行、实际网络边界与离线释放完成情况不能由本组截图证明。",
+    "仅覆盖所列 Web Chat 视口与配置，未扩大到完整发送重试、持久 ACK、历史兼容、其他页面或其他平台。视觉批准不替代常规独立审查、错误专项、精确候选 CI、集成及 Stage Gate。"
+  ],
+  "recorderRun": "R-UI-CHAT-WEB-ARCHITECT06-1219"
+}

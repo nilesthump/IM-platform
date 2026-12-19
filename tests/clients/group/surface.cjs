@@ -140,6 +140,16 @@ async function checks() {
     host.preferDefault(group, false);
     await host.open(group);
     assert.deepEqual(host.current.checked, {kind:'custom'});
+    const {bundle} = host.current;
+    const files = custom.package.files.filter(f => !f.path.endsWith('.txt'));
+    assert.equal(bundle.entry, files.find(f => f.path === 'ui/render.bundle.js').sha256);
+    assert.equal(bundle.style, files.find(f => f.path === 'ui/render.css')?.sha256 ?? null);
+    assert.deepEqual(bundle.images, files.filter(f => f.path.endsWith('.bmp')).map(f => f.sha256));
+    assert.deepEqual(bundle.files.map(f => f.path), files.map(f => f.path));
+    for (const file of bundle.files) {
+      assert.equal(file.sha256, digest(file.bytes));
+      assert.equal(Buffer.from(file.bytes).toString('base64'), custom.package.payloads.find(p => p.path === file.path).base64);
+    }
     s.revision = 1;
     await assert.rejects(host.open(group), {reason:'stale'});
     assert(!host.current.checked);

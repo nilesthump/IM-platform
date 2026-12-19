@@ -5,62 +5,57 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-UI-001`
-Batch Status: 历史和 Web 受限资源双后端接入
+Batch Status: 三端 Chat 受限呈现和真实界面验收
 Current Task: `LOOP1-PLUGIN-UI-001`
-Current Task State: `active`
-Execution Status: 三项批准已冻结、独立接受和同步，按 ADR-0020 接入产品
+Current Task State: `review`
+Execution Status: 三端复验与采集驱动故障测试通过，待新一轮双审和托管验收
 Assigned Worktree: H:/.codex/worktrees/u/IM-platform
 Task Branch: task/LOOP1-PLUGIN-UI-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-[PR131 整合收据](evidence/LOOP1-PLUGIN-UI-001/delivery/pr131-main-audit.json)确认候选 `9b0502e8839e7c5ee410bb1cbcdd5af6cea77eab` 通过 /root/delivery_regular 与 /root/delivery_error 两项独立审查。受保护合入与实际 main 同步完成。
+[PR132 整合收据](evidence/LOOP1-PLUGIN-UI-001/host/gui/pr132-main-audit.json)。PR132 候选 `a51a72e971f06244f040b6b0ac404e15733b7e21` 经 /root/reads_regular4 与 /root/reads_error2 独立双审通过。托管 push 第 2 次、PR 第 1 次及实际 main 第 2 次各 10 项作业、102 步骤均成功，主目录安全同步到 `7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c`，原 782 个本地路径与索引保留。
 
-[本轮本地验证](evidence/LOOP1-PLUGIN-UI-001/delivery/verification.md)绑定产品 `87492c50427fd942879e7abba21ea6d6389fe89c`。历史页、绑定、逐文件读取、撤权、重放拒绝及启动模块失败均经双端真实入口核验。
-
-两轮常规审查发现 R1 至 R4，已复验修复。第三轮 dded5657 常规 PASS，错误专项 FAIL，未推送。旧 Edge 记录不能证明重放返回 403 或排除晚到异常。/root/edge_fix 在 `586246c01c52dd3ec9353f9ab4b35a287bf5d5db` 修复 E1 至 E3 并复验。最终候选须重新双审。
+R1 至 R4 的会话、断线和网络限制修复经 `dd0bd703` 常规独立审查通过，错误专项因两处测试驱动问题 FAIL。`3d86bad98a6a62166842e2c30fbe3f4579bdefaa` 修复日志失败误判、原始错误被覆盖及过早发布通过结果。新 Web 14 帧和 Android 18 帧均获视觉批准，Windows 沿用 `0f84cc8f7c261e5569f0ebea43196ff02c718acd` 的 17 帧批准。 见[复验和限制](evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md)。
 
 ## Current Blockers
 
-本阶段须核对最终 SHA 的常规与错误专项审查、受保护集成、实际 main 验收和安全同步。三端 Chat 和界面审批待完成。
+暂无外部阻塞，按同一最终提交执行常规独立审查和错误专项。无新增架构决策。
 
 ## Verification
 
-- Command: `python -Xutf8 -B tools/verify_frozen_architecture.py`
-  - Result: PR131 主线规范通过。全量架构无违规，契约 42 项通过。首轮推送及主线失败均有留证，分别完整复跑。三次成功运行均核实 14 个作业。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/delivery/pr131-main-audit.json`
-
 - Command: `python -Xutf8 -B tests/e2e/parity.py`
-  - Result: 首次 Java 拒绝文案断言失败，修复后双端完整复跑通过。架构和控制面通过，Edge 159 两端均验证成功及失败路径。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/delivery/verification.md`
+  - Result: 同一 Web 制品、双后端兼容与 16 版本恢复通过。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md`
+- Command: `python -Xutf8 -B ci/check_architecture.py --scope all --json`
+  - Result: 全库架构扫描零违规。三端运行记录见证据。控制验收待复核。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md`
 
 ## Changed Files or Migrations
 
-本阶段限双后端受限读取与历史、TLS 隔离、固定引导及测试。契约、迁移和 ACK 不变。
+本阶段只接入客户端、端侧适配、测试和证据。契约、数据库、发送及 ACK 不变。
 
 ## Known Failures, Risks, and Assumptions
 
-Android 37 原 APK 补验通过，但启动时仍有图形故障记录。脚本交付与运行成功分别核实，不得把合成实验当作产品验收。
+PR132 首轮推送的 Wasm 超时与首轮主线的 Maven 打包失败根因未定。Recorder 缺少一条只读命令的结束事件，已留存警告、重跑并以 FAIL 结束，结构验证通过。隔离页面未必获知来宾内部游离的 Promise 拒绝，须区分当前加载与持续运行。Android 37 曾有图形服务启动失败。Web 离线释放有一次未确认。历史投影不授予插件执行权。R-UI-CHAT-1219 一条只读命令缺少结束事件，留存警告并重跑成功。
 
 ## Next Exact Action
 
-按本阶段最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/delivery/release/` 核验 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。先常规独立审查，再由另一新审查人完成错误专项。两项通过后才可推送。核实候选 push、PR、受保护合入、实际 main 的适用作业与步骤及主目录安全同步。缺失时先完成缺失环节。
-
-完成本阶段收据链后继续同一任务。按 ADR-0019 和 ADR-0020 在任务卡列明客户端入口、SDK、原生实现、测试和 GUI 证据路径，再接入 Web、Desktop、Android Chat 和截图审批。
+在干净候选上执行控制验收，按最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/chat/release/` 核对 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。先独立常规、后不同新审查人错误专项，同一 SHA 两项通过才推送。核实 push、PR、受保护集成、实际 main 及主目录安全同步。最后按任务队列执行结项，S4 Gate 另行验收。
 
 ## Last Known Good Commit
 
-`a242a1d6b890f9d45751ee554a3c84ba2d733dd4` 为已同步的 PR131 实际 main。
+`7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c` 为已同步的 PR132 实际 main。
 
 ## Latest Checkpoint
 
-`spec/progress/checkpoints/2026-12-19-ui-delivery-core.md`
+`spec/progress/checkpoints/2026-12-19-ui-chat.md`
 
 ## Uncommitted Changes / Ownership
 
-/root 协调本阶段任务写入和整合。主目录原有改动保留原分支、内容和索引。
+/root 协调，写入由单一负责人在指定工作树执行。主目录未提交内容归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
-按 ADR-0020 及既有历史与渲染契约执行。三端界面须执行真实运行、截图与独立审批。
+按 ADR-0019、ADR-0020 实现，不扩大权限。

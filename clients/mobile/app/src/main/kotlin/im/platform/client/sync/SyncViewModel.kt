@@ -13,7 +13,8 @@ import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.atomic.AtomicBoolean
 
 data class SyncState(val status:String="idle",val error:String?=null,val unavailable:List<String> = emptyList())
-class SyncViewModel(val send:SendViewModel,private val repo:Repository,private val http:SyncHttps):ViewModel() {
+class SyncViewModel(val send:SendViewModel,private val repo:Repository,private val http:SyncHttps,
+                    private val onGroupHint: ((String) -> Unit)? = null):ViewModel() {
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
     @Volatile private var opened=""
     private val lock=Mutex();private val pending=AtomicBoolean(false)
@@ -51,6 +52,11 @@ class SyncViewModel(val send:SendViewModel,private val repo:Repository,private v
                 while(active()){
                     val cursor=repositoryRead {repo.cursor()};val page=http.user(cursor);if(!active())return
                     send.mergeUserPage(page.events,page.nextCursor,cursor,::active);if(!active())return
+                    // Only committed metadata can prompt a fresh authorized GET.
+                    onGroupHint?.let { notify ->
+                        page.events.filter { it.kind == "plugin.changed" || it.kind == "membership.changed" }
+                            .map { it.subjectId }.distinct().forEach(notify)
+                    }
                     if(!page.hasMore)break;if(repositoryRead {repo.cursor()}==cursor)throw SyncFailure("protocol")
                 }
                 for(c in (repositoryRead {repo.conversationIds()}+listOfNotNull(opened.takeIf {it.isNotEmpty()})).distinct()){

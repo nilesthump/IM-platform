@@ -19,3 +19,4 @@ with tempfile.TemporaryDirectory(prefix='group-client-') as directory:
  subprocess.run([node,str(root/'tests/clients/group/behavior.cjs'),str(out)],check=True,cwd=root)
  subprocess.run([node,str(root/'tests/clients/group/desktop.cjs'),str(out)],check=True,cwd=root)
  subprocess.run([node,str(root/'tests/clients/group/surface.cjs'),str(out)],check=True,cwd=root)
+ subprocess.run([node,str(root/'tests/clients/group/host.cjs'),str(out)],check=True,cwd=root)

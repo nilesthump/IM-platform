@@ -5,11 +5,16 @@ use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt,ShortcutState};
 const MAX_BODY:usize=4*1024*1024;
 #[tauri::command]
-pub async fn native_https(url:String,method:String,headers:BTreeMap<String,String>,body:Vec<u8>)->Result<(u16,BTreeMap<String,String>,Vec<u8>),String>{
+pub async fn native_https(url:String,method:String,headers:BTreeMap<String,String>,body:Vec<u8>,response_limit:Option<usize>)->Result<(u16,BTreeMap<String,String>,Vec<u8>),String>{
     let url=reqwest::Url::parse(&url).map_err(|_|"HTTPS request invalid")?;
     if url.scheme()!="https" || url.host_str().is_none() || !url.username().is_empty() || url.password().is_some() || url.fragment().is_some() || body.len()>MAX_BODY {return Err("HTTPS request invalid".into());}
     if url.query_pairs().any(|(name,_)|matches!(name.to_ascii_lowercase().as_str(),"token"|"access_token"|"accesstoken"|"refresh_token"|"refreshtoken"|"password"|"credential")){return Err("Credential query forbidden".into());}
     let method=reqwest::Method::from_bytes(method.as_bytes()).map_err(|_|"HTTPS method invalid")?;
+    let limit=match response_limit {
+        None=>MAX_BODY,
+        Some(n) if method==reqwest::Method::GET && n<=8*1024*1024=>n,
+        _=>return Err("HTTPS response limit invalid".into()),
+    };
     if ![reqwest::Method::GET,reqwest::Method::POST,reqwest::Method::PUT].contains(&method) || headers.len()>16{return Err("HTTPS request invalid".into());}
     let client=reqwest::Client::builder().https_only(true).redirect(reqwest::redirect::Policy::none()).timeout(std::time::Duration::from_secs(15)).build().map_err(|_|"HTTPS transport unavailable")?;
     let mut request=client.request(method,url).body(body);
@@ -21,8 +26,8 @@ pub async fn native_https(url:String,method:String,headers:BTreeMap<String,Strin
     let status=response.status().as_u16();
     if (300..400).contains(&status){return Err("HTTPS redirects forbidden".into());}
     let response_headers:BTreeMap<String,String>=response.headers().iter().filter_map(|(k,v)|v.to_str().ok().map(|v|(k.as_str().to_owned(),v.to_owned()))).collect();
-    if response.content_length().map(|n|n>MAX_BODY as u64).unwrap_or(false){return Err("HTTPS response too large".into());}
-    let mut bytes=Vec::new();while let Some(chunk)=response.chunk().await.map_err(|_|"HTTPS transport unavailable")? {if bytes.len()+chunk.len()>MAX_BODY{return Err("HTTPS response too large".into());}bytes.extend_from_slice(&chunk);}
+    if response.content_length().is_some_and(|n|n>limit as u64){return Err("HTTPS response too large".into());}
+    let mut bytes=Vec::new();while let Some(chunk)=response.chunk().await.map_err(|_|"HTTPS transport unavailable")? {if bytes.len()+chunk.len()>limit{return Err("HTTPS response too large".into());}bytes.extend_from_slice(&chunk);}
     Ok((status,response_headers,bytes))
 }
 fn entry(slot:&str)->Result<keyring::Entry,String>{

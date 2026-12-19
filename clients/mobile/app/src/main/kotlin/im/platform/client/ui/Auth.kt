@@ -1,6 +1,9 @@
 package im.platform.client.ui
 import im.platform.client.send.SendSession
 import im.platform.client.send.Wire
+import im.platform.client.plugin.SurfaceReply
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.net.URI
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
@@ -31,7 +34,23 @@ class Auth(val endpoint:String,private val preferences:Preferences) {
         if(e.containsKey("violations")){val violations=e["violations"] as? List<*>?:throw ApiFailure("invalid_server_response");for(v in violations){val q=Wire.obj(v,setOf("field","reason"));if((q["field"] as? String).isNullOrEmpty()||(q["reason"] as? String).isNullOrEmpty())throw ApiFailure("invalid_server_response")}}
         throw ApiFailure(if(status==401)"session_expired"else code)
     }
-    suspend fun request(path:String,method:String="GET",body:JSONObject?=null,authenticated:Boolean=true,accessToken:String?=null,groupExpected:Int?=null,groupRequest:String?=null):Any=withContext(Dispatchers.IO){
+    suspend fun request(path:String,method:String="GET",body:JSONObject?=null,authenticated:Boolean=true,accessToken:String?=null,groupExpected:Int?=null,groupRequest:String?=null):Any =
+        exchange(path, method, body, authenticated, accessToken, groupExpected, groupRequest, null)
+
+    // The projection, Registry and history readers need strict raw JSON (including
+    // null). Never borrow a replacement session for an outstanding lookup.
+    internal suspend fun chatRead(owner: SendSession, path: String): SurfaceReply =
+        exchange(path, "GET", null, true, owner.accessToken, null, null, owner) as SurfaceReply
+
+    private suspend fun exchange(path:String,method:String,body:JSONObject?,authenticated:Boolean,accessToken:String?,
+                                 groupExpected:Int?,groupRequest:String?,reader:SendSession?):Any=withContext(Dispatchers.IO){
+        if (reader != null && reader !== session) throw ApiFailure("session_expired")
+        val limit = when {
+            reader == null -> 1048576
+            path.startsWith("/v1/groups/") -> 16384
+            "/registry/" in path -> 8388608
+            else -> 6291456
+        }
         val connection=URL(endpoint+path).openConnection() as HttpsURLConnection
         try {
             var primary:Throwable?=null
@@ -39,10 +58,30 @@ class Auth(val endpoint:String,private val preferences:Preferences) {
             connection.instanceFollowRedirects=false;connection.requestMethod=method;connection.connectTimeout=15000;connection.readTimeout=15000;connection.useCaches=false;connection.setRequestProperty("Content-Type","application/json")
             if(authenticated){val token=accessToken?:session?.accessToken?:throw ApiFailure("session_expired","Session expired");connection.setRequestProperty("Authorization","Bearer "+token)}
             if(body!=null){connection.doOutput=true;val bytes=body.toString().toByteArray(Charsets.UTF_8);connection.setFixedLengthStreamingMode(bytes.size);connection.outputStream.use {it.write(bytes)}}
-            val status=connection.responseCode;if(groupExpected!=null && status>=500)throw ApiFailure("connection_unavailable");if(groupExpected!=null && (connection.getHeaderField("Cache-Control")!="no-store" || status in 200..299 && status!=groupExpected))throw ApiFailure("invalid_server_response");if(status==204)return@withContext emptyMap<String,Any>()
+            val status=connection.responseCode
+            if (reader != null) {
+                currentCoroutineContext().ensureActive()
+                if (reader !== session || status == 401) throw ApiFailure("session_expired")
+                if (status != 200) return@withContext SurfaceReply(status, byteArrayOf())
+                if (connection.getHeaderField("Cache-Control") != "no-store") throw ApiFailure("invalid_server_response")
+            }
+            if(groupExpected!=null && status>=500)throw ApiFailure("connection_unavailable");if(groupExpected!=null && (connection.getHeaderField("Cache-Control")!="no-store" || status in 200..299 && status!=groupExpected))throw ApiFailure("invalid_server_response");if(status==204)return@withContext emptyMap<String,Any>()
             if(status in 300..399 || connection.contentType?.matches(Regex("(?i)application/json(?:\\s*;.*)?"))!=true)throw ApiFailure("invalid_server_response","Invalid server response")
             val output=java.io.ByteArrayOutputStream();val stream=if(status in 200..299)connection.inputStream else connection.errorStream
-            (stream?:throw ApiFailure("connection_unavailable","Connection unavailable")).use{val buffer=ByteArray(8192);while(true){val n=it.read(buffer);if(n<0)break;if(output.size()+n>1048576)throw ApiFailure("invalid_server_response","Invalid server response");output.write(buffer,0,n)}}
+            (stream?:throw ApiFailure("connection_unavailable","Connection unavailable")).use {
+                val buffer=ByteArray(8192)
+                while(true){
+                    if (reader != null) currentCoroutineContext().ensureActive()
+                    val n=it.read(buffer)
+                    if(n<0)break
+                    if(output.size()+n>limit)throw ApiFailure("invalid_server_response","Invalid server response")
+                    output.write(buffer,0,n)
+                }
+            }
+            if (reader != null) {
+                if (reader !== session) throw ApiFailure("session_expired")
+                return@withContext SurfaceReply(status, output.toByteArray())
+            }
             val raw=Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(output.toByteArray())).toString();val result=Wire.parse(raw,1048576)
             if(groupExpected!=null){val correlated=Wire.obj(result,if(status in 200..299)if(path.startsWith("/v1/conversations?"))setOf("requestId","items","hasMore","next")else setOf("requestId","conversationId","addedMemberUserIds","createdAt")else setOf("requestId","error"));if(correlated["requestId"]!=groupRequest)throw ApiFailure("invalid_server_response")};if(groupExpected!=null && status !in 200..299)groupError(result,status,groupRequest,method=="GET");if(status !in 200..299){val code=((result as? Map<*,*>)?.get("error") as? Map<*,*>)?.get("code") as? String;throw ApiFailure(if(status==401 && code=="AUTH_INVALID_CREDENTIALS")"invalid_credentials" else if(status==401)"session_expired" else code?:"request_failed",if(status==401 && code=="AUTH_INVALID_CREDENTIALS")"Invalid username or password" else if(status==401)"Session expired" else code?:"Request failed")};result
             }catch(error:Throwable){primary=error;throw error}

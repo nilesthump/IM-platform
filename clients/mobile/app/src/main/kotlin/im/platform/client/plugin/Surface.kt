@@ -3,6 +3,8 @@ package im.platform.client.plugin
 import im.platform.client.send.Wire
 import java.math.BigInteger
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal data class Selection(val pluginId: String, val version: String, val purpose: String, val packageHash: String)
 internal data class SurfaceReply(val status: Int, val body: ByteArray)
@@ -11,7 +13,7 @@ internal data class SurfaceState(
     val content: CheckedContent? = null, val rejection: Rejected? = null
 )
 
-private val uuid = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+internal val uuid = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 private val version = Regex("[0-9]+[.][0-9]+[.][0-9]+(?:-[a-z0-9-]+)?")
 private val digest = Regex("[0-9a-f]{64}")
 
@@ -38,7 +40,8 @@ internal class GroupSurface(
         private set
     private var generation = 0L
     private var retired = false
-    private var localDefault = false
+    var localDefault = false
+        private set
 
     @Synchronized fun retire() {
         retired = true
@@ -61,7 +64,7 @@ internal class GroupSurface(
         return reply.body
     }
 
-    private suspend fun snapshot(ticket: Long): SurfaceState {
+    private suspend fun snapshot(ticket: Long, keep: SurfaceState? = null): SurfaceState {
         val id = UUID.randomUUID().toString()
         val body = read(ticket, "/v1/groups/$group/presentation?requestId=$id", "snapshot")
         ensure(body.size <= 16384, "snapshot size")
@@ -74,6 +77,7 @@ internal class GroupSurface(
         synchronized(this) {
             ensure(ticket == generation, "superseded")
             ensure(revision >= (state.revision ?: 0), "stale revision")
+            if (keep != null && revision == keep.revision && chosen == keep.selection) return keep
             state = when {
                 localDefault -> SurfaceState(revision, "local default")
                 chosen == null -> SurfaceState(revision, "no selection")
@@ -81,6 +85,17 @@ internal class GroupSurface(
             }
             return state
         }
+    }
+
+    // A poll renews an unchanged projection without executing the bundle again.
+    suspend fun revalidate(): Boolean {
+        val (ticket, prior) = synchronized(this) { generation to state }
+        return prior.content != null && snapshot(ticket, prior) === prior
+    }
+
+    @Synchronized fun pause() {
+        generation++
+        state = SurfaceState(state.revision, "paused")
     }
 
     // Even equal revisions need fresh member eligibility. Registry access alone
@@ -97,7 +112,8 @@ internal class GroupSurface(
             val id = UUID.randomUUID().toString()
             val path = "/v1/conversations/$group/registry/${s.pluginId}/${s.version}" +
                 "?requestId=$id&purpose=${s.purpose}&expectedHash=${s.packageHash}"
-            val checked = preflight(s, id, read(ticket, path, "registry"))
+            val body = read(ticket, path, "registry")
+            val checked = withContext(Dispatchers.Default) { preflight(s, id, body) }
             val latest = snapshot(ticket)
             ensure(first == latest, "selection changed")
             synchronized(this) {

@@ -1,5 +1,83 @@
 import {WireFailure} from "../../../../shared/protocol-sdk/src/send/wire.js";
-import {invoke} from "@tauri-apps/api/core";
+import {invoke,Channel} from "@tauri-apps/api/core";
+import {check,SurfaceFailure,type Bundle} from "../../../../shared/plugin-sdk/src/preflight.js";
+import type {Get} from "../../../../shared/plugin-sdk/src/surface.js";
+import type {Session} from "../send.js";
+
+export function presentationReader(endpoint:string, session:Session):Get {
+  return async (actor,path,limit,signal) => {
+    check(actor===session.userId,'account');
+    if(signal.aborted)throw new SurfaceFailure('cancelled',{cause:signal.reason});
+    let result:[number,Record<string,string>,number[]];
+    try {
+      result=await invoke('native_https',{url:endpoint+path,method:'GET',body:[],
+        headers:{authorization:'Bearer '+session.accessToken},responseLimit:limit});
+    } catch(error) {
+      // Only these documented, sanitized transport failures are recoverable.
+      if(error==='HTTPS transport unavailable'||error==='HTTPS redirects forbidden'||error==='HTTPS response too large')
+        throw new SurfaceFailure(error==='HTTPS transport unavailable'?'transport':error==='HTTPS redirects forbidden'?'redirect':'size',{cause:error});
+      throw error;
+    }
+    if(signal.aborted)throw new SurfaceFailure('cancelled',{cause:signal.reason});
+    const [status,headers,bytes]=result;
+    check(status===200,'http-'+status);
+    check(headers['cache-control']==='no-store','cache');
+    check(/^application\/json(?:\s*;|$)/i.test(headers['content-type']??''),'response');
+    check(bytes.length<=limit,'size');
+    return Uint8Array.from(bytes);
+  };
+}
+
+// This channel belongs exclusively to the main Tauri window. A guest has no IPC.
+let generation=0;
+export function mountGuest(slot:HTMLElement, bundle:Bundle, signal:AbortSignal, authorize:()=>Promise<boolean>,
+                           loaded:()=>void, failed:(reason:string)=>void) {
+  const id=++generation;
+  let frame=0;
+  let lastBounds='';
+  const fail=(error:unknown)=>{
+    if(error instanceof SurfaceFailure || error instanceof WireFailure) {
+      failed(error instanceof SurfaceFailure?error.reason:'wire');
+      return;
+    }
+    failed('native');
+    throw error;
+  };
+  // The HWND is a sibling of the host WebView. Follow both resizes and changes
+  // of position (e.g. a new notice, density change or a translated heading).
+  const position=()=>{
+    if(signal.aborted)return;
+    const box=slot.getBoundingClientRect();
+    const bounds=[box.left,box.top,box.width,box.height].map(n=>Math.round(n*window.devicePixelRatio));
+    const key=bounds.join();
+    if(key!==lastBounds){
+      lastBounds=key;
+      void invoke('surface_place',{id,bounds}).catch(fail);
+    }
+    frame=requestAnimationFrame(position);
+  };
+  const start=async()=>{
+    if(!await authorize()){failed('authorization-changed');return;}
+    if(signal.aborted)return;
+    const bytes=(digest:string)=>Array.from(bundle.files.find(file=>file.sha256===digest)!.bytes);
+    await invoke('surface_load',{id,script:bytes(bundle.entry),style:bundle.style===null?null:bytes(bundle.style),
+      images:Array.from(new Set(bundle.images),bytes)});
+  };
+  const events=new Channel<string>(status=>{
+    if(signal.aborted)return;
+    if(status==='ready')void start().catch(fail);
+    else if(status==='loaded'){
+      loaded();
+      if(!signal.aborted)frame=requestAnimationFrame(position);
+    } else failed(status);
+  });
+  signal.addEventListener('abort',()=>{
+    cancelAnimationFrame(frame);
+    // Release even if the asynchronous environment or controller is still pending.
+    void invoke('surface_close',{id});
+  },{once:true});
+  void invoke('surface_prepare',{id,events}).catch(fail);
+}
 // Current native capability provenance, distinct from arbitrary callback values.
 // Only exact sanitized Rust command errors are tagged at the literal invoke call.
 export class NativeTransportFailure extends Error {constructor(code:string){super(code,{cause:code});}}
