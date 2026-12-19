@@ -8,7 +8,7 @@ Current Batch: `LOOP1-PLUGIN-UI-001`
 Batch Status: 三端 Chat 受限呈现和真实界面验收
 Current Task: `LOOP1-PLUGIN-UI-001`
 Current Task State: `review`
-Execution Status: 三端真实运行及独立视觉审批通过，待双审和托管验收
+Execution Status: 续期和失败恢复已修复，三端复验通过，待新一轮双审和托管验收
 Assigned Worktree: H:/.codex/worktrees/u/IM-platform
 Task Branch: task/LOOP1-PLUGIN-UI-001
 Coordinator: /root
@@ -17,7 +17,7 @@ Coordinator: /root
 
 [PR132 整合收据](evidence/LOOP1-PLUGIN-UI-001/host/gui/pr132-main-audit.json)。PR132 候选 `a51a72e971f06244f040b6b0ac404e15733b7e21` 经 /root/reads_regular4 与 /root/reads_error2 独立双审通过。托管 push 第 2 次、PR 第 1 次及实际 main 第 2 次各 10 项作业、102 步骤均成功，主目录安全同步到 `7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c`，原 782 个本地路径与索引保留。
 
-三端已接入当前群快照、独立验签、单区域展示、本机默认、同修订复核、撤权释放和可见消息详情。受控实测与审阅记录见[三端运行](evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md)。Web 源 `5c0df683d3ce0b0e818fdb0d9b77a95030aeed33` 的 14 帧和 Windows 源 `bd76d9fd4066938c32d190db018a234576d3306e` 的 16 帧分别获独立视觉批准。Windows 首次正式包暴露 React 具名导出不兼容，改用原默认导出并重建。Android 源 `55937b58560f01718899fff048a549e0b42dcf7b` 的 15 帧经独立审批。应用和测试包均比对安装后 SHA-256。后续证据与任务状态提交沿用逐平台相同产品字节，见各端原图清单和限制。
+首轮候选 `5573d616be956eb62d2343630bcd87512d419751` 常规独立审查 FAIL，未做错误专项。修复 `319a4daaeb4a9a728762ee39f50bf1f9d918dd64` 保留同会话续期时的显式默认选择，并恢复 Android 在线可见群的周期复核。Web 14 帧、Windows 17 帧和 Android 18 帧重新获得独立视觉批准。 见[复验和限制](evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md)。
 
 ## Current Blockers
 
@@ -38,7 +38,7 @@ Coordinator: /root
 
 ## Known Failures, Risks, and Assumptions
 
-PR132 首轮推送的 Wasm 超时与首轮主线的 Maven 打包失败根因未定。Recorder 缺少一条只读命令的结束事件，已留存警告、重跑并以 FAIL 结束，结构验证通过。隔离页面未必获知来宾内部游离的 Promise 拒绝，须区分当前加载与持续运行。Android 37 曾有图形服务启动失败。历史投影不授予插件执行权。
+PR132 首轮推送的 Wasm 超时与首轮主线的 Maven 打包失败根因未定。Recorder 缺少一条只读命令的结束事件，已留存警告、重跑并以 FAIL 结束，结构验证通过。隔离页面未必获知来宾内部游离的 Promise 拒绝，须区分当前加载与持续运行。Android 37 曾有图形服务启动失败。Web 离线释放有一次未确认。历史投影不授予插件执行权。R-UI-CHAT-1219 一条只读命令缺少结束事件，留存警告并重跑成功。
 
 ## Next Exact Action
 

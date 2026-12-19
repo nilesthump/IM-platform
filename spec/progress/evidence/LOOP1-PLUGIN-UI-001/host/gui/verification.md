@@ -86,3 +86,38 @@ python -Xutf8 -B "$G/mobile/driver/mobile_capture_cause.py" clients/mobile/app/b
 
 
 首次控制验收在 afed4789 发现 current.md 同一行有两条命令，未满足逐条命令的格式。已分行列明结果，重新从干净提交执行。
+
+## 同会话续期与失败恢复复验
+
+首轮三端审批的范围止于各自的源提交。常规独立审查人 /root/chat_regular 在 `5573d616be956eb62d2343630bcd87512d419751` 给出 FAIL。125 个文件的审查报告为 `$D/release/regular-5573d616be956eb62d2343630bcd87512d419751.json`，SHA-256 为 `6340d6e33a60a7cbccca1db17b06684bb696a04036e13ec6aca813a03f38291a`。R1 指出桌面和 Android 正常刷新会丢失本群显式默认选择。R2 指出 Android 一次复核或渲染失败后停止轮询。该提交未进入错误专项，未单独送交 CI。原有决定与原图均保留。
+
+/root/chat_fix 在 `319a4daaeb4a9a728762ee39f50bf1f9d918dd64` 修复这两个问题。桌面和 Android 在端点、用户、会话及 epoch 一致时只携带显式默认的群标识，原读取器和视图仍释放。身份变更不能沿用该选择。Android 使用已有的十秒复核间隔，仅对在线且可见的同一群恢复检查。离开时取消等待。桌面回归测试在修复前失败，修复后通过。共享代码影响 Web 产物，三端均重新构建并按同一源提交独立复验。
+
+| 平台 | 真实运行及原图 | 限定范围的独立审批 | 审批 SHA-256 |
+| --- | --- | --- | --- |
+| Web | [14 帧](web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/browser.json) · [回执](web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/verified.json) | [审批](web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/architect.json) | `5aecaa77e327ada3ac9608473f14ade229d063b8361e4ac3ddda7cf7b2243de5` |
+| Windows | [17 帧及回执](desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/verified.json) | [审批](desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/architect.json) | `bc7fec4a30a3d49bc91b154c9757759577d6b182dcca9d6ae9f40e6a518acf4e` |
+| Android | [18 帧](mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/manifest.json) · [回执](mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/verified.json) · [仪器输出](mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/instrumentation.txt) | [审批](mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/architect.json) | `891c5a9223c4acfceadf3e4933e2d466cdef44d3b01585ed3c76ea782b211a4a` |
+
+- Web 第 04 次 Edge 运行构建为 `9a4b135caf8271b6ac0f195137c7930ff14f2d4047881eb3e3f45577902bbae0`。9 次绑定成功，8 次收到释放回执。离线释放仍有一次未确认，浏览器观察器只记录了拒绝样包的预期语法错误。跨来源内部未派发的异步拒绝仍不可观测。
+- Windows 第 11 次用第 04 次打包的 `ddf3f66bf4fed7ef2cec34093aedbe5b94f6af9227be0a06eebad0cd0188efcd`，专用标识 `im.platform.chatqa5bdf76c369d1`，端口 50568。沿用上述流程，将采集命令换为 `python -Xutf8 -B "$G/desktop/driver/desktop_refresh.py" "$Q/build" "$Q/windows"`。新增步骤在设置页点击刷新，核验临时账号会话和 epoch 不变、更新时间已前进。重新打开同群，07-refresh 仍显示 Follow group，独立来宾数为零。六次自定义视图使用不同目录。退出、释放并核验指针后清理本轮两个应用目录。
+- Android 第 14 次误用默认的测试入口，未启动群聊测试。指定上文的 SurfaceRuntimeInstrumentation 重新打包并核实清单，第 15 次实测应用 `28e92343531bd6e1855559b568ae20e5f104f50c02396ee7869c815eac583502` 和测试包 `6800de21e04fb5d4b7e193e51a37aba5564b9f0b40269020f5cdc4cf11265e06`。API 37、480 × 800、213 dpi、WebView 145.0.7632.218。安装前有两条 SurfaceFlinger 和一条 NexusLauncher 的崩溃记录。此后无新增，系统 PID 保持 2701 和 2780。六次隔离视图检查通过。06b 验证凭据轮换且本机选择和消息保留。09b 注入一次当前视图的渲染失败回调，09c 在无新修订和无导航时自动恢复，未引发系统进程崩溃。10 使用真实不兼容模块。再次注入回调并离开后观察 12 秒，群面板未重开。退出并换号后不继承显式默认。
+
+修复运行 `R-UI-CHAT-FIX1-1219` 因架构扫描读入尚待取包的 Gradle 产物而以 FAIL 结束，117 个事件结构验证通过。2,833 项报告均位于构建输出。核对归属后归档生成目录，未调整检查器，干净复查为零违规。Windows 架构测试 104 项中按平台跳过 1 项。Chat 700 的只读历史对照因 Recorder 事件锁缺少结束事件，705 重跑成功，712 留下告警。该研究记录不完整，按 FAIL 处理，原事件保留。
+
+复验仍用前述环境。673 的 NODE_PATH 指向本轮桌面依赖，I18N_OUTPUT_DIR 位于工作树外。689 的 WABT 路径与 442 相同。双后端重跑确认两端 Web 构建均为第 04 次的摘要，并验证 16 版本恢复。
+
+| 运行与事件 | 命令 | 毫秒 | 退出码 |
+| --- | --- | ---: | ---: |
+| Chat 652 | `python -Xutf8 -B $D/mobile_capture_cause.py clients/mobile/app/build/outputs/apk $D/mobile-14` | 125969 | 1 |
+| Chat 653 | `python -Xutf8 -B $D/package_desktop.py $D/desktop-build-04` | 89859 | 0 |
+| Chat 654 | `python -Xutf8 -B tests/clients/web/surface_tls.py $D/web-04 --mode full` | 112875 | 0 |
+| Chat 659 | `python -Xutf8 -B $D/desktop_refresh.py $D/desktop-build-04 $D/desktop-11` | 141735 | 0 |
+| Chat 663 | `python -Xutf8 -B tests/clients/gui/native.py gradle -PimSendInstrumentation=im.platform.client.plugin.SurfaceRuntimeInstrumentation assembleDebug assembleDebugAndroidTest` | 13516 | 0 |
+| Chat 668 | `python -Xutf8 -B $D/mobile_capture_cause.py clients/mobile/app/build/outputs/apk $D/mobile-15` | 288094 | 0 |
+| Chat 673 | `node tests/clients/i18n/verify.mjs` | 906 | 0 |
+| Chat 689 | `python -Xutf8 -B tests/e2e/parity.py` | 657672 | 0 |
+| Chat 693 | `python -Xutf8 -B tests/clients/group/verify.py` | 5078 | 0 |
+| Chat 697 | `python -Xutf8 -B tests/clients/web/verify.py` | 15015 | 0 |
+| Chat 702 | `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 1625 | 0 |
+| Chat 704 | `python -Xutf8 -B -m unittest discover -s tests/architecture` | 24734 | 0 |

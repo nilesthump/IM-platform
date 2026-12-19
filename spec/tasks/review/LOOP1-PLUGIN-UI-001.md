@@ -198,7 +198,7 @@ Android 的 `send/Wire.kt` 只为历史详情提供有界、严格且可达 Long
 
 分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。PR132 候选 `a51a72e971f06244f040b6b0ac404e15733b7e21` 经 /root/reads_regular4 与 /root/reads_error2 独立双审通过。托管 push 第 2 次、PR 第 1 次及实际 main 第 2 次各 10 项作业、102 步骤均成功，主目录安全同步到 `7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c`，原 782 个本地路径与索引保留。前两次常规及第三次专项审查的失败、修复和复测见双端实测。首轮 push Wasm 事件超时与实际 main 首轮 Java 网关打包失败均保留，根因未明。协调者运行 R-UI-DELIVERY-1219 因一项只读命令结束事件缺失记为 FAIL，复查命令成功，588 个事件结构验证通过。三端仍待最终验收，任务 review，S4 OPEN。/root 协调整合并分配唯一写权。主目录原有未提交工作归原所有者。
 
-三端已接入当前群快照、独立验签、单区域展示、本机默认、同修订复核、撤权释放和可见消息详情。受控实测与审阅记录见[三端运行](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md)。Web 源 `5c0df683d3ce0b0e818fdb0d9b77a95030aeed33` 的 14 帧和 Windows 源 `bd76d9fd4066938c32d190db018a234576d3306e` 的 16 帧分别获独立视觉批准。Windows 首次正式包暴露 React 具名导出不兼容，改用原默认导出并重建。Android 源 `55937b58560f01718899fff048a549e0b42dcf7b` 的 15 帧经独立审批。应用和测试包均比对安装后 SHA-256。后续证据与任务状态提交沿用逐平台相同产品字节，见各端原图清单和限制。
+首轮候选 `5573d616be956eb62d2343630bcd87512d419751` 常规独立审查 FAIL，未做错误专项。修复 `319a4daaeb4a9a728762ee39f50bf1f9d918dd64` 保留同会话续期时的显式默认选择，并恢复 Android 在线可见群的周期复核。Web 14 帧、Windows 17 帧和 Android 18 帧重新获得独立视觉批准。 见[复验和限制](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md)。
 
 本地核验按上表命令执行，原生构建、真实运行、协议、三端词条、双后端与全库架构扫描通过。控制验收及独立双审、托管 CI、实际 main 验证与主目录安全同步待执行。未确认的离线释放和不可见异步错误见证据。
 
