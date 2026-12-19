@@ -34,7 +34,7 @@ def canon_uuid(raw):
     return value
 
 class Chat:
-    def __init__(self, profile, port, context, sql, users, tokens, direct, compose, pipe, change_core):
+    def __init__(self, profile, port, context, sql, users, tokens, direct, compose, pipe, change_core, *, android):
         self.profile = profile
         self.port, self.context = port, context
         self.sql, self.compose, self.pipe = sql, compose, pipe
@@ -68,7 +68,11 @@ class Chat:
         assert status == 201
         self.group = canon_uuid(created['conversationId'])
         self.url = f'/v1/groups/{self.group}/presentation'
-        self.packs = json.loads(sp.check_output(['node',str(HERE/'surface_fixture.mjs')]))
+        fixture = ['node',str(HERE/'surface_fixture.mjs')]
+        if android:
+            fixture.append('--android')
+        self.packs = json.loads(sp.check_output(fixture))
+        assert self.packs['custom']['receipt']['version'] == ('1.2.1' if android else '1.2.0')
         assert set(self.packs)=={'declarative','custom','reject'}
         key = self.packs['custom']['request']['package']['manifest']['signerKey']
         assert all(v['request']['package']['manifest']['signerKey']==key for v in self.packs.values())
@@ -151,11 +155,11 @@ class Chat:
             assert self.sql(f"SELECT count(*) FROM {table} WHERE {group}")=='0',table
         print('PASS registered pure UI files and no Wasm execution, receipts, attempts or storage',flush=True)
 
-def run(target,profile='go'):
+def run(target,profile='go', *, android=False):
     class Finished(Exception):
         pass
     def setup(*args):
-        scenario=Chat(*args)
+        scenario=Chat(*args,android=android)
         target(scenario)
         scenario.check_pure()
         raise Finished

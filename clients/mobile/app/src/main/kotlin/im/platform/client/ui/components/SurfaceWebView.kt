@@ -21,27 +21,15 @@ window.addEventListener('message', function attach(event) {
     if (event.data !== 'attach' || event.ports.length !== 1) return;
     const send = event.ports[0].postMessage.bind(event.ports[0]);
     let rejected = false;
-    function fail(event) {
-        if (rejected) return;
-        rejected = true;
-        if (event instanceof ErrorEvent) {
-            send('line ' + event.lineno + (event.error instanceof TypeError ? ' type' : ' other'));
-        } else if (event === 'image' || event === 'style') send(event);
-        else send('failed');
+    function fail() {
+        if (!rejected) { rejected = true; send('failed'); }
     }
     window.addEventListener('error', fail, true);
     window.addEventListener('unhandledrejection', fail);
     window.addEventListener('securitypolicyviolation', fail);
     try {
-        for (const image of document.images) if (!image.complete || !image.naturalWidth) return fail('image');
-        for (const css of document.querySelectorAll('link[rel=stylesheet]')) if (!css.sheet) return fail('style');
-        try {
-            if (window.localStorage == null) send('local missing');
-            if (window.sessionStorage == null) send('session missing');
-        } catch (e) {
-            if (!(e instanceof DOMException && e.name === 'SecurityError')) throw e;
-            send('storage denied');
-        }
+        for (const image of document.images) if (!image.complete || !image.naturalWidth) return fail();
+        for (const css of document.querySelectorAll('link[rel=stylesheet]')) if (!css.sheet) return fail();
         const entry = document.createElement('script');
         entry.onload = () => { if (!rejected) send('loaded'); };
         entry.onerror = fail;
@@ -131,7 +119,6 @@ private fun mount(frame: FrameLayout, guest: GuestLease, result: (GuestLease, St
     val view = WebView(frame.context)
     var port: WebMessagePort? = null
     var loaded = false
-    var diagnostic = ""
     fun fail(reason: String) {
         // Dismantle outside the WebView callback. Ignore only an already-retired view.
         frame.post { if (guest.active) result(guest, reason) }
@@ -167,7 +154,7 @@ private fun mount(frame: FrameLayout, guest: GuestLease, result: (GuestLease, St
         setDownloadListener { _, _, _, _, _ -> fail("download denied") }
         webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) fail("script error$diagnostic ${message.lineNumber()}")
+                if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) fail("script error")
                 return true // Guest text is never logged.
             }
 
@@ -216,17 +203,8 @@ private fun mount(frame: FrameLayout, guest: GuestLease, result: (GuestLease, St
                 pair[0].setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
                     override fun onMessage(p: WebMessagePort, message: WebMessage) {
                         if (!guest.active) return
-                        if (p !== port || loaded || !message.ports.isNullOrEmpty()) {
-                            fail("invalid channel: same=${p === port} loaded=$loaded")
-                            return
-                        }
-                        val value = message.data.orEmpty()
-                        if (value in setOf("local missing", "session missing", "storage denied")) {
-                            diagnostic += " $value"
-                            return
-                        }
-                        if (value != "loaded") {
-                            fail("guest rejected$diagnostic " + value.takeIf { Regex("line [0-9]{1,3} (type|other)|image|style|failed").matches(it) })
+                        if (p !== port || loaded || message.data != "loaded" || !message.ports.isNullOrEmpty()) {
+                            fail("guest rejected")
                             return
                         }
                         loaded = true

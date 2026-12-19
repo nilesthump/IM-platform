@@ -8,12 +8,12 @@ const hash = input => createHash('sha256').update(input).digest('hex');
 const canon = v => Array.isArray(v) ? '['+v.map(canon).join(',')+']'
     : v && typeof v === 'object' ? '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}'
     : JSON.stringify(v);
-function fixture(name, index, entry) {
+function fixture(name, index, entry, version = '1.2.0') {
     const {request,receipt} = structuredClone(cases.find(s => s.name === name));
     const {manifest,files,payloads} = request.package;
     request.requestId = '41000000-0000-4000-8000-0000000000a'+index;
     manifest.pluginId = '70000000-0000-4000-8000-00000000000'+index;
-    manifest.version = '1.2.0';
+    manifest.version = version;
     const bytes = Buffer.from(entry);
     files.find(f => f.path === manifest.rendererEntry).sha256 = hash(bytes);
     payloads.find(f => f.path === manifest.rendererEntry).base64 = bytes.toString('base64');
@@ -29,6 +29,9 @@ const declarative = fixture('declarative', 5, JSON.stringify({
         {component:'text',text:'Morning walk',tone:'muted'},
     ],
 }));
+// Disabled WebView DOM storage can expose a missing object. Accessing its
+// length would fail before the test could verify that storage is unavailable.
+const android = process.argv[2] === '--android';
 const custom = fixture('custom', 6, `(() => {
     if (window.__TAURI__ || window.__TAURI_INTERNALS__ || window.Android ||
         window.chrome?.webview || window.ipc || window.webkit?.messageHandlers) throw Error('Bridge exposed');
@@ -42,7 +45,7 @@ const custom = fixture('custom', 6, `(() => {
         blockedOrEmpty(() => parent.document);
     }
     blockedOrEmpty(() => document.cookie);
-    blockedOrEmpty(() => localStorage.length);
+    ${android ? "if (window.localStorage != null) throw Error('Local storage exposed');" : "blockedOrEmpty(() => localStorage.length);"}
     blockedOrEmpty(() => sessionStorage.length);
     const heading = document.createElement('strong');
     heading.className = 'title';
@@ -52,5 +55,5 @@ const custom = fixture('custom', 6, `(() => {
     if (getComputedStyle(heading).color !== 'rgb(34, 85, 136)' ||
         document.querySelector('img').naturalWidth !== 1) throw Error('Original resources unavailable');
     view.append('  ·  Creek crossing  /  09:30');
-})();`);
+})();`, android ? '1.2.1' : '1.2.0');
 process.stdout.write(JSON.stringify({declarative,custom,reject:cases.find(s => s.name === 'custom')}));
