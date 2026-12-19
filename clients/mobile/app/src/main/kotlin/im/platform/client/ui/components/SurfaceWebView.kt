@@ -178,8 +178,17 @@ private fun mount(frame: FrameLayout, guest: GuestLease, result: (GuestLease, St
             override fun shouldInterceptRequest(v: WebView, request: WebResourceRequest) =
                 source.read(request.method, request.url.toString(), request.isForMainFrame)
 
-            override fun onReceivedError(v: WebView, request: WebResourceRequest, error: WebResourceError) =
-                fail("resource error")
+            override fun onReceivedError(v: WebView, request: WebResourceRequest, error: WebResourceError) {
+                val kind = when (request.url.toString()) {
+                    source.origin + "/" -> "document"
+                    source.origin + "/boot.js" -> "bootstrap"
+                    source.origin + "/ui/render.bundle.js" -> "entry"
+                    source.origin + "/ui/render.css" -> "style"
+                    source.origin + "/favicon.ico" -> "favicon"
+                    else -> "other"
+                }
+                fail("resource error $kind ${error.errorCode}")
+            }
 
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
                 fail("renderer stopped")
