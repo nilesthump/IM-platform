@@ -58,10 +58,15 @@ def device():
                  TEMP=str(root/'t'),TMP=str(root/'t'))
         adb=[SDK/'platform-tools/adb.exe','-P',str(ADBPORT)]
         dev=adb+['-s',SERIAL]
-        def run(*cmd,check=True,timeout=40,stdin=None,binary=False):
+        def run(*cmd,boot_probe=False,timeout=40,stdin=None,binary=False):
             result=sp.run(cmd,cwd=root,env=env,input=stdin,capture_output=True,timeout=timeout,
                           creationflags=sp.CREATE_NO_WINDOW)
-            if check:result.check_returncode()
+            # Services can still be absent during the bounded boot polls.
+            # Never infer readiness from partial output of a failed probe.
+            if boot_probe and result.returncode==1:
+                note('Boot probe not ready',cmd[-1],result.returncode)
+                return None
+            result.check_returncode()
             if binary:return result.stdout
             return result.stdout.decode(errors='strict').replace('\r','').strip()
         def sh(*cmd,**kw):return run(*dev,'shell',*cmd,**kw)
@@ -92,18 +97,18 @@ def device():
                         if proc.poll() is not None:raise RuntimeError(f'emulator exited {proc.returncode}')
                         if f'{SERIAL}\tdevice' in run(*adb,'devices'):
                             if not owned:
-                                assert name in run(*dev,'emu','avd','name')
+                                assert name in run(*dev,'emu','avd','name').splitlines()
                                 owned=True
-                            line=sh('service check overlay; getprop sys.boot_completed; pidof surfaceflinger',check=False)
-                            if not nav and 'overlay: found' in line:
-                                res=sh('cmd overlay enable-exclusive --category --user 0 com.android.internal.systemui.navbar.threebutton',check=False)
-                                nav=not res or 'Success' in res
-                            if '1' in line.splitlines() and nav:
+                            line=sh('service check overlay; getprop sys.boot_completed; pidof surfaceflinger',boot_probe=True)
+                            if not nav and line and 'overlay: found' in line:
+                                res=sh('cmd overlay enable-exclusive --category --user 0 com.android.internal.systemui.navbar.threebutton',boot_probe=True)
+                                nav=res is not None and (not res or 'Success' in res)
+                            if line and '1' in line.splitlines() and nav:
                                 break
                         time.sleep(1.5)
                     else:
                         raise RuntimeError('temporary device did not boot')
-                    assert name in run(*dev,'emu','avd','name')
+                    assert name in run(*dev,'emu','avd','name').splitlines()
                     assert sh('getprop ro.build.version.sdk')=='37'
                     record['profile']=sh('getprop ro.build.fingerprint; getprop ro.build.version.sdk; wm size; wm density; cmd overlay list --user 0 | grep navbar')
                     record['webview']=sh('dumpsys webviewupdate | grep -i "Current WebView package"')
@@ -111,16 +116,16 @@ def device():
                     # sys.boot_completed can precede the end of package service restarts.
                     deadline=time.monotonic()+650
                     while True:
-                        pids=sh('pidof surfaceflinger; pidof system_server',check=False)
-                        current=sh('dumpsys webviewupdate | grep -i "Current WebView package"',check=False)
-                        if len(pids.splitlines())==2 and '(com.google.android.webview,' in current:
+                        pids=sh('pidof surfaceflinger; pidof system_server',boot_probe=True)
+                        current=sh('dumpsys webviewupdate | grep -i "Current WebView package"',boot_probe=True)
+                        if pids and len(pids.splitlines())==2 and current and '(com.google.android.webview,' in current:
                             note('Checking device stability before install',pids.splitlines())
                             for _ in range(8):
                                 time.sleep(5)
-                                if sh('pidof surfaceflinger; pidof system_server',check=False)!=pids:
+                                if sh('pidof surfaceflinger; pidof system_server',boot_probe=True)!=pids:
                                     break
-                            if sh('pidof surfaceflinger; pidof system_server',check=False)==pids:
-                                break
+                            else:
+                                break  # Every stability sample matched.
                         if time.monotonic()>=deadline:
                             raise RuntimeError('WebView and system services unavailable')
                         time.sleep(2)
@@ -139,37 +144,40 @@ def device():
                 finally:
                     if proc.poll() is None:
                         try:
-                            if owned and name in run(*dev,'emu','avd','name',check=False,timeout=10):
-                                crash=run(*dev,'logcat','-b','crash','-d','-t','1200',check=False,timeout=10)
-                                note('system crash record present', 'Fatal signal' in crash or 'FATAL EXCEPTION' in crash)
-                                # Boot can report crashes in preinstalled system packages.
-                                # Preserve process names only and fail on app/renderer crashes.
-                                record['crashProcesses']=re.findall(r'Process: ([A-Za-z0-9._:/-]+)|>>> ([A-Za-z0-9._:/-]+) <<<',crash)
-                                record['crashProcesses']=[a or b for a,b in record['crashProcesses']]
-                                note('Crash buffer processes',record['crashProcesses'])
-                                if APP_ID in record['crashProcesses'] or 'system_server' in record['crashProcesses']:
-                                    # Only exception class and code locations, no messages, arguments or user content.
-                                    process=APP_ID if APP_ID in record['crashProcesses'] else 'system_server'
-                                    trace=crash.rsplit('Process: '+process,1)[-1]
-                                    lines=re.findall(r'(?:[a-zA-Z0-9_$.]+(?:Error|Exception)\b|at [a-zA-Z0-9_$.]+\([a-zA-Z0-9_$. :\-]+\))',trace)
-                                    note('Crash locations',process,lines[:48])
-                                    # Restrict diagnostics to platform crash classes and symbols.
-                                    syms=[]
-                                    for line in crash.splitlines():
-                                        if 'system_server' in line and '>>>' in line:
-                                            syms.append('native system_server')
-                                        elif 'Process: system_server' in line:
-                                            syms.append('java system_server')
-                                        elif 'FATAL EXCEPTION' in line:
-                                            syms.append('FATAL EXCEPTION')
-                                        elif ' signal ' in line:
-                                            syms.extend(re.findall(r'signal [0-9]+ \([A-Z]+\)',line))
-                                        elif '#0' in line or 'pc ' in line:
-                                            syms.extend(re.findall(r'lib[a-zA-Z0-9_.-]+[.]so|[a-zA-Z0-9_.:]+::[a-zA-Z0-9_]+|[a-zA-Z0-9_$.]+[.][a-zA-Z0-9_$.]+[+]\d+',line))
-                                        elif 'AndroidRuntime' in line:
-                                            syms.extend(re.findall(r'[a-zA-Z0-9_$.]+(?:Error|Exception)\b|at [a-zA-Z0-9_$.]+\([a-zA-Z0-9_$. :\-]+\)',line))
-                                    note('Sanitized symbols',syms[-140:])
-                                run(*dev,'emu','kill',timeout=10)
+                            if owned:
+                                assert name in run(*dev,'emu','avd','name',timeout=10).splitlines()
+                                try:
+                                    crash=run(*dev,'logcat','-b','crash','-d','-t','1200',timeout=10)
+                                    note('system crash record present', 'Fatal signal' in crash or 'FATAL EXCEPTION' in crash)
+                                    # Boot can report crashes in preinstalled system packages.
+                                    # Preserve process names only and fail on app/renderer crashes.
+                                    record['crashProcesses']=re.findall(r'Process: ([A-Za-z0-9._:/-]+)|>>> ([A-Za-z0-9._:/-]+) <<<',crash)
+                                    record['crashProcesses']=[a or b for a,b in record['crashProcesses']]
+                                    note('Crash buffer processes',record['crashProcesses'])
+                                    if APP_ID in record['crashProcesses'] or 'system_server' in record['crashProcesses']:
+                                        # Only exception class and code locations, no messages, arguments or user content.
+                                        process=APP_ID if APP_ID in record['crashProcesses'] else 'system_server'
+                                        trace=crash.rsplit('Process: '+process,1)[-1]
+                                        lines=re.findall(r'(?:[a-zA-Z0-9_$.]+(?:Error|Exception)\b|at [a-zA-Z0-9_$.]+\([a-zA-Z0-9_$. :\-]+\))',trace)
+                                        note('Crash locations',process,lines[:48])
+                                        # Restrict diagnostics to platform crash classes and symbols.
+                                        syms=[]
+                                        for line in crash.splitlines():
+                                            if 'system_server' in line and '>>>' in line:
+                                                syms.append('native system_server')
+                                            elif 'Process: system_server' in line:
+                                                syms.append('java system_server')
+                                            elif 'FATAL EXCEPTION' in line:
+                                                syms.append('FATAL EXCEPTION')
+                                            elif ' signal ' in line:
+                                                syms.extend(re.findall(r'signal [0-9]+ \([A-Z]+\)',line))
+                                            elif '#0' in line or 'pc ' in line:
+                                                syms.extend(re.findall(r'lib[a-zA-Z0-9_.-]+[.]so|[a-zA-Z0-9_.:]+::[a-zA-Z0-9_]+|[a-zA-Z0-9_$.]+[.][a-zA-Z0-9_$.]+[+]\d+',line))
+                                            elif 'AndroidRuntime' in line:
+                                                syms.extend(re.findall(r'[a-zA-Z0-9_$.]+(?:Error|Exception)\b|at [a-zA-Z0-9_$.]+\([a-zA-Z0-9_$. :\-]+\)',line))
+                                        note('Sanitized symbols',syms[-140:])
+                                finally:
+                                    run(*dev,'emu','kill',timeout=10)
                         finally:
                             proc.wait(timeout=65)
                             time.sleep(8)
@@ -259,7 +267,7 @@ def exercise(chat,run,dev,sh):
                             note('Early runner result',result[:1850] if not re.search('password|token|bearer',result,re.I) else 'redacted')
                         raise RuntimeError('No request for '+step)
                 report=task.result()
-                note('Immediately after instrumentation PIDs',sh('pidof surfaceflinger; pidof system_server',check=False).splitlines())
+                note('Immediately after instrumentation PIDs',sh('pidof surfaceflinger; pidof system_server').splitlines())
                 assert not re.search('password|bearer|accessToken|refreshToken',report,re.I)
                 (out/'instrumentation.txt').write_text(report,encoding='utf8')
                 assert 'INSTRUMENTATION_RESULT: result=PASS' in report and 'INSTRUMENTATION_CODE: -1' in report
