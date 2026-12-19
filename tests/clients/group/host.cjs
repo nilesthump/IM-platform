@@ -1,5 +1,7 @@
 const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
+const {runInNewContext} = require('node:vm');
 const compiled = file => require(join(process.argv[2], 'shared/plugin-sdk/src', file+'.js'));
 const {ConversationSurface} = compiled('surface');
 const {SurfaceHost} = compiled('host');
@@ -9,6 +11,56 @@ const {positive} = require('../../../contracts/fixtures/registry/surface-v2.1.js
 const {reads, actorId} = require('../../../contracts/fixtures/sync-plugin/history.json');
 const encode = data => new TextEncoder().encode(JSON.stringify(data));
 const group = crypto.randomUUID();
+
+// Run the two fixed loaders verbatim. An inert entry observes the window
+// at insertion time. No browser networking or guest bundle is involved.
+async function fixedLoader(android, blocked) {
+  const source = file => readFileSync(join(__dirname, '../../../clients', file), 'utf8');
+  const boot = android
+    ? source('mobile/app/src/main/kotlin/im/platform/client/ui/components/SurfaceWebView.kt')
+        .match(/private const val BOOT = """([\s\S]*?)"""/)[1]
+    : source('web/src/plugin/bootstrap.ts');
+  const names = ['RTCPeerConnection', 'webkitRTCPeerConnection', 'WebTransport'];
+  const digest = 'a'.repeat(64), messages = [];
+  let attach, inserted = false, closed = false;
+  const window = {
+    origin:'null', credentialless:true,
+    parent:{postMessage(message) { messages.push(message.type); }},
+    addEventListener(type, listener) { if (type === 'message') attach = listener; },
+  };
+  for (const name of names) window[name] = Object.freeze({});
+  if (blocked) Object.defineProperty(window, 'WebTransport', {writable:false, configurable:false});
+  const insert = entry => {
+    inserted = true;
+    for (const name of names) {
+      const property = Object.getOwnPropertyDescriptor(window, name);
+      assert.equal(property.value, undefined);
+      assert.equal(property.writable, false);
+      assert.equal(property.configurable, false);
+    }
+    entry.onload();
+  };
+  class HTMLScriptElement {
+    dataset = {parent:'https://host.invalid'};
+    src = 'https://render.invalid/boot/' + digest + '.js';
+  }
+  const port = {close() { closed = true; }, postMessage(value) { messages.push(value); }};
+  runInNewContext(boot, {
+    window, URL, HTMLScriptElement, location:{hash:'#' + digest}, addEventListener:window.addEventListener,
+    MessageChannel:class { port1 = port; port2 = {}; },
+    document:{currentScript:new HTMLScriptElement(), getElementById:()=>({}), images:[], querySelectorAll:()=>[],
+      createElement:()=>({}), head:{append:insert}, body:{appendChild:insert}},
+  });
+  const start = async () => android
+    ? attach({data:'attach', ports:[port]})
+    : port.onmessage({data:{confirmation:digest, entry:digest, style:null, images:[]}});
+  if (blocked) await assert.rejects(start, {name:'TypeError'});
+  else await start();
+  assert.equal(inserted, !blocked);
+  const result = blocked ? 'failed' : 'loaded';
+  assert.deepEqual(messages, android ? [result] : ['surface.ready', 'surface.' + result]);
+  if (!android) assert.ok(closed);
+}
 
 async function exercise(platform) {
   const views = [], mounts = [];
@@ -99,6 +151,11 @@ async function history() {
 }
 
 (async()=>{
+  for (const android of [false, true]) {
+    await fixedLoader(android, false);
+    await fixedLoader(android, true);
+  }
+  console.log('PASS Web and Android network capabilities locked before entry or load rejected');
   for (const client of ['WEB','DESKTOP']) await exercise(client);
   await history();
   console.log('PASS signed host selection, live revalidation, retirement, failure and bound historical references');

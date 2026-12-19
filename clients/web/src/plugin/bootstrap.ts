@@ -41,6 +41,10 @@
     addEventListener('securitypolicyviolation', fail);
     addEventListener('pagehide', fail);
     const start = async () => {
+      // Fail this load if the platform cannot lock the network constructors.
+      for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'WebTransport']) {
+        Object.defineProperty(window, name, {value:undefined, configurable:false, writable:false});
+      }
       const root = '/r/' + loadId + '/';
       const resources = [];
       if (style !== null) {
@@ -77,7 +81,7 @@
     };
     // The fixed loader owns this promise. Retire immediately on failure even
     // where the browser suppresses opaque-origin rejection notifications.
-    void start().catch(error => {
+    return start().catch(error => {
       fail();
       throw error;
     });

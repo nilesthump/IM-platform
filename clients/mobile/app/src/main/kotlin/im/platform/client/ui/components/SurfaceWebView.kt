@@ -28,6 +28,10 @@ window.addEventListener('message', function attach(event) {
     window.addEventListener('unhandledrejection', fail);
     window.addEventListener('securitypolicyviolation', fail);
     try {
+        // Reject before inserting the guest if any constructor cannot be locked.
+        for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'WebTransport']) {
+            Object.defineProperty(window, name, {value:undefined, configurable:false, writable:false});
+        }
         for (const image of document.images) if (!image.complete || !image.naturalWidth) return fail();
         for (const css of document.querySelectorAll('link[rel=stylesheet]')) if (!css.sheet) return fail();
         const entry = document.createElement('script');
