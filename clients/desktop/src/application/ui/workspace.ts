@@ -60,12 +60,21 @@ export class Workspace {
   private async bind(session:Session,op:number){
     if(op!==this.operation)return;
     const localDefaults=this.chat?.defaultsFor(this.state.endpoint,session);
-    await this.stop(this.state.session?.userId===session.userId);if(op!==this.operation)return;const owner=this.auth,g=this.generation,active=()=>g===this.generation&&op===this.operation,repo=accountRepository(session.userId);await repo.initialize();if(!active())return;
-    const send=new SendApplication(repo,session,url=>this.socket(url,()=>{void this.expire();}));
-    const chat=this.chat=new DesktopSurface(this.state.endpoint,session,()=>{if(active())void this.expire();},localDefaults);
+    await this.stop(this.state.session?.userId===session.userId);
+    if(op!==this.operation)return;
+    const owner=this.auth,g=this.generation,repo=accountRepository(session.userId);
+    // A refresh supersedes authentication work, but the bound session still
+    // owns its subscriptions until stop() retires it, even if refresh fails.
+    const current=()=>g===this.generation&&owner===this.auth;
+    const active=()=>current()&&this.state.session===session;
+    await repo.initialize();if(op!==this.operation||!current())return;
+    const expired=()=>{if(active())void this.expire();};
+    const send=new SendApplication(repo,session,url=>this.socket(url,expired));
+    const chat=this.chat=new DesktopSurface(this.state.endpoint,session,expired,localDefaults);
     this.repository=repo;const sync=new SyncApplication(send,new SyncHttp(this.state.endpoint,session,nativeFetch,undefined,error=>error instanceof NativeTransportFailure || error instanceof DOMException),
       id=>{if(active())void chat.notify(id);});this.sync=sync;
-    const conversations=await repo.conversationIds();if(!active())return;this.publish({session,conversations,error:null});
+    const conversations=await repo.conversationIds();if(op!==this.operation||!current())return;
+    this.publish({session,conversations,error:null});
     this.detach.push(send.observe(s=>{if(active()){this.publish({connection:s.connection,...(s.error?{error:s.error==="storage"?"Local history unavailable":"Protocol error"}:{})});void this.updateList(repo,g);}}));
     this.detach.push(sync.observe(s=>{if(!active())return;this.publish({sync:s.status,unavailable:s.unavailable,...(s.error?{error:"Sync "+s.error}:{})});if(s.error==="authentication")void this.expire();if(s.status==="idle"){void this.updateList(repo,g);void this.refreshFriends(repo,g);void this.refreshGroups();}}));
     this.detach.push(send.observeDelivery(()=>{if(active()&&document.visibilityState!=="visible")void notify("IM+",translate(this.state.language,"notify.activity")).catch(error=>{if(!(error instanceof NativeCapabilityFailure))throw error;if(active())this.publish({error:"System notification unavailable"});});}));
