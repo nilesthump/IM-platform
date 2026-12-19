@@ -59,9 +59,10 @@ export class Workspace {
   }
   private async bind(session:Session,op:number){
     if(op!==this.operation)return;
+    const localDefaults=this.chat?.defaultsFor(this.state.endpoint,session);
     await this.stop(this.state.session?.userId===session.userId);if(op!==this.operation)return;const owner=this.auth,g=this.generation,active=()=>g===this.generation&&op===this.operation,repo=accountRepository(session.userId);await repo.initialize();if(!active())return;
     const send=new SendApplication(repo,session,url=>this.socket(url,()=>{void this.expire();}));
-    const chat=this.chat=new DesktopSurface(this.state.endpoint,session,()=>{if(active())void this.expire();});
+    const chat=this.chat=new DesktopSurface(this.state.endpoint,session,()=>{if(active())void this.expire();},localDefaults);
     this.repository=repo;const sync=new SyncApplication(send,new SyncHttp(this.state.endpoint,session,nativeFetch,undefined,error=>error instanceof NativeTransportFailure || error instanceof DOMException),
       id=>{if(active())void chat.notify(id);});this.sync=sync;
     const conversations=await repo.conversationIds();if(!active())return;this.publish({session,conversations,error:null});

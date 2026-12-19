@@ -15,15 +15,24 @@ export class DesktopSurface {
   private region?:{group:string;slot:HTMLElement;update:(view:SurfaceView)=>void};
   private lifetime=new AbortController();
 
-  constructor(endpoint:string,private readonly session:Session,private readonly expired:()=>void) {
+  constructor(private readonly endpoint:string,private readonly session:Session,
+              private readonly expired:()=>void,defaults:readonly string[]=[]) {
     this.get=presentationReader(endpoint,session);
     this.surface=new ConversationSurface('DESKTOP',session.userId,this.get);
+    for(const group of defaults)this.surface.preferDefault(group,true);
     this.host=new SurfaceHost(this.surface,view=>{
       if(view.group===this.region?.group)this.region.update(view);
       if(view.reason==='http-401')this.expired();
     },({bundle},signal,loaded,failed)=>{
       mountGuest(this.region!.slot,bundle,signal,()=>this.surface.revalidate(),loaded,failed);
     });
+  }
+
+  // Token rotation transfers only the local opt-outs, never a live binding.
+  defaultsFor(endpoint:string,next:Session) {
+    return this.endpoint===endpoint && this.session.userId===next.userId &&
+      this.session.sessionId===next.sessionId && this.session.sessionEpoch===next.sessionEpoch
+      ? this.surface.defaultGroups : [];
   }
 
   attach(group:string,slot:HTMLElement,update:(view:SurfaceView)=>void) {

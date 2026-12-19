@@ -116,6 +116,65 @@ const rows=[A,B].map(id=>({conversationId:C,kind:'GROUP',createdBy:A,createdAt:t
  }
  console.log('Desktop retired post-confirmation Sync cannot refresh a replacement account PASS');
 
+ // A token rotation rebinds the real Workspace and rechecks membership with
+ // the new token. Neither service nor identity changes may carry the choice.
+ {
+  const {DesktopSurface}=require(path.join(process.argv[2],'desktop/src/application/ui/surface.js'));
+  const {positive}=require('../../../contracts/fixtures/registry/surface-v2.1.json');
+  const {package:pkg,packageHash}=positive.find(v=>v.name==='declarative').request;
+  const {pluginId,version}=pkg.manifest;
+  for(const change of ['token','sessionId','sessionEpoch','userId','endpoint']){
+   const app=new Workspace(),endpoint=app.state.endpoint;
+   const prior={userId:A,sessionId:R,sessionEpoch:1n,accessToken:crypto.randomUUID()};
+   const next={...prior,accessToken:crypto.randomUUID()};
+   if(change==='sessionId')next.sessionId=crypto.randomUUID();
+   if(change==='sessionEpoch')next.sessionEpoch++;
+   if(change==='userId')next.userId=B;
+   const old=app.chat=new DesktopSurface(endpoint,prior,()=>assert.fail('Unexpected expiry'));
+   app.state={...app.state,session:prior};
+   app.socket=()=>({close(){}});
+   let active=prior,downloads=0,reads=0;
+   app.auth={refresh:async()=>active=next,profile:async()=>rows.find(r=>r.member.user.userId===active.userId).member.user,friends:async()=>[]};
+   window.__TAURI_INTERNALS__.invoke=async(command,args)=>{
+    if(command==='database_query'){
+     if(args.sql==='PRAGMA user_version')return [['2']];
+     if(args.sql.includes('FROM user_cursor'))return [['0']];
+     return [];
+    }
+    assert.equal(command,'native_https');
+    assert.equal(args.headers.authorization,'Bearer '+active.accessToken);
+    const url=new URL(args.url),requestId=url.searchParams.get('requestId');
+    const reply=body=>[200,{'content-type':'application/json','cache-control':'no-store'},Array.from(Buffer.from(JSON.stringify({...body,requestId})))];
+    if(url.pathname==='/v1/conversations')return reply({items:rows,hasMore:false,next:{afterConversationId:'',afterMemberUserId:''}});
+    if(url.pathname==='/v1/groups/'+C+'/presentation'){
+     reads++;
+     return reply({conversationId:C,revision:4,presentation:{pluginId,version,purpose:'TEST',packageHash,permissions:['ui.conversation_surface']}});
+    }
+    assert(url.pathname.includes('/registry/'));
+    downloads++;
+    return reply({packageHash,package:pkg});
+   };
+   try{
+    await old.host.preferDefault(C,true);
+    assert.equal(old.surface.current.reason,'explicit-default');
+    if(change==='endpoint')app.state.endpoint='https://other.invalid';
+    await app.refresh();
+    assert.equal(old.surface.current,undefined);
+    assert.notEqual(app.chat,old);
+    await app.chat.host.open(C);
+    assert.equal(app.chat.surface.isDefault(C),change==='token',change);
+    assert.equal(downloads,change==='token'?0:1);
+    if(change==='token'){
+     assert.equal(reads,2);
+     assert.equal(app.chat.surface.current.reason,'explicit-default');
+     await app.chat.host.preferDefault(C,false);
+    }
+    assert.equal(app.chat.surface.current.checked.kind,'declarative');
+    assert.equal(downloads,1);
+   }finally{await app.stop();}
+  }
+ }
+ console.log('Desktop refresh preserves only same-session opt-outs and rechecks with the rotated credential PASS');
  // Exercise the Desktop session/IPC boundary with real signed bytes. These
  // controlled commands do not replace the Windows controller acceptance run.
  {

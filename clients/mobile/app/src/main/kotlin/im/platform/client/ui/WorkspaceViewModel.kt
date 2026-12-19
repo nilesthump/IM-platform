@@ -88,16 +88,17 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
             if (host != null) stopPanel()
             return
         }
-        val session = checkNotNull(s.session)
-        val owner = checkNotNull(auth)
         val target = surfaces.getOrPut(visible) {
-            GroupSurface(session.userId, visible) { actor, path ->
-                check(actor == session.userId)
-                owner.chatRead(session, path)
-            }
+            newSurface(visible, checkNotNull(s.session), checkNotNull(auth))
         }
         if (target !== host) startPanel(target)
     }
+
+    private fun newSurface(group: String, session: SendSession, owner: Auth) =
+        GroupSurface(session.userId, group) { actor, path ->
+            check(actor == session.userId)
+            owner.chatRead(session, path)
+        }
 
     private fun stopPanel() {
         val previous = host
@@ -124,6 +125,12 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
         target.pause()
         currentPanel.value.guest?.revoke()
         currentPanel.value = ChatPanel(visible, reason, s.revision, s.selection, target.localDefault)
+        // Retire the failed attempt, but keep polling this visible group.
+        // Navigation, a Sync hint or a new session cancels this wait as usual.
+        verification = scope.launch {
+            delay(10000)
+            if (target === host && online(state.value)) startPanel(target)
+        }
     }
 
     internal fun guestResult(guest: GuestLease, failure: String?) {
@@ -232,9 +239,22 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
         return repo
     }
     private suspend fun bind(session:SendSession,op:Long){
-        if(op!=operation)return;stop(state.value.session?.userId==session.userId);if(op!=operation)return;val g=generation;val authOwner=auth
+        if (op != operation) return
+        val prior = state.value.session
+        // Carry only the group IDs the user opted out of. The old readers and
+        // guests must retire even if only the access credential changed.
+        val defaults = if (prior?.userId == session.userId && prior.sessionId == session.sessionId &&
+            prior.sessionEpoch == session.sessionEpoch && state.value.endpoint == auth?.endpoint)
+            surfaces.filterValues { it.localDefault }.keys else emptySet()
+        stop(prior?.userId == session.userId)
+        if (op != operation) return
+        val g = generation
+        val authOwner = checkNotNull(auth)
         val repo=withContext(Dispatchers.IO){accountRepository(session.userId)}
         if(g!=generation || op!=operation){repo.close();return}
+        for (group in defaults) {
+            surfaces[group] = newSurface(group, session, authOwner).apply { chooseDefault(true) }
+        }
         val send=SendViewModel(repo,session,factory={url,open,message,end->Wss(url,open,{raw->
             val frame=try{SendWire.decode(raw)}catch(_:WireFailure){null}
             if(frame?.type=="session.revoked" || frame?.type=="auth.ack" && frame.payload["status"]=="rejected")scope.launch{if(g==generation)expire()}else message(raw)
@@ -252,7 +272,7 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
         updateList(repo,g);if(g!=generation)return
         send.connect(state.value.endpoint.replaceFirst("https:","wss:")+"/v1/ws")
         refreshTimer=scope.launch{while(isActive){delay(30000);if(g==generation && auth?.needsRefresh()==true && !state.value.busy)refresh()}}
-        try{val profile=authOwner!!.profile();if(g!=generation || op!=operation)return;publish{it.copy(profile=profile)};refreshFriends(repo,g);refreshGroups()}catch(e:Exception){if(g==generation&&op==operation&&authOwner===auth&&state.value.friendsStatus=="loading")publish{it.copy(friendsStatus="error")};fail(e,g==generation && op==operation)}
+        try{val profile=authOwner.profile();if(g!=generation || op!=operation)return;publish{it.copy(profile=profile)};refreshFriends(repo,g);refreshGroups()}catch(e:Exception){if(g==generation&&op==operation&&authOwner===auth&&state.value.friendsStatus=="loading")publish{it.copy(friendsStatus="error")};fail(e,g==generation && op==operation)}
     }
     private suspend fun refreshFriends(repo:Repository,g:Long){
         val owner=auth?:return;val revision=++friendRevision

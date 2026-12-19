@@ -23,6 +23,9 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.concurrent.FutureTask
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -83,7 +86,7 @@ class SurfaceRuntimeInstrumentation : Instrumentation() {
         await("action $label") {
             var node = control(label)
             while (node != null && !node.isClickable) node = node.parent
-            if (node == null && label == "Sign out") {
+            if (node == null && (label == "Sign out" || label == "Refresh session")) {
                 find(root()) { it.isScrollable && it.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) }
             }
             node != null && node.isEnabled && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
@@ -207,6 +210,16 @@ class SurfaceRuntimeInstrumentation : Instrumentation() {
         }
     }
 
+    private fun reportRendererFailure() {
+        // Exercise the real lease failure callback. This does not crash WebView.
+        main {
+            val guest = checkNotNull(vm.panel.value.guest)
+            vm.guestResult(guest, "renderer stopped")
+            check(!guest.active && guest.release == null && vm.panel.value.guest == null)
+            check(vm.panel.value.status == "renderer stopped")
+        }
+    }
+
     private fun exercise(input: JSONObject) {
         group = input.getString("conversationId")
         activity = startActivitySync(Intent(targetContext, MainActivity::class.java)
@@ -244,6 +257,23 @@ class SurfaceRuntimeInstrumentation : Instrumentation() {
         click("Default view")
         capture("06-local", "local default", 2, "Use the host default on this device")
         check(!original.active && original.release == null)
+        val prior = checkNotNull(vm.state.value.session)
+        click("Back to chats")
+        click("Settings")
+        click("Refresh session")
+        await("same session refresh") {
+            val s = vm.state.value
+            !s.busy && s.connection == "ready" && s.session != null && s.session.accessToken != prior.accessToken
+        }
+        val renewed = checkNotNull(vm.state.value.session)
+        check(renewed.userId == prior.userId && renewed.sessionId == prior.sessionId &&
+            renewed.sessionEpoch == prior.sessionEpoch)
+        click("Chat")
+        openGroup()
+        messages()
+        capture("06b-refreshed", "local default", 2, "Refresh session in Settings and reopen the group")
+        check(vm.panel.value.explicitDefault && vm.panel.value.guest == null && vm.panel.value.content == null)
+        check(vm.state.value.messages == rows)
         click("Follow group")
         await("follow group") { vm.panel.value.status == "custom" }
         val granted = checkNotNull(vm.panel.value.guest)
@@ -261,6 +291,9 @@ class SurfaceRuntimeInstrumentation : Instrumentation() {
         step("reconnect")
         click("Reconnect")
         capture("09-reconnected", "custom", 2, "Restore mapping and reconnect through Chat")
+        reportRendererFailure()
+        capture("09b-failed", "renderer stopped", 2, "Inject one renderer failure callback on the current lease")
+        capture("09c-recovered", "custom", 2, "Wait for periodic recheck with no navigation or group update")
         step("reject")
         await("module denied") { vm.panel.value.revision == 3L &&
             vm.panel.value.status in setOf("script error", "guest rejected") }
@@ -277,6 +310,20 @@ class SurfaceRuntimeInstrumentation : Instrumentation() {
         val previous = checkNotNull(vm.panel.value.guest)
         click("Back to chats")
         check(!previous.active && previous.release == null && vm.detail.value == null)
+        openGroup()
+        await("leave during failure") { vm.panel.value.status == "custom" }
+        reportRendererFailure()
+        click("Back to chats")
+        // No panel may reopen in the conversation list, even after a full poll.
+        runBlocking {
+            check(withTimeoutOrNull(12000) { vm.panel.first { it.group.isNotEmpty() } } == null)
+        }
+        verifyView()
+        openGroup()
+        await("before sign out") { vm.panel.value.status == "custom" }
+        click("Default view")
+        await("opt out before sign out") { vm.panel.value.status == "local default" }
+        click("Back to chats")
         click("Settings")
         click("Sign out")
         await("logout") { vm.state.value.session == null && !vm.state.value.busy }

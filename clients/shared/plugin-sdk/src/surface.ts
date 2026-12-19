@@ -48,6 +48,7 @@ export class ConversationSurface {
 
   get current(): Readonly<Status> | undefined { return this.status; }
   isDefault(group: string) { return this.defaults.has(group); }
+  get defaultGroups(): readonly string[] { return [...this.defaults]; }
 
   private async read(group: string, signal: AbortSignal) {
     const rid = crypto.randomUUID();
