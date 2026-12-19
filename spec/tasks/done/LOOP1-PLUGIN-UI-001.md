@@ -1,7 +1,7 @@
 ---
 task_id: LOOP1-PLUGIN-UI-001
 title: 三端插件 UI 宿主与受限群会话呈现
-status: review
+status: done
 owner: /root
 stage: S4
 gate: S4
@@ -194,14 +194,14 @@ Android 的 `send/Wire.kt` 只为历史详情提供有界、严格且可达 Long
 
 [双端真实 HTTPS、Edge 159 与失败复查](../../progress/evidence/LOOP1-PLUGIN-UI-001/delivery/verification.md)
 
+[三端运行、修复与复验](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md) · [PR133 双审、主线与同步](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/pr133/acceptance.md)
+
 # Handoff
 
-分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。PR132 候选 `a51a72e971f06244f040b6b0ac404e15733b7e21` 经 /root/reads_regular4 与 /root/reads_error2 独立双审通过。托管 push 第 2 次、PR 第 1 次及实际 main 第 2 次各 10 项作业、102 步骤均成功，主目录安全同步到 `7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c`，原 782 个本地路径与索引保留。前两次常规及第三次专项审查的失败、修复和复测见双端实测。首轮 push Wasm 事件超时与实际 main 首轮 Java 网关打包失败均保留，根因未明。协调者运行 R-UI-DELIVERY-1219 因一项只读命令结束事件缺失记为 FAIL，复查命令成功，588 个事件结构验证通过。三端仍待最终验收，任务 review，S4 OPEN。/root 协调整合并分配唯一写权。主目录原有未提交工作归原所有者。
+分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。产品候选 `ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8` 经 /root/chat_regular5 常规独立审查和 /root/chat_error2 错误处理专项通过，三次托管运行各 13 项适用作业首轮成功。PR133 经严格保护合入，实际 main `ba2b8d950e0584e48693ae6d6c90094e994d2c66` 已验收。H:/IM-platform 在原分支安全同步，独立复核确认 782 个原有本地路径和索引均保留。该合并提交为最近稳定恢复点。/root 负责结项。主目录未提交工作归原所有者。
 
-R1 至 R4 的会话、断线和网络限制修复经 `dd0bd703` 常规独立审查通过，错误专项因两处测试驱动问题 FAIL。`3d86bad98a6a62166842e2c30fbe3f4579bdefaa` 修复日志失败误判、原始错误被覆盖及过早发布通过结果。新 Web 14 帧和 Android 18 帧均获视觉批准，Windows 沿用 `0f84cc8f7c261e5569f0ebea43196ff02c718acd` 的 17 帧批准。 见[复验和限制](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md)。
-
-本地核验按上表命令执行，原生构建、真实运行、协议、三端词条、双后端与全库架构扫描通过。控制验收及独立双审、托管 CI、实际 main 验证与主目录安全同步待执行。未确认的离线释放和不可见异步错误见证据。
+上列本地命令、原生构建及真实运行结果详见三端运行和独立收据。Web 14 帧、Windows 17 帧和 Android 18 帧通过独立视觉批准。离线时有一次 Web 释放未确认，来宾异步错误存在可见性限制。Android 在模拟器安装前有系统崩溃记录，实测窗口未新增。旧审查失败与复验、研究记录缺口均已保留。任务 done，S4 OPEN。
 
 # Next Action
 
-在干净候选上执行控制验收，按最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/chat/release/` 核对 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。先独立常规、后不同新审查人错误专项，同一 SHA 两项通过才推送。核实 push、PR、受保护集成、实际 main 及主目录安全同步。最后按任务队列执行结项，S4 Gate 另行验收。
+先核对 [PR133](https://github.com/nilesthump/IM-platform/pull/133) 后的结项提交。按提交 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/chat/release/` 查阅 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`。缺少收据时从全新常规独立审查、不同审查人的错误专项、同提交 push 和 PR 验收、受保护合入、实际 main 验收和主目录安全同步中第一项未完成的步骤继续。结项同步确认后，按冻结 §20 的依赖顺序领取 `LOOP1-PLUGIN-LIFE-001`。WASM 与 UI 两项前置已完成，须另立任务卡并按范围验证。正式样包和 S4 Gate 另行验收。

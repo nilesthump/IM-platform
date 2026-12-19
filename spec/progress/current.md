@@ -5,48 +5,46 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-UI-001`
-Batch Status: 三端 Chat 受限呈现和真实界面验收
+Batch Status: 三端插件 UI 产品已验收并同步，结项记录须另行核验
 Current Task: `LOOP1-PLUGIN-UI-001`
-Current Task State: `review`
-Execution Status: 三端复验与采集驱动故障测试通过，待新一轮双审和托管验收
+Current Task State: `done`
+Execution Status: PR133 已受保护合入，实际 main 验收和主目录同步已通过
 Assigned Worktree: H:/.codex/worktrees/u/IM-platform
 Task Branch: task/LOOP1-PLUGIN-UI-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-[PR132 整合收据](evidence/LOOP1-PLUGIN-UI-001/host/gui/pr132-main-audit.json)。PR132 候选 `a51a72e971f06244f040b6b0ac404e15733b7e21` 经 /root/reads_regular4 与 /root/reads_error2 独立双审通过。托管 push 第 2 次、PR 第 1 次及实际 main 第 2 次各 10 项作业、102 步骤均成功，主目录安全同步到 `7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c`，原 782 个本地路径与索引保留。
-
-R1 至 R4 的会话、断线和网络限制修复经 `dd0bd703` 常规独立审查通过，错误专项因两处测试驱动问题 FAIL。`3d86bad98a6a62166842e2c30fbe3f4579bdefaa` 修复日志失败误判、原始错误被覆盖及过早发布通过结果。新 Web 14 帧和 Android 18 帧均获视觉批准，Windows 沿用 `0f84cc8f7c261e5569f0ebea43196ff02c718acd` 的 17 帧批准。 见[复验和限制](evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md)。
+三端群聊按当前成员和配置验证签名制品，提供本机默认选择、定期复核、撤权释放和已显示历史的只读引用。历史兼容文本与 ACK 语义不变。产品 `ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8` 经 /root/chat_regular5 常规审查和 /root/chat_error2 错误处理专项独立通过。见[两份报告、托管作业及同步](evidence/LOOP1-PLUGIN-UI-001/host/gui/pr133/acceptance.md)。
 
 ## Current Blockers
 
-暂无外部阻塞，按同一最终提交执行常规独立审查和错误专项。无新增架构决策。
+产品验收无阻塞。结项记录须独立核实后续集成结果。
 
 ## Verification
 
+- Command: `git show -s --format=%P ba2b8d950e0584e48693ae6d6c90094e994d2c66`
+  - Result: 父提交依次为 PR132 主线和 PR133 产品候选。推送 50458208554、PR 50458241915 及实际 main 50460857879 都在首次运行通过 13 项适用作业。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/pr133/integration-ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8.json`
 - Command: `python -Xutf8 -B tests/e2e/parity.py`
-  - Result: 同一 Web 制品、双后端兼容与 16 版本恢复通过。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md`
-- Command: `python -Xutf8 -B ci/check_architecture.py --scope all --json`
-  - Result: 全库架构扫描零违规。三端运行记录见证据。控制验收待复核。
+  - Result: Go 和 Java 各自通过同一 Web 构建的验证，跨后端恢复 16 个版本。三端最新 49 帧均获独立视觉批准。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md`
 
 ## Changed Files or Migrations
 
-本阶段只接入客户端、端侧适配、测试和证据。契约、数据库、发送及 ACK 不变。
+PR133 涉及客户端、受限宿主、测试和证据。结项仅涉及任务卡、进度、检查点和验收收据。没有新增迁移或契约。
 
 ## Known Failures, Risks, and Assumptions
 
-PR132 首轮推送的 Wasm 超时与首轮主线的 Maven 打包失败根因未定。Recorder 缺少一条只读命令的结束事件，已留存警告、重跑并以 FAIL 结束，结构验证通过。隔离页面未必获知来宾内部游离的 Promise 拒绝，须区分当前加载与持续运行。Android 37 曾有图形服务启动失败。Web 离线释放有一次未确认。历史投影不授予插件执行权。R-UI-CHAT-1219 一条只读命令缺少结束事件，留存警告并重跑成功。
+Web 断网时一次释放未确认，隔离页面无法观测来宾内部的所有异步拒绝。Android 为模拟器实测，启动前后有系统异常记录，安装后未新增。协调者的一条只读历史查询缺少 Recorder 结束事件，已保留告警并重跑，研究运行标记 FAIL。见[限制与复核](evidence/LOOP1-PLUGIN-UI-001/host/gui/pr133/acceptance.md)。
 
 ## Next Exact Action
 
-在干净候选上执行控制验收，按最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/chat/release/` 核对 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。先独立常规、后不同新审查人错误专项，同一 SHA 两项通过才推送。核实 push、PR、受保护集成、实际 main 及主目录安全同步。最后按任务队列执行结项，S4 Gate 另行验收。
+先核对 [PR133](https://github.com/nilesthump/IM-platform/pull/133) 后的结项提交。按提交 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/chat/release/` 查阅 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`。缺少收据时从全新常规独立审查、不同审查人的错误专项、同提交 push 和 PR 验收、受保护合入、实际 main 验收和主目录安全同步中第一项未完成的步骤继续。结项同步确认后，按冻结 §20 的依赖顺序领取 `LOOP1-PLUGIN-LIFE-001`。WASM 与 UI 两项前置已完成，须另立任务卡并按范围验证。正式样包和 S4 Gate 另行验收。
 
 ## Last Known Good Commit
 
-`7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c` 为已同步的 PR132 实际 main。
+`ba2b8d950e0584e48693ae6d6c90094e994d2c66` 为已通过受保护集成、实际主线验收和同步的 PR133 合并提交。
 
 ## Latest Checkpoint
 
@@ -54,8 +52,8 @@ PR132 首轮推送的 Wasm 超时与首轮主线的 Maven 打包失败根因未�
 
 ## Uncommitted Changes / Ownership
 
-/root 协调，写入由单一负责人在指定工作树执行。主目录未提交内容归原所有者。
+/root 在分配工作树负责收尾。主目录原有 782 个本地路径、内容和索引均已保全，归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
-按 ADR-0019、ADR-0020 实现，不扩大权限。
+遵守已接受的 ADR-0019、ADR-0020，无待决架构事项。
