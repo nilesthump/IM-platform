@@ -211,6 +211,10 @@ class SurfaceRuntimeInstrumentation : Instrumentation() {
         group = input.getString("conversationId")
         activity = startActivitySync(Intent(targetContext, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+        // The emulator's task snapshot writer crashes on Activity teardown.
+        // Only the test Activity opts out of Recents thumbnails. UI Automation
+        // still captures the real workspace before the activity is finished.
+        main { activity.setRecentsScreenshotEnabled(false) }
         waitForIdleSync()
         await("workspace") { main { activity.viewModelStore.keys().any { it.endsWith("WorkspaceViewModel") } } }
         vm = main { ViewModelProvider(activity)[WorkspaceViewModel::class.java] }
