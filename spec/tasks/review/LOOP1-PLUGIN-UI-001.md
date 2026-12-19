@@ -198,7 +198,7 @@ Android 的 `send/Wire.kt` 只为历史详情提供有界、严格且可达 Long
 
 分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。PR132 候选 `a51a72e971f06244f040b6b0ac404e15733b7e21` 经 /root/reads_regular4 与 /root/reads_error2 独立双审通过。托管 push 第 2 次、PR 第 1 次及实际 main 第 2 次各 10 项作业、102 步骤均成功，主目录安全同步到 `7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c`，原 782 个本地路径与索引保留。前两次常规及第三次专项审查的失败、修复和复测见双端实测。首轮 push Wasm 事件超时与实际 main 首轮 Java 网关打包失败均保留，根因未明。协调者运行 R-UI-DELIVERY-1219 因一项只读命令结束事件缺失记为 FAIL，复查命令成功，588 个事件结构验证通过。三端仍待最终验收，任务 review，S4 OPEN。/root 协调整合并分配唯一写权。主目录原有未提交工作归原所有者。
 
-常规独立审查在 `5573d616` 发现 R1、R2，在 `9618a5e9` 确认修复后又发现 R3，两版均未进入错误专项。`319a4daaeb4a9a728762ee39f50bf1f9d918dd64` 保留同会话显式默认并恢复 Android 周期复核。`0f84cc8f7c261e5569f0ebea43196ff02c718acd` 修复桌面续期期间及失败后遗漏同步提示和断线的问题。最新版 Web 14 帧、Windows 17 帧、Android 18 帧均获独立视觉批准。 见[复验和限制](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md)。
+前三轮常规独立审查分别发现 R1/R2、R3、R4，均保留 FAIL 且未进入错误专项。现已修复同会话默认选择、Android 失败恢复、桌面续期期间和失败后的群复核及断线处理。Web 和 Android 在加载来宾前限制网络接口，无法限制时拒载。源 `3ca3ed40cbc310265e0ad205e17243f5b5c5d943` 的 Web 14 帧与 Android 18 帧、源 `0f84cc8f7c261e5569f0ebea43196ff02c718acd` 的 Windows 17 帧已分别获独立视觉批准。 见[复验和限制](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md)。
 
 本地核验按上表命令执行，原生构建、真实运行、协议、三端词条、双后端与全库架构扫描通过。控制验收及独立双审、托管 CI、实际 main 验证与主目录安全同步待执行。未确认的离线释放和不可见异步错误见证据。
 

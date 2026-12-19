@@ -1,0 +1,288 @@
+{
+  "task": "LOOP1-PLUGIN-UI-001",
+  "role": "Android Architect",
+  "reviewer": "/root/mobile_architect2",
+  "independence": "由前一轮 Android 视觉审查者对新构建重新审查。未参与本候选实现、修复、常规审查、错误专项、构建或截图采集。按新清单逐张独立查验，没有使用旧图替代。本次未修改仓库、启动设备或发起网络连接。",
+  "candidate": "3ca3ed40cbc310265e0ad205e17243f5b5c5d943",
+  "branch": "task/LOOP1-PLUGIN-UI-001",
+  "base": "7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c",
+  "build": {
+    "mobileTree": "789b460bea8fb7c85ff5ff4aad79d9245d1c7b22",
+    "set": "mobile-16",
+    "app": "im.platform.client 0.1 (1) debug",
+    "test": "im.platform.client.test debugAndroidTest",
+    "appSha256": "2960c4b687c813e689cf71d80e5ae81dd887e025e83ef92859c0bc74ef20ad3f",
+    "testSha256": "dd518cffe092a0fdaf5b853824764caff9db4b8694fdd9feb4e9994cf851f0dc",
+    "runner": "im.platform.client.plugin.SurfaceRuntimeInstrumentation",
+    "device": "Android Studio emulator 36.5.11.0, Pixel 5 AVD Chat37933b9f, emulator-5596, API 37, 480×800 px, 213 dpi, three-button navigation, SwiftShader",
+    "fingerprint": "google/sdk_gphone16k_x86_64/emu64xa16k:17/CP21.260330.005/15181570:user/dev-keys",
+    "webView": "145.0.7632.218",
+    "locale": "en",
+    "fixture": {
+      "actors": [
+        "A",
+        "B"
+      ],
+      "group": "99202567-7308-4063-9488-2d47e5cc644d",
+      "profile": "Go HTTPS + WSS, disposable accounts and database"
+    }
+  },
+  "result": "PASS",
+  "decision": "批准候选 3ca3ed40 对应的 Android 群会话与消息详情展示效果。批准范围限定为 mobile-16 这 18 张新原图及所列两个 APK。若修改影响已审状态或页面，需重新采集并审批。",
+  "verification": {
+    "hashes": {
+      "verified.json": "881ea87a3fb88ec4d92711e34500655fcd1b50d06040ea345ca472dd9022176f",
+      "captures/manifest.json": "0c3c5740845290783937e682b8dbc4b03b345ed342edf03d20ecffc3e94ad867",
+      "instrumentation.txt": "84757c4ebb9e8ee8b8d8d0ddf86ed43d6218023e38593abea9324bceb3010924",
+      "events.log": "7c7bbfd142329094f410c99c1a1b5377be1e72cf867f82661e37550e98001297",
+      "emulator.log": "94d49ccef721e93a41087d1b4db6b27cc92afbf5f048ad3ca7521a6daa794bce"
+    },
+    "captureScriptSha256": "500e6e7750af88da92eb3c62b8b651f907cd0b4bac42253cf3d46772a31928b7",
+    "buildProvenance": "协调者运行 R-UI-CHAT-1219 的事件 852–854 为本次 Gradle 构建，63 项任务全部执行，50218 ms，退出 0。855–856 核对插桩入口与两个 APK 哈希，857–864 为采集，298079 ms，退出 0。865–866 归档到 chat-build-r4。独立核对归档前后两份 APK，与安装后回读摘要相同。ZIP 完整性通过，测试包包含本轮采集标签和原始契约夹具。",
+    "imageChecks": "对两份清单校验候选、设备、每图元数据、原始 PNG 尺寸及 SHA-256，逐张使用 view_image 检查。06 与 06b、09 与 09c 是分别采集的相同字节，共 16 种文件摘要。均与 mobile-15 不同。两人使用本轮临时夹具，无凭据或私人数据可见。",
+    "fixedLoader": "应用 APK 的 DEX 含候选 SurfaceWebView.kt 的完整固定引导代码，源码字符串 SHA-256 为 d65e3d5fd8d13df9d9823715baf969d173a62ec9481f819a53099ade19fdba8f。插入来宾前限制 RTCPeerConnection、webkitRTCPeerConnection 与 WebTransport。R-UI-CHAT-FIX3-1219 事件 82–83 所记录的提交前离线测试中，host.cjs 使用模拟 window 验证三项不可写、不可配置、值为 undefined，不能设定时拒绝插入。未将其计为模拟器内的网络行为测试。",
+    "runtime": "真实 APK 的 MainActivity 通过 Chat 打开群。Ed25519 verified，instrumentation PASS / -1，测试进程恢复信任配置。六次自定义画面检查共四个独立来源，11–13 保持同一来源。实例检查显示阻断网络加载，关闭第三方 Cookie、文件、内容访问及 DOM 存储。资源及 CSP 记录一致，脚本哈希匹配 1.2.1 回执。没有来宾的画面由插桩检查视图树为空。",
+    "release": "插桩核对 06b 续期后访问凭据已更换而用户、会话、epoch 不变。显式默认、撤权、失联、回调失败和离开后检查来宾失效及 release 清空。再次注入失败后离开会话，在列表等候 12 秒，超过 10 秒定时复核间隔，确认未重开且无 WebView。该项来自插桩断言。B 的视图和本机选择均独立。",
+    "stability": "安装前已有两条 SurfaceFlinger 和一条 Nexus Launcher 崩溃记录，结束时名称、数量及顺序相同。安装前、插桩前后与最终的 surfaceflinger、system_server PID 均为 2872、2953。未观察到新增应用、WebView 或系统进程崩溃。",
+    "local": "指定工作树初查为干净候选。Git 提示无法读取用户全局 ignore 文件。架构基线验证退出 0，原图与归档核验通过。"
+  },
+  "basis": [
+    "当前任务 GUI 矩阵和 spec/acceptance/client-gui.md",
+    "Frozen Architecture v1.1 §§6.1、6.5、8.1–8.2、9.4、11.5、20 与 client-ui/design-direction.md",
+    "ADR-0005、0006、0007、0009、0012、0013、0015、0016、0019、0020。使用 Android Kotlin、Jetpack Compose、受限系统 WebView。宿主控制导航、消息、身份与本机选择。原引用只按需读取。"
+  ],
+  "reproduction": [
+    "在候选 3ca3ed40 的工作树执行 python -Xutf8 -B tests/clients/gui/native.py gradle -PimSendInstrumentation=im.platform.client.plugin.SurfaceRuntimeInstrumentation assembleDebug assembleDebugAndroidTest。",
+    "用本轮 chat/mobile_capture_cause.py，传入 clients/mobile/app/build/outputs/apk 和全新外部输出目录。脚本按记录创建临时 API 37 AVD、独立 ADB 5189、Go 测试环境，核验已安装 APK 后由真实插桩执行。",
+    "A 由 Chat 列表打开群并检查首条兼容详情。受控等待 5 秒捕获核验中状态。群主依次选择声明式 1.2.0、自定义 1.2.1。切本机默认，在设置中续期后重开，再点 Follow group。",
+    "同一修订撤销并恢复 A 的获取权。断开 WSS 并移除转发，恢复后点 Reconnect。注入一次当前来宾停止回调，等待周期复核。随后选不兼容的 1.1.0 模块入口观察实际拒绝，再切回 1.2.1。",
+    "用 14/0.8、22/1.2、16/1 设置检查两种主题。返回列表、重开、注入失败再离开并等 12 秒。重新进群选择默认后登出。B 登录同一群并读取原始历史引用。每次截图的操作见 screenshots 中的 action。"
+  ],
+  "scope": "仅 Android 英文群聊授权呈现区、导航与消息和编辑区的衔接、历史只读弹窗、失联恢复和外观边界。旧批准及原图保留不动。",
+  "screenshots": [
+    {
+      "path": "captures/01-default.png",
+      "sha256": "6fea8b9f30582ee9d9b24787de18da472c830bffe4df73282bbd9b0be978481f",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 0,
+      "state": "no selection",
+      "action": "A opens the group from Chat",
+      "observation": "应用栏保留返回、群标题、菜单与 Connected。独立群视图区显示 Inactive 和修订 0。下方是两条已发送消息、各自的详情入口和完整的编辑区。"
+    },
+    {
+      "path": "captures/02-history.png",
+      "sha256": "ce896385638c29dda0ffcd14997a8e1f626eeb39285a15aab6a56a25b3bc92e0",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 0,
+      "state": "no selection",
+      "action": "Read original plugin reference for seq 1",
+      "observation": "点击首条兼容文本打开 Message details。原文、插件标识、版本 1.1.0 和完整的两行渲染引用依次可读，底部 Close 清晰可达。没有启动旧插件的入口。"
+    },
+    {
+      "path": "captures/03-loading.png",
+      "sha256": "97365528315accd398171975ca919c8404ce5a0a0ab4757bd78386567cdc46c3",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 0,
+      "state": "checking",
+      "action": "Reopen during the controlled database wait",
+      "observation": "数据库受控等待期间显示 Verifying… 和最近已知的修订 0，尚未出现新插件内容。消息列表和输入框保持可见。"
+    },
+    {
+      "path": "captures/04-declarative.png",
+      "sha256": "889d183b6a38cb6d9893ee983e5576f48ccc84c373159a1cdac510104fc02aec",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 1,
+      "state": "declarative",
+      "action": "Owner selects the signed text stack",
+      "observation": "修订 1 的 Field notes 与 Morning walk 以主次字重排在同一块内，界面与两条消息气泡明确分隔。Default view 在宿主标题行右侧。"
+    },
+    {
+      "path": "captures/05-custom.png",
+      "sha256": "f90c02ab92f113b6c3db7e4c6f61920d7761eee42ff96257b75d3e27250d34c3",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 2,
+      "state": "custom",
+      "action": "Owner selects classic script and signed resources",
+      "observation": "修订 2 只出现一个白底自定义区域，完整显示 Trail journal 与 Creek crossing / 09:30。编辑框、发送键、连接状态和返回入口均在来宾区域外。"
+    },
+    {
+      "path": "captures/06-local.png",
+      "sha256": "0cd4f0cbf4858eb3fa8280cb55fb97b37b5870601ea7b3d81acff5635caa8449",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 2,
+      "state": "local default",
+      "action": "Use the host default on this device",
+      "observation": "切换本机默认后白色内容区消失，状态明确为 Default view，右侧动作改为 Follow group。群修订保持 2。"
+    },
+    {
+      "path": "captures/06b-refreshed.png",
+      "sha256": "0cd4f0cbf4858eb3fa8280cb55fb97b37b5870601ea7b3d81acff5635caa8449",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 2,
+      "state": "local default",
+      "action": "Refresh session in Settings and reopen the group",
+      "observation": "同一会话续期后从 Chat 重开，修订、默认状态和恢复跟随的入口均保持。该图与 06 字节相同，续期过程依据插桩另验。"
+    },
+    {
+      "path": "captures/07-revoked.png",
+      "sha256": "6bb8789908432aafd54e5ab3578cabbf13c3d7b4a260bb2310382dcc9d06de13",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 2,
+      "state": "no selection",
+      "action": "Remove A's Registry grant without a revision change",
+      "observation": "重新跟随后撤销 A 的资格。修订仍为 2，状态切回 Inactive，不再显示自定义内容或 Follow group。历史文本与详情仍在。"
+    },
+    {
+      "path": "captures/08-offline.png",
+      "sha256": "7a8031f6d8be72a9580b1e8a67c654fc5800e8ddd78fd0c234b98664eae44684",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 16,
+      "density": 1,
+      "revision": null,
+      "state": "offline",
+      "action": "Disconnect WSS and remove the owned reverse mapping",
+      "observation": "顶部 Offline、Showing saved history 与 Reconnect 说明断线与恢复路径。群视图显示 Paused，默认操作和详情变灰，保留两条历史、编辑框及发送键。"
+    },
+    {
+      "path": "captures/09-reconnected.png",
+      "sha256": "6aaa3a787597363e4466b835986fe428a33b0d45f8bb65d17a7f9d3f34610493",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 2,
+      "state": "custom",
+      "action": "Restore mapping and reconnect through Chat",
+      "observation": "重连后 Connected 与自定义区域恢复，修订仍为 2。两条消息仍显示原作者和 Sent，编辑区未受挤压。"
+    },
+    {
+      "path": "captures/09b-failed.png",
+      "sha256": "04a9325e1bb9ac9d8494325f674730b63d9984c4f1fb84a46daf5cc537fe122b",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 2,
+      "state": "renderer stopped",
+      "action": "Inject one renderer failure callback on the current lease",
+      "observation": "向当前来宾注入停止回调后，修订 2 下用红色和 Could not load 表明局部失败。连接仍在线，无来宾残影。"
+    },
+    {
+      "path": "captures/09c-recovered.png",
+      "sha256": "6aaa3a787597363e4466b835986fe428a33b0d45f8bb65d17a7f9d3f34610493",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 2,
+      "state": "custom",
+      "action": "Wait for periodic recheck with no navigation or group update",
+      "observation": "定时复核后，修订未变，恢复 Trail journal。09c 与 09 的像素显示一致，来宾对应不同的临时来源。"
+    },
+    {
+      "path": "captures/10-rejected.png",
+      "sha256": "0a29a942bf66d0d937c63b91b7a0072a8f4aac4f2bb4d0c27efb5d164a78eb31",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 3,
+      "state": "guest rejected",
+      "action": "Original module entry rejected by classic-script loader",
+      "observation": "实际选中不兼容的 1.1.0 模块入口。修订变为 3，显示 Could not load，原自定义内容已撤下。两条消息、原状态与输入区仍可见。"
+    },
+    {
+      "path": "captures/11-cold-min.png",
+      "sha256": "65fa2d70e2f42a49628424ae41d883a8560ee805aa851286eb595f9b9b4cb168",
+      "actor": "A",
+      "theme": "cold",
+      "fontSize": 14,
+      "density": 0.8,
+      "revision": 4,
+      "state": "custom",
+      "action": "Cold AI minimum size and spacing",
+      "observation": "修订 4 的冷色主题使用字号 14、间距 0.8。标题、版本修订、来宾和作者信息层次清楚，详情与输入框有足够区隔。"
+    },
+    {
+      "path": "captures/12-warm-max.png",
+      "sha256": "86fe476ab4d62ade44a1c5970718c443b9e2c906bb7a4ef8d29a18aa2e34932f",
+      "actor": "A",
+      "theme": "warm",
+      "fontSize": 22,
+      "density": 1.2,
+      "revision": 4,
+      "state": "custom",
+      "action": "Warm Creative maximum size and spacing",
+      "observation": "暖色主题使用字号 22、间距 1.2。480 像素宽度下，标题、默认选择及两条正文均无截断。第二条状态与输入框仍分开，底部导航完整。"
+    },
+    {
+      "path": "captures/13-warm.png",
+      "sha256": "d84f4ea25af2902377a7218912ec04cd8e96772e43e8e2f9a4da88dd655d9a03",
+      "actor": "A",
+      "theme": "warm",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 4,
+      "state": "custom",
+      "action": "Warm Creative standard typography",
+      "observation": "暖色主题恢复 16 和 1。宿主强调色切换，交互和布局与冷色标准配置一致。来宾内容限定于原区域，未覆盖宿主导航或消息。"
+    },
+    {
+      "path": "captures/14-account.png",
+      "sha256": "7056ac95aeb510df13ea5c29ab62d9cb88cee8faee6861d2629c769f54d13306",
+      "actor": "B",
+      "theme": "warm",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 4,
+      "state": "no selection",
+      "action": "B opens the same group without a Registry grant",
+      "observation": "换成 B 后保留设备暖色偏好与修订 4，群区域为 Inactive。未带入 A 的默认选择或加载其来宾。可见的两条共享历史保留发送者。"
+    },
+    {
+      "path": "captures/15-account-history.png",
+      "sha256": "108cacfbd81f180d74fb23d030b8b8d274e0386ebbfa61741f25bf52718e2836",
+      "actor": "B",
+      "theme": "warm",
+      "fontSize": 16,
+      "density": 1,
+      "revision": 4,
+      "state": "no selection",
+      "action": "B can still read the original historical reference",
+      "observation": "B 的暖色详情弹窗展示同一条回退文本、插件 ID、原版本和另起一行的引用末段。Close 可见，读详情未出现来宾界面。"
+    }
+  ],
+  "findings": [],
+  "limitations": [
+    "复核的是已完成的模拟器真实运行，未独立重启设备、复现网络连接或测试网络绕过。没有物理手机、其他语言、软键盘展开或不同方向的截图。",
+    "真实 WebView 展示已登记包，未直接探测所列构造器的网络能力。09b 为回调注入，10 为实际不兼容加载。截图无法证明持续异步执行、所有安全属性或进程全程稳定。",
+    "本决定仅覆盖限定视觉效果。常规独立审查、错误专项、实际隔离及协议验收、精确候选和主线 CI、集成与安全同步、S4 Gate 各自另行判定。"
+  ],
+  "reviewedAtUtc": "2026-12-19T04:55:15.681869Z",
+  "recorderRun": "R-UI-CHAT-MOBILE-ARCH16-1219"
+}

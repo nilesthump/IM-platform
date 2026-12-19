@@ -146,3 +146,26 @@ Android、Web、共享源码及其采集依赖与 `319a4daaeb4a9a728762ee39f50bf
 | Chat 804 | `python -Xutf8 -B tests/clients/group/verify.py` | 4875 | 0 |
 | Chat 806 | `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 1468 | 0 |
 | Chat 808 | `python -Xutf8 -B -m unittest discover -s tests/architecture` | 21188 | 0 |
+
+## Web 和 Android 固定引导的网络限制
+
+第三轮常规独立审查人 /root/chat_regular3 核对 `dc58b64ecf3a5ce2365dc42268196ebcca46036f` 的 203 条路径。R1 至 R3 已通过复审。R4 指出 Web 未在来宾入口前限制 WebRTC，Android 缺少等效防护证据。结论 FAIL，未进入错误专项或单独提交 CI。报告 `$D/release/regular-dc58b64ecf3a5ce2365dc42268196ebcca46036f.json` 的 SHA-256 为 `319aeca6a6963111b6ac0cced3f4679bdc61acfac431a468628548b2ccf11156`。该审核仅检查本地能力状态，未发起或观察到实际外联。依据冻结 §8.2 及 [CSP 的 WebRTC 独立检查](https://www.w3.org/TR/CSP3/#directive-webrtc)，原有资源请求限制不足以单独证明该能力不可用。
+
+/root/chat_fix3 在 `3ca3ed40cbc310265e0ad205e17243f5b5c5d943` 使 Web 和 Android 在插入入口前与 Windows 一样，将 RTCPeerConnection、webkitRTCPeerConnection 和 WebTransport 固定为不可写、不可配置的 undefined。失败时中止加载、通知宿主并保留原异常。原始签名样包、CSP、权限和接口保持不变。R-UI-CHAT-FIX3-1219 的旧实现对照失败，事件 82 在修复后通过。新测试以惰性值和模拟插入点运行两份实际引导，断言能力状态，且任一锁定步骤抛错时不插入入口。拒载用例将第三个属性设为不可配置。未尝试真实网络连接。修复运行的 110 个事件通过结构验证。
+
+- Web 第 05 次真实 Edge 双站点运行取得 [14 帧](web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/browser.json)和[回执](web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/verified.json)。构建 `a5cf1f0d5f54d835331c55ac3071892982751173be9a3f2cf482558b8197c0bc` 与 Go、Java 两轮验证一致。9 次绑定，8 次确认释放，另一次离线未确认。可见异常为拒绝样包的预期语法错误。[独立批准](web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/architect.json) 的 SHA-256 为 `34552b35b6fc4be8ad45c368e8d1950239fbee00760ee68142c37801b90d4d05`。
+- Android 第 16 次在 API 37、480 × 800、213 dpi、WebView 145.0.7632.218 上取得 [18 帧](mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/manifest.json)、[运行回执](mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/verified.json)和[仪器结果](mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/instrumentation.txt)。应用和测试 APK 分别为 `2960c4b687c813e689cf71d80e5ae81dd887e025e83ef92859c0bc74ef20ad3f` 和 `dd518cffe092a0fdaf5b853824764caff9db4b8694fdd9feb4e9994cf851f0dc`。安装前两条图形服务和一条启动器崩溃记录，此后未新增。PID 保持 2872 和 2953。六次隔离视图检查通过，09b 仍是注入回调。[独立批准](mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/architect.json) 的 SHA-256 为 `be6a6955cd7a5b08d88ac1ad7c0c9a3bf1f14049a1f61b8d29d330d77b5f94ed`。
+- Windows 与共享源码、签名夹具和驱动均与 `0f84cc8f7c261e5569f0ebea43196ff02c718acd` 相同，沿用第 12 次的实际 17 帧和独立审批。当前 49 帧覆盖三端同一范围，历次审批、原图和限制均保留。离线能力断言与实际运行分别取证，视觉决定只覆盖相应画面。
+
+Chat 863 使用与 442 相同的 WABT 目录，验证了双后端和 16 个版本的恢复。架构测试 104 项按 Windows 平台跳过 1 项。独立双审与托管验收须绑定包含以上证据的最终提交。
+
+| 运行与事件 | 命令 | 毫秒 | 退出码 |
+| --- | --- | ---: | ---: |
+| Chat 852 | `python -Xutf8 -B tests/clients/gui/native.py gradle -PimSendInstrumentation=im.platform.client.plugin.SurfaceRuntimeInstrumentation assembleDebug assembleDebugAndroidTest` | 50218 | 0 |
+| Chat 853 | `python -Xutf8 -B tests/clients/web/surface_tls.py $D/web-05 --mode full` | 111875 | 0 |
+| Chat 857 | `python -Xutf8 -B $D/mobile_capture_cause.py clients/mobile/app/build/outputs/apk $D/mobile-16` | 298079 | 0 |
+| Chat 863 | `python -Xutf8 -B tests/e2e/parity.py` | 674094 | 0 |
+| Chat 867 | `python -Xutf8 -B tests/clients/group/verify.py` | 7766 | 0 |
+| Chat 869 | `python -Xutf8 -B tests/clients/web/verify.py` | 16047 | 0 |
+| Chat 871 | `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 1687 | 0 |
+| Chat 873 | `python -Xutf8 -B -m unittest discover -s tests/architecture` | 25750 | 0 |
