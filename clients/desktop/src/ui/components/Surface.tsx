@@ -1,4 +1,4 @@
-import React,{useLayoutEffect,useRef,useState} from 'react';
+import React,{useRef,useState} from 'react';
 import {useText} from '../i18n/context.js';
 import type {SurfaceView} from '../../../../shared/plugin-sdk/src/host.js';
 import type {DesktopSurface} from '../../application/ui/surface.js';
@@ -7,7 +7,7 @@ export function Surface({chat,group,online}:{chat:DesktopSurface;group:string;on
   const slot=useRef<HTMLDivElement>(null);
   const [state,setState]=useState<SurfaceView>();
   const t=useText();
-  useLayoutEffect(()=>{
+  React.useLayoutEffect(()=>{
     if(!online){setState(undefined);return;}
     return chat.attach(group,slot.current!,setState);
   },[chat,group,online]);
