@@ -1,0 +1,2462 @@
+{
+  "result": "PASS",
+  "reviewer": "/root/chat_regular5",
+  "role": "review",
+  "task": "LOOP1-PLUGIN-UI-001",
+  "stageGate": "S4 OPEN",
+  "scope": "本次 Chat 接入 AC13–16 的常规独立审查。专项、托管 CI、受保护集成及实际主线同步尚待执行。",
+  "base": "7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c",
+  "candidate": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+  "branch": "task/LOOP1-PLUGIN-UI-001",
+  "range": "7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c..ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+  "independence": "全新常规独立审查上下文。未参加候选产品、驱动或证据的编写、修复、取图、视觉批准或错误专项。只读使用指定树，在仓库外独立出具报告。",
+  "cleanCheckout": {
+    "worktree": "H:/.codex/worktrees/u/IM-platform",
+    "head": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+    "statusBefore": [],
+    "statusAfter": [],
+    "clean": true,
+    "method": "核实 Git 根、分支、完整 HEAD、无暂存或未暂存差异和未跟踪文件。基线是祖先。逐文件 git diff --no-renames，并以 git show 原字节核算 SHA-256。移除项取基线。"
+  },
+  "inventory": [
+    {
+      "path": "clients/desktop/src-tauri/Cargo.lock",
+      "sha256": "c1fe80d949abeab67a1feae9026a4321ed7538f58c5047f6758b8b18095facbc",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "仅将现有 webview2-com 和 windows 绑定到客户端直接依赖列表，没有新包来源或隐式版本升级。"
+    },
+    {
+      "path": "clients/desktop/src-tauri/Cargo.toml",
+      "sha256": "648e08dca4d436cdac1932a8fc60f80891de4037a4ca8978b5e7b54d8b243e4c",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "按 §6.1 与 ADR-0020 核实 cfg(windows) 下两项固定版本与四个 Win32 特性，未在通用、构建或开发依赖中扩权。"
+    },
+    {
+      "path": "clients/desktop/src-tauri/src/desktop_capabilities.rs",
+      "sha256": "a41a35cf0193f69a56a2e54a284e44cc128fc8c946a1ad187996957baa27bf6c",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "GET 可显式要求最多 8 MiB，默认与请求体保持原限额。检查声明长度及每个流块，HTTPS 和禁止跳转仍适用。"
+    },
+    {
+      "path": "clients/desktop/src-tauri/src/lib.rs",
+      "sha256": "2ced62a23c7af3c375ef318c68b6daf9af5b44fc28466d9acd768ad224d48316",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "仅 Windows 注册四个本地控制命令。页面开始加载时回收旧控件，退出等待临时目录清理。没有把来宾加入 Tauri Webview。"
+    },
+    {
+      "path": "clients/desktop/src-tauri/src/surface.rs",
+      "sha256": "6dbbbbd6466e34c52d7d216d533a0c503a3e88560fff382aa7e1a8f2852a02cb",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "逐项检查私有 WebView2 环境与路径回读、独立子窗口、禁宿主对象与消息、默认拒绝的资源拦截、来源和 MIME、CSP、原字节一次读取以及导航限制。活动 ID 与存活标记约束迟到回调，按逆序释放事件及控件，清理只作用于本次目录。此原生职责由 ADR-0019/0020 支持。"
+    },
+    {
+      "path": "clients/desktop/src/application/sync/application.ts",
+      "sha256": "8279f287e437b24b92a4bab2634fed18c19d17d388cf5ff8ac6d7309655c3c0e",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "合并用户页并确认 active 后才发去重的插件与成员提示。回调只触发受权重读，游标和分页仍归原同步层。"
+    },
+    {
+      "path": "clients/desktop/src/application/ui/native.ts",
+      "sha256": "cb1c6636d5395b6a7cf13a1280bfca37ab5520b7acb8a4883a273bdba5db9c02",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "主窗 Channel 只消费状态，ready 后再次核对授权才送已验字节。按设备像素更新位置，取消时停止定位并关闭指定 ID。原生 GET 只转换明确的传输故障。"
+    },
+    {
+      "path": "clients/desktop/src/application/ui/surface.ts",
+      "sha256": "b24bce1e33a5b38fccacfd20e53295570d9dff5ea74925057dd3bc34af6862f9",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "凭端点、账号、Session ID 和 epoch 全相等才迁移显式默认群 ID，旧来宾不复用。隐藏和销毁均关闭，活动期间每十秒复核，历史按取消信号隔离。"
+    },
+    {
+      "path": "clients/desktop/src/application/ui/workspace.ts",
+      "sha256": "a3c44e341689eaa493c56ac998331d2f342d67f98014eabe576864741403a2b5",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "检查 R3 中已绑定订阅以 generation、auth 所有者和 session 控制，独立于刷新操作编号。待刷新或失败后断线仍关闭来宾，旧账号回调不能触发新会话过期。详情只从当前 Chat 已发送行取得。"
+    },
+    {
+      "path": "clients/desktop/src/ui/components/Messages.tsx",
+      "sha256": "95ae2a6084789789d177918ae8e352ca039e5141c6432c9e14fe719d36c0dab3",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "已提交且在线才显示详情，按选中消息建立可取消读取。引用以文本呈现，失败不覆盖原消息或重试入口。"
+    },
+    {
+      "path": "clients/desktop/src/ui/components/Shell.tsx",
+      "sha256": "b436c8f55df951abca883f3f84f8518063f15a21396179e06cf730881940606d",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "仅当前会话且当前用户为群成员时挂载，失联、群错误、无资格或选择器覆盖时暂停。消息与发送仍由独立宿主组件提供。"
+    },
+    {
+      "path": "clients/desktop/src/ui/components/Surface.tsx",
+      "sha256": "b6f554320753938ea0bdbd7c62613097408807ae3fb52f6942528aa3368045a2",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "布局生命周期绑定唯一控件。受限文字组件按预检字段呈现，独立来宾槽仅在获确认后可见，显示修订、版本、原因及选择操作。"
+    },
+    {
+      "path": "clients/desktop/src/ui/i18n/en.ts",
+      "sha256": "3823a3e39e057012baf2998989e3464cd6f1d5ad355ac904c657155075fb73de",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "desktop 的 en 资源共新增 18 条群呈现、撤权提示与只读历史文案。逐条核对三端同语言键值一致，未增加存储或执行逻辑。"
+    },
+    {
+      "path": "clients/desktop/src/ui/i18n/ja-JP.ts",
+      "sha256": "20cd32b5cf6b021cedba00f709f3610554b3bd3b9293aa2c3ba76c42680ca5b9",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "desktop 的 jaJP 资源共新增 18 条群呈现、撤权提示与只读历史文案。逐条核对三端同语言键值一致，未增加存储或执行逻辑。"
+    },
+    {
+      "path": "clients/desktop/src/ui/i18n/zh-CN.ts",
+      "sha256": "3cfc168f52a5cc75ad0a085251a4fb65de57fc35eeea9f430d9ab46b41a046e6",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "desktop 的 zhCN 资源共新增 18 条群呈现、撤权提示与只读历史文案。逐条核对三端同语言键值一致，未增加存储或执行逻辑。"
+    },
+    {
+      "path": "clients/desktop/src/ui/style.css",
+      "sha256": "8dc81e48eb6c855db42434fd160ee52cb04b38c3e66ff803d77214460ba114f8",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "控件和文字高度受限，引用可断行，遵循既有主题和密度。未引入任意样式解释或改变导航。"
+    },
+    {
+      "path": "clients/mobile/app/src/androidTest/kotlin/im/platform/client/plugin/SurfaceChecks.kt",
+      "sha256": "a5b964d5b95c8ca29ac0726553745cd742f59c2f85d223f5d0e08106050417a2",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "检查 Long 上限、无效关联和文本、旧引用、单次资源读取、来源和方法拒绝、撤销与相同修订失权，断言资源字节等同包内原件。"
+    },
+    {
+      "path": "clients/mobile/app/src/androidTest/kotlin/im/platform/client/plugin/SurfaceRuntimeInstrumentation.kt",
+      "sha256": "d3af29bdf2f718d6b0749c40dc44edf351ea3769ce6bb507eb72e2aa1d93f412",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "真实 Activity 与 Compose 入口通过无障碍控件操作。检查单个受限 WebView、断网重连、两条连续历史、换号、同 Session 续期与失败后轮询。注入回调与真实脚本拒绝区分，测试信任环境必须还原，失败写取消码。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/plugin/History.kt",
+      "sha256": "3c823344c9c896e8c5f578e19ba2882328353f3170dc5f212c61edd4b4ff3c99",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "按已显示消息构造只读 GET，核对请求、会话、消息、序号和原回退文本。旧版不透明引用只供详情展示。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/plugin/Preflight.kt",
+      "sha256": "54553d3eade7e3f655f8158673c5734decc991571a208322929b150bb243c007",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "原签名、摘要、API、权限、大小及路径校验继续生效。只将通过验证的经典入口、CSS 与 BMP 原字节送到本地资源表。历史单独使用 6 MiB 解析限制。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/plugin/Surface.kt",
+      "sha256": "cedf4555e385e4c1ca051930ed5ddf9999af7391ca908e075ec4f2698395baca",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "本群 generation 使迟到响应失效。先查快照，取包后重新查，只有全量选择与修订相同才复用。暂停清理内容，保留修订与用户选择。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/send/Wire.kt",
+      "sha256": "50d58e019ff155223da93eb7e95da8654a69ce0e917cb2ad4720b48514559b80",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "新增专用历史读取允许 19 位正序号，匹配实际 Long 行。呈现默认仍限 16 位，没有更改 WSS 和 ACK 的解析入口。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/sync/SyncViewModel.kt",
+      "sha256": "09e5df9c8bd09e96cf03d41e94d551e6f4a401f840f6fea07e57658963681baf",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "用户页成功合并后再通知当前群，按 subjectId 去重，继续原有分页和仓储流程。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/ui/Auth.kt",
+      "sha256": "d6446a31edd4c1ad284a21f7245d51b1201f21384ecf00526e20120b3729fa4c",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "复用平台 HTTPS，关闭缓存和跳转。校验绑定 reader 与会话对象一致，原始响应按快照、包和历史类型限长，取消检查覆盖流读取。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/ui/Workspace.kt",
+      "sha256": "a982dcb20bb2afdc5be6eb7c34a4a6b0d74d74c87c8bd87b6ea355db9dd12f87",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "现有宿主向 Shell 提供同一 ViewModel，不引入第二个会话或持久化存储。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/ui/WorkspaceViewModel.kt",
+      "sha256": "1b4babc8c182157e65fcdd05b75cf29c6e7c5ebdd968b36a4f69d21d76de9f17",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "核对当前账号、连接、可见群与成员资格，默认选择只跨同会话续期。先撤销租约再替换视图，失败 10 秒后复核且可取消。切换连接与资源销毁串行，历史请求返回后重查行身份。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/ui/components/Chat.kt",
+      "sha256": "83222d803e43d41b7dbc586339ffc114da67055c702b896e017c732fb58db4ac",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "LifecycleResumeEffect 以会话和选中 ID 绑定可见性，暂停或离开时收回。只在群显示面板，保留消息及发送。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/ui/components/Messages.kt",
+      "sha256": "03e9b426b855638baf28f7021ad5a3c2b08c6cc0c41b677619413cdf413b403a",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "仅从 SENT 且有 ID 和序号的当前行发起详情，离线或不可用时禁用。保留发送者与重试身份，弹窗跟随当前会话。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/ui/components/Shell.kt",
+      "sha256": "27d8a4a95244df420f47b8e775e3b3f1cc3f6097882a1a3c83b61c3c1ad1adf6",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "沿用原导航和宿主入口，把现有状态对象及意图传入 Chat。来宾不能控制一级导航。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/ui/components/Surface.kt",
+      "sha256": "a6083f4d0ced87446b6472c0dbe4f42c15e750d1bd68392d25a44fb8d2b877b5",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "Compose 观察 StateFlow，按选中群过滤并按租约重新建视图。文字有界可滚动，详情为原始文字字段，无动作或执行链接。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/ui/components/SurfaceWebView.kt",
+      "sha256": "73a226d5333598f683d7a0b82ac67bdd76eaf4ded9d30489600a4874bdd0d64e",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "每次生成独立 HTTPS 来源，资源表匹配 URL、主文档和 GET，并限制一次消费。保留签名 CSP，禁网络、文件、内容、持久 DOM 与多窗，入口前锁定网络构造器，只向精确来源发放状态端口。撤权清资源、关端口并销毁视图。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/ui/i18n/en.kt",
+      "sha256": "325a29691f8e47a8059ceddad9456fce3da15eac4b7d2066033730b3ef4d32a8",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "mobile 的 en 资源共新增 18 条群呈现、撤权提示与只读历史文案。逐条核对三端同语言键值一致，未增加存储或执行逻辑。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/ui/i18n/jaJP.kt",
+      "sha256": "931097a6858d667f598d20c0be7a9d0a40696d840162721c278c66b98e624a9f",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "mobile 的 jaJP 资源共新增 18 条群呈现、撤权提示与只读历史文案。逐条核对三端同语言键值一致，未增加存储或执行逻辑。"
+    },
+    {
+      "path": "clients/mobile/app/src/main/kotlin/im/platform/client/ui/i18n/zhCN.kt",
+      "sha256": "d2b472a01d244d533111d21817724a77d2541e6dece77fa6cf2b92f1e58cedd8",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "mobile 的 zhCN 资源共新增 18 条群呈现、撤权提示与只读历史文案。逐条核对三端同语言键值一致，未增加存储或执行逻辑。"
+    },
+    {
+      "path": "clients/shared/plugin-sdk/src/history.ts",
+      "sha256": "dae48b26db7e9434c02390df4e68e84a0e7249d1d9dd710157252029656ad66c",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "检查协议响应的精确字段、请求关联、会话消息序号及文本。支持 bigint，保留旧值，取消后丢弃结果。代码不取包或触发动作。"
+    },
+    {
+      "path": "clients/shared/plugin-sdk/src/host.ts",
+      "sha256": "501419c6b29561394a4e7b699b56612ca539c81d430ceeabe2db3f2eaabca347",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "统一选择与生命周期编排由两个 TS 宿主共享。每次打开先停止前一绑定，限制加载及复核时长，验证不变时避免重跑。区分已知拒绝和未知错误，过期信号无法重新发布。"
+    },
+    {
+      "path": "clients/shared/plugin-sdk/src/preflight.ts",
+      "sha256": "5d6ee3ddb1a127fa29b5a5bbf72325edae275990af8ad6d6129bdb1c2ce47589",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "逐项核验 Registry 2.1、平台、API 1.1、签名清单、包和逐文件摘要、入口与 CSP。仅为通过校验的脚本、样式和位图形成清单，未赋予额外权限。"
+    },
+    {
+      "path": "clients/shared/plugin-sdk/src/surface.ts",
+      "sha256": "5c96a02d1346f01f02a235e0d39cec2749542f2e19336de06b5dee893afc818f",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "GET 注入仍由端侧绑定。修订不倒退，重查时比较用途、版本、插件与摘要及有效权限，不能仅依赖同一修订。对外提供默认群 ID 的副本。"
+    },
+    {
+      "path": "clients/web/src/application/client.ts",
+      "sha256": "37031e80948efcabb00611ba4495a8fce2f03b0af06d440ed0e2f90f39217d8e",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "当前认证代际绑定 Chat，登出和失效在销毁凭据前关闭。连接变化或切群先收回，用户同步及轮询触发读取。详情仅允许已有的 SENT 行，未新增历史补拉或存储。"
+    },
+    {
+      "path": "clients/web/src/application/http.ts",
+      "sha256": "d08256d91ccf8c16b9fb50ec6e49bbd378887fcaf817ec246f4baf396c2869db",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "资源访问仅用 Bearer，omit cookie、禁重定向及缓存，GET/POST 和 DELETE 分开取状态，按读取上限取消流并保留清理错误。"
+    },
+    {
+      "path": "clients/web/src/application/surface.ts",
+      "sha256": "765b6a7155b6cd196c5235bbf921da31dec57daad8e02dc504df977626901c2e",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "会话与区域独占，展示前确认 requestId、loadId 并重查授权。主动取消关闭视图、端口并发起 DELETE，未确认释放单独报告。历史读取与视图共用退休信号。"
+    },
+    {
+      "path": "clients/web/src/plugin/bootstrap.ts",
+      "sha256": "957f07825f950cbcbf983135577a7f4df9657cb9942a65aa24df43f9e39b8131",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "固定脚本验证独立、无凭据和不透明来源，先消耗端口再插入来宾。锁定网络构造器，逐一确认样式和图片，处理启动 Promise、错误和策略事件。成功只说明当前加载。"
+    },
+    {
+      "path": "clients/web/src/plugin/frame.ts",
+      "sha256": "9a28ed966efd8c596e8f83294841f620a95cc42a659f961c91d3fb5839ec87f0",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "固定 HTTPS 站点组合和 frame-src，核对本窗、来源、随机挑战、一次性端口与确认值。只发送文件计划，重复、越界、导航及撤销均终止，已知 ID 进入释放流程。"
+    },
+    {
+      "path": "clients/web/src/ui/components/Messages.tsx",
+      "sha256": "95e0d4de0aaac333a6fc2c593ab1ec4e2579575ee7d72bb0022da7495d4369ee",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "已提交且在线的本页行才有只读详情，切群和认证切换取消。字段以 bdi 文本显示，发送失败仍走原重试。"
+    },
+    {
+      "path": "clients/web/src/ui/components/Shell.tsx",
+      "sha256": "a7b2e66ae86cfc2aeda6c0cd5b81bd6a613c7a6a0edcb6000aded0a98af7a8ff",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "真实 Chat 按已选群挂载区域，认证忙或断线时暂停，与消息区及编辑器并列，原设置和导航不受来宾控制。"
+    },
+    {
+      "path": "clients/web/src/ui/components/Surface.tsx",
+      "sha256": "9f88a0e1fd1d66f55a4f8b4162f46114a6a7bd01b96952d08f34ecc4f78568ec",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "布局效果负责挂载与注销，状态记录实际原因、修订及版本。有界文字用 React 字面量输出，来宾只在确认后可见。"
+    },
+    {
+      "path": "clients/web/src/ui/i18n/en.ts",
+      "sha256": "3823a3e39e057012baf2998989e3464cd6f1d5ad355ac904c657155075fb73de",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "web 的 en 资源共新增 18 条群呈现、撤权提示与只读历史文案。逐条核对三端同语言键值一致，未增加存储或执行逻辑。"
+    },
+    {
+      "path": "clients/web/src/ui/i18n/ja-JP.ts",
+      "sha256": "20cd32b5cf6b021cedba00f709f3610554b3bd3b9293aa2c3ba76c42680ca5b9",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "web 的 jaJP 资源共新增 18 条群呈现、撤权提示与只读历史文案。逐条核对三端同语言键值一致，未增加存储或执行逻辑。"
+    },
+    {
+      "path": "clients/web/src/ui/i18n/zh-CN.ts",
+      "sha256": "3cfc168f52a5cc75ad0a085251a4fb65de57fc35eeea9f430d9ab46b41a046e6",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "web 的 zhCN 资源共新增 18 条群呈现、撤权提示与只读历史文案。逐条核对三端同语言键值一致，未增加存储或执行逻辑。"
+    },
+    {
+      "path": "clients/web/src/ui/style.css",
+      "sha256": "03916a68f1e397d9c12121ec8c849c5bc91141d1cd26df350b86f2708c8f72a5",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "利用既有主题变量约束群视图、历史引用和 iframe，允许窄窗换行及滚动。消息和输入保留独立区域。"
+    },
+    {
+      "path": "spec/progress/checkpoints/2026-12-19-ui-chat.md",
+      "sha256": "2804afb36e4cefcfce7c97041c23f81c88fb2ce087807af735802bdb085e05bf",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "恢复点区分 PR132 已同步基线、本次修复与待验收工作。没有宣告任务或 S4 完成。"
+    },
+    {
+      "path": "spec/progress/current.md",
+      "sha256": "1ff099c54157dd665a25698884e575190662a57829a31edf0637b9ac068e4569",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "与唯一 review 任务、分支、工作树、上次已同步主线和待双审步骤一致，列出历史失败、审批及限制。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/01-empty.png",
+      "sha256": "3f2c3c4773e62cd398b29605e8f7cbe5d246ebd4efc2bed4d3f79c97019c7055",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。01-empty.png，1942×1273，Inactive，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/02-history.png",
+      "sha256": "e0c7d021a16c73e340db194b0e7b97f9d5e1525e186a8ca42ce85ee779afbfb1",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。02-history.png，1942×1273，Renderer reference，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/03-text.png",
+      "sha256": "00dd870d1a25cdcfe99f4dfccb6b986608149c488ee87012e6543c97452f3ea0",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。03-text.png，1942×1273，Text message，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/04-declarative.png",
+      "sha256": "199f20920cce27ce1510cf5d33e8a583f676a7b67f25d09a29f870c9d0122db1",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。04-declarative.png，1942×1273，Declarative，修订 1。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/05-loading.png",
+      "sha256": "b99db88ee42cc25bbe2ee9d06190406f100c838b5884eef0f6b1866b69c332b7",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。05-loading.png，1942×1273，Loading…，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/06-custom.png",
+      "sha256": "bad8f9105c08ef72f88a731d6c199737eabca451007066b6b24db92cdf32846d",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。06-custom.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/07-default.png",
+      "sha256": "8f7c7afa16cdf03999c016f3f3b5999c631ea65400434750e59a53c034b83fc8",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。07-default.png，1942×1273，Follow group，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/07-refresh.png",
+      "sha256": "e44b8de9b6bc1e2efad4b76efd1d37a04581c33c9ee06d9659034379cc4e91cd",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。07-refresh.png，1942×1273，Follow group，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/08-follow.png",
+      "sha256": "fd33e952eaf63ebde4287fd619bce4630eb6e84356bcc3db73a54a9ad7edb9d7",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。08-follow.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/09-revoked.png",
+      "sha256": "f44b62a5e4a6081832f1d915d2275389baf0b13801300b5d1f6f0429a5afcd36",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。09-revoked.png，1942×1273，Inactive，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/10-restored.png",
+      "sha256": "a93bae7f96069036adf3a985eb6ce1f667d8053c04569cf1d0d32d9cd68d17f2",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。10-restored.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/11-offline.png",
+      "sha256": "5caaf38aca8fe58e1bde21b12035ab753c7aa9edbf3712f22303530ad0356b02",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。11-offline.png，1942×1273，Paused，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/12-reconnected.png",
+      "sha256": "2658c6fb88d12f4ef4f1a13fdf5629baef646e98409cec8d89817b6aee256460",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。12-reconnected.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/13-warm-large.png",
+      "sha256": "3cb6722cc639e7d76f8d52e9dfc6e70e96b5f6c352e1ebdac4c58b883bb5c7b8",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。13-warm-large.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/14-rejected.png",
+      "sha256": "a974d1d53e5563625a88ea83355535e5ee203baf9c0c66c4e445301ada1d4e92",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。14-rejected.png，1942×1273，Could not load，修订 3。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/15-compact.png",
+      "sha256": "fb93b232275c97f2de582c601ce5ad57ba79a80cd750784df2f6c58c448955f3",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。15-compact.png，1942×1273，Custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/16-no-access.png",
+      "sha256": "878e323b80d38987aab783e15f25084339f9c8a4a587fa7a63010cfb30115a22",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。16-no-access.png，1942×1273，Inactive，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/architect.json",
+      "sha256": "8105ae9b3a339e03edc64db3d91b0463d03f2b885dc73a604ed4b2d3cbc3d2d9",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。/root/desktop_architect2 对 17 帧单独作出 PASS 展示审查，核对源 SHA、构建、范围、逐图观察、配置与局限，批准不延伸到协议或 CI。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/0f84cc8f7c261e5569f0ebea43196ff02c718acd/verified.json",
+      "sha256": "76952652f1cf0c0827ff063e3abe772158b01b22631a501adba5bf2f162387c6",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 0f84cc8f 当前验收。核对 17 帧和签名样包回执，自定义版本 1.2.0。复核群主选择、修订 2 资格变更和拒绝后恢复，按该轮独立构建归属记录。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/01-empty.png",
+      "sha256": "b8f1c08df47b3d3d54e3ebacbb92aee7a9e09e4dc1c7953367c50c6fac6cbc0e",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。01-empty.png，1942×1273，Inactive，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/02-history.png",
+      "sha256": "5f452f23fc9105a9176ae3f4b902f32e8fe08d9733b9abea21b54cb03506a981",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。02-history.png，1942×1273，Renderer reference，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/03-text.png",
+      "sha256": "f0c7cfdf82e3fd5bc1ece5c8aa380e1fded904d2bf9be8d3222b2e689f97707f",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。03-text.png，1942×1273，Text message，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/04-declarative.png",
+      "sha256": "69c91e1967d7a6897ee779285093151743e0363d4f37c52d45b00ee15e71f8f5",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。04-declarative.png，1942×1273，Declarative，修订 1。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/05-loading.png",
+      "sha256": "59e7c48f88e482b060bd58d2b466488eaa63226f4ffaf4dfce6e6ebf6d518e23",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。05-loading.png，1942×1273，Loading…，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/06-custom.png",
+      "sha256": "02daa7a76cf0a7482136ded3a25f9d1c264ed52dc148faf28294ad54f015d244",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。06-custom.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/07-default.png",
+      "sha256": "39531d3eca93193de469b5cd2d0f79fbd584d95aae30bdf2b857dec50946db46",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。07-default.png，1942×1273，Follow group，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/07-refresh.png",
+      "sha256": "9e5ba78bbd559b8189922c227b86bd2064c9761bc3b34d351fc21e7315ce83df",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。07-refresh.png，1942×1273，Follow group，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/08-follow.png",
+      "sha256": "82dcd0d3b511ab285fd1a18543894beae8c914af7022e45fd06014e7763a9f61",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。08-follow.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/09-revoked.png",
+      "sha256": "a3412820b11d7af8f45cc09835238f9abda2fa6f8b3a91fc2933cf0f46c584c5",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。09-revoked.png，1942×1273，Inactive，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/10-restored.png",
+      "sha256": "fa6812206a695cd2a15262ae24531262b71d6105502efa6b9e295f1639d2a536",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。10-restored.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/11-offline.png",
+      "sha256": "fc55bbf964694e0cd18567b2cfa68f72d8be31d67df984a128f20e6abdddc16c",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。11-offline.png，1942×1273，Paused，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/12-reconnected.png",
+      "sha256": "feb9101019971f3d62b9da6201b9e381b04b45722c8e6bb14bc2f182d3b19cd6",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。12-reconnected.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/13-warm-large.png",
+      "sha256": "ad599c328a2d4c079b5fba61c98fffa9dab57f3f5e72d654a34574358a2615d6",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。13-warm-large.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/14-rejected.png",
+      "sha256": "35af3923848e7650a9e3a4938004572ddb407b8367a82bed7afa8854e48ed834",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。14-rejected.png，1942×1273，Could not load，修订 3。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/15-compact.png",
+      "sha256": "d70db1f8aea4f2b8457fcc828c497efcf701321f5aef3bad0874bd8fd6342e9d",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。15-compact.png，1942×1273，Custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/16-no-access.png",
+      "sha256": "396853b716136ea3e30eb4acd85e4a2675b7d0f5b29fa76c193df48863cd6c41",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。16-no-access.png，1942×1273，Inactive，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/architect.json",
+      "sha256": "bc7fec4a30a3d49bc91b154c9757759577d6b182dcca9d6ae9f40e6a518acf4e",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。/root/desktop_architect2 对 17 帧单独作出 PASS 展示审查，核对源 SHA、构建、范围、逐图观察、配置与局限，批准不延伸到协议或 CI。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/verified.json",
+      "sha256": "cdafdefd66c3c00c404a9d9ee9e91c2963c12486ba5498931e3e98b5190b7824",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop 319a4daa 历史复现，不计入当前验收。核对 17 帧和签名样包回执，自定义版本 1.2.0。复核群主选择、修订 2 资格变更和拒绝后恢复，按该轮独立构建归属记录。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/01-empty.png",
+      "sha256": "1c80b2ae5e4a1ed1451e7fb9699ca32208a4c0d2950b9b375fa42e54574a4933",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。01-empty.png，1942×1273，Inactive，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/02-history.png",
+      "sha256": "baf19d67b164fd13c7df00582aae9d2bfbf4b5c0d9abbc407a14350c16225f25",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。02-history.png，1942×1273，Renderer reference，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/03-text.png",
+      "sha256": "53f34bccb418e144fcc8442f53b01358d390a908866e3f6b65bfc2ad93cdca58",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。03-text.png，1942×1273，Text message，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/04-declarative.png",
+      "sha256": "2858d91fd43d66f2624acbd408d5a956ed545ccc933458fcb841f20981d4d908",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。04-declarative.png，1942×1273，Declarative，修订 1。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/05-loading.png",
+      "sha256": "cc440cc8cdeae5300a504eeaec977fd0dbf55e0cbc9653e9e7bd4d00aea765dc",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。05-loading.png，1942×1273，Loading…，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/06-custom.png",
+      "sha256": "519870e5691f91ddd2c54cbd8302fc8c0244d4798dad9aef149ee65b27221272",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。06-custom.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/07-default.png",
+      "sha256": "8ddb95bd4623d5f2c7cc136e8f9fd1c60b98928c0ed067a28a1778451bcbd566",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。07-default.png，1942×1273，Follow group，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/08-follow.png",
+      "sha256": "679448be53665974afd202c08671a70ad8840e9dd0c07298f2258be65b52447e",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。08-follow.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/09-revoked.png",
+      "sha256": "bd8882825791aecb2ccb3fe8efe957ff353dab61e64c48c6e9f18c986bc6f662",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。09-revoked.png，1942×1273，Inactive，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/10-restored.png",
+      "sha256": "679448be53665974afd202c08671a70ad8840e9dd0c07298f2258be65b52447e",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。10-restored.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/11-offline.png",
+      "sha256": "1d3c24ad49d94d3a62522792a9e110afe9c5504fe9463322dfa11029e188dec2",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。11-offline.png，1942×1273，Paused，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/12-reconnected.png",
+      "sha256": "930dd1140e1f80429efd16486b44fdef6eb919825fccfbff52994a708a0d1392",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。12-reconnected.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/13-warm-large.png",
+      "sha256": "32180031dc6546f57f00c7f5ee2e24f74e983d24665726c1976100f69fbf71c3",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。13-warm-large.png，1942×1273，Custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/14-rejected.png",
+      "sha256": "1235c1972a1020f863a34c68921681bb7f50d882a75db6edf44ef98df30d0ee5",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。14-rejected.png，1942×1273，Could not load，修订 3。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/15-compact.png",
+      "sha256": "99772e06268c71e79a4bf49188a0e474222ec3e40f40b584d71d81361407e14b",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。15-compact.png，1942×1273，Custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/16-no-access.png",
+      "sha256": "ce44bbf640134e173c26b04f4c25c4cf25ba6501b160280a467d1df549d03035",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。16-no-access.png，1942×1273，Inactive，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/architect.json",
+      "sha256": "2ea881444486f4e3c09fea87027da7daa9594b18b123306b20547b8f4445b6a7",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。/root/desktop_architect 对 16 帧单独作出 PASS 展示审查，核对源 SHA、构建、范围、逐图观察、配置与局限，批准不延伸到协议或 CI。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/bd76d9fd4066938c32d190db018a234576d3306e/verified.json",
+      "sha256": "8e095cdf1faade0b626fe46d8955b33482e83c47606558603b90d8e040de11ea",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "desktop bd76d9fd 历史复现，不计入当前验收。核对 16 帧和签名样包回执，自定义版本 1.2.0。复核群主选择、修订 2 资格变更和拒绝后恢复，按该轮独立构建归属记录。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/driver/desktop_capture.py",
+      "sha256": "df176a66087bd6d76a100f21b8271176a3d0669836f770e232163761d29f85bb",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "旧 Windows 截图驱动保留历史复现。核实专用标识、受控凭据槽、窗口和临时资料回收，该轮不替代最新续期回归。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/driver/desktop_refresh.py",
+      "sha256": "feaa5fadceb867efd19fe597d8f59243d55287282873553460bbf4cae8686b3e",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "当前 Windows 采集确认同一个 Session 和 epoch 的续期、显式默认与重开、同修订撤权、断线、来宾窗口数及退出清理。事件 792 对应 17 帧。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/driver/desktop_tls.py",
+      "sha256": "44eba91520b530c21b0e2b6031990c3650e07bf47ab357725bb02209cee902ab",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "仅使用隔离的 localhost 监听与上游公开测试 CA，校验健康响应与监听进程关闭状态，无产品证书策略变更。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/driver/desktop_window.ps1",
+      "sha256": "617408304f60510076d55d946e3b2de3d8aaf8037fee998b1b570b6b606a89a1",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "用 PID、可执行文件和窗口标题校验目标，真实 UI Automation 和 PrintWindow，受控输出文件名且拒绝覆盖，退出前再核对归属。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/driver/devhost.ps1",
+      "sha256": "57e079be107f0b392b2f1de39ba572e1248f9e82b30f9fd6d6b487a4a1cbc86d",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "仅供本地测试的 TLS 转发，专用端口与受信任证书，校验上游证书链和名称。区分关闭过程的取消与真实失败。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/driver/package_desktop.py",
+      "sha256": "fce29cb17b081c87706bb0a59ce48a360a4564d197340274d3ae03810acdd882",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "检查源码干净、唯一生成资产与端口替换，隔离应用标识，记录编译前后摘要和 EXE 摘要，未改已跟踪产品。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/architect.json",
+      "sha256": "891c5a9223c4acfceadf3e4933e2d466cdef44d3b01585ed3c76ea782b211a4a",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。/root/mobile_architect2 对 18 帧单独作出 PASS 展示审查，核对源 SHA、构建、范围、逐图观察、配置与局限，批准不延伸到协议或 CI。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/01-default.png",
+      "sha256": "a87d2d97bbbd3ec69d196e91b83bd9a94382de60d95203fa04229cd6f11e1b98",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。01-default.png，480×800，no selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/02-history.png",
+      "sha256": "b50395834aa1f5cceaca5027c8924e30f60fdf3c6eddf95d61ad6c69e053f766",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。02-history.png，480×800，no selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/03-loading.png",
+      "sha256": "5456510384794924c89530c68e7bd7902def7d67201245f8ad43bd09ac9025a1",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。03-loading.png，480×800，checking，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/04-declarative.png",
+      "sha256": "578af11dbf7dbb40aceca24654e17f77dea6cfba3df7c7ca5a8ccccd6b90b690",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。04-declarative.png，480×800，declarative，修订 1。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/05-custom.png",
+      "sha256": "9dcdc9e2789395e47ff70899ec78305b624c0a1aa9e25e0dfd676d21840ac7f8",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。05-custom.png，480×800，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/06-local.png",
+      "sha256": "5a3d1c63a1cbd73cf2d0d8fd7c61fab1a0dba104b5d301bc905bf56eef8780a3",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。06-local.png，480×800，local default，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/06b-refreshed.png",
+      "sha256": "5a3d1c63a1cbd73cf2d0d8fd7c61fab1a0dba104b5d301bc905bf56eef8780a3",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。06b-refreshed.png，480×800，local default，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/07-revoked.png",
+      "sha256": "4039e747eab67bc1eafc66f29a7eace56c002120b327058acef1cb7b6205a373",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。07-revoked.png，480×800，no selection，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/08-offline.png",
+      "sha256": "e487342e514b2a50d3a93632fa49f8e6e58d16ba5431701e82c1cc3177d2ecbe",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。08-offline.png，480×800，offline，当前帧未显示修订。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/09-reconnected.png",
+      "sha256": "9dcdc9e2789395e47ff70899ec78305b624c0a1aa9e25e0dfd676d21840ac7f8",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。09-reconnected.png，480×800，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/09b-failed.png",
+      "sha256": "c86e54743dc960c1e37fc172cd399272d48fb64b774a2fbec1011aad7a892a4b",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。09b-failed.png，480×800，renderer stopped，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/09c-recovered.png",
+      "sha256": "9dcdc9e2789395e47ff70899ec78305b624c0a1aa9e25e0dfd676d21840ac7f8",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。09c-recovered.png，480×800，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/10-rejected.png",
+      "sha256": "ab30dfeb9c57d8fae2e79aa93c51908fde8a55cf3e3e0bdd957279f8ca153f71",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。10-rejected.png，480×800，guest rejected，修订 3。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/11-cold-min.png",
+      "sha256": "493932fe8a0ccc863d0d17863781da4211cc84ed7059661ff602b440a238b73e",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。11-cold-min.png，480×800，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/12-warm-max.png",
+      "sha256": "1fd9d0413bb62d43ff0d9cb4fcb1fb73c8cb51f57c1073cbeacf12843f7dad37",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。12-warm-max.png，480×800，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/13-warm.png",
+      "sha256": "90682d289a176a7c18add7c7e77e32eac6020098484018778ab8f16d19cb00e0",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。13-warm.png，480×800，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/14-account.png",
+      "sha256": "f5617a18c09e37eeb21d239bc2de3394b6317e699e121c26f12008251a5c01ab",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。14-account.png，480×800，no selection，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/15-account-history.png",
+      "sha256": "902b5a67cad66cb26693a017674a36676313d84b1bd01cf91a5ddc14cb667c75",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。15-account-history.png，480×800，no selection，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/captures/manifest.json",
+      "sha256": "d323b6ce2755aa2b4d5ca9fee5805e47ee89d2705434aa56ed5649354e303101",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。核对 API 37、系统 WebView 145.0.7632.218、测试信任还原、6 条隔离观测与 18 张截图，状态与原图清单相符。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/instrumentation.txt",
+      "sha256": "84757c4ebb9e8ee8b8d8d0ddf86ed43d6218023e38593abea9324bceb3010924",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。仪器输出同时包含 Ed25519 已验证、PASS 和 Activity.RESULT_OK，结合该轮 APK 与实测清单判断。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/verified.json",
+      "sha256": "fea23400e00c6c59d1c6eaf9f3e6d6a8a94940c53aa56889d40109d411336e8d",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 319a4daa 历史复现，不计入当前验收。核对 18 帧和签名样包回执，自定义版本 1.2.1。复核群主选择、修订 2 资格变更和拒绝后恢复，按该轮独立构建归属记录。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/architect.json",
+      "sha256": "be6a6955cd7a5b08d88ac1ad7c0c9a3bf1f14049a1f61b8d29d330d77b5f94ed",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。/root/mobile_architect2 对 18 帧单独作出 PASS 展示审查，核对源 SHA、构建、范围、逐图观察、配置与局限，批准不延伸到协议或 CI。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/01-default.png",
+      "sha256": "6fea8b9f30582ee9d9b24787de18da472c830bffe4df73282bbd9b0be978481f",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。01-default.png，480×800，no selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/02-history.png",
+      "sha256": "ce896385638c29dda0ffcd14997a8e1f626eeb39285a15aab6a56a25b3bc92e0",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。02-history.png，480×800，no selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/03-loading.png",
+      "sha256": "97365528315accd398171975ca919c8404ce5a0a0ab4757bd78386567cdc46c3",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。03-loading.png，480×800，checking，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/04-declarative.png",
+      "sha256": "889d183b6a38cb6d9893ee983e5576f48ccc84c373159a1cdac510104fc02aec",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。04-declarative.png，480×800，declarative，修订 1。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/05-custom.png",
+      "sha256": "f90c02ab92f113b6c3db7e4c6f61920d7761eee42ff96257b75d3e27250d34c3",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。05-custom.png，480×800，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/06-local.png",
+      "sha256": "0cd4f0cbf4858eb3fa8280cb55fb97b37b5870601ea7b3d81acff5635caa8449",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。06-local.png，480×800，local default，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/06b-refreshed.png",
+      "sha256": "0cd4f0cbf4858eb3fa8280cb55fb97b37b5870601ea7b3d81acff5635caa8449",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。06b-refreshed.png，480×800，local default，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/07-revoked.png",
+      "sha256": "6bb8789908432aafd54e5ab3578cabbf13c3d7b4a260bb2310382dcc9d06de13",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。07-revoked.png，480×800，no selection，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/08-offline.png",
+      "sha256": "7a8031f6d8be72a9580b1e8a67c654fc5800e8ddd78fd0c234b98664eae44684",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。08-offline.png，480×800，offline，当前帧未显示修订。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/09-reconnected.png",
+      "sha256": "6aaa3a787597363e4466b835986fe428a33b0d45f8bb65d17a7f9d3f34610493",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。09-reconnected.png，480×800，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/09b-failed.png",
+      "sha256": "04a9325e1bb9ac9d8494325f674730b63d9984c4f1fb84a46daf5cc537fe122b",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。09b-failed.png，480×800，renderer stopped，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/09c-recovered.png",
+      "sha256": "6aaa3a787597363e4466b835986fe428a33b0d45f8bb65d17a7f9d3f34610493",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。09c-recovered.png，480×800，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/10-rejected.png",
+      "sha256": "0a29a942bf66d0d937c63b91b7a0072a8f4aac4f2bb4d0c27efb5d164a78eb31",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。10-rejected.png，480×800，guest rejected，修订 3。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/11-cold-min.png",
+      "sha256": "65fa2d70e2f42a49628424ae41d883a8560ee805aa851286eb595f9b9b4cb168",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。11-cold-min.png，480×800，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/12-warm-max.png",
+      "sha256": "86fe476ab4d62ade44a1c5970718c443b9e2c906bb7a4ef8d29a18aa2e34932f",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。12-warm-max.png，480×800，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/13-warm.png",
+      "sha256": "d84f4ea25af2902377a7218912ec04cd8e96772e43e8e2f9a4da88dd655d9a03",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。13-warm.png，480×800，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/14-account.png",
+      "sha256": "7056ac95aeb510df13ea5c29ab62d9cb88cee8faee6861d2629c769f54d13306",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。14-account.png，480×800，no selection，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/15-account-history.png",
+      "sha256": "108cacfbd81f180d74fb23d030b8b8d274e0386ebbfa61741f25bf52718e2836",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。15-account-history.png，480×800，no selection，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/captures/manifest.json",
+      "sha256": "0c3c5740845290783937e682b8dbc4b03b345ed342edf03d20ecffc3e94ad867",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。核对 API 37、系统 WebView 145.0.7632.218、测试信任还原、6 条隔离观测与 18 张截图，状态与原图清单相符。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/instrumentation.txt",
+      "sha256": "84757c4ebb9e8ee8b8d8d0ddf86ed43d6218023e38593abea9324bceb3010924",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。仪器输出同时包含 Ed25519 已验证、PASS 和 Activity.RESULT_OK，结合该轮 APK 与实测清单判断。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/verified.json",
+      "sha256": "881ea87a3fb88ec4d92711e34500655fcd1b50d06040ea345ca472dd9022176f",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3ca3ed40 历史复现，不计入当前验收。核对 18 帧和签名样包回执，自定义版本 1.2.1。复核群主选择、修订 2 资格变更和拒绝后恢复，按该轮独立构建归属记录。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/architect.json",
+      "sha256": "4f128198d5ab512a63143c86398387848666568c2564aac62587143c8377cbd6",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。/root/mobile_architect2 对 18 帧单独作出 PASS 展示审查，核对源 SHA、构建、范围、逐图观察、配置与局限，批准不延伸到协议或 CI。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/01-default.png",
+      "sha256": "25790d7aceaaf7b17ccc4a06efe64b562c3ac5e86db69264fdb9a003ec0a8f1c",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。01-default.png，480×800，no selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/02-history.png",
+      "sha256": "fcbecf4dd16e7e5bde961cd05d806d10d1661303d6c2e0ffe2257255f1446432",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。02-history.png，480×800，no selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/03-loading.png",
+      "sha256": "98bed69bc2196df8f2451d5a562a64e9fc611effe9956b11f16d93bc40335932",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。03-loading.png，480×800，checking，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/04-declarative.png",
+      "sha256": "9e3aecf9cf30ded49550d8a76d9435a9ab4f4c7597f67309a263729a02137fec",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。04-declarative.png，480×800，declarative，修订 1。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/05-custom.png",
+      "sha256": "56c31fa4b7b6724b3f1f00f7aa15d76ce65b7b3f891c681cdc7a1ef893fa3a17",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。05-custom.png，480×800，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/06-local.png",
+      "sha256": "281a62e788bdbc0dbeed6a3e0ea0a4ca8e237a9ef3aca0d5d88effcc46a835f6",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。06-local.png，480×800，local default，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/06b-refreshed.png",
+      "sha256": "281a62e788bdbc0dbeed6a3e0ea0a4ca8e237a9ef3aca0d5d88effcc46a835f6",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。06b-refreshed.png，480×800，local default，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/07-revoked.png",
+      "sha256": "76c1653b7ca297062b85a6fbd8c31e7aa1a35054f22ad88aa98098c828cee087",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。07-revoked.png，480×800，no selection，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/08-offline.png",
+      "sha256": "0598778deafc0f380485f2aa685f7e47ee96695b7724034eaa500656b5fa8504",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。08-offline.png，480×800，offline，当前帧未显示修订。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/09-reconnected.png",
+      "sha256": "c684ddae21028f091f4a5308a8f678fc053c4b0bd619c385bb72a4be83156599",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。09-reconnected.png，480×800，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/09b-failed.png",
+      "sha256": "66bbca5839f56f66f7fe843e9001af3775ae10110e458aa5d8d199f0c66453ce",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。09b-failed.png，480×800，renderer stopped，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/09c-recovered.png",
+      "sha256": "c684ddae21028f091f4a5308a8f678fc053c4b0bd619c385bb72a4be83156599",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。09c-recovered.png，480×800，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/10-rejected.png",
+      "sha256": "fa4c8cf8abc5d03649678938aeab9c222cb5a107ffcf2d6ec0afa19149139be2",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。10-rejected.png，480×800，script error，修订 3。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/11-cold-min.png",
+      "sha256": "fab20fe06d4a09ebc14a5b4e83c7e7bee2b0acb7baeaba6697d7491c73d7cdeb",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。11-cold-min.png，480×800，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/12-warm-max.png",
+      "sha256": "28436fdd9ecd9443943b443041a18dda1b9b6a2e775f457b83c9bde14fc038b1",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。12-warm-max.png，480×800，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/13-warm.png",
+      "sha256": "75244fe83836702296181f78f0519e565dc10c123e8d216be0a38bdc2eb90ded",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。13-warm.png，480×800，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/14-account.png",
+      "sha256": "0b21f8e30630cc893bb2b0604ceefd68a16139d86d243235d18227c0d3a5b44b",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。14-account.png，480×800，no selection，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/15-account-history.png",
+      "sha256": "7ddc97880a3a1fa698a716eda49d244327a8be9717f04088b3a394406a3d5f9a",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。15-account-history.png，480×800，no selection，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/captures/manifest.json",
+      "sha256": "0fa6f7ffb0188fdb18d95ab7672d4ae8d4c4eb064b90a897bfe71678fad4a4af",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。核对 API 37、系统 WebView 145.0.7632.218、测试信任还原、6 条隔离观测与 18 张截图，状态与原图清单相符。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/instrumentation.txt",
+      "sha256": "84757c4ebb9e8ee8b8d8d0ddf86ed43d6218023e38593abea9324bceb3010924",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。仪器输出同时包含 Ed25519 已验证、PASS 和 Activity.RESULT_OK，结合该轮 APK 与实测清单判断。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/verified.json",
+      "sha256": "ccb566762642fec3ba36494d2f9d8d1a3f4ae0303e3994a8c4d2f1c698afc938",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 3d86bad9 当前验收。核对 18 帧和签名样包回执，自定义版本 1.2.1。复核群主选择、修订 2 资格变更和拒绝后恢复，按该轮独立构建归属记录。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/architect.json",
+      "sha256": "44643cdc5e885386f0818fbadd0ec5177b3f6a0a79edba21eec1ac4fbefa684d",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。/root/mobile_architect 对 15 帧单独作出 PASS 展示审查，核对源 SHA、构建、范围、逐图观察、配置与局限，批准不延伸到协议或 CI。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/01-default.png",
+      "sha256": "8687e13228d2068f02cc403268d665d7dca3be4608c0c17fa5b16ef937c28924",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。01-default.png，480×800，None，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/02-history.png",
+      "sha256": "6e972a95c783655cf1e9836104ad679a98f9638f25034794e57fb0d5741ea8fb",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。02-history.png，480×800，None，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/03-loading.png",
+      "sha256": "08f5282de68059b90c2da512a3b08bec31d469ddb43a89b80ffc00c10d3132f4",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。03-loading.png，480×800，None，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/04-declarative.png",
+      "sha256": "1d8e3f11b9c4dcff8028d60f80f8a6cce8155d3e7a3fb69ef3f6dfa5ec73b28b",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。04-declarative.png，480×800，None，修订 1。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/05-custom.png",
+      "sha256": "6a2ab02caea1c0dfbd5563a1ade6cfc796430b21244f1825626c7f4dcb737b9c",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。05-custom.png，480×800，None，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/06-local.png",
+      "sha256": "bc35c66699aa40a63fe24709545ca11f84e2bfdff44671f82b9d956e30f4055a",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。06-local.png，480×800，None，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/07-revoked.png",
+      "sha256": "a3224a185c39bbf67ca88f9e59163e3ef8719f69d14208ffef564abdb3bf3cce",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。07-revoked.png，480×800，None，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/08-offline.png",
+      "sha256": "b8f02763f2f84803ba17ea85f12c201ce6f48ee333979c15b4ae575163876be4",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。08-offline.png，480×800，None，当前帧未显示修订。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/09-reconnected.png",
+      "sha256": "6a2ab02caea1c0dfbd5563a1ade6cfc796430b21244f1825626c7f4dcb737b9c",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。09-reconnected.png，480×800，None，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/10-rejected.png",
+      "sha256": "af954f0c71cca7097d897716b322cbd832a9b5b6383b74f9ed87f8c02dd87ee9",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。10-rejected.png，480×800，None，修订 3。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/11-cold-min.png",
+      "sha256": "5961431bee0eb9a08d5762bb2eebbeef25f27d80ab61538b83b72290fc855fe1",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。11-cold-min.png，480×800，None，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/12-warm-max.png",
+      "sha256": "f0ece29fb548d1fd740f59e1376449e34ff2a7e2174c6b06f143928081ff8c92",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。12-warm-max.png，480×800，None，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/13-warm.png",
+      "sha256": "8428a5255cf3cb84523bce19e1764f826c5ee0d47b1a42655b44621e28c53615",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。13-warm.png，480×800，None，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/14-account.png",
+      "sha256": "1374c336e93963c6613b369e041e65f7c3e761c7da608413f127d7a4f8c46c4d",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。14-account.png，480×800，None，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/15-account-history.png",
+      "sha256": "0e8a24e987794114495c3610bf979d8b26f50ef1c3b547dddfb64c3f5ecb74da",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。15-account-history.png，480×800，None，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/manifest.json",
+      "sha256": "d084a8523ff574b2a7283b6abafe51e07b3b6c42ee1822ec743604b3f3b55571",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。核对 API 37、系统 WebView 145.0.7632.218、测试信任还原、5 条隔离观测与 15 张截图，状态与原图清单相符。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/instrumentation.txt",
+      "sha256": "84757c4ebb9e8ee8b8d8d0ddf86ed43d6218023e38593abea9324bceb3010924",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。仪器输出同时包含 Ed25519 已验证、PASS 和 Activity.RESULT_OK，结合该轮 APK 与实测清单判断。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/55937b58560f01718899fff048a549e0b42dcf7b/verified.json",
+      "sha256": "b1d3154e38b3df94b52e4ee9206577da3e7c07ce8477f2a9c7eac726461bfb95",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "mobile 55937b58 历史复现，不计入当前验收。核对 15 帧和签名样包回执，自定义版本 1.2.1。复核群主选择、修订 2 资格变更和拒绝后恢复，按该轮独立构建归属记录。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/driver/mobile_capture_cause.py",
+      "sha256": "234e641b31caaee5350d87c08e5ac95df2181d6f9d821323cd9f605e3350560f",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "E1 复核通过。仅启动轮询允许未准备好的结果，稳定期需连续八次一致。最终 logcat 必须成功并持有相同 AVD 身份，失败仍执行归属内清理且不能写通过回执。独立重跑 11 组。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/pr132-main-audit.json",
+      "sha256": "06e1ead02c64f35d28b8f909d2baaa8f6971f980038a5c3003306554db3135a2",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "PR132 实际 main 等于本报告基线，已验收的读取和历史投影是本轮前置。该收据不用于宣告当前提交通过 CI。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md",
+      "sha256": "3706dde0b2208020f479d781b6d935621ae15febe56910c7796a08eb960cd498",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "核对源提交、复验运行与失败记录。792、863、926、929 对应独立平台与双后端结果。区分离线未确认、可观测错误、原图复用与仅本地验证。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/01-loading.png",
+      "sha256": "c3e84d30465be9457b74e139fac5bed74ca73b62ed5b6cd9e3c8dde982a0e3c8",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。01-loading.png，1440×940，checking，当前帧未显示修订。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/02-default.png",
+      "sha256": "f85ffa5be87931a21863a1e25b035d0ffb94934c910d119f018fc6d795f6ea3c",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。02-default.png，1440×940，no-selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/03-message.png",
+      "sha256": "da582329e1833bb3262ee80783626ba4a5fa184e829bbba9e89aa02ab1c30194",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。03-message.png，1440×940，no-selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/04-declarative.png",
+      "sha256": "cebf9f7180999f64fa857c94e40fd569248b44773a16f2fe69480c8f39c0aab2",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。04-declarative.png，1440×940，declarative，修订 1。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/05-custom.png",
+      "sha256": "a4dfa40960e5171c2be2fc00448003cc7411a9968267c1587d075c4a0a3d6a8d",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。05-custom.png，1440×940，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/06-local.png",
+      "sha256": "25f58265a92758dafcc57c7e96d36c8eb7a905e2df4ff2bbe7abe7e585730fdc",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。06-local.png，1440×940，explicit-default，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/07-revoked.png",
+      "sha256": "2ea946ceb70fd917b1e86cced920812977f2c557effe1bfa1bbd06cd9825d87d",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。07-revoked.png，1440×940，no-selection，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/08-offline.png",
+      "sha256": "485a3a299d834651c573586b68bf577d463492d17461db7bfce07e723d88bb64",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。08-offline.png，1440×940，offline，当前帧未显示修订。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/09-reconnected.png",
+      "sha256": "efe24be984cd21079672ba8339c894d245ab7bcbdda9f46eb6e18609e39fb82c",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。09-reconnected.png，1440×940，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/10-rejected.png",
+      "sha256": "d31807a9984ada35c2510da16693b99f9efd962863b0c7c01a48bd5106a91b12",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。10-rejected.png，1440×940，renderer，修订 3。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/11-cold-min.png",
+      "sha256": "7c7e4a580fa6a000aac89fa83b1f168161f24dc817698cabd1f0cf1c6056cd4c",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。11-cold-min.png，1440×940，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/12-warm-max.png",
+      "sha256": "3e4bc1324cf84a5271600763de7ad7fb7e5411b17258c2855df11294489edf5f",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。12-warm-max.png，1440×940，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/13-warm.png",
+      "sha256": "e72c785317596f02c0e8f7fbf9260ccd6f5305fd938de3cd728a82ac396e085c",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。13-warm.png，1440×940，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/14-account.png",
+      "sha256": "b3c28c7ec83a1d763fcf51cf52fa454af3605b64e530cb9a420a7359dd97d619",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。14-account.png，1440×940，no-selection，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/architect.json",
+      "sha256": "5aecaa77e327ada3ac9608473f14ade229d063b8361e4ac3ddda7cf7b2243de5",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。/root/web_architect 对 14 帧单独作出 PASS 展示审查，核对源 SHA、构建、范围、逐图观察、配置与局限，批准不延伸到协议或 CI。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/browser.json",
+      "sha256": "0cb437850fb3177360f6f9c154d8c3109cbbdc8fb739a581fed1d1ba4a2b018c",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。核对 Edge 159.0.4402.55，45 次渲染站响应、17 条绑定及释放响应和预期脚本语法拒绝，离线缺失回执不算释放成功。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/319a4daaeb4a9a728762ee39f50bf1f9d918dd64/verified.json",
+      "sha256": "f6a812713565468ad97b61d2ac98db927efc61c41c85f3e6407e61ac8d6caf20",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 319a4daa 历史复现，不计入当前验收。核对 14 帧和签名样包回执，自定义版本 1.2.0。复核群主选择、修订 2 资格变更和拒绝后恢复，按该轮独立构建归属记录。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/01-loading.png",
+      "sha256": "96863a1ad017ff59bee813d1498cb4c588bfefa9e716f5e54a2b75b499a3811f",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。01-loading.png，1440×940，checking，当前帧未显示修订。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/02-default.png",
+      "sha256": "356feb81b948d59d55dabeaa4567738739d7cbdbff281d368ac81e2d90a998ab",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。02-default.png，1440×940，no-selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/03-message.png",
+      "sha256": "3da1728cc22d8f2e21820217bbc075beb481e332d6b96d0c859feb796557ea5d",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。03-message.png，1440×940，no-selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/04-declarative.png",
+      "sha256": "49093e26db7bd9e781a037d6e57f4c9b0eef0e372439ee4edb717ed054e680ac",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。04-declarative.png，1440×940，declarative，修订 1。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/05-custom.png",
+      "sha256": "7275a1515c64e9202db0d04e72a3c9b19ac92429472bd2f53e6eadecce1f555e",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。05-custom.png，1440×940，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/06-local.png",
+      "sha256": "6320c1e3c917f2662054e18699cfbe3c547d15d69efa776ec48b09045810e5ea",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。06-local.png，1440×940，explicit-default，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/07-revoked.png",
+      "sha256": "a8d087dda10bfdda5092730ad7389646a68ab73def307fa4b169446d64817a14",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。07-revoked.png，1440×940，no-selection，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/08-offline.png",
+      "sha256": "04593c944fe53b9fb7cfd8c38d63b3a13def17319332796864aa63a866b321a9",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。08-offline.png，1440×940，offline，当前帧未显示修订。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/09-reconnected.png",
+      "sha256": "afee4df6e4bf40d005b6b081d09066679f1add28cda22fecfcb1aa9909486394",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。09-reconnected.png，1440×940，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/10-rejected.png",
+      "sha256": "bb315c81bd2924682b6544b4afb604bf762d169ffb82d6a1d7e75e7285565933",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。10-rejected.png，1440×940，renderer，修订 3。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/11-cold-min.png",
+      "sha256": "2317ef561ea791b7f24c821d92972e26bbbf1d0fee3c4f12781315154843fec3",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。11-cold-min.png，1440×940，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/12-warm-max.png",
+      "sha256": "681a0904b58885b48818b28cc237fd2f23f488193ed711c20290f74a18f7b25b",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。12-warm-max.png，1440×940，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/13-warm.png",
+      "sha256": "9debcb1fd631ed497d59f11464b21a6458e1b92ea5a8ecbb78220f95de46b02a",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。13-warm.png，1440×940，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/14-account.png",
+      "sha256": "068ae1730c6c09ec6cdc1ea620bfb990bd8f84ffee594b9d4050e35e8bcb0edf",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。14-account.png，1440×940，no-selection，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/architect.json",
+      "sha256": "34552b35b6fc4be8ad45c368e8d1950239fbee00760ee68142c37801b90d4d05",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。/root/web_architect 对 14 帧单独作出 PASS 展示审查，核对源 SHA、构建、范围、逐图观察、配置与局限，批准不延伸到协议或 CI。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/browser.json",
+      "sha256": "b24d1ef89c2517388deec7e11a9931d66e73393c038f9dc773f06dfd2cb32efc",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。核对 Edge 159.0.4402.55，45 次渲染站响应、17 条绑定及释放响应和预期脚本语法拒绝，离线缺失回执不算释放成功。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3ca3ed40cbc310265e0ad205e17243f5b5c5d943/verified.json",
+      "sha256": "6081ff10d1f4c2046636e1bfe927d974ac865adb0523d05eb1c22c5618f8e529",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3ca3ed40 历史复现，不计入当前验收。核对 14 帧和签名样包回执，自定义版本 1.2.0。复核群主选择、修订 2 资格变更和拒绝后恢复，按该轮独立构建归属记录。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/01-loading.png",
+      "sha256": "2f6d167cf9aaf69dbc73cbda8d194ea3e2c5ee9fcd8ede42267f4ec6cd94a222",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。01-loading.png，1440×940，checking，当前帧未显示修订。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/02-default.png",
+      "sha256": "5ed798d99e7f17815bf35904639d2ee880bf6b4a19b71c21a89ca0d5ac6ffd2f",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。02-default.png，1440×940，no-selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/03-message.png",
+      "sha256": "2c04def7f1ce54a9325722c859c804921010f1482b1bab0a27a0c7a87305ad90",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。03-message.png，1440×940，no-selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/04-declarative.png",
+      "sha256": "2e30f9906ca393967801477cf46486ecd3825eefa4cb17d47d5845396b6c39da",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。04-declarative.png，1440×940，declarative，修订 1。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/05-custom.png",
+      "sha256": "955e5342db498d5c2568007a42f7c00b4a7f757c74b43311b69ae0d1810610fa",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。05-custom.png，1440×940，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/06-local.png",
+      "sha256": "cd2b6ff8ecdb2ff1b7c9fbd9cf2699bc02e383e0e22dc1525b79ca71499aa325",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。06-local.png，1440×940，explicit-default，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/07-revoked.png",
+      "sha256": "c67a9ccbaa957c29899250b3b65ff795593d5352ed0ef00fa8e0b8f0f4832686",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。07-revoked.png，1440×940，no-selection，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/08-offline.png",
+      "sha256": "df03a2f4fbb386a8216994954921edd02f47cf95383a3ab1c34c7831065d2da8",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。08-offline.png，1440×940，offline，当前帧未显示修订。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/09-reconnected.png",
+      "sha256": "9e67304fc0b15a7c4e51d6160242418fe72b6cd29bae3aea8be04033bde15f9a",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。09-reconnected.png，1440×940，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/10-rejected.png",
+      "sha256": "6a49c578d5cb86c9e1b51040536126909258adbbf26fe2a4226d5156f26f6c7d",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。10-rejected.png，1440×940，renderer，修订 3。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/11-cold-min.png",
+      "sha256": "0a9cb58e50ffac6fff7b64da9e4b43650cad6b370ad862c22cd503c4b06a352f",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。11-cold-min.png，1440×940，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/12-warm-max.png",
+      "sha256": "b94b54dae49cadf6b1cfb304d6ef4a3470fb204b4c6c68f2291fcf9d7eb226dd",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。12-warm-max.png，1440×940，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/13-warm.png",
+      "sha256": "17b4c5660bcc7694db6f85767aac174d98645994dfbc8f6f79c71f9540ef1665",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。13-warm.png，1440×940，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/14-account.png",
+      "sha256": "91a0120b2ffd913a9491dbfffe1b01fb771b4c4557b39b799ae56380d9ad4bbe",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。14-account.png，1440×940，no-selection，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/architect.json",
+      "sha256": "4530e991eec5e1d37b0655ee5b47a253c9fe05ec74594f506b503c50915b6b97",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。/root/web_architect 对 14 帧单独作出 PASS 展示审查，核对源 SHA、构建、范围、逐图观察、配置与局限，批准不延伸到协议或 CI。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/browser.json",
+      "sha256": "e9606928a781aedebf871284e20072204193769516936c9f648413168ecbd3f2",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。核对 Edge 159.0.4402.55，45 次渲染站响应、17 条绑定及释放响应和预期脚本语法拒绝，离线缺失回执不算释放成功。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/verified.json",
+      "sha256": "b8bd70df703910370898e16de30623f327dad889b19bb820c689fba4db9c9400",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 3d86bad9 当前验收。核对 14 帧和签名样包回执，自定义版本 1.2.0。复核群主选择、修订 2 资格变更和拒绝后恢复，按该轮独立构建归属记录。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/01-loading.png",
+      "sha256": "02364328164ead980e13d77670f7d7db4205c9fee2e17ce94e8ee5e91dc21454",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。01-loading.png，1440×940，checking，当前帧未显示修订。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/02-default.png",
+      "sha256": "a6a89047dea2c8946abaebc439d828ea5977cd29c2881576a2a3435802e61c28",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。02-default.png，1440×940，no-selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/03-message.png",
+      "sha256": "2ce0100b456c803bfbf439af5ebc63c823e230398f187a3b22c21eb714b0aee8",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。03-message.png，1440×940，no-selection，修订 0。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/04-declarative.png",
+      "sha256": "cb8bd44ebfb29d2b4b54bbcdfb3fbf64f93d0fffe4362a0f6c7ad2903dd82380",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。04-declarative.png，1440×940，declarative，修订 1。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/05-custom.png",
+      "sha256": "073acce9556ba40f7c2456c5b10fe076101ef61cecf2b604c037de8f2671dffd",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。05-custom.png，1440×940，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/06-local.png",
+      "sha256": "a4ba4d542bb66eb4f0eba554ba5a20370bb882b22c9b64426f156afd9af50a56",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。06-local.png，1440×940，explicit-default，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/07-revoked.png",
+      "sha256": "f6e80de93a2597825bfbf8eb25d0da9855520ce8b9cd22d809109b0e54646c05",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。07-revoked.png，1440×940，no-selection，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/08-offline.png",
+      "sha256": "3095397f7630047bb299fedf94225dd1d7607c4fc77e2bb7a4882d79eb5a3f7f",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。08-offline.png，1440×940，offline，当前帧未显示修订。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/09-reconnected.png",
+      "sha256": "f52b2578d594a9058463fb3c2a13d2cb744e7986ac4552c09b360f560d58d7c5",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。09-reconnected.png，1440×940，custom，修订 2。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/10-rejected.png",
+      "sha256": "33935431df66abc849554f9f83f63de75161b48520d6d4111fa03bdd64eb143e",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。10-rejected.png，1440×940，renderer，修订 3。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/11-cold-min.png",
+      "sha256": "c892e392414ca1134f251bd3431ea93a94f51be92659739201cd71ccd0b5ccc9",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。11-cold-min.png，1440×940，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/12-warm-max.png",
+      "sha256": "5df8b6edea403703073bbadfed09f5519cebde17c6acfc5015e49843b56de34b",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。12-warm-max.png，1440×940，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/13-warm.png",
+      "sha256": "87f7d419ac84edb854928b8bd3f8dcae439823063d1a5313de6616844668245d",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。13-warm.png，1440×940，custom，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/14-account.png",
+      "sha256": "7585d2561fcd2bc7aa53b775ced435484ac2fbba622d77a1fd8563e6bcefbbb4",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。14-account.png，1440×940，no-selection，修订 4。PNG 解码成功，与运行清单和独立审批的原图摘要一致。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/architect.json",
+      "sha256": "f69cb3a6c6283c620c431badd4e37141ff40cecbd301b2f81d3cf774801c07bf",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。/root/web_architect 对 14 帧单独作出 PASS 展示审查，核对源 SHA、构建、范围、逐图观察、配置与局限，批准不延伸到协议或 CI。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/browser.json",
+      "sha256": "61881db2b12115ae2ce4b2fd95c0a5bcfa0e48e2fe23f3bbaaf2322f346976e9",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。核对 Edge 159.0.4402.55，45 次渲染站响应、17 条绑定及释放响应和预期脚本语法拒绝，离线缺失回执不算释放成功。"
+    },
+    {
+      "path": "spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/web/5c0df683d3ce0b0e818fdb0d9b77a95030aeed33/verified.json",
+      "sha256": "cf27523e006413f4c6a6d1d5113f47ba15651623a971d6e561c57c7dc675579e",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "web 5c0df683 历史复现，不计入当前验收。核对 14 帧和签名样包回执，自定义版本 1.2.0。复核群主选择、修订 2 资格变更和拒绝后恢复，按该轮独立构建归属记录。"
+    },
+    {
+      "path": "spec/tasks/active/LOOP1-PLUGIN-UI-001.md",
+      "sha256": "7b9cade3b67e84cea2c26bb02c7ae33d6b5eac28b0a1c3048c7c7015f7f4e74e",
+      "source": "7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c",
+      "change": "D",
+      "review": "本路径已移除。以基线原字节计算摘要，原任务身份延续至 review，未发现并行 active 或 done 卡片。",
+      "removed": true
+    },
+    {
+      "path": "spec/tasks/review/LOOP1-PLUGIN-UI-001.md",
+      "sha256": "d6d5eb0dc7fd7c8489dfc4146115c7bded56073906753c98244fecbb780c9499",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "唯一任务 ID 与 review 状态一致，核对技术授权、AC13 至 16、GUI 矩阵、路径和禁止项，下一步仍要求不同独立专项和精确提交 CI。"
+    },
+    {
+      "path": "tests/clients/group/desktop.cjs",
+      "sha256": "2aba44b97dbea5ecc33d5a2980d6b93edab77ea07b77c11a2b4138f0cebd05fc",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "真实 Workspace 结合受控原生适配，断言同账号续期保留、跨身份不继承、待刷新与失败后 Sync 和断线、晚回调退休及已签字节。独立内存编译运行通过。"
+    },
+    {
+      "path": "tests/clients/group/host.cjs",
+      "sha256": "0a70690d0b00b829f6975a44059f61031ae157bf60177847e8c33147b26fb4c9",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "真实共享宿主执行签名、同修订撤权、晚错误和历史负例。另在无网络 VM 中直接执行两端固定引导，锁定失败不插入来宾。独立运行通过。"
+    },
+    {
+      "path": "tests/clients/group/surface.cjs",
+      "sha256": "281f12e06794ce6cff58b911a2fe8c0dac87469839f16de01933827325a1d958",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "补充脚本、样式和 BMP 清单与原始载荷逐字节及摘要相等断言，保留既有拒绝和权限测试。独立运行通过。"
+    },
+    {
+      "path": "tests/clients/group/surface_fixture.mjs",
+      "sha256": "63bf6d4f19c0f611c34dd74b73a789579de208f8ad181e18bc04a775929bab41",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "只使用公开的测试签名向量，固定声明、经典与拒绝包。无 BACKEND，入口检查桥、宿主私有数据和原始资源。独立生成回执与三端一致。"
+    },
+    {
+      "path": "tests/clients/group/surface_runtime.py",
+      "sha256": "5183c71cbc30c7f00e07cd558a227d1031c89f7932d8ca8b014ec99aabd408fa",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "真实 Registry 登记及群主 HTTPS 配置，隔离受控账号，SQL 只布置资格及历史。复查已登记原件和四张执行相关表零记录，配合服务端 BUSINESS 分派核对。"
+    },
+    {
+      "path": "tests/clients/group/verify.py",
+      "sha256": "629dbca4835c9fc58fd3c2f3f719893afdcaecfa2ac59d93f7b6439eb36a5a31",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "向现有 TypeScript 编译和测试链追加 host.cjs，保留前置脚本、锁定依赖及 check=True 退出语义。"
+    },
+    {
+      "path": "tests/clients/web/behavior.mjs",
+      "sha256": "7bc4568a930d22e382e3c27933011978525691fd4501ac22f25bd1659f0c944a",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "M",
+      "review": "对已提交消息可见性、用户切换丢弃、原 cursor 不变、无 cookie、分块超限撤销和原始未知异常增加断言。"
+    },
+    {
+      "path": "tests/clients/web/surface_browser.mjs",
+      "sha256": "707c3ed6c739aea39374c309b8f307257de9b4b7a16d9ea6ef2b1e46a3ddb728",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "E2 复核通过。真实浏览器监听请求、错误及截图状态，保留测试、诊断和关闭异常，关闭后检查迟到事件再写回执。独立重跑 13 组替身用例。"
+    },
+    {
+      "path": "tests/clients/web/surface_tls.py",
+      "sha256": "a62d8ee884ae63dbc238f28deadeb4c1405763384ac17f07c52e1a4266417859",
+      "source": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "change": "A",
+      "review": "锁定构建只服务应用站点，限定临时 TLS 身份与控制步骤，验证浏览器回执及发送的唯一提交，只有完整运行与源码核对后出具 verified。"
+    }
+  ],
+  "inventoryCount": 281,
+  "findings": [],
+  "review": [
+    "§2.3、§3、§6.1、§6.5、§8.1–8.2、§9.4、SRC-01 至 07、§11–12 及 §20 与已批准 ADR 一致。冻结正文、历史 PDF、两次人工批准原件摘要匹配 manifest。每条改动在任务范围内，唯一删除是任务卡迁移。未更改公共契约、后端、迁移、ACK 或安装与生命周期。",
+    "AC13。共享 TypeScript 承担绑定、预检与选择。Windows Rust 保持独立控件和网络适配，Android Kotlin 使用平台受限 WebView，Web 使用指定 HTTPS 站点和无凭据沙箱。三端都保留签名 CSP 和资源原件。注册回执复算匹配，经典脚本与不兼容入口分别实测。没有赋予宿主动作能力。",
+    "AC14。检查打开、重连、元数据和定期重查，以及退出、授权改变、超时与迟到结果。显式默认优先。历史只读请求绑定当前行和 fallback TEXT，不执行旧版。Go 和 Java 现有 Wasm 分派限 BUSINESS，样包无 BACKEND。事件 792、926、929 在三个独立实测末尾复核 Registry 及执行结果、动作回执、尝试、KV 均零。业务路径未新增任何订阅、任务或后台执行入口。",
+    "AC15。11 组共 175 张原图逐份解码，并核对 Git 摘要、运行清单和 Architect 批准。采用 Windows 0f84cc8f 的 17 帧、Web 及 Android 3d86bad9 的 14 和 18 帧，其余 126 帧仅保留历史。独立核对 EXE、两 APK、Web 观察器、签名夹具回执、产品树和事件 863 的双端恢复记录。",
+    "AC16。固定引导处理自身资源和异常，确认仅表示加载阶段。独立观察器记录 45 个渲染资源响应和预期模块语法拒绝，未记录额外违规。网络构造器锁定及拒绝在无网络 VM 中执行。未发起外联探测。",
+    "R1–R4。默认选择仅随相同身份续期。Android 失败后重试可取消。桌面绑定订阅在续期等待或失败时仍有效。Web、Android 入口运行前不可写、不可配置的网络构造器限制与失败停载测试通过。Windows 同类限制保留。严格 TypeScript 5.9.3 内存编译和四个真实客户端测试脚本通过。",
+    "E1 与 E2。复核修复差异，并按原始摘要重跑 FIX4 事件 94、100 共 24 组替身测试。失败的 crash 日志命令不产生通过回执，确认设备归属后仍执行清理。浏览器关闭后检查迟到事件，保留测试、诊断、关闭的实际异常。",
+    "最小性。两项 Windows 依赖仅启用批准功能。共享层收敛共同校验，三端各自持有视图和会话生命周期。各类取消、时限、会话标识、平台资源与测试隔离均有本轮验收依据，无新通用桥、服务或存储。"
+  ],
+  "limitations": [
+    "本次为只读复核及离线回归。未重跑真实浏览器、Windows、Android、完整 CI 或下载依赖。三端界面依据独立实测与逐图批准，我抽看 Web 08、Desktop 06、Mobile 09c。Android 09b 是回调注入，设备稳定性限实测日志和 PID 窗口。",
+    "Web 共 9 次成功绑定和 8 次已确认释放，断网时一项未确认且界面明确显示。余权由服务端限时收回。离线帧仍有上一次消息同步提示。固定引导和独立观察器不能保证发现隔离来宾内部的所有异步拒绝。",
+    "纯 UI 结论结合执行入口、清单和持久化观测。单独的零行数不证明没有瞬时活动。Windows 复用未变化的产品及采集代码，之后 host.cjs 的差异仅为 Web 和 Android 固定引导离线测试。",
+    "Git 提示全局 ignore 不可读。工作树 Git 状态与索引仍干净。测试辅助首次内存编译缺少已归档 csstype 的路径，显式解析后四组全通过。首次查找 Android instrumentation.txt 误用了 captures 子目录，改为清单上级目录后复核成功。两项失败均保留在命令和 Recorder 中。"
+  ],
+  "signedAt": "2026-12-19T06:39:11.188434Z",
+  "recorder": {
+    "runId": "R-UI-CHAT-1219-REG5-FF7FDD7C",
+    "parentRunId": "R-UI-CHAT-1219",
+    "role": "review",
+    "promptId": "P-8bb6d4f4-d722-4e81-8a54-7072e5a10ff5",
+    "path": "C:\\Users\\21441\\.codex\\visualizations\\2026\\12\\18\\01a286e8-2ed9-7971-9103-2a5f9a259615\\research\\runs\\R-UI-CHAT-1219-REG5-FF7FDD7C",
+    "validation": "本报告写入后按 runId 执行 finish-run 和 validate-run，结果单独提交协调者。"
+  },
+  "commands": [
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nfrom hashlib import sha256\nimport re\nm=Path('spec/architecture/baseline.md').read_text()\ndef field(k):return re.search('- '+k+': .(.*).$',m,re.M)[1]\nfor prefix in ['', 'previous_', 'surface_approval_', 'delivery_approval_']:\n p=Path(field(prefix+('source' if 'approval' in prefix else 'repository_path')))\n v=sha256(p.read_bytes()).hexdigest()\n print(p,v)\n assert v==field(prefix+'sha256')\ns=Path(field('repository_path')).read_text().splitlines()\nprint([ (i,x) for i,x in enumerate(s) if x.startswith('## ') or x.startswith('### ') ])\"",
+      "event": 4,
+      "exitCode": 0,
+      "durationMs": 62.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\ns=Path('spec/architecture/frozen-architecture.md').read_text().splitlines()\nfor a,b in [(200,348),(395,404),(481,662),(704,729),(927,996),(1068,1247),(1538,1581)]:\n print(*[l for l in s[a:b] if l and not l.startswith('<a ')],sep='\\n')\"",
+      "event": 6,
+      "exitCode": 0,
+      "durationMs": 62.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\ns=Path('spec/architecture/frozen-architecture.md').read_text().splitlines()\nfor a,b in [(630,662),(704,729),(927,996)]: print(*s[a:b],sep='\\n')\nfor p in 'minimality execution-boundaries independent-review technology-selection error-handling'.split(): print(Path('spec/governance/'+p+'.md').read_text())\"",
+      "event": 8,
+      "exitCode": 0,
+      "durationMs": 47.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport re,json\ntask=Path('spec/tasks/review/LOOP1-PLUGIN-UI-001.md')\nt=task.read_text()\ninp=t.split('# Technology Authorization')[0]\npaths=[Path(p) for p in re.findall(r'`((?:contracts|spec)/[^\\x60]+)`',inp)]\npaths += [task.parent/p for p in re.findall(r'\\]\\(([^)]+)\\)',t)]\npaths += [p for i in [5,6,7,8,9,11,12,13,14,15,16,19,20] for p in Path('spec/architecture/decisions').glob('ADR-%04d-*.md'%i)]\npaths += list(Path('contracts/database/migrations').glob('000[1-6]*.sql'))\npaths += list(Path('spec/architecture/decisions/client-ui').glob('*.md'))\nfor p in sorted(set(x.resolve().relative_to(Path.cwd()) for x in paths)):\n s=p.read_text()\n if p.suffix=='.json':\n  j=json.loads(s)\n  print(p,len(s),list(j)[:12] if isinstance(j,dict) else len(j))\n elif p.suffix=='.md':\n  lines=[x for x in s.splitlines() if x.strip() and ('会话呈现' in x or 'Render' in x or '受限' in x or 'UI' in x or '权限' in x or '## ' in x)]\n  print(p, len(s),(' | '.join(lines) if lines else s)[:300] if 'ADR-0019' not in p.name and 'ADR-0020' not in p.name else s)\n else: print(p,len(s), re.findall('(?:CREATE TABLE|ALTER TABLE|def) (\\\\w+)',s)[:10])\"",
+      "event": 10,
+      "exitCode": 0,
+      "durationMs": 78.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport json\nfor p in ('render','presentation','plugin-history'):\n j=json.loads(Path('contracts/http/'+p+'.openapi.json').read_text())\n print(j[next(k for k in j if k.startswith('x-'))])\nfor f in ['contracts/plugin-api/registry-policy-v2.1.json','spec/architecture/decisions/ADR-0019-conversation-surface.md','spec/architecture/decisions/ADR-0020-surface-delivery-and-history.md','spec/acceptance/client-gui.md']:\n print(Path(f).read_text())\nfor p in Path('spec/progress/evidence/LOOP1-PLUGIN-UI-001').rglob('pr1*-main-audit.json'):\n j=json.loads(p.read_text())\n print(p.name,j['actualMain'],j['result'])\"",
+      "event": 12,
+      "exitCode": 0,
+      "durationMs": 47.0,
+      "result": "PASS"
+    },
+    {
+      "command": "git status --porcelain=v1 --branch",
+      "event": 14,
+      "exitCode": 0,
+      "durationMs": 94.0,
+      "result": "PASS"
+    },
+    {
+      "command": "git diff",
+      "event": 16,
+      "exitCode": 0,
+      "durationMs": 63.0,
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --cached",
+      "event": 18,
+      "exitCode": 0,
+      "durationMs": 47.0,
+      "result": "PASS"
+    },
+    {
+      "command": "git rev-parse --show-toplevel HEAD",
+      "event": 20,
+      "exitCode": 0,
+      "durationMs": 31.0,
+      "result": "PASS"
+    },
+    {
+      "command": "git log -12 --oneline",
+      "event": 22,
+      "exitCode": 0,
+      "durationMs": 47.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B tools/verify_frozen_architecture.py",
+      "event": 24,
+      "exitCode": 0,
+      "durationMs": 125.0,
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --no-renames 7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8 --stat -- :!*.png",
+      "event": 26,
+      "exitCode": 0,
+      "durationMs": 79.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B ci/check_architecture.py --scope all --json",
+      "event": 28,
+      "exitCode": 0,
+      "durationMs": 1234.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B contracts/websocket/verify.py",
+      "event": 30,
+      "exitCode": 0,
+      "durationMs": 78.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B tools/verify_sync_transport.py",
+      "event": 32,
+      "exitCode": 0,
+      "durationMs": 156.0,
+      "result": "PASS"
+    },
+    {
+      "command": "node contracts/plugin-api/verify-registry.mjs",
+      "event": 34,
+      "exitCode": 0,
+      "durationMs": 125.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B contracts/http/verify-group.py",
+      "event": 36,
+      "exitCode": 0,
+      "durationMs": 391.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport subprocess as sp\ns=sp.check_output(['git','diff','--no-renames','-U2','7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c','ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8','--']+'clients/shared clients/web/src/application clients/web/src/plugin'.split()).decode().splitlines()\nprint('\\n'.join(line[1:] if line.startswith('+') and not line.startswith('+++') else line for line in s if not line.startswith(('index ','--- ','diff --git','new file mode','@@','+++ b/spec/tasks/')) and line.strip() not in ['', '+']))\"",
+      "event": 38,
+      "exitCode": 0,
+      "durationMs": 93.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nfor f in 'clients/web/src/application/client.ts clients/web/src/plugin/bootstrap.ts clients/shared/plugin-sdk/src/surface.ts'.split(): print(Path(f).read_text())\"",
+      "event": 40,
+      "exitCode": 0,
+      "durationMs": 47.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport subprocess as sp\ns=sp.check_output(['git','diff','--no-renames','-U2','7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c','ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8','--']+'clients/web/src/ui/components clients/desktop/src/ui/components clients/desktop/src/application'.split()).decode().splitlines()\nprint('\\n'.join(line[1:] if line.startswith('+') and not line.startswith('+++') else line for line in s if not line.startswith(('index ','--- ','diff --git','new file mode','@@','+++ b/spec/tasks/')) and line.strip() not in ['', '+']))\"",
+      "event": 42,
+      "exitCode": 0,
+      "durationMs": 110.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport subprocess as sp\ns=sp.check_output(['git','diff','--no-renames','-U2','7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c','ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8','--']+'clients/desktop/src-tauri'.split()).decode().splitlines()\nprint('\\n'.join(line[1:] if line.startswith('+') and not line.startswith('+++') else line for line in s if not line.startswith(('index ','--- ','diff --git','new file mode','@@','+++ b/spec/tasks/')) and line.strip() not in ['', '+']))\"",
+      "event": 44,
+      "exitCode": 0,
+      "durationMs": 110.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport subprocess as sp\ns=sp.check_output(['git','diff','--no-renames','-U2','7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c','ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8','--']+'clients/mobile/app/src/main/kotlin/im/platform/client/plugin clients/mobile/app/src/main/kotlin/im/platform/client/send clients/mobile/app/src/main/kotlin/im/platform/client/sync clients/mobile/app/src/main/kotlin/im/platform/client/ui/Workspace.kt clients/mobile/app/src/main/kotlin/im/platform/client/ui/WorkspaceViewModel.kt clients/mobile/app/src/main/kotlin/im/platform/client/ui/Auth.kt'.split()).decode().splitlines()\nprint('\\n'.join(line[1:] if line.startswith('+') and not line.startswith('+++') else line for line in s if not line.startswith(('index ','--- ','diff --git','new file mode','@@','+++ b/spec/tasks/')) and line.strip() not in ['', '+']))\"",
+      "event": 46,
+      "exitCode": 0,
+      "durationMs": 109.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nd=Path('clients/mobile/app/src/main/kotlin/im/platform/client')\nprint(*[l for l in (d/'ui/WorkspaceViewModel.kt').read_text().splitlines()[:235] if len(l)<250],sep='\\n')\nprint((d/'ui/components/SurfaceWebView.kt').read_text())\nprint((d/'plugin/Surface.kt').read_text())\"",
+      "event": 48,
+      "exitCode": 0,
+      "durationMs": 62.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\ne=Path('spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui');s=(e/'verification.md').read_text().splitlines()\nprint(*[x for x in s if x.startswith('#') or any(l in x for l in ['R1','R2','R3','R4','E1','E2','限制','PASS','FAIL','纯 UI'])],sep='\\n')\nprint(*[str(p.relative_to(e)) for p in e.rglob('*.json')],sep='\\n')\nimport subprocess as sp\nprint(sp.check_output(['git','diff','dd0bd703','3d86bad9']).decode())\"",
+      "event": 50,
+      "exitCode": 0,
+      "durationMs": 109.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nfor f in 'spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/mobile/driver/mobile_capture_cause.py tests/clients/web/surface_browser.mjs'.split(): print(Path(f).read_text())\"",
+      "event": 52,
+      "exitCode": 0,
+      "durationMs": 47.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport subprocess as sp\ns=sp.check_output(['git','diff','--no-renames','-U0','7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c','ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8','--','clients/mobile/app/src/main/kotlin/im/platform/client/ui/components','clients/mobile/app/src/main/kotlin/im/platform/client/ui/Workspace.kt','clients/desktop/src/ui/components/Messages.tsx','clients/desktop/src/ui/style.css','clients/web/src/ui/style.css','*/i18n/*']).decode().splitlines()\nfound={}\nfor x in s:\n if x.startswith('+++ '): f=x[6:];print(f);continue\n if not x.startswith('+'):continue\n if 'i18n' in f:\n  found.setdefault(f,[]).append(x[1:])\n elif 'SurfaceWebView' not in f or 'private ' in x or 'headers' in x or 'origin' in x or 'Uri' in x: print(x[1:])\nfor f in found:\n print(f,len(found[f]),', '.join(found[f][:2]))\nfor f in [k for k in found if k.startswith('clients/web/')]: print(*found[f],sep='\\n')\"",
+      "event": 54,
+      "exitCode": 0,
+      "durationMs": 125.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nm=Path('clients/mobile/app/src/main/kotlin/im/platform/client/ui/components')\nprint((m/'Surface.kt').read_text())\nprint(*((m/'SurfaceWebView.kt').read_text().splitlines()[38:80]),sep='\\n')\nprint((m/'Shell.kt').read_text()[:2000])\nprint(Path('clients/shared/plugin-sdk/src/preflight.ts').read_text())\nprint(Path('contracts/plugin-api/registry-policy-v2.1.json').read_text())\"",
+      "event": 56,
+      "exitCode": 0,
+      "durationMs": 47.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport json\ne=Path('spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui')\nfor p in e.rglob('verified.json'):\n v=json.loads(p.read_text());a=json.loads((p.parent/'architect.json').read_text())\n print(p.parent.parent.name,p.parent.name[:8],len(v.get('screenshots',{})),a.get('decision'),a.get('result'))\n if p.parent.name[:8] in ['3d86bad9','0f84cc8f']:\n  for j in [a,v]:\n   for k,val in j.items():\n    print(k,str(val)[:162])\n  for p2 in p.parent.rglob('*.json'):\n   if p2.name in ['manifest.json','browser.json']: print(p2.name,[(k,str(v)[:100]) for k,v in json.loads(p2.read_text()).items()])\nprint(Path('spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md').read_text()[:1800])\"",
+      "event": 58,
+      "exitCode": 0,
+      "durationMs": 63.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport json\ne=Path('spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui')\nfor p in e.rglob('architect.json'):\n j=json.loads(p.read_text())\n print(p.parent.name[:8],type(j['screenshots']),list(j['screenshots'][0]),list(json.loads((p.parent/'verified.json').read_text())),len(j['screenshots']),list((x.name for x in p.parent.rglob('*.png')))[:1])\nprint((next(e.rglob('manifest.json'))).read_text()[:490])\nprint((Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/research/runs/R-UI-CHAT-1219-REG5-FF7FDD7C/events.jsonl')).read_text().splitlines()[2][:1600])\"",
+      "event": 60,
+      "exitCode": 0,
+      "durationMs": 78.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport hashlib,json,struct,subprocess as sp,datetime as dt\nbase='7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c'\ncandidate='ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8'\ngui='spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/'\ntask='LOOP1-PLUGIN-UI-001'\ndef git(*args):return sp.check_output(['git',*args])\ndef sha(data):return hashlib.sha256(data).hexdigest()\ndef obj(path,ref=candidate):return git('show',ref+':'+path)\nchange=[s.split('\\t') for s in git('diff','--no-renames','--name-status',base,candidate).decode().splitlines()]\ndef get(p):return json.loads(obj(p))\ndef active(platform,source):return source[:8]==('0f84cc8f' if platform=='desktop' else '3d86bad9')\nfrom PIL import Image\nimport io\nprint(len(change),'paths')\nassert git('rev-parse','HEAD').decode().strip()==candidate\nassert not git('status','--porcelain')\nassert git('merge-base',base,candidate).decode().strip()==base\nallowed=set(obj('spec/tasks/review/'+task+'.md').decode().split('# Allowed Paths')[1].split('# GUI')[0].splitlines())\nfull=git('diff','--no-renames',base,candidate)\nprint('diff',sha(full),len(full))\nassert full.count(b'diff --git ')==len(change)\nfor st,p in change:\n assert '- '+p in allowed or p.startswith(gui) and '- '+gui+'**' in allowed,p\n assert st in ['A','M','D']\n if st=='D':assert p=='spec/tasks/active/'+task+'.md'\n assert ('diff --git a/'+p+' b/'+p).encode() in full\ntotal=current=0\nfor _,p in change:\n if not p.endswith('/architect.json'):continue\n platform,source=p[len(gui):].split('/')[:2]\n d=p[:-len('architect.json')]\n a=get(p)\n v=get(d+'verified.json')\n assert a['candidate']==source and a['task']==task==v['task'] and a['result']=='PASS'\n assert a['reviewer'].startswith('/root/') and a['independence']\n valid=active(platform,source)\n if valid:\n  paths=['clients/'+platform,'clients/shared','tests/clients/group']\n  if platform=='web': paths+=['tests/clients/web']\n  else:paths+=[gui+platform+'/driver']\n  delta=git('diff','--no-renames','--name-only',source,candidate,'--',*paths).decode().splitlines()\n  print(platform,'source delta',delta)\n if platform=='desktop':\n  assert v['released'] and v['build']['candidate']==source and v['build']['sha256']==a['build']['sha256']\n  h={k:rec['sha256'] for k,rec in v['captures'].items()}\n elif platform=='web':\n  b=get(d+'browser.json')\n  assert b['status']=='PASS' and not b['violations'] and v['candidate']==source and v['build']==a['build']\n  assert all(x[0]=='reject' and x[1]=='Uncaught SyntaxError' and x[2] for x in b['exceptions'])\n  assert sha(obj(d+'browser.json'))==v['browserReceipt']\n  if valid:assert sha(obj('tests/clients/web/surface_browser.mjs'))==v['observer']\n  h={rec['file']:rec['sha256'] for rec in b['screenshots']}\n else:\n  m=get(d+'captures/manifest.json')\n  assert m['trustRestored'] and m['api']==37 and source==m['sourceSHA']==v['candidate']\n  assert v['preInstallCrashProcesses']==v['crashProcesses']\n  h={'captures/'+rec['path']:rec['sha256'] for rec in m['screenshots']}\n  assert h==v['screenshots']\n assert {x.get('file',x.get('path')):x['sha256'] for x in a['screenshots']}==h\n assert {y for _,y in change if y.startswith(d) and y.endswith('.png')}=={d+x for x in h}\n for x,hash_ in h.items():\n  data=obj(d+x)\n  assert sha(data)==hash_,x\n  im=Image.open(io.BytesIO(data))\n  im.verify()\n  assert im.width>=450 and im.height>=720\n total+=len(h)\n if valid:current+=len(h)\n print(platform,source[:8],len(h),len(set(h.values())),a['reviewer'],('active' if valid else 'prior'))\nprint(total,current)\"",
+      "event": 62,
+      "exitCode": 0,
+      "durationMs": 9219.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport subprocess as sp\np=Path('tests/clients/group')\nprint((p/'verify.py').read_text())\nprint(sp.check_output(['git','diff','0f84cc8f','HEAD','--','tests/clients/group/host.cjs']).decode())\nprint((p/'host.cjs').read_text()[:6000])\nprint((p/'desktop.cjs').read_text()[:3000])\nprint((p/'desktop.cjs').read_text()[-3500:])\nprint(Path('tests/clients/web/behavior.mjs').read_text()[:900])\"",
+      "event": 64,
+      "exitCode": 0,
+      "durationMs": 109.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nfrom pathlib import Path\np=Path('spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md')\nprint(*[x for x in p.read_text().splitlines() if 'NODE_PATH' in x or 'node_modules' in x or 'R-UI-CHAT-FIX4' in x],sep='\\n')\nprint([p.name for p in Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/chat').iterdir() if p.is_dir()])\nimport json\ne=Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/research/runs/R-UI-CHAT-1219-REG5-FF7FDD7C/events.jsonl')\nfor l in e.read_text().splitlines()[4:14]:\n j=json.loads(l);print(j['event_type'],str(j['data'])[:280])\nprint(Path('tests/clients/group/surface_runtime.py').read_text())\"",
+      "event": 66,
+      "exitCode": 0,
+      "durationMs": 63.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nfrom pathlib import Path\nroot=Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/chat')\nfor d in ['i18n-04','desktop-build-05','web-06']:\n print(d,[x.name for x in (root/d).iterdir()][:25])\nprint(Path('tests/clients/group/surface_fixture.mjs').read_text())\nprint(Path('tests/clients/web/surface_tls.py').read_text())\"",
+      "event": 68,
+      "exitCode": 0,
+      "durationMs": 47.0,
+      "result": "PASS"
+    },
+    {
+      "command": "node --version",
+      "event": 70,
+      "exitCode": 0,
+      "durationMs": 15.0,
+      "result": "PASS"
+    },
+    {
+      "command": "node -e \"for (const p of ['typescript','@tauri-apps/api/core']){try {console.log(require.resolve(p))} catch(e){console.log(e.code)}}console.log(require('module').globalPaths)\"",
+      "event": 72,
+      "exitCode": 0,
+      "durationMs": 62.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport json\nroot=Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/research/runs')\nfor l in (root/'R-UI-CHAT-1219'/'events.jsonl').read_text().splitlines():\n j=json.loads(l)\n if j['event_type']=='command_started':\n  for arg in j['data']['argv']:\n   if len(arg)<300 and 'node_modules' in arg and ('desktop' in arg or 'typescript' in arg): print(arg)\nfor l in (root/'R-UI-CHAT-FIX4-1219'/'events.jsonl').read_text().splitlines():\n j=json.loads(l)\n if j['seq'] in (94,100):\n  print(j['data']['argv'][:8])\n  print(*[x for x in j['data']['argv'] if any(s in x for s in ['exec(', 'write','import ','unlink', 'sp.', 'os.', 'mkdir','run(','mkd','tempfile'])],sep='\\n')\nprint([str(x) for x in Path('H:/node.js/node_modules').glob('typescript')])\"",
+      "event": 74,
+      "exitCode": 0,
+      "durationMs": 63.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport json\nj=[json.loads(l) for l in Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/research/runs/R-UI-CHAT-FIX4-1219/events.jsonl').read_text().splitlines()]\nfor k in [94,100]:\n d=j[k-1];print(d['seq'],d['data']['secret_redaction_applied']);print(*d['data']['argv'],sep='\\n')\nprint((Path('H:/IM-platform/.git/worktrees/IM-platform10/chat-build-d1/clients-desktop-node_modules/typescript/package.json')).exists())\nprint(Path('clients/desktop/package.json').read_text())\"",
+      "event": 76,
+      "exitCode": 0,
+      "durationMs": 47.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport json,subprocess as sp,hashlib\nevents=[json.loads(l) for l in Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/research/runs/R-UI-CHAT-FIX4-1219/events.jsonl').read_text().splitlines()]\nfor i,offset in [(94,4),(100,3)]:\n row=events[i-1]\n assert row['seq']==i and row['event_type']=='command_started' and not row['data']['secret_redaction_applied']\n argv=row['data']['argv']\n code='\\n'.join(argv[offset:])\n digest=hashlib.sha256(code.encode()).hexdigest()\n print(i,digest)\nprint(*[p.name for p in Path('H:/IM-platform/.git/worktrees/IM-platform10/chat-build-d1/clients-desktop-node_modules').iterdir()][:25])\"",
+      "event": 78,
+      "exitCode": 0,
+      "durationMs": 78.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport json,subprocess as sp,hashlib\nevents=[json.loads(l) for l in Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/research/runs/R-UI-CHAT-FIX4-1219/events.jsonl').read_text().splitlines()]\nfor i,offset in [(94,4),(100,3)]:\n row=events[i-1]\n assert row['seq']==i and row['event_type']=='command_started' and not row['data']['secret_redaction_applied']\n argv=row['data']['argv']\n code='\\n'.join(argv[offset:])\n digest=hashlib.sha256(code.encode()).hexdigest()\n print(i,digest)\n assert digest=={94:'ee57a37d18013aa7e1a4df5bbe7286c553f2e006e5ea9184ab7dad00252ba8fc',100:'12d7cd2f5434029304ba0ffe5b2521010867829794d51ac57de73637e600ef95'}[i]\n sp.run((['python','-Xutf8','-B','-c'] if i==94 else ['node','--input-type=module','--eval'])+[code],check=True,timeout=20)\"",
+      "event": 80,
+      "exitCode": 0,
+      "durationMs": 516.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nfor f in ['tests/clients/group/desktop.cjs','tests/clients/group/surface.cjs','tests/clients/group/host.cjs','tests/clients/group/behavior.cjs','tests/clients/web/behavior.mjs']:\n print(f)\n print(*[l[:200] for l in Path(f).read_text().splitlines() if any(x in l for x in ['require(', 'process.', 'import(', 'readFileSync','writeFile','require.resolve','resolveFilename','__TAURI'])][:18],sep='\\n')\"",
+      "event": 82,
+      "exitCode": 0,
+      "durationMs": 46.0,
+      "result": "PASS"
+    },
+    {
+      "command": "node --eval \"const modules='H:/IM-platform/.git/worktrees/IM-platform10/chat-build-d1/clients-desktop-node_modules',ts=require(modules+'/typescript'),path=require('node:path'),fs=require('node:fs'),mod=require('node:module');\nconst root=path.resolve('clients'), out=path.resolve('in-memory-review');\nconst opt={strict:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,moduleResolution:ts.ModuleResolutionKind.Node10,lib:['lib.esnext.d.ts','lib.dom.d.ts','lib.dom.iterable.d.ts'],esModuleInterop:true,jsx:ts.JsxEmit.React,rootDir:root,outDir:out,typeRoots:[modules+'/@types'],paths:{react:[modules+'/@types/react'],'react-dom/*':[modules+'/@types/react-dom/*'],'@tauri-apps/api/*':[modules+'/@tauri-apps/api/*']}};\nconst prog=ts.createProgram(['shared/plugin-sdk/src/surface.ts','web/src/ui/components/Shell.tsx','desktop/src/ui/components/Shell.tsx'].map(f=>path.join(root,f)),opt);\nconst errs=ts.getPreEmitDiagnostics(prog);\nif(errs.length) throw Error(ts.formatDiagnosticsWithColorAndContext(errs,{getCanonicalFileName:x=>x,getCurrentDirectory:process.cwd,getNewLine:()=>'\\n'}));\nconst files=new Map();const stats=prog.emit(undefined,(name,src)=>files.set(path.resolve(name),src));\nif(stats.emitSkipped||stats.diagnostics.length)throw Error('Emit failed');\nconsole.log('TS',ts.version,files.size,'strict verified in memory');\nconst resolve=mod._resolveFilename,read=mod._extensions['.js'];\nmod._resolveFilename=function(name,parent,...args){const p=path.resolve(path.dirname(parent?.filename||''),name);if(files.has(p))return p;return resolve.call(this,name,parent,...args)};\nmod._extensions['.js']=function(m,f){if(files.has(f))return m._compile(files.get(f),f);return read(m,f)};\nprocess.env.NODE_PATH=modules;mod._initPaths();\nconst test=process.argv[1];process.argv[2]=out;\nrequire('./tests/clients/group/'+test+'.cjs');\" host",
+      "event": 84,
+      "exitCode": 1,
+      "durationMs": 1860.0,
+      "result": "FAIL"
+    },
+    {
+      "command": "node --eval \"const modules='H:/IM-platform/.git/worktrees/IM-platform10/chat-build-d1/clients-desktop-node_modules',ts=require(modules+'/typescript'),path=require('node:path'),fs=require('node:fs'),mod=require('node:module');\nconst root=path.resolve('clients'), out=path.resolve('in-memory-review');\nconst opt={strict:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,moduleResolution:ts.ModuleResolutionKind.Node10,lib:['lib.esnext.d.ts','lib.dom.d.ts','lib.dom.iterable.d.ts'],esModuleInterop:true,jsx:ts.JsxEmit.React,rootDir:root,outDir:out,typeRoots:[modules+'/@types'],paths:{csstype:[modules+'/csstype'],react:[modules+'/@types/react'],'react-dom/*':[modules+'/@types/react-dom/*'],'@tauri-apps/api/*':[modules+'/@tauri-apps/api/*']}};\nconst prog=ts.createProgram(['shared/plugin-sdk/src/surface.ts','web/src/ui/components/Shell.tsx','desktop/src/ui/components/Shell.tsx'].map(f=>path.join(root,f)),opt);\nconst errs=ts.getPreEmitDiagnostics(prog);\nif(errs.length) throw Error(ts.formatDiagnosticsWithColorAndContext(errs,{getCanonicalFileName:x=>x,getCurrentDirectory:process.cwd,getNewLine:()=>'\\n'}));\nconst files=new Map();const stats=prog.emit(undefined,(name,src)=>files.set(path.resolve(name),src));\nif(stats.emitSkipped||stats.diagnostics.length)throw Error('Emit failed');\nconsole.log('TS',ts.version,files.size,'strict verified in memory');\nconst resolve=mod._resolveFilename,read=mod._extensions['.js'];\nmod._resolveFilename=function(name,parent,...args){const p=path.resolve(path.dirname(parent?.filename||''),name);if(files.has(p))return p;return resolve.call(this,name,parent,...args)};\nmod._extensions['.js']=function(m,f){if(files.has(f))return m._compile(files.get(f),f);return read(m,f)};\nprocess.env.NODE_PATH=modules;mod._initPaths();\nconst test=process.argv[1];process.argv[2]=out;\nrequire('./tests/clients/group/'+test+'.cjs');\" host",
+      "event": 86,
+      "exitCode": 0,
+      "durationMs": 2016.0,
+      "result": "PASS"
+    },
+    {
+      "command": "node --eval \"const modules='H:/IM-platform/.git/worktrees/IM-platform10/chat-build-d1/clients-desktop-node_modules',ts=require(modules+'/typescript'),path=require('node:path'),fs=require('node:fs'),mod=require('node:module');\nconst root=path.resolve('clients'), out=path.resolve('in-memory-review');\nconst opt={strict:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,moduleResolution:ts.ModuleResolutionKind.Node10,lib:['lib.esnext.d.ts','lib.dom.d.ts','lib.dom.iterable.d.ts'],esModuleInterop:true,jsx:ts.JsxEmit.React,rootDir:root,outDir:out,typeRoots:[modules+'/@types'],paths:{csstype:[modules+'/csstype'],react:[modules+'/@types/react'],'react-dom/*':[modules+'/@types/react-dom/*'],'@tauri-apps/api/*':[modules+'/@tauri-apps/api/*']}};\nconst prog=ts.createProgram(['shared/plugin-sdk/src/surface.ts','web/src/ui/components/Shell.tsx','desktop/src/ui/components/Shell.tsx'].map(f=>path.join(root,f)),opt);\nconst errs=ts.getPreEmitDiagnostics(prog);\nif(errs.length) throw Error(ts.formatDiagnosticsWithColorAndContext(errs,{getCanonicalFileName:x=>x,getCurrentDirectory:process.cwd,getNewLine:()=>'\\n'}));\nconst files=new Map();const stats=prog.emit(undefined,(name,src)=>files.set(path.resolve(name),src));\nif(stats.emitSkipped||stats.diagnostics.length)throw Error('Emit failed');\nconsole.log('TS',ts.version,files.size,'strict verified in memory');\nconst resolve=mod._resolveFilename,read=mod._extensions['.js'];\nmod._resolveFilename=function(name,parent,...args){const p=path.resolve(path.dirname(parent?.filename||''),name);if(files.has(p))return p;return resolve.call(this,name,parent,...args)};\nmod._extensions['.js']=function(m,f){if(files.has(f))return m._compile(files.get(f),f);return read(m,f)};\nprocess.env.NODE_PATH=modules;mod._initPaths();\nconst test=process.argv[1];process.argv[2]=out;\nrequire('./tests/clients/group/'+test+'.cjs');\" desktop",
+      "event": 88,
+      "exitCode": 0,
+      "durationMs": 2250.0,
+      "result": "PASS"
+    },
+    {
+      "command": "node --eval \"const modules='H:/IM-platform/.git/worktrees/IM-platform10/chat-build-d1/clients-desktop-node_modules',ts=require(modules+'/typescript'),path=require('node:path'),fs=require('node:fs'),mod=require('node:module');\nconst root=path.resolve('clients'), out=path.resolve('in-memory-review');\nconst opt={strict:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,moduleResolution:ts.ModuleResolutionKind.Node10,lib:['lib.esnext.d.ts','lib.dom.d.ts','lib.dom.iterable.d.ts'],esModuleInterop:true,jsx:ts.JsxEmit.React,rootDir:root,outDir:out,typeRoots:[modules+'/@types'],paths:{csstype:[modules+'/csstype'],react:[modules+'/@types/react'],'react-dom/*':[modules+'/@types/react-dom/*'],'@tauri-apps/api/*':[modules+'/@tauri-apps/api/*']}};\nconst prog=ts.createProgram(['shared/plugin-sdk/src/surface.ts','web/src/ui/components/Shell.tsx','desktop/src/ui/components/Shell.tsx'].map(f=>path.join(root,f)),opt);\nconst errs=ts.getPreEmitDiagnostics(prog);\nif(errs.length) throw Error(ts.formatDiagnosticsWithColorAndContext(errs,{getCanonicalFileName:x=>x,getCurrentDirectory:process.cwd,getNewLine:()=>'\\n'}));\nconst files=new Map();const stats=prog.emit(undefined,(name,src)=>files.set(path.resolve(name),src));\nif(stats.emitSkipped||stats.diagnostics.length)throw Error('Emit failed');\nconsole.log('TS',ts.version,files.size,'strict verified in memory');\nconst resolve=mod._resolveFilename,read=mod._extensions['.js'];\nmod._resolveFilename=function(name,parent,...args){const p=path.resolve(path.dirname(parent?.filename||''),name);if(files.has(p))return p;return resolve.call(this,name,parent,...args)};\nmod._extensions['.js']=function(m,f){if(files.has(f))return m._compile(files.get(f),f);return read(m,f)};\nprocess.env.NODE_PATH=modules;mod._initPaths();\nconst test=process.argv[1];process.argv[2]=out;\nrequire('./tests/clients/group/'+test+'.cjs');\" surface",
+      "event": 90,
+      "exitCode": 0,
+      "durationMs": 2141.0,
+      "result": "PASS"
+    },
+    {
+      "command": "node --eval \"const modules='H:/IM-platform/.git/worktrees/IM-platform10/chat-build-d1/clients-desktop-node_modules',ts=require(modules+'/typescript'),path=require('node:path'),fs=require('node:fs'),mod=require('node:module');\nconst root=path.resolve('clients'), out=path.resolve('in-memory-review');\nconst opt={strict:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,moduleResolution:ts.ModuleResolutionKind.Node10,lib:['lib.esnext.d.ts','lib.dom.d.ts','lib.dom.iterable.d.ts'],esModuleInterop:true,jsx:ts.JsxEmit.React,rootDir:root,outDir:out,typeRoots:[modules+'/@types'],paths:{csstype:[modules+'/csstype'],react:[modules+'/@types/react'],'react-dom/*':[modules+'/@types/react-dom/*'],'@tauri-apps/api/*':[modules+'/@tauri-apps/api/*']}};\nconst prog=ts.createProgram(['shared/plugin-sdk/src/surface.ts','web/src/ui/components/Shell.tsx','desktop/src/ui/components/Shell.tsx'].map(f=>path.join(root,f)),opt);\nconst errs=ts.getPreEmitDiagnostics(prog);\nif(errs.length) throw Error(ts.formatDiagnosticsWithColorAndContext(errs,{getCanonicalFileName:x=>x,getCurrentDirectory:process.cwd,getNewLine:()=>'\\n'}));\nconst files=new Map();const stats=prog.emit(undefined,(name,src)=>files.set(path.resolve(name),src));\nif(stats.emitSkipped||stats.diagnostics.length)throw Error('Emit failed');\nconsole.log('TS',ts.version,files.size,'strict verified in memory');\nconst resolve=mod._resolveFilename,read=mod._extensions['.js'];\nmod._resolveFilename=function(name,parent,...args){const p=path.resolve(path.dirname(parent?.filename||''),name);if(files.has(p))return p;return resolve.call(this,name,parent,...args)};\nmod._extensions['.js']=function(m,f){if(files.has(f))return m._compile(files.get(f),f);return read(m,f)};\nprocess.env.NODE_PATH=modules;mod._initPaths();\nconst test=process.argv[1];process.argv[2]=out;\nrequire('./tests/clients/group/'+test+'.cjs');\" behavior",
+      "event": 92,
+      "exitCode": 0,
+      "durationMs": 2000.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport subprocess as sp\nm=Path('clients/mobile/app/src/androidTest/kotlin/im/platform/client/plugin')\nfor f in ['SurfaceChecks.kt','SurfaceRuntimeInstrumentation.kt']:\n s=sp.check_output(['git','diff','--no-renames','-U0','7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c','ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8','--',str(m/f)]).decode().splitlines()\n print(*[l[1:] for l in s if l.startswith('+') and not l.startswith('+import') and len(l)>5],sep='\\n')\nprint(sp.check_output(['git','diff','--no-renames','-U0','7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c','ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8','--','tests/clients/web/behavior.mjs','tests/clients/group/surface.cjs']).decode())\"",
+      "event": 94,
+      "exitCode": 0,
+      "durationMs": 188.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nd=Path('spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/driver')\nfor p in d.iterdir():\n print('=====',p.name)\n print(*[l[:180] for l in p.read_text().splitlines() if l.strip().startswith(('import ','from ','try','assert','catch','except','finally','def ','function ','if ','if(','try{','$Error','throw','raise','return ','with ','class ')) or ('Certificate' in l or 'check=' in l or 'Remove-' in l or 'verified' in l)],sep='\\n')\nfor p in [*Path('backend/go').glob('*/**/*wasm*.go'),*Path('backend/java').rglob('*Wasm*.java')]:\n if 'test' not in str(p).lower():\n  lines=[l.strip()[:240] for l in p.read_text().splitlines() if 'BUSINESS' in l]\n  if lines:print(str(p),lines[:4])\"",
+      "event": 96,
+      "exitCode": 0,
+      "durationMs": 47.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport hashlib,json,struct,subprocess as sp,datetime as dt\nbase='7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c'\ncandidate='ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8'\ngui='spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/'\ntask='LOOP1-PLUGIN-UI-001'\ndef git(*args):return sp.check_output(['git',*args])\ndef sha(data):return hashlib.sha256(data).hexdigest()\ndef obj(path,ref=candidate):return git('show',ref+':'+path)\nchange=[s.split('\\t') for s in git('diff','--no-renames','--name-status',base,candidate).decode().splitlines()]\ndef get(p):return json.loads(obj(p))\ndef active(platform,source):return source[:8]==('0f84cc8f' if platform=='desktop' else '3d86bad9')\nroot=Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/chat')\nfor _,p in change:\n if not p.endswith('/architect.json'):continue\n platform,source=p[len(gui):].split('/')[:2]\n if not active(platform,source): continue\n a=get(p);d=p[:-len('architect.json')];v=get(d+'verified.json')\n print(platform,'\\n',[(x.get('file',x.get('path')),x.get('result',x.get('state',x.get('groupRevision')))) for x in a['screenshots']])\n print('packages',[(k,x['version'],x['executionType'],x['packageHash'][:8]) for k,x in v.get('packages',v.get('validPackages')).items()])\n print('steps',[(x['step'],x['revision']) for x in v['steps']])\n for k,x in json.loads(sp.check_output(['node','tests/clients/group/surface_fixture.mjs']+(['--android'] if platform=='mobile' else []))).items():\n  assert v.get('packages',v.get('validPackages'))[k]==x['receipt']\n  assert not any(f['role']=='BACKEND' for f in x['request']['package']['files'])\n print('fixture receipts reproduced')\n if platform=='mobile':\n  print(a['build'])\n  print((Path(d)/'captures'/'instrumentation.txt').read_text())\n  print(get(d+'captures/manifest.json')['isolatedViews'][:2])\n elif platform=='desktop':\n  print(a['build'])\n  assert sha((root/'desktop-build-05/im-client-storage.exe').read_bytes())==v['build']['sha256']\n elif platform=='web':\n  b=get(d+'browser.json')\n  print(b['bindings'],b['exceptions'],len(b['files']))\n print('release report issue evidence',a['limitations'][:1])\"",
+      "event": 98,
+      "exitCode": 1,
+      "durationMs": 375.0,
+      "result": "FAIL"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport hashlib,json,struct,subprocess as sp,datetime as dt\nbase='7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c'\ncandidate='ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8'\ngui='spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/'\ntask='LOOP1-PLUGIN-UI-001'\ndef git(*args):return sp.check_output(['git',*args])\ndef sha(data):return hashlib.sha256(data).hexdigest()\ndef obj(path,ref=candidate):return git('show',ref+':'+path)\nchange=[s.split('\\t') for s in git('diff','--no-renames','--name-status',base,candidate).decode().splitlines()]\ndef get(p):return json.loads(obj(p))\ndef active(platform,source):return source[:8]==('0f84cc8f' if platform=='desktop' else '3d86bad9')\nroot=Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/chat')\nfor _,p in change:\n if not p.endswith('/architect.json'):continue\n platform,source=p[len(gui):].split('/')[:2]\n if not active(platform,source): continue\n a=get(p);d=p[:-len('architect.json')];v=get(d+'verified.json')\n print(platform,[(x['step'],x['revision']) for x in v['steps']])\n for k,x in json.loads(sp.check_output(['node','tests/clients/group/surface_fixture.mjs']+(['--android'] if platform=='mobile' else []))).items():\n  assert v.get('packages',v.get('validPackages'))[k]==x['receipt']\n  assert not any(f['role']=='BACKEND' for f in x['request']['package']['files'])\n print('fixture receipts reproduced')\n if platform=='mobile':\n  print((Path(d)/'instrumentation.txt').read_text())\n  print(get(d+'captures/manifest.json')['isolatedViews'][:2])\n  assert git('rev-parse',candidate+':clients/mobile').decode().strip()==a['build']['mobileTree']\n  assert v['appSha256']==a['build']['appSha256'] and v['testSha256']==a['build']['testSha256']\n elif platform=='desktop':\n  assert sha((root/'desktop-build-05/im-client-storage.exe').read_bytes())==v['build']['sha256']\n  for sub,t in a['build']['sourceTrees'].items():assert git('rev-parse',candidate+':'+sub).decode().strip()==t\n elif platform=='web':\n  b=get(d+'browser.json')\n  print(b['bindings'],b['exceptions'],len(b['files']))\n  print([(x['file'], x['result'], x.get('revision')) for x in b['screenshots']])\nprint(*[line[:350] for line in Path(gui+'verification.md').read_text().splitlines() if 'outputs/apk' in line or 'archive' in line],sep='\\n')\"",
+      "event": 100,
+      "exitCode": 0,
+      "durationMs": 703.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nfor p in Path('clients/web/src/ui').rglob('*.ts*'):\n if 'notice' in p.read_text() or 'function display' in p.read_text() or 'const display' in p.read_text():\n  print(p);print(*[l[:380] for l in p.read_text().splitlines() if 'notice' in l or 'display=' in l or 'function display' in l],sep='\\n')\nprint(Path('clients/web/src/ui/i18n/context.tsx').read_text() if Path('clients/web/src/ui/i18n/context.tsx').exists() else '')\nprint(*[x[:180] for x in Path('clients/desktop/src/application/ui/workspace.ts').read_text().splitlines() if 'refresh(' in x or 'logout(' in x or 'socket(' in x or 'bind(' in x],sep='\\n')\nprint(*[line[:130] for line in Path('clients/mobile/app/src/main/kotlin/im/platform/client/ui/Auth.kt').read_text().splitlines() if 'session' in line or 'catch(' in line],sep='\\n')\"",
+      "event": 102,
+      "exitCode": 0,
+      "durationMs": 62.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nprint(Path('clients/web/src/ui/i18n/resources.ts').read_text()[-1250:])\nprint(Path('clients/web/src/ui/components/Header.tsx').read_text())\np=Path('clients/desktop/src/application/ui/workspace.ts').read_text()\nprint(p[p.index('  private socket('):p.index('  private socket(')+4000])\nprint(p[p.index('  async refresh()'):p.index('  async refresh()')+1300])\nprint(Path('clients/desktop/src-tauri/Cargo.toml').read_text()[-1100:])\"",
+      "event": 104,
+      "exitCode": 0,
+      "durationMs": 46.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport json\nm=Path('clients/mobile/app/src/main/kotlin/im/platform/client/ui/components')\nprint(*[l for l in (m/'Shell.kt').read_text().splitlines() if 'vm.' in l or 'Chat(' in l],sep='\\n')\na=Path('clients/mobile/app/src/main/kotlin/im/platform/client/ui/Auth.kt').read_text()\nprint(a[a.index('    private suspend fun exchange'):a.index('    private suspend fun exchange')+4400])\nprint(Path('spec/progress/checkpoints/2026-12-19-ui-chat.md').read_text())\nprint(json.loads(Path('contracts/http/plugin-history.openapi.json').read_text())['x-history-binding'])\nprint(*[l for l in Path('clients/web/src/application/client.ts').read_text().splitlines() if 'close=' in l or 'onerror=' in l],sep='\\n')\nprint([x for x in Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/chat/release').iterdir() if 'ff7fdd' in x.name])\"",
+      "event": 106,
+      "exitCode": 0,
+      "durationMs": 78.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport hashlib,json,struct,subprocess as sp,datetime as dt\nbase='7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c'\ncandidate='ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8'\ngui='spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/'\ntask='LOOP1-PLUGIN-UI-001'\ndef git(*args):return sp.check_output(['git',*args])\ndef sha(data):return hashlib.sha256(data).hexdigest()\ndef obj(path,ref=candidate):return git('show',ref+':'+path)\nchange=[s.split('\\t') for s in git('diff','--no-renames','--name-status',base,candidate).decode().splitlines()]\ndef get(p):return json.loads(obj(p))\ndef active(platform,source):return source[:8]==('0f84cc8f' if platform=='desktop' else '3d86bad9')\nfor st,p in change:\n if not p.startswith(gui) or '/driver/' in p or p.endswith('.md'):print(st,p.replace('clients/mobile/app/src/main/kotlin/im/platform/client','mobile').replace(gui,''))\nprint('sample')\nfor _,p in change:\n if not p.endswith('/architect.json'): continue\n d=get(p)\n print(d['candidate'][:6],str(d['screenshots'][0]['observation'])[:135])\nfor p in Path('backend').rglob('*.go'):\n if p.stem.endswith('_test'):continue\n if 'BUSINESS' in p.read_text() and 'plugin-host' in str(p):print(p)\nfor p in Path('backend/java/plugin-host').rglob('*.java'):\n if 'BUSINESS' in p.read_text():print(p)\n\"",
+      "event": 108,
+      "exitCode": 0,
+      "durationMs": 609.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport hashlib,json,struct,subprocess as sp,datetime as dt\nbase='7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c'\ncandidate='ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8'\ngui='spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/'\ntask='LOOP1-PLUGIN-UI-001'\ndef git(*args):return sp.check_output(['git',*args])\ndef sha(data):return hashlib.sha256(data).hexdigest()\ndef obj(path,ref=candidate):return git('show',ref+':'+path)\nchange=[s.split('\\t') for s in git('diff','--no-renames','--name-status',base,candidate).decode().splitlines()]\ndef get(p):return json.loads(obj(p))\ndef active(platform,source):return source[:8]==('0f84cc8f' if platform=='desktop' else '3d86bad9')\nimport re,tomllib\nfor a in ('en','ja-JP','zh-CN'):\n sets=[]\n for p in [f'clients/{k}/src/ui/i18n/{a}.ts' for k in ['web','desktop']]+['clients/mobile/app/src/main/kotlin/im/platform/client/ui/i18n/'+a.replace('-','')+'.kt']:\n  d=obj(p).decode()\n  additions=[x for x in d.splitlines() if 'surface.' in x or 'history.' in x]\n  sets.append([x.strip().rstrip(',').replace(' to ',': ') for x in additions])\n print(a,len(sets[0]),sets[0]==sets[1]==sets[2])\n assert len(sets[0])==18 and sets[0]==sets[1]==sets[2]\nt=tomllib.loads(obj('clients/desktop/src-tauri/Cargo.toml').decode())\nprint(t['target']['cfg(windows)']['dependencies'])\nprint(str(Path('clients/desktop/src/application/ui/native.ts').read_text().split('Current native')[0][-1200:]))\nfor p in Path('backend').rglob('*'):\n if p.suffix not in ('.go','.java') or 'test' in p.name.lower():continue\n if p.name in ['WasmBridge.java','WasmDispatch.java','wasm_dispatch.go','wasm_bridge.go'] or 'plugin-host' in str(p):\n  lines=[line.strip()[:180] for line in p.read_text().splitlines() if 'BUSINESS' in line or 'WASM' in line and 'allowed' in line]\n  if lines: print(p,*lines[:3])\nprint(*[l[:280] for l in Path(gui+'verification.md').read_text().splitlines() if '863' in l or 'mobile-17' in l or 'web-06' in l],sep='\\n')\"",
+      "event": 110,
+      "exitCode": 0,
+      "durationMs": 531.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport hashlib,json,struct,subprocess as sp,datetime as dt\nbase='7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c'\ncandidate='ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8'\ngui='spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/'\ntask='LOOP1-PLUGIN-UI-001'\ndef git(*args):return sp.check_output(['git',*args])\ndef sha(data):return hashlib.sha256(data).hexdigest()\ndef obj(path,ref=candidate):return git('show',ref+':'+path)\nchange=[s.split('\\t') for s in git('diff','--no-renames','--name-status',base,candidate).decode().splitlines()]\ndef get(p):return json.loads(obj(p))\ndef active(platform,source):return source[:8]==('0f84cc8f' if platform=='desktop' else '3d86bad9')\nr=Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/research/runs/R-UI-CHAT-1219')\nj={d['seq']:d for d in map(json.loads,(r/'events.jsonl').read_text().splitlines())}\nfor i in [863,926,929]:\n k=j[i]['data'];print(k['argv'][:8])\n s=next(a['data'] for a in j.values() if a['event_type']=='command_finished' and a['data']['command_id']==k['command_id'])\n print(i,s['exit_code'],s['duration_ms'])\n assert s['exit_code']==0\n blob=(r/s['stdout_blob']).read_text()\n print(*[x[:130] for x in blob.splitlines() if 'registered pure UI' in x or 'PASS Web Chat' in x or 'PASS real Kotlin' in x or ('PASS' in x and 'restore' in x)][-4:],sep='\\n')\n if i==929:\n  p=Path(k['argv'][-2])\n  print(p)\n  v=get(gui+'mobile/3d86bad98a6a62166842e2c30fbe3f4579bdefaa/verified.json')\n  for n in ['debug/app-debug.apk','androidTest/debug/app-debug-androidTest.apk']:\n   print(n,(p/n).exists())\n   if (p/n).exists():assert sha((p/n).read_bytes())==v['appSha256' if n.startswith('debug') else 'testSha256']\nprint('tree diff',git('diff','--name-only','3ca3ed40',candidate,'--','clients').decode())\nprint('narrow driver change',git('diff','--name-only','dd0bd703','3d86bad9').decode())\"",
+      "event": 112,
+      "exitCode": 0,
+      "durationMs": 265.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport hashlib,json,struct,subprocess as sp,datetime as dt\nbase='7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c'\ncandidate='ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8'\ngui='spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/'\ntask='LOOP1-PLUGIN-UI-001'\ndef git(*args):return sp.check_output(['git',*args])\ndef sha(data):return hashlib.sha256(data).hexdigest()\ndef obj(path,ref=candidate):return git('show',ref+':'+path)\nchange=[s.split('\\t') for s in git('diff','--no-renames','--name-status',base,candidate).decode().splitlines()]\ndef get(p):return json.loads(obj(p))\ndef active(platform,source):return source[:8]==('0f84cc8f' if platform=='desktop' else '3d86bad9')\nr=Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/research/runs/R-UI-CHAT-1219')\nevents=[json.loads(l) for l in (r/'events.jsonl').read_text().splitlines()]\nfor j in events:\n if j['event_type']!='command_started' or not any(x.endswith('/desktop-12') for x in j['data']['argv']):continue\n k=j['data'];s=next(a['data'] for a in events if a['event_type']=='command_finished' and a['data']['command_id']==k['command_id'])\n print(j['seq'],k['argv'][:7],s['exit_code'],s['duration_ms'])\n blob=(r/s['stdout_blob']).read_text()\n print(*[x[:130] for x in blob.splitlines() if 'registered pure UI' in x or 'PASS' in x][-4:],sep='\\n')\nprint([l for l in Path(gui+'verification.md').read_text().splitlines() if 'desktop-12' in l][:2])\nprint(*[l for l in Path('clients/shared/plugin-sdk/src/preflight.ts').read_text().splitlines()[12:64]],sep='\\n')\"",
+      "event": 114,
+      "exitCode": 0,
+      "durationMs": 125.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport hashlib,json,struct,subprocess as sp,datetime as dt\nbase='7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c'\ncandidate='ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8'\ngui='spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/'\ntask='LOOP1-PLUGIN-UI-001'\ndef git(*args):return sp.check_output(['git',*args])\ndef sha(data):return hashlib.sha256(data).hexdigest()\ndef obj(path,ref=candidate):return git('show',ref+':'+path)\nchange=[s.split('\\t') for s in git('diff','--no-renames','--name-status',base,candidate).decode().splitlines()]\ndef get(p):return json.loads(obj(p))\ndef active(platform,source):return source[:8]==('0f84cc8f' if platform=='desktop' else '3d86bad9')\nfrom collections import Counter\nfrom PIL import Image\nimport io\ndesc=dict(r'''clients/desktop/src-tauri/Cargo.lock|仅将现有 webview2-com 和 windows 绑定到客户端直接依赖列表，没有新包来源或隐式版本升级。\nclients/desktop/src-tauri/Cargo.toml|按 §6.1 与 ADR-0020 核实 cfg(windows) 下两项固定版本与四个 Win32 特性，未在通用、构建或开发依赖中扩权。\nclients/desktop/src-tauri/src/desktop_capabilities.rs|GET 可显式要求最多 8 MiB，默认与请求体保持原限额。检查声明长度及每个流块，HTTPS 和禁止跳转仍适用。\nclients/desktop/src-tauri/src/lib.rs|仅 Windows 注册四个本地控制命令。页面开始加载时回收旧控件，退出等待临时目录清理。没有把来宾加入 Tauri Webview。\nclients/desktop/src-tauri/src/surface.rs|逐项检查私有 WebView2 环境与路径回读、独立子窗口、禁宿主对象与消息、默认拒绝的资源拦截、来源和 MIME、CSP、原字节一次读取以及导航限制。活动 ID 与存活标记约束迟到回调，按逆序释放事件及控件，清理只作用于本次目录。此原生职责由 ADR-0019/0020 支持。\nclients/desktop/src/application/sync/application.ts|合并用户页并确认 active 后才发去重的插件与成员提示。回调只触发受权重读，游标和分页仍归原同步层。\nclients/desktop/src/application/ui/native.ts|主窗 Channel 只消费状态，ready 后再次核对授权才送已验字节。按设备像素更新位置，取消时停止定位并关闭指定 ID。原生 GET 只转换明确的传输故障。\nclients/desktop/src/application/ui/surface.ts|凭端点、账号、Session ID 和 epoch 全相等才迁移显式默认群 ID，旧来宾不复用。隐藏和销毁均关闭，活动期间每十秒复核，历史按取消信号隔离。\nclients/desktop/src/application/ui/workspace.ts|检查 R3 中已绑定订阅以 generation、auth 所有者和 session 控制，独立于刷新操作编号。待刷新或失败后断线仍关闭来宾，旧账号回调不能触发新会话过期。详情只从当前 Chat 已发送行取得。\nclients/desktop/src/ui/components/Messages.tsx|已提交且在线才显示详情，按选中消息建立可取消读取。引用以文本呈现，失败不覆盖原消息或重试入口。\nclients/desktop/src/ui/components/Shell.tsx|仅当前会话且当前用户为群成员时挂载，失联、群错误、无资格或选择器覆盖时暂停。消息与发送仍由独立宿主组件提供。\nclients/desktop/src/ui/components/Surface.tsx|布局生命周期绑定唯一控件。受限文字组件按预检字段呈现，独立来宾槽仅在获确认后可见，显示修订、版本、原因及选择操作。\nclients/desktop/src/ui/style.css|控件和文字高度受限，引用可断行，遵循既有主题和密度。未引入任意样式解释或改变导航。\nclients/mobile/app/src/androidTest/kotlin/im/platform/client/plugin/SurfaceChecks.kt|检查 Long 上限、无效关联和文本、旧引用、单次资源读取、来源和方法拒绝、撤销与相同修订失权，断言资源字节等同包内原件。\nclients/mobile/app/src/androidTest/kotlin/im/platform/client/plugin/SurfaceRuntimeInstrumentation.kt|真实 Activity 与 Compose 入口通过无障碍控件操作。检查单个受限 WebView、断网重连、两条连续历史、换号、同 Session 续期与失败后轮询。注入回调与真实脚本拒绝区分，测试信任环境必须还原，失败写取消码。\nmobile/plugin/History.kt|按已显示消息构造只读 GET，核对请求、会话、消息、序号和原回退文本。旧版不透明引用只供详情展示。\nmobile/plugin/Preflight.kt|原签名、摘要、API、权限、大小及路径校验继续生效。只将通过验证的经典入口、CSS 与 BMP 原字节送到本地资源表。历史单独使用 6 MiB 解析限制。\nmobile/plugin/Surface.kt|本群 generation 使迟到响应失效。先查快照，取包后重新查，只有全量选择与修订相同才复用。暂停清理内容，保留修订与用户选择。\nmobile/send/Wire.kt|新增专用历史读取允许 19 位正序号，匹配实际 Long 行。呈现默认仍限 16 位，没有更改 WSS 和 ACK 的解析入口。\nmobile/sync/SyncViewModel.kt|用户页成功合并后再通知当前群，按 subjectId 去重，继续原有分页和仓储流程。\nmobile/ui/Auth.kt|复用平台 HTTPS，关闭缓存和跳转。校验绑定 reader 与会话对象一致，原始响应按快照、包和历史类型限长，取消检查覆盖流读取。\nmobile/ui/Workspace.kt|现有宿主向 Shell 提供同一 ViewModel，不引入第二个会话或持久化存储。\nmobile/ui/WorkspaceViewModel.kt|核对当前账号、连接、可见群与成员资格，默认选择只跨同会话续期。先撤销租约再替换视图，失败 10 秒后复核且可取消。切换连接与资源销毁串行，历史请求返回后重查行身份。\nmobile/ui/components/Chat.kt|LifecycleResumeEffect 以会话和选中 ID 绑定可见性，暂停或离开时收回。只在群显示面板，保留消息及发送。\nmobile/ui/components/Messages.kt|仅从 SENT 且有 ID 和序号的当前行发起详情，离线或不可用时禁用。保留发送者与重试身份，弹窗跟随当前会话。\nmobile/ui/components/Shell.kt|沿用原导航和宿主入口，把现有状态对象及意图传入 Chat。来宾不能控制一级导航。\nmobile/ui/components/Surface.kt|Compose 观察 StateFlow，按选中群过滤并按租约重新建视图。文字有界可滚动，详情为原始文字字段，无动作或执行链接。\nmobile/ui/components/SurfaceWebView.kt|每次生成独立 HTTPS 来源，资源表匹配 URL、主文档和 GET，并限制一次消费。保留签名 CSP，禁网络、文件、内容、持久 DOM 与多窗，入口前锁定网络构造器，只向精确来源发放状态端口。撤权清资源、关端口并销毁视图。\nclients/shared/plugin-sdk/src/history.ts|检查协议响应的精确字段、请求关联、会话消息序号及文本。支持 bigint，保留旧值，取消后丢弃结果。代码不取包或触发动作。\nclients/shared/plugin-sdk/src/host.ts|统一选择与生命周期编排由两个 TS 宿主共享。每次打开先停止前一绑定，限制加载及复核时长，验证不变时避免重跑。区分已知拒绝和未知错误，过期信号无法重新发布。\nclients/shared/plugin-sdk/src/preflight.ts|逐项核验 Registry 2.1、平台、API 1.1、签名清单、包和逐文件摘要、入口与 CSP。仅为通过校验的脚本、样式和位图形成清单，未赋予额外权限。\nclients/shared/plugin-sdk/src/surface.ts|GET 注入仍由端侧绑定。修订不倒退，重查时比较用途、版本、插件与摘要及有效权限，不能仅依赖同一修订。对外提供默认群 ID 的副本。\nclients/web/src/application/client.ts|当前认证代际绑定 Chat，登出和失效在销毁凭据前关闭。连接变化或切群先收回，用户同步及轮询触发读取。详情仅允许已有的 SENT 行，未新增历史补拉或存储。\nclients/web/src/application/http.ts|资源访问仅用 Bearer，omit cookie、禁重定向及缓存，GET/POST 和 DELETE 分开取状态，按读取上限取消流并保留清理错误。\nclients/web/src/application/surface.ts|会话与区域独占，展示前确认 requestId、loadId 并重查授权。主动取消关闭视图、端口并发起 DELETE，未确认释放单独报告。历史读取与视图共用退休信号。\nclients/web/src/plugin/bootstrap.ts|固定脚本验证独立、无凭据和不透明来源，先消耗端口再插入来宾。锁定网络构造器，逐一确认样式和图片，处理启动 Promise、错误和策略事件。成功只说明当前加载。\nclients/web/src/plugin/frame.ts|固定 HTTPS 站点组合和 frame-src，核对本窗、来源、随机挑战、一次性端口与确认值。只发送文件计划，重复、越界、导航及撤销均终止，已知 ID 进入释放流程。\nclients/web/src/ui/components/Messages.tsx|已提交且在线的本页行才有只读详情，切群和认证切换取消。字段以 bdi 文本显示，发送失败仍走原重试。\nclients/web/src/ui/components/Shell.tsx|真实 Chat 按已选群挂载区域，认证忙或断线时暂停，与消息区及编辑器并列，原设置和导航不受来宾控制。\nclients/web/src/ui/components/Surface.tsx|布局效果负责挂载与注销，状态记录实际原因、修订及版本。有界文字用 React 字面量输出，来宾只在确认后可见。\nclients/web/src/ui/style.css|利用既有主题变量约束群视图、历史引用和 iframe，允许窄窗换行及滚动。消息和输入保留独立区域。\nspec/progress/checkpoints/2026-12-19-ui-chat.md|恢复点区分 PR132 已同步基线、本次修复与待验收工作。没有宣告任务或 S4 完成。\nspec/progress/current.md|与唯一 review 任务、分支、工作树、上次已同步主线和待双审步骤一致，列出历史失败、审批及限制。\ndesktop/driver/desktop_capture.py|旧 Windows 截图驱动保留历史复现。核实专用标识、受控凭据槽、窗口和临时资料回收，该轮不替代最新续期回归。\ndesktop/driver/desktop_refresh.py|当前 Windows 采集确认同一个 Session 和 epoch 的续期、显式默认与重开、同修订撤权、断线、来宾窗口数及退出清理。事件 792 对应 17 帧。\ndesktop/driver/desktop_tls.py|仅使用隔离的 localhost 监听与上游公开测试 CA，校验健康响应与监听进程关闭状态，无产品证书策略变更。\ndesktop/driver/desktop_window.ps1|用 PID、可执行文件和窗口标题校验目标，真实 UI Automation 和 PrintWindow，受控输出文件名且拒绝覆盖，退出前再核对归属。\ndesktop/driver/devhost.ps1|仅供本地测试的 TLS 转发，专用端口与受信任证书，校验上游证书链和名称。区分关闭过程的取消与真实失败。\ndesktop/driver/package_desktop.py|检查源码干净、唯一生成资产与端口替换，隔离应用标识，记录编译前后摘要和 EXE 摘要，未改已跟踪产品。\nmobile/driver/mobile_capture_cause.py|E1 复核通过。仅启动轮询允许未准备好的结果，稳定期需连续八次一致。最终 logcat 必须成功并持有相同 AVD 身份，失败仍执行归属内清理且不能写通过回执。独立重跑 11 组。\nverification.md|核对源提交、复验运行与失败记录。792、863、926、929 对应独立平台与双后端结果。区分离线未确认、可观测错误、原图复用与仅本地验证。\npr132-main-audit.json|PR132 实际 main 等于本报告基线，已验收的读取和历史投影是本轮前置。该收据不用于宣告当前提交通过 CI。\nspec/tasks/active/LOOP1-PLUGIN-UI-001.md|本路径已移除。以基线原字节计算摘要，原任务身份延续至 review，未发现并行 active 或 done 卡片。\nspec/tasks/review/LOOP1-PLUGIN-UI-001.md|唯一任务 ID 与 review 状态一致，核对技术授权、AC13 至 16、GUI 矩阵、路径和禁止项，下一步仍要求不同独立专项和精确提交 CI。\ntests/clients/group/desktop.cjs|真实 Workspace 结合受控原生适配，断言同账号续期保留、跨身份不继承、待刷新与失败后 Sync 和断线、晚回调退休及已签字节。独立内存编译运行通过。\ntests/clients/group/host.cjs|真实共享宿主执行签名、同修订撤权、晚错误和历史负例。另在无网络 VM 中直接执行两端固定引导，锁定失败不插入来宾。独立运行通过。\ntests/clients/group/surface.cjs|补充脚本、样式和 BMP 清单与原始载荷逐字节及摘要相等断言，保留既有拒绝和权限测试。独立运行通过。\ntests/clients/group/surface_fixture.mjs|只使用公开的测试签名向量，固定声明、经典与拒绝包。无 BACKEND，入口检查桥、宿主私有数据和原始资源。独立生成回执与三端一致。\ntests/clients/group/surface_runtime.py|真实 Registry 登记及群主 HTTPS 配置，隔离受控账号，SQL 只布置资格及历史。复查已登记原件和四张执行相关表零记录，配合服务端 BUSINESS 分派核对。\ntests/clients/group/verify.py|向现有 TypeScript 编译和测试链追加 host.cjs，保留前置脚本、锁定依赖及 check=True 退出语义。\ntests/clients/web/behavior.mjs|对已提交消息可见性、用户切换丢弃、原 cursor 不变、无 cookie、分块超限撤销和原始未知异常增加断言。\ntests/clients/web/surface_browser.mjs|E2 复核通过。真实浏览器监听请求、错误及截图状态，保留测试、诊断和关闭异常，关闭后检查迟到事件再写回执。独立重跑 13 组替身用例。\ntests/clients/web/surface_tls.py|锁定构建只服务应用站点，限定临时 TLS 身份与控制步骤，验证浏览器回执及发送的唯一提交，只有完整运行与源码核对后出具 verified。'''.splitlines()[i].split('|',1) for i in range(63))\ninventory=[]\nimages={}\nplatforms=Counter()\nused=set()\nfor st,p in change:\n ref=base if st=='D' else candidate\n data=obj(p,ref)\n key=p.removeprefix(gui).replace('clients/mobile/app/src/main/kotlin/im/platform/client','mobile')\n note=desc.get(key)\n if note:used.add(key)\n if not note and '/ui/i18n/' in p:\n  lang=Path(p).stem.replace('-','')\n  site=p.split('/')[1]\n  count=sum(1 for l in data.decode().splitlines() if 'surface.' in l or 'history.' in l)\n  assert count==18\n  note=site+' 的 '+lang+' 资源共新增 18 条群呈现、撤权提示与只读历史文案。逐条核对三端同语言键值一致，未增加存储或执行逻辑。'\n if not note:\n  platform,source,name=key.split('/',2)\n  d=gui+platform+'/'+source+'/'\n  prefix=platform+' '+source[:8]+(' 当前验收。' if active(platform,source) else ' 历史复现，不计入当前验收。')\n  if d not in images:\n   a=get(d+'architect.json')\n   v=get(d+'verified.json')\n   shots={x.get('path',x.get('file')):x for x in a['screenshots']}\n   images[d]=(a,v,shots)\n  a,v,shots=images[d]\n  if name.endswith('.png'):\n   s=shots[name]\n   assert sha(data)==s['sha256']\n   im=Image.open(io.BytesIO(data)); im.load()\n   wh=str(im.width)+'×'+str(im.height)\n   status=s.get('state',s.get('result',v.get('captures',{}).get(name,{}).get('state')))\n   rev=s.get('revision',s.get('groupRevision'))\n   when='修订 '+str(rev) if rev is not None else '当前帧未显示修订'\n   assert s['observation']\n   note=prefix+name.split('/')[-1]+'，'+wh+'，'+str(status)+'，'+when+'。PNG 解码成功，与运行清单和独立审批的原图摘要一致。'\n   platforms[(platform,active(platform,source))]+=1\n  elif name=='architect.json':\n   note=prefix+a['reviewer']+' 对 '+str(len(shots))+' 帧单独作出 '+a['result']+' 展示审查，核对源 SHA、构建、范围、逐图观察、配置与局限，批准不延伸到协议或 CI。'\n  elif name=='verified.json':\n   pack=v.get('packages',v.get('validPackages'))\n   note=prefix+'核对 '+str(len(shots))+' 帧和签名样包回执，自定义版本 '+pack['custom']['version']+'。复核群主选择、修订 2 资格变更和拒绝后恢复，按该轮独立构建归属记录。'\n  elif name=='browser.json':\n   b=json.loads(data)\n   assert b['status']=='PASS' and b['violations']==[]\n   note=prefix+'核对 Edge '+b['browser']+'，'+str(len(b['files']))+' 次渲染站响应、'+str(len(b['bindings']))+' 条绑定及释放响应和预期脚本语法拒绝，离线缺失回执不算释放成功。'\n  elif name=='captures/manifest.json':\n   m=json.loads(data)\n   assert m['trustRestored'] and source==m['sourceSHA']\n   note=prefix+'核对 API '+str(m['api'])+'、系统 WebView '+str(m['webView'])+'、测试信任还原、'+str(len(m['isolatedViews']))+' 条隔离观测与 '+str(len(shots))+' 张截图，状态与原图清单相符。'\n  elif name=='instrumentation.txt':\n   assert b'ed25519=verified' in data and b'result=PASS' in data and b'INSTRUMENTATION_CODE: -1' in data\n   note=prefix+'仪器输出同时包含 Ed25519 已验证、PASS 和 Activity.RESULT_OK，结合该轮 APK 与实测清单判断。'\n assert note,p\n item={'path':p,'sha256':sha(data),'source':ref,'change':st,'review':note}\n if st=='D':item['removed']=True\n inventory.append(item)\nassert set(desc)==used,set(desc)-used\nassert len(inventory)==281\nassert not git('status','--porcelain') and git('rev-parse','HEAD').decode().strip()==candidate\nprint('reviewed',len(inventory),platforms)\n\"",
+      "event": 116,
+      "exitCode": 0,
+      "durationMs": 20141.0,
+      "result": "PASS"
+    },
+    {
+      "command": "git status --porcelain=v1 --branch",
+      "event": 118,
+      "exitCode": 0,
+      "durationMs": 110.0,
+      "result": "PASS"
+    },
+    {
+      "command": "git rev-parse --show-toplevel HEAD",
+      "event": 120,
+      "exitCode": 0,
+      "durationMs": 63.0,
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --no-renames --name-status 7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8 -- spec/tasks",
+      "event": 122,
+      "exitCode": 0,
+      "durationMs": 63.0,
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --exit-code --no-renames 3ca3ed40 ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8 -- clients",
+      "event": 124,
+      "exitCode": 0,
+      "durationMs": 62.0,
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --exit-code --no-renames 0f84cc8f ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8 -- clients/desktop clients/shared tests/clients/group/surface_fixture.mjs tests/clients/group/surface_runtime.py",
+      "event": 126,
+      "exitCode": 0,
+      "durationMs": 78.0,
+      "result": "PASS"
+    },
+    {
+      "command": "python -Xutf8 -B -c \"from pathlib import Path\nimport json\nev=[json.loads(l) for l in Path('C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/research/runs/R-UI-CHAT-1219-REG5-FF7FDD7C/events.jsonl').read_text().splitlines()]\nprint(len(ev),[(x['seq'],x['data']['exit_code']) for x in ev if x['event_type']=='command_finished' and x['data']['exit_code']])\nprint(*[str(x['data']['argv'])[-75:] for x in ev if x['event_type']=='command_started' and x['data']['argv'][0]=='node'],sep='\\n')\"",
+      "event": 128,
+      "exitCode": 0,
+      "durationMs": 156.0,
+      "result": "PASS"
+    }
+  ],
+  "commandCoverage": "Recorder 内已结束的审查命令。报告签发及其后的复读、运行结束和验证另由 Recorder 记录。"
+}
