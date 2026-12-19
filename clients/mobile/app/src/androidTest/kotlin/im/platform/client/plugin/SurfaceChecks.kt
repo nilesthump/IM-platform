@@ -210,6 +210,14 @@ internal fun checkSurfaces(context: Context): String = runBlocking {
         val resources = LocalResources(lease)
         val origin = resources.origin
         val entry = "$origin/ui/render.bundle.js"
+        val icon = "$origin/favicon.ico"
+        check(resources.read("GET", "$icon?q", false).statusCode == 403)
+        check(resources.read("GET", "https://other.invalid/favicon.ico", false).statusCode == 403)
+        check(resources.read("GET", icon, true).statusCode == 403)
+        check(resources.read("POST", icon, false).statusCode == 403)
+        val absent = resources.read("GET", icon, false)
+        check(absent.statusCode == 204 && absent.data.use { it.read() } == -1)
+        check(resources.read("GET", icon, false).statusCode == 403)
         check(resources.read("GET", "$origin/", true).responseHeaders["Content-Security-Policy"] == script.csp)
         check(resources.read("GET", "https://other.invalid/ui/render.bundle.js", false).statusCode == 403)
         check(resources.read("GET", entry, true).statusCode == 403)

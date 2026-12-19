@@ -73,6 +73,9 @@ internal class LocalResources(private val guest: GuestLease) {
             }
             append("""<div id="view"></div>""")
         }
+        // WebView requests the site's icon independently of the bundle. A
+        // null stream reports a resource failure even for this implicit GET.
+        files["$origin/favicon.ico"] = Resource("image/x-icon", byteArrayOf())
         files["$origin/"] = Resource("text/html", html.encodeToByteArray())
         files["$origin/boot.js"] = Resource("application/javascript", BOOT.encodeToByteArray())
     }
@@ -84,6 +87,9 @@ internal class LocalResources(private val guest: GuestLease) {
         val resource = if (guest.active && method == "GET" && main == document) files.remove(url) else null
         if (resource == null || !guest.active) {
             return WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden", headers, null)
+        }
+        if (url == "$origin/favicon.ico") {
+            return WebResourceResponse(resource.mime, null, 204, "No Content", headers, resource.bytes.inputStream())
         }
         val responseHeaders = if (document) headers + ("Content-Security-Policy" to guest.script.csp) else headers
         return WebResourceResponse(resource.mime, if (resource.mime == "image/bmp") null else "UTF-8",
@@ -178,17 +184,8 @@ private fun mount(frame: FrameLayout, guest: GuestLease, result: (GuestLease, St
             override fun shouldInterceptRequest(v: WebView, request: WebResourceRequest) =
                 source.read(request.method, request.url.toString(), request.isForMainFrame)
 
-            override fun onReceivedError(v: WebView, request: WebResourceRequest, error: WebResourceError) {
-                val kind = when (request.url.toString()) {
-                    source.origin + "/" -> "document"
-                    source.origin + "/boot.js" -> "bootstrap"
-                    source.origin + "/ui/render.bundle.js" -> "entry"
-                    source.origin + "/ui/render.css" -> "style"
-                    source.origin + "/favicon.ico" -> "favicon"
-                    else -> "other"
-                }
-                fail("resource error $kind ${error.errorCode}")
-            }
+            override fun onReceivedError(v: WebView, request: WebResourceRequest, error: WebResourceError) =
+                fail("resource error ${error.errorCode}")
 
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
                 fail("renderer stopped")

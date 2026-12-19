@@ -12,6 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.InputMethodManager
+import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.lifecycle.ViewModelProvider
 import im.platform.client.MainActivity
@@ -162,11 +163,14 @@ class SurfaceRuntimeInstrumentation : Instrumentation() {
             val view = live.single()
             check(guest.active && view.isShown && view.width > 0 && view.height > 0)
             check(view.url?.matches(Regex("https://[a-f0-9-]{36}[.]invalid/")) == true)
+            val cookies = CookieManager.getInstance()
+            check(!cookies.acceptThirdPartyCookies(view) && cookies.getCookie(view.url).isNullOrEmpty())
             val settings = view.settings
             check(settings.blockNetworkLoads && !settings.allowFileAccess && !settings.allowContentAccess &&
                 !settings.domStorageEnabled && !settings.javaScriptCanOpenWindowsAutomatically &&
                 !settings.supportMultipleWindows() && settings.javaScriptEnabled)
             observations.put(JSONObject().put("document", view.url).put("networkBlocked", settings.blockNetworkLoads)
+                .put("thirdPartyCookies", cookies.acceptThirdPartyCookies(view))
                 .put("file", settings.allowFileAccess).put("content", settings.allowContentAccess)
                 .put("domStorage", settings.domStorageEnabled).put("csp", guest.script.csp)
                 .put("files", JSONObject(guest.script.files.mapValues { hash(it.value) })))
