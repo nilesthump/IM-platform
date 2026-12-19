@@ -1,3 +1,5 @@
+import {DesktopSurface} from './surface.js';
+import {check} from '../../../../shared/plugin-sdk/src/preflight.js';
 import {GroupHttp,GroupFailure} from '../../../../shared/protocol-sdk/src/group/http.js';
 import {start,targets,type MemberRow} from '../../../../shared/protocol-sdk/src/group/wire.js';
 import {errorKey,translate,type Locale,validLocale} from "../../ui/i18n/resources.js";
@@ -16,7 +18,21 @@ export class Workspace {
   private listeners=new Set<()=>void>();private auth:Auth|null=null;private sync:SyncApplication|null=null;private offlineRepository:Repository|null=null;private generation=0;private operation=0;private detach: (()=>void)[]=[];private repository:Repository|null=null;private listRevision=0;private activity=new Map<string,number>();private friendRevision=0;private friendCursor="";private refreshTimer:ReturnType<typeof setInterval>|null=null;
   observe=(fn:()=>void)=>{this.listeners.add(fn);return()=>{this.listeners.delete(fn);};};
   snapshot=()=>this.state;
-  private publish(value:Partial<WorkspaceState>){this.state={...this.state,...value};for(const listener of this.listeners)listener();}
+  chat?:DesktopSurface;
+  private publish(value:Partial<WorkspaceState>){
+    const next={...this.state,...value};
+    if(next.selected!==this.state.selected || next.page!==this.state.page ||
+       (next.connection!=='ready'&&this.state.connection==='ready'))this.chat?.close();
+    this.state=next;
+    for(const listener of this.listeners)listener();
+  }
+  details=async(conversationId:string,messageId:string,signal:AbortSignal)=>{
+    const s=this.state,chat=this.chat;
+    const row=s.messages.find(m=>m[3]==='SENT'&&m[4]===messageId);
+    check(chat&&s.session&&s.page==='Chat'&&s.selected===conversationId&&s.connection==='ready'&&
+      row&&row[5]&&row[2]!==null,'binding');
+    return chat.history({conversationId,messageId,seq:BigInt(row[5]),text:row[2]},signal);
+  };
   private languageRevision=0;
   async start(){const revision=this.languageRevision;const value=await language.load();if(revision===this.languageRevision)this.publish({language:value});await this.updateTray();try{this.publish({appearance:await appearance.load()});}catch(error){this.failure(error);this.publish({error:"Appearance could not be loaded"});}}
   private trayWrites:Promise<void>=Promise.resolve();
@@ -32,6 +48,7 @@ export class Workspace {
   private appearanceWrites:Promise<void>=Promise.resolve();
   preferences(value:Appearance){this.publish({appearance:value,error:null});this.appearanceWrites=this.appearanceWrites.then(async()=>{try{await appearance.save(value);}catch(error){this.failure(error);this.publish({error:"Appearance could not be saved"});}});return this.appearanceWrites;}
   private async stop(preserveGroup=false){if(!preserveGroup){this.groupOperation=undefined;}this.groupScanning=false;this.groupDirty=false;this.generation++;if(this.refreshTimer)clearInterval(this.refreshTimer);this.refreshTimer=null;this.detach.forEach(fn=>fn());this.detach=[];const old=this.sync;this.sync=null;this.offlineRepository=null;this.repository=null;this.friendCursor="";this.friendRevision++;this.listRevision++;this.activity.clear();const failures:unknown[]=[];
+    this.chat?.retire();this.chat=undefined;
     try{this.publish({groups:preserveGroup?this.state.groups:[],groupBusy:false,groupError:"",groupStatus:preserveGroup?(this.groupOperation?"unconfirmed":this.state.groupStatus):"",session:null,offlineAccount:null,profile:null,friendsStatus:'loading',friends:[],results:[],conversations:[],selected:"",messages:[],connection:"offline",sync:"idle",unavailable:[],previews:{}});}catch(error){failures.push(error);}
     try{await old?.close();}catch(error){if(!failures.includes(error))failures.push(error);}
     if(failures.length===1)throw failures[0];if(failures.length>1)throw new AggregateError(failures,"Workspace retirement failed");}
@@ -44,7 +61,9 @@ export class Workspace {
     if(op!==this.operation)return;
     await this.stop(this.state.session?.userId===session.userId);if(op!==this.operation)return;const owner=this.auth,g=this.generation,active=()=>g===this.generation&&op===this.operation,repo=accountRepository(session.userId);await repo.initialize();if(!active())return;
     const send=new SendApplication(repo,session,url=>this.socket(url,()=>{void this.expire();}));
-    this.repository=repo;const sync=new SyncApplication(send,new SyncHttp(this.state.endpoint,session,nativeFetch,undefined,error=>error instanceof NativeTransportFailure || error instanceof DOMException));this.sync=sync;
+    const chat=this.chat=new DesktopSurface(this.state.endpoint,session,()=>{if(active())void this.expire();});
+    this.repository=repo;const sync=new SyncApplication(send,new SyncHttp(this.state.endpoint,session,nativeFetch,undefined,error=>error instanceof NativeTransportFailure || error instanceof DOMException),
+      id=>{if(active())void chat.notify(id);});this.sync=sync;
     const conversations=await repo.conversationIds();if(!active())return;this.publish({session,conversations,error:null});
     this.detach.push(send.observe(s=>{if(active()){this.publish({connection:s.connection,...(s.error?{error:s.error==="storage"?"Local history unavailable":"Protocol error"}:{})});void this.updateList(repo,g);}}));
     this.detach.push(sync.observe(s=>{if(!active())return;this.publish({sync:s.status,unavailable:s.unavailable,...(s.error?{error:"Sync "+s.error}:{})});if(s.error==="authentication")void this.expire();if(s.status==="idle"){void this.updateList(repo,g);void this.refreshFriends(repo,g);void this.refreshGroups();}}));

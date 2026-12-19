@@ -115,4 +115,100 @@ const rows=[A,B].map(id=>({conversationId:C,kind:'GROUP',createdBy:A,createdAt:t
   opening.resolve();await pending;assert.equal(calls,1);assert.equal(app.state.selected,'');assert.deepEqual(app.state.groups,[]);
  }
  console.log('Desktop retired post-confirmation Sync cannot refresh a replacement account PASS');
+
+ // Exercise the Desktop session/IPC boundary with real signed bytes. These
+ // controlled commands do not replace the Windows controller acceptance run.
+ {
+  const {DesktopSurface}=require(path.join(process.argv[2],'desktop/src/application/ui/surface.js'));
+  const {positive}=require('../../../contracts/fixtures/registry/surface-v2.1.json');
+  const session={userId:A,sessionId:R,sessionEpoch:1n,accessToken:'controlled-only'};
+  const app=new Workspace(),chat=app.chat=new DesktopSurface('https://fixture.invalid',session,()=>assert.fail('Unexpected expiry'));
+  const history=require('../../../contracts/fixtures/sync-plugin/history.json').reads.find(v=>v.response?.plugin&&v.response.conversationId!==C).response;
+  const {messageId,conversationId,seq,plugin}=history;
+  app.state={...app.state,session,connection:'ready',selected:conversationId,
+    messages:[[R,B,plugin.fallbackText,'SENT',messageId,String(seq),time]]};
+  let current=positive.find(v=>v.name==='custom').request,allow=true,held,unknown;
+  const calls=[],views=[];
+  global.document=new EventTarget();
+  global.window=Object.assign(new EventTarget(),{__TAURI_INTERNALS__:{
+   transformCallback:()=>1,
+   invoke:async(command,args)=>{
+    calls.push({command,args});
+    if(command!=='native_https'){
+     assert(!JSON.stringify(args).includes(session.accessToken));
+     return;
+    }
+    assert.equal(args.headers.authorization,'Bearer '+session.accessToken);
+    const url=new URL(args.url),requestId=url.searchParams.get('requestId');
+    const reply=body=>[200,{'content-type':'application/json','cache-control':'no-store'},Array.from(Buffer.from(JSON.stringify({...body,requestId})))];
+    if(url.pathname.endsWith('/plugin-history')){
+     assert.equal(args.responseLimit,6*1024*1024);
+     if(unknown)throw unknown;
+     if(held)await held.promise;
+     return reply(history);
+    }
+    const {packageHash,package:pkg}=current;
+    if(url.pathname.endsWith('/presentation')){
+     assert.equal(args.responseLimit,16384);
+     const {pluginId,version}=pkg.manifest;
+     const presentation=allow?{pluginId,version,purpose:'TEST',packageHash,permissions:['ui.conversation_surface']}:null;
+     return reply({conversationId,revision:7,presentation});
+    }
+    assert.equal(args.responseLimit,8388608);
+    return reply({packageHash,package:pkg});
+   }
+  }});
+  global.cancelAnimationFrame=()=>{};
+  global.requestAnimationFrame=()=>1;
+  const signal=new AbortController().signal;
+  await assert.rejects(app.details(C,messageId,signal),{reason:'binding'});
+  await assert.rejects(app.details(conversationId,R,signal),{reason:'binding'});
+  assert.equal(calls.length,0);
+  assert.deepEqual(await app.details(conversationId,messageId,signal),plugin);
+  unknown=new Error('native programming error');
+  await assert.rejects(app.details(conversationId,messageId,signal),e=>e===unknown);
+  unknown=undefined;
+  const detach=chat.attach(conversationId,{},state=>views.push(state));
+  const until=async ready=>{
+   for(let i=0;i<100&&!ready();i++)await new Promise(resolve=>setTimeout(resolve,2));
+   assert(ready());
+  };
+  const commands=command=>calls.filter(c=>c.command===command).map(c=>c.args);
+  try{
+   await until(()=>commands('surface_prepare').length);
+   const first=commands('surface_prepare')[0];
+   await chat.preferDefault(true);
+   assert.equal(views.at(-1).reason,'explicit-default');
+   assert.deepEqual(commands('surface_close'),[{id:first.id}]);
+   first.events.onmessage('ready');
+   assert.equal(commands('surface_load').length,0);
+   await chat.preferDefault(false);
+   const second=commands('surface_prepare')[1];
+   second.events.onmessage('ready');
+   await until(()=>commands('surface_load').length);
+   assert.deepEqual(Object.keys(commands('surface_load')[0]).sort(),['id','images','script','style']);
+   const entry=current.package.payloads.find(p=>p.path===current.package.manifest.rendererEntry);
+   assert.deepEqual(commands('surface_load')[0].script,Array.from(Buffer.from(entry.base64,'base64')));
+   second.events.onmessage('loaded');
+   assert.equal(views.at(-1).reason,'custom');
+   allow=false;
+   await chat.host.refresh();
+   assert.equal(views.at(-1).reason,'no-selection');
+   assert.equal(views.at(-1).revision,7n);
+   assert.equal(commands('surface_close').at(-1).id,second.id);
+   second.events.onmessage('loaded');
+   assert.equal(views.at(-1).reason,'no-selection');
+   allow=true;current=positive.find(v=>v.name==='declarative').request;
+   await chat.notify(C);
+   assert.equal(views.at(-1).reason,'no-selection');
+   await chat.notify(conversationId);
+   assert.equal(views.at(-1).reason,'declarative');
+   held=deferred();
+   const late=app.details(conversationId,messageId,signal);
+   app.page('Friends');held.resolve();
+   await assert.rejects(late,{reason:'cancelled'});
+   assert.equal(app.state.messages[0][2],plugin.fallbackText);
+  }finally{detach();await app.stop();}
+ }
+ console.log('Desktop actual Chat authorization, signed bytes, native cancellation, same-revision revocation and bound history PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});

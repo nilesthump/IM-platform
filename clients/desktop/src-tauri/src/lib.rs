@@ -1,6 +1,8 @@
 pub mod database;
 #[cfg(windows)]
 mod desktop_capabilities;
+#[cfg(windows)]
+mod surface;
 use std::path::PathBuf;
 use tauri::Manager;
 
@@ -32,7 +34,20 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(desktop_capabilities::setup)
         .on_window_event(|window,event|if let tauri::WindowEvent::CloseRequested{api,..}=event {api.prevent_close();window.hide().expect("Window hide failed");})
-        .invoke_handler(tauri::generate_handler![database_transaction,database_query,desktop_capabilities::native_https,desktop_capabilities::credential_read,desktop_capabilities::credential_write,desktop_capabilities::credential_remove,desktop_capabilities::appearance_load,desktop_capabilities::appearance_save,desktop_capabilities::language_load,desktop_capabilities::language_save,desktop_capabilities::tray_text,desktop_capabilities::native_notify,desktop_capabilities::window_control,desktop_capabilities::window_maximized]);
+        .on_page_load(|window,payload| {
+            if matches!(payload.event(),tauri::webview::PageLoadEvent::Started) {
+                window.run_on_main_thread(surface::reset).expect("Reset previous guest");
+            }
+        })
+        .invoke_handler(tauri::generate_handler![database_transaction,database_query,desktop_capabilities::native_https,desktop_capabilities::credential_read,desktop_capabilities::credential_write,desktop_capabilities::credential_remove,desktop_capabilities::appearance_load,desktop_capabilities::appearance_save,desktop_capabilities::language_load,desktop_capabilities::language_save,desktop_capabilities::tray_text,desktop_capabilities::native_notify,desktop_capabilities::window_control,desktop_capabilities::window_maximized,
+            surface::surface_prepare,surface::surface_load,surface::surface_place,surface::surface_close]);
+    #[cfg(windows)]
+    builder.build(tauri::generate_context!()).expect("Tauri startup failed").run(|_,event|{
+        if let tauri::RunEvent::ExitRequested{code,api,..}=event {
+            if surface::exit(code.unwrap_or(0)){api.prevent_exit();}
+        }
+    });
+    #[cfg(not(windows))]
     builder.run(tauri::generate_context!())
         .expect("Tauri startup failed");
 }

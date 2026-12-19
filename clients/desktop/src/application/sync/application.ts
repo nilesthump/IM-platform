@@ -9,7 +9,7 @@ export class SyncApplication {
   private queue:Promise<void>=Promise.resolve();private requested=false;private listeners=new Set<(s:SyncState)=>void>();
   private detach:()=>void;private detachDelivery:()=>void;private wasReady=false;private poll:ReturnType<typeof setInterval>;
   private current:SyncState={status:"idle",error:null,unavailable:[]};
-  constructor(readonly send:SendApplication,private http:SyncHttp) {
+  constructor(readonly send:SendApplication,private http:SyncHttp,private onGroupChange?:(id:string)=>void) {
     if(!http.matchesSession(s=>send.matchesSession(s))) throw new SyncFailure("authentication");
     this.detachDelivery=send.observeDelivery(()=>{if(send.state.connection==="ready") void this.synchronize().catch(error=>{if(!(error instanceof SyncFailure || error instanceof SendStorageFailure))throw error;});});
     this.detach=send.observe(s=>{
@@ -38,6 +38,8 @@ export class SyncApplication {
         do{
           if(!active())return;const cursor=await this.send.repository.cursor(),page=await this.http.user(cursor,signal);
           if(!active())return;await this.send.mergeUserPage(page,cursor,active);if(!active())return;
+          for(const id of new Set(page.events.filter(e=>e.kind==='plugin.changed'||e.kind==='membership.changed').map(e=>e.subjectId)))
+            this.onGroupChange?.(id);
           if(!page.hasMore)break;
           if(await this.send.repository.cursor()===cursor)throw new SyncFailure("protocol");
         }while(active());
