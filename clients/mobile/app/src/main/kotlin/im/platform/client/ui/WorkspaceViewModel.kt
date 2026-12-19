@@ -7,11 +7,31 @@ import im.platform.client.send.*
 import im.platform.client.send.Wire as SendWire
 import im.platform.client.storage.Repository
 import im.platform.client.sync.*
+import im.platform.client.plugin.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 data class ConversationPreview(val text:String,val time:Long)
+internal data class ChatPanel(
+    val group: String = "", val status: String = "offline", val revision: Long? = null,
+    val selection: Selection? = null, val explicitDefault: Boolean = false,
+    val content: CheckedContent? = null, val guest: GuestLease? = null
+)
+
+// The reader checks this flag off the main thread for every resource. All
+// mutation and view cleanup happens on the main thread, before a new mount.
+internal class GuestLease(val script: CheckedContent.Script) {
+    @Volatile var active = true
+        private set
+    var release: (() -> Unit)? = null
+    fun revoke() {
+        active = false
+        val close = release
+        release = null
+        close?.invoke()
+    }
+}
 data class WorkspaceState(val groupSuccessRevision:Long=0,val groupPending:GroupOperation?=null,val groups:List<MemberRow> = emptyList(),val groupBusy:Boolean=false,val groupStatus:String="",val groupError:String="",val language:String="en",val languageStored:Boolean=true,val appearance:Appearance=Appearance(),val busy:Boolean=false,val error:String?=null,val session:SendSession?=null,val offlineAccount:String?=null,val profile:User?=null,val friendsStatus:String="loading",val friends:List<Friend> = emptyList(),val results:List<User> = emptyList(),val searchComplete:Boolean=false,val conversations:List<String> = emptyList(),val selected:String="",val messages:List<List<String?>> = emptyList(),val connection:String="offline",val sync:String="idle",val unavailable:List<String> = emptyList(),val endpoint:String="https://localhost:8443",val previews:Map<String,ConversationPreview> = emptyMap(),val registered:Boolean=false)
 class WorkspaceViewModel(application:Application):AndroidViewModel(application) {
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
@@ -19,14 +39,189 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
     private var friendRevision=0L;private var friendCursor="";private var repository:Repository?=null;private var listRevision=0L;private val activity=mutableMapOf<String,Long>()
     private var auth:Auth?=null;private var sync:SyncViewModel?=null;private var offlineRepository:Repository?=null;private var generation=0L;private var operation=0L;private var observers:Job?=null;private var refreshTimer:Job?=null
     private val mutable=MutableStateFlow(WorkspaceState());val state:StateFlow<WorkspaceState> = mutable.asStateFlow()
-    private fun publish(change:(WorkspaceState)->WorkspaceState){mutable.value=change(mutable.value)}
+    private fun publish(change:(WorkspaceState)->WorkspaceState){
+        mutable.value=change(mutable.value)
+        reconcileChat()
+    }
+    private val surfaces = mutableMapOf<String, GroupSurface>()
+    private var visible = ""
+    private var host: GroupSurface? = null
+    private var verification: Job? = null
+    private var deadline: Job? = null
+    private var lookup: Job? = null
+    private val currentPanel = MutableStateFlow(ChatPanel())
+    private val currentDetail = MutableStateFlow<Detail?>(null)
+    internal val panel = currentPanel.asStateFlow()
+    internal val detail = currentDetail.asStateFlow()
+
+    internal fun showChat(id: String, session: SendSession?) {
+        if (id != state.value.selected || session !== state.value.session) return
+        visible = id
+        reconcileChat()
+    }
+
+    internal fun hideChat() {
+        visible = ""
+        dismissDetail()
+        stopPanel()
+    }
+
+    private fun retireChat() {
+        hideChat()
+        surfaces.values.forEach { it.retire() }
+        surfaces.clear()
+    }
+
+    private fun online(s: WorkspaceState) = visible.isNotEmpty() && s.selected == visible &&
+        s.session != null && s.session === auth?.session && s.connection == "ready" &&
+        sync?.send?.state?.value?.connection == "ready" && s.sync != "failed" && visible !in s.unavailable
+
+    private fun reconcileChat() {
+        if (visible.isEmpty()) return
+        val s = state.value
+        val live = online(s)
+        val message = detail.value?.message
+        if (message != null && (!live || !isVisible(message))) dismissDetail()
+        val group = live && s.groups.any { it.conversationId == visible && it.user.userId == s.session!!.userId }
+        if (!group) {
+            if (host != null) stopPanel()
+            return
+        }
+        val session = checkNotNull(s.session)
+        val owner = checkNotNull(auth)
+        val target = surfaces.getOrPut(visible) {
+            GroupSurface(session.userId, visible) { actor, path ->
+                check(actor == session.userId)
+                owner.chatRead(session, path)
+            }
+        }
+        if (target !== host) startPanel(target)
+    }
+
+    private fun stopPanel() {
+        val previous = host
+        host = null
+        previous?.pause()
+        verification?.cancel()
+        deadline?.cancel()
+        currentPanel.value.guest?.revoke()
+        currentPanel.value = ChatPanel()
+    }
+
+    internal fun chooseDefault(group: String, enabled: Boolean) {
+        val target = host ?: return
+        if (group != visible || !online(state.value)) return
+        target.chooseDefault(enabled)
+        startPanel(target)
+    }
+
+    private fun failPanel(reason: String) {
+        val target = host ?: return
+        val s = target.state
+        verification?.cancel()
+        deadline?.cancel()
+        target.pause()
+        currentPanel.value.guest?.revoke()
+        currentPanel.value = ChatPanel(visible, reason, s.revision, s.selection, target.localDefault)
+    }
+
+    internal fun guestResult(guest: GuestLease, failure: String?) {
+        if (guest !== panel.value.guest || !guest.active) return
+        if (!online(state.value)) { stopPanel(); return }
+        if (failure != null) { failPanel(failure); return }
+        deadline?.cancel()
+        currentPanel.value = panel.value.copy(status = "custom")
+    }
+
+    private fun startPanel(target: GroupSurface) {
+        stopPanel()
+        host = target
+        currentPanel.value = ChatPanel(visible, "checking", target.state.revision, explicitDefault = target.localDefault)
+        verification = scope.launch {
+            while (isActive) {
+                deadline = scope.launch { delay(15000); failPanel("timeout") }
+                try {
+                    if (target.revalidate()) {
+                        deadline?.cancel()
+                    } else {
+                        val prior = panel.value
+                        if (prior.content != null) {
+                            prior.guest?.revoke()
+                            currentPanel.value = ChatPanel(visible, "checking", target.state.revision)
+                        }
+                        target.refresh()
+                        ensureActive()
+                        if (!online(state.value)) { stopPanel(); return@launch }
+                        val checked = target.state
+                        val script = checked.content as? CheckedContent.Script
+                        val status = when {
+                            script != null -> "loading"
+                            checked.content != null -> "declarative"
+                            else -> checked.reason
+                        }
+                        if (script == null) deadline?.cancel()
+                        currentPanel.value = ChatPanel(visible, status, checked.revision, checked.selection,
+                            target.localDefault, checked.content, script?.let(::GuestLease))
+                        if (script != null) panel.first { it.status != "loading" }
+                    }
+                } catch (error: Rejected) {
+                    // A failed repeat authorization cannot keep the previous view.
+                    if (isActive) failPanel(error.reason)
+                    return@launch
+                } catch (error: ApiFailure) {
+                    if (isActive) {
+                        failPanel(error.kind)
+                        if (error.kind == "session_expired" && state.value.session === auth?.session) expire()
+                    }
+                    return@launch
+                }
+                delay(10000)
+            }
+        }
+    }
+
+    private fun isVisible(row: VisibleMessage): Boolean = row.conversation == visible &&
+        state.value.messages.any { it[3] == "SENT" && it[4] == row.id && it[5] == row.seq.toString() && it[2] == row.text }
+
+    internal fun dismissDetail() {
+        lookup?.cancel()
+        currentDetail.value = null
+    }
+
+    internal fun inspect(session: SendSession, row: VisibleMessage) {
+        val owner = auth ?: return
+        if (session !== state.value.session || !online(state.value) || !isVisible(row)) return
+        dismissDetail()
+        currentDetail.value = Detail(row, "loading")
+        lookup = scope.launch {
+            try {
+                val ref = withContext(Dispatchers.Default) {
+                    readHistory(row) { owner.chatRead(session, it) }
+                }
+                ensureActive()
+                if (session !== state.value.session || !online(state.value) || !isVisible(row)) {
+                    dismissDetail()
+                    return@launch
+                }
+                currentDetail.value = Detail(row, if (ref == null) "text" else "plugin", ref)
+            } catch (error: Rejected) {
+                // Keep the committed TEXT and report the failed read separately.
+                if (isActive) currentDetail.value = Detail(row, error.reason)
+            } catch (error: ApiFailure) {
+                if (isActive) {
+                    currentDetail.value = Detail(row, error.kind)
+                    if (error.kind == "session_expired" && session === auth?.session) expire()
+                }
+            }
+        }
+    }
     private var languageRevision=0L
     init{val revision=languageRevision;scope.launch{val language=withContext(Dispatchers.IO){preferences.loadLanguage()};if(revision==languageRevision)publish{it.copy(language=language)};try{val value=withContext(Dispatchers.IO){preferences.loadAppearance()};publish{it.copy(appearance=value)}}catch(e:Exception){fail(e);publish{it.copy(error="error.appearanceLoad")}}}}
     private val languageWrites=Mutex()
     fun language(value:String){if(!im.platform.client.ui.i18n.validLocale(value))return;val revision=++languageRevision;publish{it.copy(language=value,languageStored=true)};scope.launch{languageWrites.withLock{try{withContext(Dispatchers.IO){preferences.saveLanguage(value)};publish{if(revision==languageRevision)it.copy(languageStored=true)else it}}catch(e:Exception){fail(e);publish{if(revision==languageRevision)it.copy(languageStored=false)else it}}}}}
     private val appearanceWrites=Mutex()
     fun appearance(value:Appearance){publish{it.copy(appearance=value,error=null)};scope.launch{appearanceWrites.withLock{try{withContext(Dispatchers.IO){preferences.saveAppearance(value)}}catch(e:Exception){fail(e);publish{it.copy(error="Appearance could not be saved")}}}}}
-    private suspend fun stop(preserveGroup:Boolean=false){if(!preserveGroup)groupOperation=null;groupScanning=false;groupDirty=false;generation++;listRevision++;repository=null;friendCursor="";friendRevision++;activity.clear();refreshTimer?.cancel();refreshTimer=null;observers?.cancel();observers=null;val old=sync;sync=null;val offline=offlineRepository;offlineRepository=null;publish{WorkspaceState(groupSuccessRevision=if(preserveGroup)it.groupSuccessRevision else 0,groupPending=if(preserveGroup)groupOperation else null,groups=if(preserveGroup)it.groups else emptyList(),groupStatus=if(preserveGroup&&groupOperation!=null)"unconfirmed" else "",language=it.language,languageStored=it.languageStored,appearance=it.appearance,endpoint=it.endpoint,busy=it.busy)};withContext(Dispatchers.IO){old?.dispose();offline?.close()}}
+    private suspend fun stop(preserveGroup:Boolean=false){retireChat();if(!preserveGroup)groupOperation=null;groupScanning=false;groupDirty=false;generation++;listRevision++;repository=null;friendCursor="";friendRevision++;activity.clear();refreshTimer?.cancel();refreshTimer=null;observers?.cancel();observers=null;val old=sync;sync=null;val offline=offlineRepository;offlineRepository=null;publish{WorkspaceState(groupSuccessRevision=if(preserveGroup)it.groupSuccessRevision else 0,groupPending=if(preserveGroup)groupOperation else null,groups=if(preserveGroup)it.groups else emptyList(),groupStatus=if(preserveGroup&&groupOperation!=null)"unconfirmed" else "",language=it.language,languageStored=it.languageStored,appearance=it.appearance,endpoint=it.endpoint,busy=it.busy)};withContext(Dispatchers.IO){old?.dispose();offline?.close()}}
     private fun fail(e:Exception,active:Boolean=true){if(e !is ApiFailure && e !is SyncFailure && e !is WireFailure && e !is SendStorageFailure && e !is java.io.IOException && e !is java.security.GeneralSecurityException)throw e;if(!active)return;publish{it.copy(error=if(e is ApiFailure)e.message else "Operation unavailable")};if(e is ApiFailure&&e.kind=="session_expired")expire()}
     private fun accountRepository(account:String):Repository {
         // Preserve the existing initialization failure projection at its actual
@@ -43,7 +238,11 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
             val frame=try{SendWire.decode(raw)}catch(_:WireFailure){null}
             if(frame?.type=="session.revoked" || frame?.type=="auth.ack" && frame.payload["status"]=="rejected")scope.launch{if(g==generation)expire()}else message(raw)
         },end)},ownsRepository=true)
-        repository=repo;val owner=SyncViewModel(send,repo,SyncHttps(state.value.endpoint,session));sync=owner
+        repository=repo;val owner=SyncViewModel(send,repo,SyncHttps(state.value.endpoint,session)) { group ->
+            scope.launch {
+                if (g == generation && visible == group && online(state.value)) host?.let(::startPanel)
+            }
+        };sync=owner
         val ids=withContext(Dispatchers.IO){repositoryRead {repo.conversationIds()}};if(g!=generation || op!=operation)return;publish{it.copy(session=session,conversations=ids,selected="",error=null)}
         observers=scope.launch {
             launch{send.state.collect{s->if(g==generation){publish{it.copy(connection=s.connection,error=s.error?:it.error)};updateList(repo,g)}}}
@@ -85,12 +284,12 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
     }finally{if(op==operation)publish{it.copy(busy=false)}}}}
     fun expire(){val op=++operation;val owner=auth;auth=null;scope.launch{stop();try{withContext(Dispatchers.IO){owner?.clear()};if(op==operation)publish{it.copy(busy=false,error="Session expired. Sign in again.")}}catch(e:Exception){fail(e,op==operation);if(op==operation)publish{it.copy(busy=false,error="error.cleanup")}}}}
     fun logout(){val op=++operation;scope.launch{publish{it.copy(busy=true)};val owner=auth;auth=null;val remote=async(Dispatchers.IO){try{owner?.logout();null}catch(e:CancellationException){throw e}catch(e:Exception){e}};stop();try{remote.await()?.let{throw it};if(op==operation)publish{it.copy(error=null)}}catch(e:Exception){fail(e,op==operation)}finally{if(op==operation)publish{it.copy(busy=false)}}}}
-    fun closeConversation(){publish{it.copy(selected="",messages=emptyList())}}
-    fun open(id:String){val owner=sync;val offline=offlineRepository;val g=generation;publish{it.copy(selected=id,messages=emptyList(),error=null)};scope.launch{try{if(offline!=null){val messages=withContext(Dispatchers.IO){repositoryRead {offline.messages(id)}};if(g==generation&&state.value.selected==id)publish{it.copy(messages=messages)}}else owner?.openConversation(id)}catch(e:Exception){fail(e,g==generation);if(g==generation)publish{it.copy(error="Sync unavailable; showing local history")}}}}
+    fun closeConversation(){hideChat();publish{it.copy(selected="",messages=emptyList())}}
+    fun open(id:String){if(id!=visible)hideChat();val owner=sync;val offline=offlineRepository;val g=generation;publish{it.copy(selected=id,messages=emptyList(),error=null)};scope.launch{try{if(offline!=null){val messages=withContext(Dispatchers.IO){repositoryRead {offline.messages(id)}};if(g==generation&&state.value.selected==id)publish{it.copy(messages=messages)}}else owner?.openConversation(id)}catch(e:Exception){fail(e,g==generation);if(g==generation)publish{it.copy(error="Sync unavailable; showing local history")}}}}
     fun send(text:String){val owner=sync?:return;val c=state.value.selected;val g=generation;scope.launch{try{withContext(Dispatchers.IO){owner.send.send(c,text)};if(g==generation){activity[c]=System.currentTimeMillis();repository?.let{updateList(it,g)}}}catch(e:Exception){fail(e,g==generation);if(g==generation)publish{it.copy(error="Message could not be saved")}}}}
     fun retry(id:String){val owner=sync?:return;val c=state.value.selected;val g=generation;scope.launch{try{withContext(Dispatchers.IO){owner.send.retry(c,id)}}catch(e:Exception){fail(e,g==generation);if(g==generation)publish{it.copy(error="Retry unavailable")}}}}
-    fun disconnect(){scope.launch{sync?.send?.disconnect()}}
-    fun reconnect(){val owner=sync?:return;val g=generation;scope.launch{try{owner.send.connect(state.value.endpoint.replaceFirst("https:","wss:")+"/v1/ws");owner.synchronize()}catch(e:Exception){fail(e,g==generation);if(g==generation)publish{it.copy(error="Connection unavailable")}}}}
+    fun disconnect(){stopPanel();dismissDetail();scope.launch{sync?.send?.disconnect()}}
+    fun reconnect(){val owner=sync?:return;stopPanel();dismissDetail();val g=generation;scope.launch{try{owner.send.connect(state.value.endpoint.replaceFirst("https:","wss:")+"/v1/ws");owner.synchronize()}catch(e:Exception){fail(e,g==generation);if(g==generation)publish{it.copy(error="Connection unavailable")}}}}
     fun search(query:String){val owner=auth?:return;val g=generation;publish{it.copy(busy=true,results=emptyList(),searchComplete=false,error=null)};scope.launch{try{val results=owner.search(query);if(g==generation)publish{it.copy(results=results,searchComplete=true)}}catch(e:Exception){fail(e,g==generation)}finally{if(g==generation)publish{it.copy(busy=false)}}}}
     fun add(id:String){val owner=auth?:return;val g=generation;publish{it.copy(busy=true,error=null)};scope.launch{var revision:Long?=null;try{val c=owner.add(id);if(g!=generation||owner!==auth)return@launch;revision=++friendRevision;publish{it.copy(friendsStatus="loading")};val friends=owner.friends();if(g==generation&&owner===auth){if(revision==friendRevision)publish{it.copy(friends=friends,friendsStatus="ready",conversations=(it.conversations+c).distinct())};open(c)}}catch(e:Exception){if(revision!=null&&g==generation&&owner===auth&&revision==friendRevision)publish{it.copy(friendsStatus="error")};fail(e,g==generation)}finally{if(g==generation)publish{it.copy(busy=false)}}}}
     private var groupOperation:GroupOperation?=null
@@ -108,5 +307,5 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
         }}catch(e:CancellationException){throw e}catch(e:Exception){fail(e,g==generation);if(g==generation)publish{it.copy(groupError=if(e is ApiFailure)e.kind else "protocol")}}
         finally{if(g==generation)groupScanning=false}
     }
-    override fun onCleared(){generation++;observers?.cancel();refreshTimer?.cancel();val owner=sync;val offline=offlineRepository;sync=null;offlineRepository=null;scope.launch{try{withContext(Dispatchers.IO){owner?.dispose();offline?.close()}}finally{scope.cancel()}}}
+    override fun onCleared(){retireChat();generation++;observers?.cancel();refreshTimer?.cancel();val owner=sync;val offline=offlineRepository;sync=null;offlineRepository=null;scope.launch{try{withContext(Dispatchers.IO){owner?.dispose();offline?.close()}}finally{scope.cancel()}}}
 }

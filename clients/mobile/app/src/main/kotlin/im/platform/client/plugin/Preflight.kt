@@ -16,11 +16,11 @@ import java.security.spec.InvalidKeySpecException
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
-// No renderer bytes, callable actions or HTML leave this boundary.
+// Only the isolated WebView adapter consumes a verified script inventory.
 internal sealed interface CheckedContent {
     data class Text(val text: String, val tone: String?) : CheckedContent
     data class Stack(val direction: String, val gap: String, val children: List<Text>) : CheckedContent
-    data object ScriptChecked : CheckedContent
+    class Script(val csp: String, val files: Map<String, ByteArray>) : CheckedContent
 }
 
 internal class Rejected(val reason: String, cause: Throwable? = null) : Exception(reason, cause)
@@ -42,10 +42,10 @@ private fun utf8(bytes: ByteArray): String = try {
     throw Rejected("utf8", e)
 }
 
-internal fun json(bytes: ByteArray): Any {
-    ensure(bytes.size <= 8388608, "body size")
+internal fun json(bytes: ByteArray, history: Boolean = false): Any {
+    ensure(bytes.size <= (if (history) 6291456 else 8388608), "body size")
     return try {
-        Wire.parseSurface(utf8(bytes))
+        if (history) Wire.parseHistory(utf8(bytes)) else Wire.parseSurface(utf8(bytes))
     } catch (e: WireFailure) {
         throw Rejected("json", e)
     }
@@ -163,6 +163,7 @@ private fun inventory(pkg: Map<*, *>, entry: String, script: Boolean): CheckedCo
     var prior = ""
     var total = 0
     var content: CheckedContent? = null
+    val resources = mutableMapOf<String, ByteArray>()
     for (i in files.indices) {
         val file = fields(files[i], "path", "role", "sha256")
         val payload = fields(payloads[i], "path", "base64")
@@ -177,19 +178,24 @@ private fun inventory(pkg: Map<*, *>, entry: String, script: Boolean): CheckedCo
         ensure(file["sha256"] == hash(bytes), "file hash")
         if (path.endsWith(".bmp")) {
             bitmap(bytes)
+            if (script) resources[path] = bytes
             continue
         }
         val text = utf8(bytes)
         ensure(text.none { it == '\u007f' || it < ' ' && it !in "\t\n\r" }, "text content")
         when (path) {
-            "ui/render.css" -> ensure(css.matches(text), "css")
+            "ui/render.css" -> {
+                ensure(css.matches(text), "css")
+                resources[path] = bytes
+            }
             "ui/view.json" -> content = view(json(bytes))
             "ui/render.bundle.js" -> {
                 ensure(text.any { !it.isWhitespace() && it != '\ufeff' }, "renderer")
-                content = CheckedContent.ScriptChecked
+                resources[path] = bytes
             }
         }
     }
+    if (script && entry in resources) return CheckedContent.Script(CSP, resources)
     return content ?: throw Rejected("entry")
 }
 

@@ -23,7 +23,7 @@ import androidx.navigation.compose.*
 
 import im.platform.client.ui.*
 import im.platform.client.ui.i18n.*
-@Composable fun Shell(state:WorkspaceState,createGroup:(List<String>,String?)->Unit,retryGroup:()->Unit,language:(String)->Unit,closeConversation:()->Unit,open:(String)->Unit,reconnect:()->Unit,login:(String,String,String)->Unit,register:(String,String,String)->Unit,restore:(String)->Unit,send:(String)->Unit,retry:(String)->Unit,search:(String)->Unit,add:(String)->Unit,appearance:(Appearance)->Unit,refresh:()->Unit,disconnect:()->Unit,logout:()->Unit) {
+@Composable fun Shell(state:WorkspaceState,vm:WorkspaceViewModel,createGroup:(List<String>,String?)->Unit,retryGroup:()->Unit,language:(String)->Unit,closeConversation:()->Unit,open:(String)->Unit,reconnect:()->Unit,login:(String,String,String)->Unit,register:(String,String,String)->Unit,restore:(String)->Unit,send:(String)->Unit,retry:(String)->Unit,search:(String)->Unit,add:(String)->Unit,appearance:(Appearance)->Unit,refresh:()->Unit,disconnect:()->Unit,logout:()->Unit) {
     var draft by remember(state.session?.userId,state.offlineAccount){mutableStateOf("")}
     val t=useText()
     val groupOwner=state.session?.userId?:state.offlineAccount?:state.groupPending?.account
@@ -68,7 +68,7 @@ import im.platform.client.ui.i18n.*
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=if(page=="Chat"&&!inConversation)0.dp else 16.dp)) {
                 state.error?.let{Surface(color=scheme.errorContainer,shape=RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth().padding(bottom=12.dp)){Column(Modifier.padding(12.dp)){Text(displayText(LocalLanguage.current,it),color=scheme.onErrorContainer);if(state.session!=null || state.offlineAccount!=null)TextButton(onClick=reconnect,enabled=state.session!=null){Text(t("auth.reconnect"))}}}}
                 NavHost(navController=nav,startDestination="Chat",modifier=Modifier.weight(1f)) {
-                    composable("Chat"){if(state.session==null && state.offlineAccount==null)Login(state,login,register,restore)else Chat(state,open,reconnect,retry,send,draft,{draft=it})}
+                    composable("Chat"){if(state.session==null && state.offlineAccount==null)Login(state,login,register,restore)else Chat(state,vm,open,reconnect,retry,send,draft,{draft=it})}
                     composable("Friends"){if(state.session==null && state.offlineAccount==null)Login(state,login,register,restore)else Friends(state,add,search){id->open(id);nav.navigate("Chat"){launchSingleTop=true}}}
                     composable("AI"){Future("✧",t("ai.title"),t("ai.description"),t("ai.detail"),prefs)}
                     composable("Plugin"){Future("⊞",t("plugin.workspace"),t("plugin.unavailable"),t("plugin.detail"),prefs)}

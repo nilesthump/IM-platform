@@ -23,18 +23,24 @@ import androidx.navigation.compose.*
 
 import im.platform.client.ui.*
 import im.platform.client.ui.i18n.*
-@Composable fun Chat(state:WorkspaceState,open:(String)->Unit,reconnect:()->Unit,retry:(String)->Unit,send:(String)->Unit,draft:String,setDraft:(String)->Unit) {
+@Composable fun Chat(state:WorkspaceState,vm:WorkspaceViewModel,open:(String)->Unit,reconnect:()->Unit,retry:(String)->Unit,send:(String)->Unit,draft:String,setDraft:(String)->Unit) {
     val t=useText()
 
     if(state.selected.isEmpty()){
         ConversationList(state,open);return
     }
+    androidx.lifecycle.compose.LifecycleResumeEffect(state.selected, state.session) {
+        vm.showChat(state.selected, state.session)
+        onPauseOrDispose { vm.hideChat() }
+    }
     val selected=state.friends.find{it.directConversationId==state.selected};val spacing=(10*state.appearance.density).dp
+    val group = state.groups.any { it.conversationId == state.selected }
     Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(spacing)){
-        if(state.conversations.isEmpty()){Panel(Modifier.fillMaxWidth(),state.appearance){Text(t("chat.next"),style=MaterialTheme.typography.titleLarge);Text(t("chat.addHint"))}}else {
+        if(state.conversations.isEmpty()){Panel(Modifier.fillMaxWidth(),state.appearance){Text(t("chat.next"),style=MaterialTheme.typography.titleLarge);Text(t("chat.addHint"))}}else if (!group || state.connection != "ready" || state.sync == "failed") {
             Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(selected?.user?.displayName?:t("chat.conversation"),style=MaterialTheme.typography.titleMedium);Text(if(state.connection=="ready")t("sync.automatic")else t("sync.offline"),style=MaterialTheme.typography.bodyMedium)};TextButton(onClick=reconnect,enabled=state.session!=null){Text(t("auth.reconnect"))}}
         }
-        Messages(state,spacing,retry,Modifier.weight(1f))
+        if (group) GroupPanel(state, vm)
+        Messages(state,vm,spacing,retry,Modifier.weight(1f))
         Composer(state,draft,setDraft,send){setDraft("")};Spacer(Modifier.height(5.dp))
     }
 }

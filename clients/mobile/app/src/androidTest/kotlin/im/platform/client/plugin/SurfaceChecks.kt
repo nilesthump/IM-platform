@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.Bundle
 import im.platform.client.send.Wire
 import im.platform.client.send.WireFailure
+import im.platform.client.ui.GuestLease
+import im.platform.client.ui.components.LocalResources
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import java.security.KeyFactory
@@ -56,6 +58,36 @@ internal fun checkSurfaces(context: Context): String = runBlocking {
         true
     }
     check(wssRejectedNull)
+    try {
+        Wire.parseSurface(Long.MAX_VALUE.toString())
+        error("Snapshot accepted an oversized revision")
+    } catch (_: WireFailure) {
+        // Only history admits sequences up to Long.MAX_VALUE.
+    }
+    val row = VisibleMessage(conversation, "50000000-0000-4000-8000-000000000001", Long.MAX_VALUE, "fallback")
+    suspend fun history(change: (JSONObject) -> Unit) = readHistory(row) { path ->
+        check(path.startsWith("/v1/conversations/$conversation/messages/${row.id}/plugin-history?requestId="))
+        val data = JSONObject().put("conversationId", conversation).put("messageId", row.id)
+            .put("requestId", path.substringAfter("?requestId=")).put("seq", row.seq)
+            .put("plugin", JSONObject().put("pluginId", "legacy").put("pluginVersion", "v0")
+                .put("rendererRef", "opaque value").put("fallbackText", row.text))
+        change(data)
+        SurfaceReply(200, data.toString().encodeToByteArray())
+    }
+    check(history {} == PluginReference("legacy", "v0", "opaque value"))
+    check(history { it.put("plugin", JSONObject.NULL) } == null)
+    suspend fun mismatch(reason: String, change: (JSONObject) -> Unit) {
+        try {
+            history(change)
+            error("Accepted an unrelated history response")
+        } catch (e: Rejected) { check(e.reason == reason) }
+    }
+    for (field in listOf("requestId", "conversationId", "messageId")) {
+        mismatch("history identity") { it.put(field, account) }
+    }
+    mismatch("history identity") { it.put("seq", Long.MAX_VALUE - 1) }
+    mismatch("history reference") { it.getJSONObject("plugin").put("fallbackText", "other") }
+    mismatch("history reference") { it.getJSONObject("plugin").put("rendererRef", "") }
     var projection: Any = JSONObject.NULL
     var revision = 0L
     var artifact = declarative
@@ -171,7 +203,35 @@ internal fun checkSurfaces(context: Context): String = runBlocking {
     badResource("renderer", 2, "   ")
     mutate = { it }
     expect(outcome)
-    if (supported) check(surface.state.content == CheckedContent.ScriptChecked)
+    if (supported) {
+        val script = surface.state.content as CheckedContent.Script
+        check(script.files.keys == setOf("ui/render.bundle.js", "ui/render.css", "ui/assets/icon.bmp"))
+        val lease = GuestLease(script)
+        val resources = LocalResources(lease)
+        val origin = resources.origin
+        val entry = "$origin/ui/render.bundle.js"
+        check(resources.read("GET", "$origin/", true).responseHeaders["Content-Security-Policy"] == script.csp)
+        check(resources.read("GET", "https://other.invalid/ui/render.bundle.js", false).statusCode == 403)
+        check(resources.read("GET", entry, true).statusCode == 403)
+        check(resources.read("POST", entry, false).statusCode == 403)
+        check(resources.read("GET", "$entry?extra=1", false).statusCode == 403)
+        check(resources.read("GET", "$origin/ui/assets/title.txt", false).statusCode == 403)
+        check(resources.read("GET", entry, false).statusCode == 200)
+        check(resources.read("GET", entry, false).statusCode == 403)
+        lease.revoke()
+        check(resources.read("GET", "$origin/ui/render.css", false).statusCode == 403)
+        val payloads = custom.getJSONObject("package").getJSONArray("payloads")
+        for (i in 0 until payloads.length()) {
+            val file = payloads.getJSONObject(i)
+            val path = file.getString("path")
+            if (path in script.files) check(script.files.getValue(path).contentEquals(Base64.getDecoder().decode(file.getString("base64"))))
+        }
+        check(surface.revalidate())
+        val selection = projection
+        projection = JSONObject.NULL
+        check(!surface.revalidate() && surface.state.content == null && surface.state.revision == revision)
+        projection = selection
+    }
     val defect = IllegalStateException("test transport defect")
     mutate = { throw defect }
     try {
