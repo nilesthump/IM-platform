@@ -45,6 +45,41 @@ python -Xutf8 -B "$G/desktop/driver/desktop_capture.py" "$Q/build" "$Q/windows"
 
 自定义测试包改用单独登记的 Android 1.2.1，明确断言 localStorage 缺失、sessionStorage 为空。脚本摘要为 `18c2c757242044cd36e25f5338c837584a2a71d266d226516cc4255b4c51f405`，包摘要为 `b5945613fdad26c3fcb7d9992efaacc782a038ff3e10b37e0b5d0f8c7e8abd94`。仍走相同签名与验签、资源复核和授权流程。复核桌面源提交与当前默认夹具生成的全部三包输出逐字节相同，SHA-256 为 `937c4324ea808b0a80eb7781130a94fac8293370203f1e5e2fdc90f55acbaefe`。Android 的声明式包、拒绝样包、CSS 和 BMP 与另一组一致。前两端测试运行时使用的是相同语义的默认夹具路径，其旧驱动源码保留于提交 `8a8c56f34e2d951693970f8def1d4460b84541a2`。
 
-第 07、08 次已能完成自定义显示与同修订撤权，但主动断线时进程崩溃。第 08 次记录的 NetworkOnMainThreadException 定位到关闭 TLS 套接字。
+第 07、08 次已能完成自定义显示与同修订撤权，但主动断线时进程崩溃。第 08 次记录的 NetworkOnMainThreadException 定位到关闭 TLS 套接字。断开和重连在主线程先释放呈现，再由 IO 调度器操作套接字。第 09 至 12 次虽完成 15 帧仪器流程，但 Android 系统进程稳定性检查未通过。第 11 次起，已识别的群聊使用现有本地化短标题 Group，修正大字号的词中断行。第 12 次仪器结束时系统进程仍稳定，随后系统崩溃栈指向 TaskSnapshotConvertUtil.copySWBitmap 和 SnapshotPersistQueue.writeBuffer。第 13 次仅在测试 Activity 调用 [setRecentsScreenshotEnabled(false)](https://developer.android.com/reference/android/app/Activity#setRecentsScreenshotEnabled(boolean)) 禁用最近任务缩略图，保留原始 UI 截图和完整稳定性断言。产品 APK 与第 11 次相同。
 
-断开与重连在主线程先撤销视图，套接字操作在 IO 调度器执行。第 09、10 次仪器通过但系统进程标识变化，未计作稳定运行，保留旧图及日志。待最终独立审批。
+最终运行源为 `55937b58560f01718899fff048a549e0b42dcf7b`，构建命令与执行步骤如下。使用 `tests/clients/gui/native.py` 所列工具链，Android SDK 中已安装 `system-images;android-37.0;google_apis_playstore_ps16k;x86_64`。驱动使用独立的 adb 5189 与 emulator-5596，必须未占用。运行中等待系统服务及证书生效，校验两个 APK 的安装字节与 TLS 信任恢复。
+
+```powershell
+python -Xutf8 -B tests/clients/gui/native.py gradle '-PimSendInstrumentation=im.platform.client.plugin.SurfaceRuntimeInstrumentation' assembleDebug assembleDebugAndroidTest
+python -Xutf8 -B "$G/mobile/driver/mobile_capture_cause.py" clients/mobile/app/build/outputs/apk "$Q/mobile"
+```
+
+第 13 次在 API 37、480 × 800、213 dpi、WebView 145.0.7632.218 的模拟器上验证。安装前已有两条 SurfaceFlinger 启动崩溃记录，系统稳定后开始测试。安装前、仪器前后和收尾时 PID 均为 2691 和 2773，安装后无新增崩溃。5 个自定义显示记录包含来源、阻断网络、第三方 Cookie、DOM 存储、文件及内容访问设置、CSP 与原始资源摘要。APK 为 `eb75c8bbf32f76e2a126e86cb1594b7dfe6aee18007e6cab8a78c29a0e6fe530`，仪器包为 `a1bb090b92e85b57e2b775da3c31e7d58155851b267d0aba3e2ec8273e1e0b87`。见[运行回执](mobile/55937b58560f01718899fff048a549e0b42dcf7b/verified.json)、[逐图清单](mobile/55937b58560f01718899fff048a549e0b42dcf7b/captures/manifest.json)、[仪器输出](mobile/55937b58560f01718899fff048a549e0b42dcf7b/instrumentation.txt)和[独立审批](mobile/55937b58560f01718899fff048a549e0b42dcf7b/architect.json)。
+
+## 本地核验
+
+以下结果仅覆盖实际执行的本地范围。首次双端回归因 PATH 缺少 wat2wasm 在 Wasm 样包编译阶段失败。加入既有测试 WABT 目录后完整重跑，Go、Java 使用相同 Web 制品，授权、失权、旧消息同步、独立站点、WSS、故障注入和跨实现 16 版本恢复通过。ADR-0004 已延期的新增好友授权拒绝不计为通过。首次 Web 客户端源码扫描包含编译目录而失败，在核实产物归属并归档后重跑。不得将本地运行或 Recorder 结果视为受保护分支接受。
+
+以下表格中 Chat 为 `R-UI-CHAT-1219`，Android 为 `R-UI-CHAT-ANDROIDFIX-1219`，数字为命令开始事件。`$D` 是本机运行目录 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/chat`。442 在 PATH 追加既有 `$env:TEMP/im-s4-intake-1211-current-01/wabt/node_modules/.bin`。578 使用工作树归档的 Desktop node_modules 作为 NODE_PATH 并将 I18N_OUTPUT_DIR 指向外部目录。群契约测试 42 项通过。全库架构扫描零违规，104 项架构测试中 Windows 按平台跳过 POSIX 符号链接用例，实际执行 Windows 目录联接用例。默认 Gradle 入口与指定测试入口均构建通过，设备实测使用后者。截图审批以各平台对应文件中的源提交、证据和限制为准。Control Acceptance 必须在干净提交上执行。
+
+| 运行与事件 | 命令 | 毫秒 | 退出码 |
+| --- | --- | ---: | ---: |
+| Chat 126 | `python -Xutf8 -B $D/surface_tls.py $D/web-03 --mode full` | 91297 | 0 |
+| Chat 310 | `python -Xutf8 -B $D/package_desktop.py $D/desktop-build-03` | 58015 | 0 |
+| Chat 369 | `python -Xutf8 -B $D/desktop_capture.py $D/desktop-build-03 $D/desktop-10` | 151375 | 0 |
+| Chat 387 | `python -Xutf8 -B tools/verify_sync_transport.py` | 203 | 0 |
+| Chat 389 | `python -Xutf8 -B contracts/websocket/verify.py` | 94 | 0 |
+| Chat 391 | `python -Xutf8 -B tools/verify_frozen_architecture.py` | 140 | 0 |
+| Chat 393 | `node contracts/plugin-api/verify-registry.mjs` | 188 | 0 |
+| Chat 395 | `python -Xutf8 -B contracts/http/verify-group.py` | 390 | 0 |
+| Chat 397 | `python -Xutf8 -B -m unittest discover -s tests/contract/group` | 63172 | 0 |
+| Chat 442 | `python -Xutf8 -B tests/e2e/parity.py` | 727953 | 0 |
+| Chat 526 | `python -Xutf8 -B tests/clients/gui/native.py rust check --offline` | 7172 | 0 |
+| Chat 560 | `python -Xutf8 -B tests/clients/gui/native.py gradle assembleDebug assembleDebugAndroidTest` | 44375 | 0 |
+| Chat 566 | `python -Xutf8 -B tests/clients/group/verify.py` | 5031 | 0 |
+| Chat 568 | `python -Xutf8 -B tests/clients/web/verify.py` | 14078 | 0 |
+| Chat 570 | `python -Xutf8 -B ci/check_architecture.py --scope all --json` | 1563 | 0 |
+| Chat 572 | `python -Xutf8 -B -m unittest discover -s tests/architecture` | 22375 | 0 |
+| Chat 578 | `node tests/clients/i18n/verify.mjs` | 687 | 0 |
+| Android 314 | `python -Xutf8 -B tests/clients/gui/native.py gradle -PimSendInstrumentation=im.platform.client.plugin.SurfaceRuntimeInstrumentation assembleDebug assembleDebugAndroidTest` | 19094 | 0 |
+| Android 320 | `python -Xutf8 -B $D/mobile_capture_cause.py clients/mobile/app/build/outputs/apk $D/mobile-13` | 258968 | 0 |

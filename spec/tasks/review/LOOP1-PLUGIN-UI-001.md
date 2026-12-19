@@ -1,7 +1,7 @@
 ---
 task_id: LOOP1-PLUGIN-UI-001
 title: 三端插件 UI 宿主与受限群会话呈现
-status: active
+status: review
 owner: /root
 stage: S4
 gate: S4
@@ -196,10 +196,12 @@ Android 的 `send/Wire.kt` 只为历史详情提供有界、严格且可达 Long
 
 # Handoff
 
-分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。PR132 候选 `a51a72e971f06244f040b6b0ac404e15733b7e21` 经 /root/reads_regular4 与 /root/reads_error2 独立双审通过。托管 push 第 2 次、PR 第 1 次及实际 main 第 2 次各 10 项作业、102 步骤均成功，主目录安全同步到 `7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c`，原 782 个本地路径与索引保留。前两次常规及第三次专项审查的失败、修复和复测见双端实测。首轮 push Wasm 事件超时与实际 main 首轮 Java 网关打包失败均保留，根因未明。协调者运行 R-UI-DELIVERY-1219 因一项只读命令结束事件缺失记为 FAIL，复查命令成功，588 个事件结构验证通过。三端仍待最终验收，任务 active，S4 OPEN。/root 协调整合并分配唯一写权。主目录原有未提交工作归原所有者。
+分支 `task/LOOP1-PLUGIN-UI-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。PR132 候选 `a51a72e971f06244f040b6b0ac404e15733b7e21` 经 /root/reads_regular4 与 /root/reads_error2 独立双审通过。托管 push 第 2 次、PR 第 1 次及实际 main 第 2 次各 10 项作业、102 步骤均成功，主目录安全同步到 `7cf5d32b08cf98c8a4bf899d8df3c8c1a8c9dd5c`，原 782 个本地路径与索引保留。前两次常规及第三次专项审查的失败、修复和复测见双端实测。首轮 push Wasm 事件超时与实际 main 首轮 Java 网关打包失败均保留，根因未明。协调者运行 R-UI-DELIVERY-1219 因一项只读命令结束事件缺失记为 FAIL，复查命令成功，588 个事件结构验证通过。三端仍待最终验收，任务 review，S4 OPEN。/root 协调整合并分配唯一写权。主目录原有未提交工作归原所有者。
 
-Web 群聊源 `5c0df683d3ce0b0e818fdb0d9b77a95030aeed33` 获 14 帧独立视觉批准，Windows 源 `bd76d9fd4066938c32d190db018a234576d3306e` 的 16 帧也获批准。Windows 原具名导出不兼容，已修正并使用隔离服务端口和独立应用标识重建。原图和决定见[三端验收进度](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md)。`python -Xutf8 -B tests/e2e/parity.py` 补足测试 WABT 路径后双端使用同一 Web 构建通过。群客户端、同步、WSS、冻结哈希、Registry、群契约与三端词条通过。客户端架构扫描曾包含本地编译目录，须归档产物再验。Android 37 真实运行遇到图标请求、空本地存储及主线程关闭套接字问题，已修复。两次 15 帧流程通过仪器检查，但系统服务重启，暂不计为正式通过。须对新标题版本完成稳定验收、独立审批与后续双审。
+三端已接入当前群快照、独立验签、单区域展示、本机默认、同修订复核、撤权释放和可见消息详情。受控实测与审阅记录见[三端运行](../../progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/verification.md)。Web 源 `5c0df683d3ce0b0e818fdb0d9b77a95030aeed33` 的 14 帧和 Windows 源 `bd76d9fd4066938c32d190db018a234576d3306e` 的 16 帧分别获独立视觉批准。Windows 首次正式包暴露 React 具名导出不兼容，改用原默认导出并重建。Android 源 `55937b58560f01718899fff048a549e0b42dcf7b` 的 15 帧经独立审批。应用和测试包均比对安装后 SHA-256。后续证据与任务状态提交沿用逐平台相同产品字节，见各端原图清单和限制。
+
+本地核验按上表命令执行，原生构建、真实运行、协议、三端词条、双后端与全库架构扫描通过。控制验收及独立双审、托管 CI、实际 main 验证与主目录安全同步待执行。未确认的离线释放和不可见异步错误见证据。
 
 # Next Action
 
-先完成 Android 稳定运行和独立视觉审批、全库架构与控制检查，再按最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/chat/release/` 核对 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。先独立常规、后不同新审查人错误专项，同一 SHA 两项通过才推送。核实 push、PR、受保护集成、实际 main 及主目录安全同步。最后按任务队列执行结项，S4 Gate 另行验收。
+在干净候选上执行控制验收，按最终 SHA 在 `C:/Users/21441/.codex/visualizations/2026/12/18/01a286e8-2ed9-7971-9103-2a5f9a259615/chat/release/` 核对 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。先独立常规、后不同新审查人错误专项，同一 SHA 两项通过才推送。核实 push、PR、受保护集成、实际 main 及主目录安全同步。最后按任务队列执行结项，S4 Gate 另行验收。

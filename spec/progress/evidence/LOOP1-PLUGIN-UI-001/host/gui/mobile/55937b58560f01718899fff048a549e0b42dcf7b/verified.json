@@ -1,0 +1,149 @@
+{
+  "task": "LOOP1-PLUGIN-UI-001",
+  "candidate": "55937b58560f01718899fff048a549e0b42dcf7b",
+  "profile": "google/sdk_gphone16k_x86_64/emu64xa16k:17/CP21.260330.005/15181570:user/dev-keys\n37\nPhysical size: 480x800\nPhysical density: 213\n[x] com.android.internal.systemui.navbar.threebutton\n[ ] com.android.internal.systemui.navbar.twobutton\n[ ] com.android.internal.systemui.navbar.transparent\n[ ] com.android.internal.systemui.navbar.gestural",
+  "webview": "Current WebView Update Service state\n  Current WebView package (name, version): (com.google.android.webview, 145.0.7632.218)\n  Minimum targetSdkVersion: 33\n  Minimum WebView version code: 763221809\n  Number of relros started: 1\n  Number of relros finished: 1\n  WebView package dirty: false\n  Any WebView package installed: true\n  Preferred WebView package (name, version): (com.google.android.webview, 145.0.7632.218)\n  WebView packages:\n    Valid package com.google.android.webview (versionName: 145.0.7632.218, versionCode: 763221809, targetSdkVersion: 36) is  installed/enabled for all users\n    com.google.android.webview.beta is NOT installed.\n    com.google.android.webview.dev is NOT installed.\n    com.google.android.webview.canary is NOT installed.\n    com.google.android.webview.debug is NOT installed.\n    com.android.webview is NOT installed.",
+  "preInstallCrashProcesses": [
+    "/system/bin/surfaceflinger",
+    "/system/bin/surfaceflinger"
+  ],
+  "appSha256": "eb75c8bbf32f76e2a126e86cb1594b7dfe6aee18007e6cab8a78c29a0e6fe530",
+  "testSha256": "a1bb090b92e85b57e2b775da3c31e7d58155851b267d0aba3e2ec8273e1e0b87",
+  "steps": [
+    {
+      "step": "declarative",
+      "revision": 1,
+      "selection": {
+        "pluginId": "70000000-0000-4000-8000-000000000005",
+        "version": "1.2.0",
+        "packageHash": "ccec6bb4eeedab7d5e9fb40391287bb4053459165474dbd868ddcd4aaa7015f0",
+        "purpose": "PUBLIC",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    },
+    {
+      "step": "custom",
+      "revision": 2,
+      "selection": {
+        "pluginId": "70000000-0000-4000-8000-000000000006",
+        "version": "1.2.1",
+        "packageHash": "b5945613fdad26c3fcb7d9992efaacc782a038ff3e10b37e0b5d0f8c7e8abd94",
+        "purpose": "PUBLIC",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    },
+    {
+      "step": "revoke",
+      "revision": 2,
+      "selection": {
+        "pluginId": "70000000-0000-4000-8000-000000000006",
+        "version": "1.2.1",
+        "packageHash": "b5945613fdad26c3fcb7d9992efaacc782a038ff3e10b37e0b5d0f8c7e8abd94",
+        "purpose": "PUBLIC",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    },
+    {
+      "step": "restore",
+      "revision": 2,
+      "selection": {
+        "pluginId": "70000000-0000-4000-8000-000000000006",
+        "version": "1.2.1",
+        "packageHash": "b5945613fdad26c3fcb7d9992efaacc782a038ff3e10b37e0b5d0f8c7e8abd94",
+        "purpose": "PUBLIC",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    },
+    {
+      "step": "reject",
+      "revision": 3,
+      "selection": {
+        "pluginId": "70000000-0000-4000-8000-000000000002",
+        "version": "1.1.0",
+        "packageHash": "f8efc8e5f89745b09b01a18a475565baec42c8353022ee2bc1aea6952651897b",
+        "purpose": "PUBLIC",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    },
+    {
+      "step": "customAgain",
+      "revision": 4,
+      "selection": {
+        "pluginId": "70000000-0000-4000-8000-000000000006",
+        "version": "1.2.1",
+        "packageHash": "b5945613fdad26c3fcb7d9992efaacc782a038ff3e10b37e0b5d0f8c7e8abd94",
+        "purpose": "PUBLIC",
+        "permissions": [
+          "ui.conversation_surface"
+        ]
+      }
+    }
+  ],
+  "packages": {
+    "declarative": {
+      "requestId": "41000000-0000-4000-8000-0000000000a5",
+      "pluginId": "70000000-0000-4000-8000-000000000005",
+      "version": "1.2.0",
+      "executionType": "DECLARATIVE_UI",
+      "packageHash": "ccec6bb4eeedab7d5e9fb40391287bb4053459165474dbd868ddcd4aaa7015f0",
+      "rendererHash": "a74a51cfd35b8b59dafd1b9dfe2373a602bb411720214fe8f05b24ce76651e80",
+      "validatorVersion": "registry-2.1.0",
+      "result": "VERIFIED"
+    },
+    "custom": {
+      "requestId": "41000000-0000-4000-8000-0000000000a6",
+      "pluginId": "70000000-0000-4000-8000-000000000006",
+      "version": "1.2.1",
+      "executionType": "CUSTOM_UI",
+      "packageHash": "b5945613fdad26c3fcb7d9992efaacc782a038ff3e10b37e0b5d0f8c7e8abd94",
+      "rendererHash": "18c2c757242044cd36e25f5338c837584a2a71d266d226516cc4255b4c51f405",
+      "validatorVersion": "registry-2.1.0",
+      "result": "VERIFIED"
+    },
+    "reject": {
+      "requestId": "40000000-0000-4000-8000-0000000000a2",
+      "pluginId": "70000000-0000-4000-8000-000000000002",
+      "version": "1.1.0",
+      "executionType": "CUSTOM_UI",
+      "packageHash": "f8efc8e5f89745b09b01a18a475565baec42c8353022ee2bc1aea6952651897b",
+      "rendererHash": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c",
+      "validatorVersion": "registry-2.1.0",
+      "result": "VERIFIED"
+    }
+  },
+  "screenshots": {
+    "captures/01-default.png": "8687e13228d2068f02cc403268d665d7dca3be4608c0c17fa5b16ef937c28924",
+    "captures/02-history.png": "6e972a95c783655cf1e9836104ad679a98f9638f25034794e57fb0d5741ea8fb",
+    "captures/03-loading.png": "08f5282de68059b90c2da512a3b08bec31d469ddb43a89b80ffc00c10d3132f4",
+    "captures/04-declarative.png": "1d8e3f11b9c4dcff8028d60f80f8a6cce8155d3e7a3fb69ef3f6dfa5ec73b28b",
+    "captures/05-custom.png": "6a2ab02caea1c0dfbd5563a1ade6cfc796430b21244f1825626c7f4dcb737b9c",
+    "captures/06-local.png": "bc35c66699aa40a63fe24709545ca11f84e2bfdff44671f82b9d956e30f4055a",
+    "captures/07-revoked.png": "a3224a185c39bbf67ca88f9e59163e3ef8719f69d14208ffef564abdb3bf3cce",
+    "captures/08-offline.png": "b8f02763f2f84803ba17ea85f12c201ce6f48ee333979c15b4ae575163876be4",
+    "captures/09-reconnected.png": "6a2ab02caea1c0dfbd5563a1ade6cfc796430b21244f1825626c7f4dcb737b9c",
+    "captures/10-rejected.png": "af954f0c71cca7097d897716b322cbd832a9b5b6383b74f9ed87f8c02dd87ee9",
+    "captures/11-cold-min.png": "5961431bee0eb9a08d5762bb2eebbeef25f27d80ab61538b83b72290fc855fe1",
+    "captures/12-warm-max.png": "f0ece29fb548d1fd740f59e1376449e34ff2a7e2174c6b06f143928081ff8c92",
+    "captures/13-warm.png": "8428a5255cf3cb84523bce19e1764f826c5ee0d47b1a42655b44621e28c53615",
+    "captures/14-account.png": "1374c336e93963c6613b369e041e65f7c3e761c7da608413f127d7a4f8c46c4d",
+    "captures/15-account-history.png": "0e8a24e987794114495c3610bf979d8b26f50ef1c3b547dddfb64c3f5ecb74da"
+  },
+  "stablePids": [
+    "2691",
+    "2773"
+  ],
+  "crashProcesses": [
+    "/system/bin/surfaceflinger",
+    "/system/bin/surfaceflinger"
+  ]
+}
