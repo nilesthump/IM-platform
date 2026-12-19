@@ -1,0 +1,80 @@
+---
+task_id: LOOP1-PLUGIN-LIFE-001
+title: 群插件安装、启停、卸载、升级与回滚
+status: active
+owner: /root
+stage: S4
+gate: S4
+---
+
+# Goal
+
+让群内获准的确定版本可以安装、启停、卸载、同类型升级和失败回滚，基础 IM 保持可用。首步核实依赖和既有契约，验证数据库排空前提，提出 ADR-0015 留给 LIFE 的最小决定。产品受 `BLOCKED_BY_ARCHITECTURE` 限制，须先完成授权与独立冻结验收。
+
+# Inputs
+
+- 先读 `spec/architecture/README.md` 和 `spec/architecture/baseline.md` 并核验规范及历史 PDF。适用 §2.1–2.3、§3、§4.3、§6.1、§8、§9、§10 SRC-01 至 SRC-07、§11–14 和 §20，以及 ADR-0013 至 ADR-0020。按 [ADR-0015](../../architecture/decisions/ADR-0015-s4-plugin-platform.md) 第三项核实待决边界。
+- `spec/domain/sync-plugin.md`、`spec/invariants/sync-plugin.md`、`spec/acceptance/s0-sync-plugin.md`。旧版持续服务和新分类的暂停排空按 §9.2 分别验证。设计输入及摘要见 [S4 启动记录](../../progress/evidence/LOOP1-S4-ARCH-001/startup.md)。
+- `spec/governance/minimality.md`、`spec/governance/execution-boundaries.md`、`spec/governance/independent-review.md`、`spec/governance/technology-selection.md`、`spec/governance/error-handling.md`。
+- `contracts/database/README.md`、迁移 0001–0006 及各自回退脚本。读取 `contracts/plugin-api/` 的 v1 Schema 和策略、Registry 2.0 与 2.1 的 Schema 和策略、两种实例授权、Wasm 来宾 ABI v1，及 `contracts/fixtures/` 中 sync-plugin、registry、wasm-guest-v1、group 的对应样例。
+- `contracts/http/` 下 registry、group、presentation、render、plugin-history 和 sync 的 OpenAPI，以及 `contracts/errors/http-errors.schema.json`、`contracts/websocket/sync-v1.schema.json`。
+
+# Technology Authorization
+
+沿用 PostgreSQL 16 和仓库现有 Python 3、Node、PowerShell 验证工具。无新产品依赖。后端职责遵守 §3、§10、§11、ADR-0014、ADR-0017、ADR-0018。
+
+# Dependencies
+
+- [LOOP1-PLUGIN-WASM-001](../done/LOOP1-PLUGIN-WASM-001.md) 已完成，PR122 产品及 PR123 收尾已同步。
+- [LOOP1-PLUGIN-UI-001](../done/LOOP1-PLUGIN-UI-001.md) 已完成，PR133 产品及 PR134 收尾已同步。
+
+# Allowed Paths
+
+- spec/tasks/active/LOOP1-PLUGIN-LIFE-001.md
+- spec/progress/current.md
+- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/intake.md
+- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/pr134-main-audit.json
+- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/proposal.md
+- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/drain.py
+- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/drain.json
+
+范围只涵盖领取、设计提案、现有数据库的隔离验证及恢复记录。按实际批准另列冻结与产品路径，先契约后实现。
+
+# Error Handling Review
+
+未知结果不能当作未提交，未知错误须传播，审计或恢复失败不得报告正常。逐文件记录职责和摘要，每项捕获与回退说明故障、依据及实际处理。全新常规审查通过后由另一全新审查人进行错误处理专项。两份报告绑定同一最终 SHA、分支、范围、干净检出、独立身份、命令、时长和结果。失败交全新修复人，修复后重走双审，之前不允许推送或触发 PR。
+
+# Acceptance
+
+1. 领取须核对 PR134 的候选、双审、适用作业、受保护合入及同步，区分现有授权和待定决定。用临时数据库验证在途写排空、超时、其他实例和会话的进展及快照可见性。保留可复现实验和未覆盖范围。
+2. 独立冻结后，用相同向量在 Go 和 Java 的真实 HTTPS 入口验证当前会话、成员、管理权、签名与用途、必要同意、权限子集、状态转换、请求幂等、并发冲突、回执与提交未知，检查审计、Sync 和 Outbox 的事务一致性。
+3. 两类纯 UI 不加载或执行后端、不订阅事件、不启动后台任务。按群配置修订验证已选版本的升级、拒绝、撤销和各端独立回退。业务类须经真实宿主配对预检与健康检查。升级逐阶段注入失败，核对停写、在途、快照、迁移、切换、恢复失败与人工恢复，拒绝跨类型升级。并发验证其他实例、基础消息、ACK 与历史引用。禁用保留数据，卸载默认 RETAINED。
+4. 检查旧版本、旧授权及不可变历史兼容，验证迁移和回退保护。审查真实职责、导入、依赖、最小性及全部失败路径。候选双审通过后核实对应推送、PR 和实际 main 托管作业，受保护合入并安全同步至主目录后方可结项。
+
+# Forbidden
+
+未获批准不得修改冻结规范、公共契约、数据库或产品。不得改写旧格式、绕过逐次授权、创建清除权限、删除历史或替代旧 renderer。不得用本地实验宣称产品、正式样包或 S4 Gate 已通过。
+
+# Minimality
+
+复用现有实例键、版本、用途、私有数据和配置修订。确认缺口后才提出增量存储。隔离实验只用现有迁移和合成数据，不增加服务、消息通道、宿主权限或迁移语言。
+
+# Verification
+
+恢复检查入口为 `tools/verify-loop1-ctrl-002.ps1`。
+
+最低基线为 `python -Xutf8 -B tools/verify_frozen_architecture.py` 和 `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`。未提交时用 Development 模式检查恢复格式。运行 `python -Xutf8 -B ci/check_architecture.py --scope all --json` 及 `python -Xutf8 -B -m unittest discover -s tests/architecture`。契约与实验命令见领取记录。数据库实验须有本机 PostgreSQL 16 容器镜像，无跳过替代。产品阶段另列双后端和宿主验收命令。
+
+# Evidence
+
+[领取与核验](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/intake.md) · [待决提案](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/proposal.md)
+
+现行契约、冻结架构和源码归属检查通过。架构测试 104 项有 1 项平台跳过。PostgreSQL 16.14 的行锁实验确认了在途提交的可见性与超时，锁释放后仍可写。无产品验收结论。
+
+# Handoff
+
+分支 `task/LOOP1-PLUGIN-LIFE-001`，已附加工作树 `H:/.codex/worktrees/u/IM-platform`。最近已验收且同步的主线为 `f8cdcfb81099e8121e47086766680efdd6cb7c5e`。/root 只负责领取范围，主目录既有变更归原所有者。S4 OPEN。常规审查和错误处理专项尚未执行，产品及其迁移未实施。
+
+# Next Action
+
+依据 [提案](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/proposal.md) 取得 Human 对生命周期权限、契约与恢复策略的明确决定，再按 §2.1 冻结并独立验收。
