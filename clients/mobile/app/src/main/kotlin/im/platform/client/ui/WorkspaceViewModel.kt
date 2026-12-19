@@ -72,7 +72,8 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
         surfaces.clear()
     }
 
-    private fun online(s: WorkspaceState) = visible.isNotEmpty() && s.selected == visible &&
+    private val socketChange = Mutex()
+    private fun online(s: WorkspaceState) = !socketChange.isLocked && visible.isNotEmpty() && s.selected == visible &&
         s.session != null && s.session === auth?.session && s.connection == "ready" &&
         sync?.send?.state?.value?.connection == "ready" && s.sync != "failed" && visible !in s.unavailable
 
@@ -221,7 +222,7 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
     fun language(value:String){if(!im.platform.client.ui.i18n.validLocale(value))return;val revision=++languageRevision;publish{it.copy(language=value,languageStored=true)};scope.launch{languageWrites.withLock{try{withContext(Dispatchers.IO){preferences.saveLanguage(value)};publish{if(revision==languageRevision)it.copy(languageStored=true)else it}}catch(e:Exception){fail(e);publish{if(revision==languageRevision)it.copy(languageStored=false)else it}}}}}
     private val appearanceWrites=Mutex()
     fun appearance(value:Appearance){publish{it.copy(appearance=value,error=null)};scope.launch{appearanceWrites.withLock{try{withContext(Dispatchers.IO){preferences.saveAppearance(value)}}catch(e:Exception){fail(e);publish{it.copy(error="Appearance could not be saved")}}}}}
-    private suspend fun stop(preserveGroup:Boolean=false){retireChat();if(!preserveGroup)groupOperation=null;groupScanning=false;groupDirty=false;generation++;listRevision++;repository=null;friendCursor="";friendRevision++;activity.clear();refreshTimer?.cancel();refreshTimer=null;observers?.cancel();observers=null;val old=sync;sync=null;val offline=offlineRepository;offlineRepository=null;publish{WorkspaceState(groupSuccessRevision=if(preserveGroup)it.groupSuccessRevision else 0,groupPending=if(preserveGroup)groupOperation else null,groups=if(preserveGroup)it.groups else emptyList(),groupStatus=if(preserveGroup&&groupOperation!=null)"unconfirmed" else "",language=it.language,languageStored=it.languageStored,appearance=it.appearance,endpoint=it.endpoint,busy=it.busy)};withContext(Dispatchers.IO){old?.dispose();offline?.close()}}
+    private suspend fun stop(preserveGroup:Boolean=false){retireChat();if(!preserveGroup)groupOperation=null;groupScanning=false;groupDirty=false;generation++;listRevision++;repository=null;friendCursor="";friendRevision++;activity.clear();refreshTimer?.cancel();refreshTimer=null;observers?.cancel();observers=null;val old=sync;sync=null;val offline=offlineRepository;offlineRepository=null;publish{WorkspaceState(groupSuccessRevision=if(preserveGroup)it.groupSuccessRevision else 0,groupPending=if(preserveGroup)groupOperation else null,groups=if(preserveGroup)it.groups else emptyList(),groupStatus=if(preserveGroup&&groupOperation!=null)"unconfirmed" else "",language=it.language,languageStored=it.languageStored,appearance=it.appearance,endpoint=it.endpoint,busy=it.busy)};withContext(Dispatchers.IO){socketChange.withLock {old?.dispose()};offline?.close()}}
     private fun fail(e:Exception,active:Boolean=true){if(e !is ApiFailure && e !is SyncFailure && e !is WireFailure && e !is SendStorageFailure && e !is java.io.IOException && e !is java.security.GeneralSecurityException)throw e;if(!active)return;publish{it.copy(error=if(e is ApiFailure)e.message else "Operation unavailable")};if(e is ApiFailure&&e.kind=="session_expired")expire()}
     private fun accountRepository(account:String):Repository {
         // Preserve the existing initialization failure projection at its actual
@@ -288,8 +289,35 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
     fun open(id:String){if(id!=visible)hideChat();val owner=sync;val offline=offlineRepository;val g=generation;publish{it.copy(selected=id,messages=emptyList(),error=null)};scope.launch{try{if(offline!=null){val messages=withContext(Dispatchers.IO){repositoryRead {offline.messages(id)}};if(g==generation&&state.value.selected==id)publish{it.copy(messages=messages)}}else owner?.openConversation(id)}catch(e:Exception){fail(e,g==generation);if(g==generation)publish{it.copy(error="Sync unavailable; showing local history")}}}}
     fun send(text:String){val owner=sync?:return;val c=state.value.selected;val g=generation;scope.launch{try{withContext(Dispatchers.IO){owner.send.send(c,text)};if(g==generation){activity[c]=System.currentTimeMillis();repository?.let{updateList(it,g)}}}catch(e:Exception){fail(e,g==generation);if(g==generation)publish{it.copy(error="Message could not be saved")}}}}
     fun retry(id:String){val owner=sync?:return;val c=state.value.selected;val g=generation;scope.launch{try{withContext(Dispatchers.IO){owner.send.retry(c,id)}}catch(e:Exception){fail(e,g==generation);if(g==generation)publish{it.copy(error="Retry unavailable")}}}}
-    fun disconnect(){stopPanel();dismissDetail();scope.launch{sync?.send?.disconnect()}}
-    fun reconnect(){val owner=sync?:return;stopPanel();dismissDetail();val g=generation;scope.launch{try{owner.send.connect(state.value.endpoint.replaceFirst("https:","wss:")+"/v1/ws");owner.synchronize()}catch(e:Exception){fail(e,g==generation);if(g==generation)publish{it.copy(error="Connection unavailable")}}}}
+    fun disconnect() = changeConnection(false)
+    fun reconnect() = changeConnection(true)
+
+    private fun changeConnection(connect: Boolean) {
+        val owner = sync ?: return
+        stopPanel()
+        dismissDetail()
+        scope.launch {
+            try {
+                // Both operations can close a live TLS socket, which writes on
+                // Android. Keep the view retired through the switch and serialize
+                // it with subsequent user actions and account disposal.
+                socketChange.withLock {
+                    if (owner !== sync) return@launch
+                    val url = state.value.endpoint.replaceFirst("https:", "wss:") + "/v1/ws"
+                    withContext(Dispatchers.IO) {
+                        if (connect) owner.send.connect(url) else owner.send.disconnect()
+                    }
+                }
+                if (connect && owner === sync) {
+                    reconcileChat()
+                    owner.synchronize()
+                }
+            } catch (e: Exception) {
+                fail(e, owner === sync)
+                if (owner === sync) publish { it.copy(error = "Connection unavailable") }
+            }
+        }
+    }
     fun search(query:String){val owner=auth?:return;val g=generation;publish{it.copy(busy=true,results=emptyList(),searchComplete=false,error=null)};scope.launch{try{val results=owner.search(query);if(g==generation)publish{it.copy(results=results,searchComplete=true)}}catch(e:Exception){fail(e,g==generation)}finally{if(g==generation)publish{it.copy(busy=false)}}}}
     fun add(id:String){val owner=auth?:return;val g=generation;publish{it.copy(busy=true,error=null)};scope.launch{var revision:Long?=null;try{val c=owner.add(id);if(g!=generation||owner!==auth)return@launch;revision=++friendRevision;publish{it.copy(friendsStatus="loading")};val friends=owner.friends();if(g==generation&&owner===auth){if(revision==friendRevision)publish{it.copy(friends=friends,friendsStatus="ready",conversations=(it.conversations+c).distinct())};open(c)}}catch(e:Exception){if(revision!=null&&g==generation&&owner===auth&&revision==friendRevision)publish{it.copy(friendsStatus="error")};fail(e,g==generation)}finally{if(g==generation)publish{it.copy(busy=false)}}}}
     private var groupOperation:GroupOperation?=null
