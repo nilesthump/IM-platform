@@ -1,0 +1,388 @@
+"""Lifecycle commands and durable observations against the deployed Core and real Host."""
+import base64
+from concurrent.futures import ThreadPoolExecutor
+import copy
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import time
+import uuid
+
+from presentation_tls import create_group, request_id, snapshot, update
+from registry_tls import POST, SURFACE, check, error
+from wasm_tls import GOLDEN, canonical, compile_guest, send, socket_for
+
+HERE = Path(__file__).resolve().parent
+CASES = json.loads((HERE.parents[1] / "contracts/fixtures/group/lifecycle.json").read_text(encoding="utf8"))
+
+
+def package_versions(group):
+    # Real mailbox write on a message. Calling this export for a health check
+    # would leave observable state or cause a spurious execution failure.
+    business = next(v["request"] for v in SURFACE["positive"] if v["name"] == "business")
+    custom = next(v["request"] for v in SURFACE["positive"] if v["name"] == "custom")
+    plugin = business["package"]["manifest"]["pluginId"]
+    action = copy.deepcopy(GOLDEN["exchanges"][2]["request"])
+    action["call"].update(pluginId=plugin, conversationId=group, version="1.3.0")
+    data = canonical(action)
+    escaped = "".join(f"\\{n:02x}" for n in data)
+    write = compile_guest(f"""(module
+        (import "im_v1" "call" (func $call (param i32) (result i32)))
+        (memory (export "memory") 2)
+        (global (export "im_v1_mailbox") i32 (i32.const 0))
+        (data (i32.const 65536) "{escaped}")
+        (func (export "im_v1_event") (param i32)
+            (memory.copy (i32.const 0) (i32.const 65536) (i32.const {len(data)}))
+            (drop (call $call (i32.const {len(data)})))))""")
+    fails_start = compile_guest("""(module
+        (memory (export "memory") 1)
+        (global (export "im_v1_mailbox") i32 (i32.const 0))
+        (func $start unreachable) (start $start)
+        (func (export "im_v1_event") (param i32)))""")
+    fails_event = compile_guest("""(module
+        (memory (export "memory") 1)
+        (global (export "im_v1_mailbox") i32 (i32.const 0))
+        (func (export "im_v1_event") (param i32) unreachable))""")
+
+    def variant(template, version, module=None):
+        req = copy.deepcopy(template)
+        req["requestId"] = request_id()
+        package = req["package"]
+        manifest = package["manifest"]
+        manifest["version"] = version
+        if module is not None:
+            manifest["permissions"].append("action.plugin_state")
+            manifest["capabilities"].append("actions")
+            backend, = [f for f in package["files"] if f["role"] == "BACKEND"]
+            payload, = [f for f in package["payloads"] if f["path"] == manifest["backendEntry"]]
+            backend["sha256"] = hashlib.sha256(module).hexdigest()
+            payload["base64"] = base64.b64encode(module).decode()
+        return req
+
+    requests = [variant(custom, "1.3.0"), variant(business, "1.3.0", write),
+                variant(business, "1.3.1", write), variant(business, "1.3.2", fails_start),
+                variant(business, "1.3.3", fails_event)]
+    raw = subprocess.check_output(["node", str(HERE / "registry_sign.mjs"), "life"],
+                                  input=canonical(requests), timeout=15)
+    return [custom, *json.loads(raw)]
+
+
+def target(request):
+    manifest = request["package"]["manifest"]
+    return {"packageHash": request["packageHash"], "version": manifest["version"],
+            "purpose": "PUBLIC", "permissions": manifest["permissions"]}
+
+
+def command(request, op, revision, **extra):
+    body = {"requestId": request_id(), "operation": op, "expectedRevision": revision,
+            "pluginId": request["package"]["manifest"]["pluginId"]}
+    if op not in ("UNINSTALL", "DISABLE"):
+        body["target"] = target(request)
+    if op == "INSTALL":
+        body["confirmRetained"] = False
+    if op in ("UPGRADE", "ROLLBACK"):
+        body["expectedPresentationRevision"] = None
+    return {**body, **extra}
+
+
+def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
+    owner, member, outsider = tokens[:3]
+    group = create_group(call, owner, users[1])
+    base = f"/v1/groups/{group}"
+    post = base + "/plugin-operations"
+    presentation = base + "/presentation"
+    scope = f"conversation_id='{group}'"
+
+    def submit(body, token=owner, **options):
+        return call("POST", post, token, body, **options)
+
+    def receipt(body, progress="SUCCEEDED"):
+        rid = request_id()
+        reply = call("GET", post + "/" + body["requestId"] + "?requestId=" + rid, owner)
+        expected = {"requestId": rid, "operationId": body["requestId"], "pluginId": body["pluginId"],
+                    "conversationId": group, "revision": body["expectedRevision"] + 1, "progress": progress}
+        check(reply == (200, expected), f"{profile} operation read: {reply} vs {expected}")
+        return {**expected, "requestId": body["requestId"]}
+
+    def completed(body, progress="SUCCEEDED"):
+        answer = submit(body)
+        check(answer[0] == 200, f"{profile} {body['operation']} rejected: {answer}")
+        expected = receipt(body, progress)
+        check(answer[1] == expected, f"{profile} command receipt: {answer} vs {expected}")
+
+    def instance(plugin, revision, state, version=None):
+        rid = request_id()
+        response = call("GET", f"{base}/plugins/{plugin}?requestId={rid}", owner)
+        status, payload = response
+        check(status == 200 and payload.get("progress") in (None, "SUCCEEDED", "FAILED") and payload == {
+            "requestId": rid, "pluginId": plugin, "conversationId": group, "status": state,
+            "revision": revision, "activeVersion": version, "progress": payload.get("progress"),
+        }, f"{profile} instance differs: {response}")
+
+    def conflict(body, field, reason):
+        reply = submit(body)
+        error(reply, 409, "LIFECYCLE_CONFLICT", body["requestId"])
+        check(reply[1]["error"]["violations"] == [{"field": field, "reason": reason}],
+              f"wrong conflict: {reply}")
+
+    def total(table, extra=""):
+        return int(sql(f"SELECT count(*) FROM {table} WHERE {scope} {extra}"))
+
+    def notice_pairs():
+        return int(sql(f"""SELECT count(*) FROM user_sync_events s
+            JOIN outbox_events o ON o.event_id=(s.payload->>'eventId')::uuid
+            WHERE s.event_type='plugin.changed' AND s.payload->>'subjectId'='{group}'
+              AND o.event_type=s.event_type AND o.aggregate_id=s.user_id AND o.payload->'event'=s.payload"""))
+
+    first, *rest = CASES["commands"]
+    ui = first["pluginId"]
+    instance(ui, 0, "ABSENT")
+    for token in (member, outsider):
+        error(submit(first, token), 403, "AUTHORIZATION_DENIED", first["requestId"])
+        rid = request_id()
+        error(call("GET", f"{base}/plugins/{ui}?requestId={rid}", token), 403, "AUTHORIZATION_DENIED", rid)
+    error(submit(first), 403, "AUTHORIZATION_DENIED", first["requestId"])
+    for case in CASES["invalid"]:
+        malformed = {**first, **case}
+        status, result = submit(malformed)
+        check(status == 400 and result["error"]["code"] == "VALIDATION_FAILED", "malformed command accepted")
+    check(total("plugin_operations") == 0 and not notice_pairs(), "denied command had effects")
+    sql(f"""INSERT INTO registry_grants
+        SELECT '{users[0]}','{group}','{ui}',v,'TEST',true,true,false
+        FROM unnest(ARRAY['1.0.0','1.1.0']) v""")
+    error(submit(first), 403, "AUTHORIZATION_DENIED", first["requestId"])
+    sql(f"UPDATE registry_grants SET consented=true WHERE {scope} AND plugin_id='{ui}'")
+    # Rejecting the audit at commit must also roll back installation and notification.
+    sql(f"""CREATE FUNCTION refuse_life_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'test audit unavailable'; END $$;
+        CREATE CONSTRAINT TRIGGER refuse_life_audit AFTER INSERT ON plugin_operation_steps
+        DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.conversation_id='{group}')
+        EXECUTE FUNCTION refuse_life_audit()""")
+    try:
+        check(submit(first)[0] == 500, "injected audit failure must fail the command")
+        check(not total("plugin_instances") and not total("plugin_operations")
+              and not total("plugin_operation_steps") and not notice_pairs(), "audit failure committed effects")
+    finally:
+        sql("DROP TRIGGER refuse_life_audit ON plugin_operation_steps; DROP FUNCTION refuse_life_audit()")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        replies = list(pool.map(submit, [first, first]))
+    original = receipt(first)
+    for status, result in replies:
+        check(status == 200 and result["progress"] in ("PREPARING", "CHECKING", "SUCCEEDED")
+              and result == dict(original, progress=result["progress"]), f"duplicate receipt: {result}")
+    check(total("plugin_operations") == 1 and notice_pairs() == 4, "duplicate installation or fanout")
+    instance(ui, 1, "ENABLED", "1.0.0")
+    rid = request_id()
+    error(call("GET", post + "/" + first["requestId"] + "?requestId=" + rid, member),
+          403, "AUTHORIZATION_DENIED", rid)
+    conflict(dict(first, confirmRetained=True), "requestId", "DIFFERENT_INPUT")
+    conflict(dict(first, requestId=request_id()), "expectedRevision", "1")
+    for body, state in zip(rest, CASES["states"][2:], strict=True):
+        completed(body)
+        revision = body["expectedRevision"] + 1
+        instance(ui, revision, state, body["target"]["version"] if state == "ENABLED" else None)
+    check(submit(first) == (200, original), "old receipt was replaced on reinstall")
+    current = rest[-1]
+    reordered = dict(current, target=dict(current["target"], permissions=current["target"]["permissions"][::-1]))
+    check(submit(reordered) == (200, receipt(current)), "permission set ordering changed identity")
+    check(total("plugin_operations") == len(CASES["commands"]), "replay created a second operation")
+
+    custom, custom2, normal, upgrade, broken, trap = package_versions(group)
+    change_core(False, writes21=True)
+    try:
+        for req in (custom2, normal, upgrade, broken, trap):
+            publisher = 1 if req is custom2 else 0
+            status, published = call("POST", POST, tokens[publisher], req)
+            check(status == 201 and published["packageHash"] == req["packageHash"]
+                  and published["result"] == "VERIFIED", f"lifecycle fixture registration: {status} {published}")
+            sql(f"""INSERT INTO registry_version_access VALUES
+                ('{published["pluginId"]}','{published["version"]}','{users[publisher]}','{users[2]}')""")
+    finally:
+        change_core(False)
+    custom_id = custom["package"]["manifest"]["pluginId"]
+    business = normal["package"]["manifest"]["pluginId"]
+    for req in (custom, custom2, normal, upgrade, broken, trap):
+        manifest = req["package"]["manifest"]
+        sql(f"""INSERT INTO registry_grants
+            SELECT user_id,'{group}','{manifest["pluginId"]}','{manifest["version"]}','PUBLIC',true,false,false
+              FROM conversation_members WHERE {scope} AND left_at IS NULL""")
+
+    def select(revision, selection):
+        body = update(revision, selection)
+        check(call("PUT", presentation, owner, body) ==
+              (200, {"requestId": body["requestId"], "conversationId": group, "revision": revision + 1}),
+              "owner selection failed")
+
+    def view(req, revision):
+        snapshot(call, group, member, revision, dict(target(req), pluginId=custom_id, permissions=['ui.conversation_surface']))
+
+    install = command(custom, "INSTALL", 0)
+    completed(install)
+    select(0, {"pluginId": custom_id, "version": target(custom)["version"]})
+    view(custom, 1)
+    conflict(command(custom2, "UPGRADE", 1, expectedPresentationRevision=0),
+             "expectedPresentationRevision", "1")
+    view(custom, 1)
+    completed(command(custom2, "UPGRADE", 1, expectedPresentationRevision=1))
+    view(custom2, 2)
+    completed(command(custom, "ROLLBACK", 2, expectedPresentationRevision=2))
+    view(custom, 3)
+    stop = command(custom, "DISABLE", 3)
+    sql(f"UPDATE registry_grants SET granted=false WHERE {scope} AND plugin_id='{custom_id}'")
+
+    def observe():
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            if total("plugin_operation_steps", f"AND plugin_id='{custom_id}' AND revision=4 AND progress='SUCCEEDED'"):
+                return
+            time.sleep(.08)
+        raise AssertionError("unconfirmed stop did not commit")
+
+    submit(stop, abandon=observe)
+    check(submit(stop) == (200, receipt(stop)), "lost stop response replay")
+    snapshot(call, group, member, 3, None)
+    conflict(command(custom, "UNINSTALL", 4), "operation", "INVALID_STATE")
+    select(3, None)
+    completed(command(custom, "UNINSTALL", 4))
+    instance(custom_id, 5, "RETAINED")
+    for table in ("plugin_subscriptions", "plugin_kv", "wasm_execution_results",
+                  "wasm_action_attempts", "wasm_action_receipts"):
+        check(not total(table), f"pure UI allocated business records in {table}")
+
+    # A module with a trapping start is signed and compiles. Only real
+    # instantiation can distinguish it from a trap in the event handler.
+    failed = command(broken, "INSTALL", 0)
+    completed(failed, "FAILED")
+    instance(business, 1, "INSTALL_FAILED")
+    check(submit(failed) == (200, receipt(failed, "FAILED")), "failed install was retried")
+    sender, receiver = socket_for(bind, owner), socket_for(bind, member)
+    active = f"{scope} AND plugin_id='{business}'"
+
+    def message(name):
+        mid, _ = send(sender, receiver, group, "life " + name, "life-" + name, users[0])
+        return str(uuid.UUID(sql(f"""SELECT s.event_id FROM wasm_event_sources s JOIN outbox_events o USING(event_id)
+            WHERE s.conversation_id='{group}' AND o.message_id='{mid}' AND s.actor_id='{users[0]}'""")))
+
+    def result(event, version, expected):
+        deadline = time.monotonic() + 25
+        while True:
+            actual = sql(f"SELECT version,outcome FROM wasm_execution_results WHERE {active} AND event_id='{event}'")
+            if actual or time.monotonic() >= deadline:
+                check(actual == f"{version}|{expected}", f"{profile} event {event}: {actual}")
+                return
+            time.sleep(.1)
+
+    before = message("before-install")
+    completed(command(normal, "INSTALL", 1))
+    instance(business, 2, "ENABLED", "1.3.0")
+    check(not total("plugin_kv") and not total("wasm_action_attempts"), "health check ran an Action")
+    failed_upgrade = command(broken, "UPGRADE", 2)
+    completed(failed_upgrade, "FAILED")
+    instance(business, 3, "ENABLED", "1.3.0")
+    result(message("live"), "1.3.0", "success")
+    check(total("wasm_action_receipts") == 1 and total("plugin_kv") == 1, "2.1 storage grant was not executed")
+    check(not total("wasm_execution_results", f"AND event_id='{before}'"), "backfilled a pre-install event")
+    original_kv = sql(f"SELECT key,value,schema_version FROM plugin_kv WHERE {active}")
+    incompatible = command(trap, "UPGRADE", 3)
+    conflict(incompatible, "target", "INCOMPATIBLE")
+    completed(command(upgrade, "UPGRADE", 3))
+    instance(business, 4, "ENABLED", "1.3.1")
+    completed(command(normal, "ROLLBACK", 4))
+    instance(business, 5, "ENABLED", "1.3.0")
+    completed(command(normal, "DISABLE", 5))
+    gap = message("disabled")
+    completed(command(normal, "ENABLE", 6))
+    result(message("again"), "1.3.0", "success")
+    check(not total("wasm_execution_results", f"AND event_id='{gap}'"), "backfilled a disabled event")
+    check(total("wasm_action_receipts") == 1, "repeated Action duplicated the committed receipt")
+    check(sql(f"SELECT key,value,schema_version FROM plugin_kv WHERE {active}") == original_kv,
+          "data changed through failed upgrade, switch, rollback, or restart")
+
+    # Restore a durable in-flight marker using a genuine, not-yet-dispatched
+    # source. No real guest has been started for the fixture. A second IM
+    # conversation must make progress during the full drain budget.
+    sql(f"""UPDATE registry_grants SET granted=false WHERE {active} AND version='1.3.0'""")
+    held = message("in-flight")
+    sql(f"""BEGIN;
+        SELECT 1 FROM plugin_instances WHERE {active} FOR UPDATE;
+        UPDATE plugin_lifecycle SET claim_event='{held}',claim_version='1.3.0',claim_revision=7 WHERE {active};
+        UPDATE registry_grants SET granted=true WHERE {active} AND version='1.3.0';
+        COMMIT;""")
+    transition = command(upgrade, "UPGRADE", 7)
+    receiver.close()
+    sender.close()
+    peer, contact = socket_for(bind, member), socket_for(bind, tokens[3])
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(submit, transition)
+        deadline = time.monotonic() + 4
+        while not total("plugin_operation_steps", f"AND plugin_id='{business}' AND revision=8 AND progress='DRAINING'"):
+            check(not pending.done() and time.monotonic() < deadline, "drain did not start")
+            time.sleep(.05)
+        send(peer, contact, direct, "parallel lifecycle", "life-parallel", users[1])
+        check(not pending.done(), "parallel IM blocked for the whole drain")
+        answer = pending.result(timeout=12)
+        check(answer[0] == 200 and answer[1]["progress"] == "RECOVERY_REQUIRED", f"unknown drain: {answer}")
+    peer.close()
+    contact.close()
+    receipt(transition, "RECOVERY_REQUIRED")
+    check(sql(f"""SELECT pending,active_version,claim_event FROM plugin_lifecycle
+         JOIN plugin_instances USING(conversation_id,plugin_id)
+         WHERE {active}""") == f"t|1.3.0|{held}", "timeout switched or erased a claim")
+    check(sql(f"""SELECT extract(epoch FROM max(recorded_at)-min(recorded_at))>=4.9
+        FROM plugin_operation_steps WHERE {active} AND revision=8""") == "t", "drain budget cut short")
+    change_core(False)
+    check(sql(f"SELECT pending,claim_event FROM plugin_lifecycle WHERE {active}") == f"t|{held}",
+          "restart forgot the unknown claim")
+    # This fixture is the trusted observer of the unstarted claim above and
+    # confirms no prior effect for its event. Only the operator can reconcile.
+    check(not total("wasm_action_attempts", f"AND event_id='{held}'"), "unexpected outstanding action")
+    recovery = ",".join((users[0], group, transition["requestId"], held, "1.3.0", "7"))
+    change_core(False, recovery=recovery)
+    deadline = time.monotonic() + 24
+    while True:
+        paused = sql(f"SELECT pending FROM plugin_lifecycle WHERE {active}")
+        if paused == "f":
+            break
+        check(paused == "t" and time.monotonic() < deadline, "verified operator recovery did not finish")
+        time.sleep(.1)
+    receipt(transition, "FAILED")
+    instance(business, 8, "ENABLED", "1.3.0")
+    result(held, "1.3.0", "success")
+    check(sql(f"SELECT pending,snapshot IS NULL,claim_event IS NULL FROM plugin_lifecycle WHERE {active}")
+          == "f|t|t", "recovery left a snapshot or in-flight marker")
+    change_core(False)
+    completed(command(normal, "DISABLE", 8))
+    completed(command(normal, "UNINSTALL", 9))
+    instance(business, 10, "RETAINED")
+    check(sql(f"SELECT key,value,schema_version FROM plugin_kv WHERE {active}") == original_kv,
+          "uninstall erased persistent state")
+    check(total("wasm_action_receipts") == 1, "recovery rewrote committed actions")
+
+    # Use a fresh group to isolate automatic disablement from retained data.
+    secondary = create_group(call, owner, users[1])
+    other = f"conversation_id='{secondary}' AND plugin_id='{business}'"
+    sql(f"""INSERT INTO registry_grants VALUES
+            ('{users[0]}','{secondary}','{business}','1.3.3','PUBLIC',true,false,false)""")
+    route = f"/v1/groups/{secondary}/plugin-operations"
+    check(call("POST", route, owner, command(trap, "INSTALL", 0))[1]["progress"] == "SUCCEEDED",
+          "event-only trap ran during preflight")
+    sender, receiver = socket_for(bind, owner), socket_for(bind, member)
+    for index in (1, 2, 3):
+        send(sender, receiver, secondary, "trap", f"life-trap-{index}", users[0])
+        deadline = time.monotonic() + 20
+        while int(sql(f"SELECT count(*) FROM wasm_execution_results WHERE {other} AND outcome='panic'")) < index:
+            check(time.monotonic() < deadline, "guest trap outcome not observed")
+            time.sleep(.1)
+    sender.close()
+    receiver.close()
+    status_query = f"""SELECT status,consecutive_violations,revision FROM plugin_instances
+        JOIN plugin_lifecycle USING(conversation_id,plugin_id) WHERE {other}"""
+    check(sql(status_query) == "AUTO_DISABLED|3|2", "third violation failed to disable")
+    check(call("POST", route, owner, command(trap, "ENABLE", 2))[1]["progress"] == "SUCCEEDED",
+          "authorized explicit restart rejected")
+    check(sql(status_query) == "ENABLED|0|3", "violation counter was not reset on restart")
+    print(f"PASS LIFE {profile}: signed UI and BUSINESS, owner scope, original receipts, atomic audit, "
+          "selected switch, rollback, prospective events, retained data, real guest health, trusted recovery, "
+          "parallel IM, automatic disablement and restart", flush=True)

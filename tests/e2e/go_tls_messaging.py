@@ -338,11 +338,14 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
                 wait_for_startup(probe,lambda e: 'Connection refused' in str(e) or 'Connection reset' in str(e),
                                  'Registry Core')
 
-            def change_core(writes, readonly=False, volume='/var/lib/im/registry', *, writes21=False):
+            def change_core(writes, readonly=False, volume='/var/lib/im/registry', *, writes21=False, recovery=None):
                 env['IM_REGISTRY_WRITES'] = str(writes).lower()
                 env['IM_REGISTRY_21_WRITES'] = str(writes21).lower()
                 override = Path(temp) / 'registry-override.json'
-                override.write_text(json.dumps({'services':{core:{'environment':{'IM_REGISTRY_VOLUME':volume},'volumes':[
+                settings = {'IM_REGISTRY_VOLUME': volume}
+                if recovery is not None:
+                    settings['IM_LIFECYCLE_RECOVERY'] = recovery
+                override.write_text(json.dumps({'services':{core:{'environment':settings,'volumes':[
                     'registry-content:/var/lib/im/registry' + (':ro' if readonly else ':rw')]}}}), encoding='utf-8')
                 docker(command + ['-f',str(override),'up','-d','--no-deps','--force-recreate',core])
                 wait_core()
@@ -487,6 +490,9 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
             require(status == friend_steps[0]['expected']['status'], 'independent DIRECT setup failed')
             exercise_wasm(profile, port, context, sql, call, bind, change_core, users, wasm_tokens,
                           pair['directConversationId'])
+            from lifecycle_tls import exercise as exercise_lifecycle
+            exercise_lifecycle(profile, surface_call, sql, users, wasm_tokens, bind,
+                               pair['directConversationId'], change_core)
             if registry_handoff is not None and profile == 'java':
                 recover(registry_handoff,Path(temp),command,docker,compose,config,call,port,context,
                         login_input,registration['request']['body']['password'],
