@@ -46,9 +46,14 @@ fn main() -> Result<()> {
             continue;
         }
         write_frame(b'R', &[])?;
-        let event = required(&[(b'E', 1, MAILBOX)])?;
-        std::str::from_utf8(&event.bytes)?;
-        let outcome = engine::invoke(&engine, &module, &event.bytes)?;
+        let request = required(&[(b'E', 1, MAILBOX), (b'H', 0, 0)])?;
+        let event = if request.tag == b'E' {
+            std::str::from_utf8(&request.bytes)?;
+            Some(request.bytes.as_slice())
+        } else {
+            None
+        };
+        let outcome = engine::invoke(&engine, &module, event)?;
         write_frame(outcome, &[])?;
     }
     Ok(())

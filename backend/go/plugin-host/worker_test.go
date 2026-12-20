@@ -112,6 +112,60 @@ func TestWasmHostValidatesClaimBeforeStartingWorker(t *testing.T) {
 		})
 	}
 	check(t, claim(events[0])+" {}", 502)
+
+	preflight := fmt.Sprintf(`{"module":"QQ==","preflight":{"operationId":%q,"conversationId":%q,"pluginId":%q,"version":"2.0.1-rc2"}}`, actor, fid, actor)
+	check(t, preflight, 503)
+	for _, invalid := range []string{
+		strings.Replace(preflight, `"module":`, `"event":`+events[0]+`,"module":`, 1),
+		strings.Replace(preflight, `"preflight":`, `"preflight":null,"preflight":`, 1),
+		strings.Replace(preflight, `"version":`, `"version":"1.0.0","version":`, 1),
+		strings.Replace(preflight, `"operationId":`, `"eventId":`, 1),
+		strings.Replace(preflight, `"operationId":"0`, `"operationId":"A`, 1),
+		strings.Replace(preflight, `"conversationId":"0`, `"conversationId":"X`, 1),
+		strings.Replace(preflight, `"pluginId":"0`, `"pluginId":"A`, 1),
+		strings.Replace(preflight, `"version":`, `"actorId":null,"version":`, 1),
+		strings.Replace(preflight, "2.0.1-rc2", "2.0.1-RC2", 1),
+		strings.Replace(preflight, "2.0.1-rc2", "1.0.0-"+strings.Repeat("a", 59), 1),
+	} {
+		check(t, invalid, 502)
+	}
+}
+
+type frameBuffer struct{ bytes.Buffer }
+
+func (*frameBuffer) Close() error { return nil }
+
+func TestWasmPreflightFrames(t *testing.T) {
+	core := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("preflight forwarded a bridge request", r.URL.Path)
+	}))
+	defer core.Close()
+	host := newWorkerHost()
+	host.coreURL = core.URL
+	for _, tc := range []struct {
+		tag  byte
+		want string
+	}{
+		{'S', "success"}, {'T', "timeout"}, {'V', "limit"}, {'P', "panic"},
+		{'B', "invalid"}, {'I', "incompatible"}, {'Q', ""}, {'X', ""},
+	} {
+		var sent, reply frameBuffer
+		wantFrames := []byte{'M', 0, 0, 0, 1, 'm'}
+		if tc.tag != 'I' {
+			reply.Write([]byte{'R', 0, 0, 0, 0})
+			wantFrames = append(wantFrames, 'H', 0, 0, 0, 0)
+		}
+		if tc.tag == 'Q' {
+			reply.Write([]byte{'Q', 0, 0, 0, 2, '{', '}'})
+		} else {
+			reply.Write([]byte{tc.tag, 0, 0, 0, 0})
+		}
+		p := &workerProcess{in: &sent, out: &reply}
+		got, err := host.execute(context.Background(), p, fid, []byte{'m'}, nil)
+		if got != tc.want || (err != nil) != (tc.want == "") || !bytes.Equal(sent.Bytes(), wantFrames) {
+			t.Fatalf("%c: outcome %q, error %v, sent %v", tc.tag, got, err, sent.Bytes())
+		}
+	}
 }
 
 func TestWasmBridgeReplyAndFrame(t *testing.T) {

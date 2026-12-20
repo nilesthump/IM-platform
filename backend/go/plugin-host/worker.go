@@ -173,13 +173,13 @@ func (h *workerHost) run(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(502)
 		return
 	}
-	module, rawEvent, event, err := decodeClaim(data)
+	module, rawEvent, binding, err := decodeClaim(data)
 	if err != nil {
 		log.Printf("Wasm claim failed validation: %v", err)
 		w.WriteHeader(502)
 		return
 	}
-	key := resultString(event, "conversationId") + "/" + resultString(event, "pluginId")
+	key := resultString(binding, "conversationId") + "/" + resultString(binding, "pluginId")
 	slot, ok := h.reserve(key)
 	if !ok {
 		w.WriteHeader(429)
@@ -200,7 +200,11 @@ func (h *workerHost) run(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		waitErr := h.reap(slot, key, 2*time.Second)
-		log.Printf("Wasm worker failed for event %s: %v (termination: %v)", resultString(event, "eventId"), err, waitErr)
+		id := "eventId"
+		if rawEvent == nil {
+			id = "operationId"
+		}
+		log.Printf("Wasm worker failed for %s %s: %v (termination: %v)", id, resultString(binding, id), err, waitErr)
 		w.WriteHeader(502)
 		return
 	}
@@ -274,7 +278,11 @@ func (h *workerHost) execute(ctx context.Context, p *workerProcess, token string
 	default:
 		return "", errors.New("bad compilation response")
 	}
-	if err = p.send('E', event); err != nil {
+	mode := byte('E')
+	if event == nil {
+		mode = 'H'
+	}
+	if err = p.send(mode, event); err != nil {
 		return "", err
 	}
 	for {
@@ -294,6 +302,9 @@ func (h *workerHost) execute(ctx context.Context, p *workerProcess, token string
 		case 'B':
 			return "invalid", nil
 		case 'Q':
+			if event == nil {
+				return "", errors.New("unexpected bridge request during Wasm preflight")
+			}
 			status, b, hdr, err := h.post(ctx, token, "/__wasm/call", q, mailboxSize)
 			if err != nil {
 				return "", err
@@ -421,14 +432,16 @@ func wireObject(raw []byte) (map[string]any, error) {
 }
 
 // Keep the exact event bytes for the mailbox. Read the outer fields once so
-// duplicate or case-folded names cannot select a different module or event.
+// duplicate or case-folded names cannot select a different module or binding.
+// Only a validated preflight has a nil event and may send an empty H frame.
 func decodeClaim(raw []byte) ([]byte, json.RawMessage, map[string]any, error) {
 	bad := errors.New("invalid Wasm claim")
 	d := json.NewDecoder(bytes.NewReader(raw))
 	if token, err := d.Token(); err != nil || token != json.Delim('{') {
 		return nil, nil, nil, bad
 	}
-	var rawEvent json.RawMessage
+	var rawBinding json.RawMessage
+	var preflight bool
 	var module []byte
 	for d.More() {
 		name, err := d.Token()
@@ -436,8 +449,9 @@ func decodeClaim(raw []byte) ([]byte, json.RawMessage, map[string]any, error) {
 			return nil, nil, nil, err
 		}
 		switch name {
-		case "event":
-			if rawEvent != nil || d.Decode(&rawEvent) != nil || len(rawEvent) > mailboxSize {
+		case "event", "preflight":
+			preflight = name == "preflight"
+			if rawBinding != nil || d.Decode(&rawBinding) != nil || len(rawBinding) > mailboxSize {
 				return nil, nil, nil, bad
 			}
 		case "module":
@@ -459,14 +473,33 @@ func decodeClaim(raw []byte) ([]byte, json.RawMessage, map[string]any, error) {
 	if _, err := d.Token(); err != io.EOF {
 		return nil, nil, nil, bad
 	}
-	event, err := wireObject(rawEvent)
+	binding, err := wireObject(rawBinding)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	if !validEvent(event) {
+	if preflight {
+		if !validPreflight(binding) {
+			return nil, nil, nil, bad
+		}
+		return module, nil, binding, nil
+	}
+	if !validEvent(binding) {
 		return nil, nil, nil, bad
 	}
-	return module, rawEvent, event, nil
+	return module, rawBinding, binding, nil
+}
+
+var registryVersion = regexp.MustCompile("^[0-9]+[.][0-9]+[.][0-9]+(-[a-z0-9-]+)?$")
+
+func validPreflight(binding map[string]any) bool {
+	for _, field := range []string{"conversationId", "pluginId", "operationId"} {
+		id := resultString(binding, field)
+		if !wireID.MatchString(id) || id != strings.ToLower(id) {
+			return false
+		}
+	}
+	version := resultString(binding, "version")
+	return len(binding) == 4 && len(version) <= 64 && registryVersion.MatchString(version)
 }
 
 func validEvent(event map[string]any) bool {

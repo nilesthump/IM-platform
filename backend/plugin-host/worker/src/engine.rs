@@ -99,7 +99,7 @@ fn bridge(mut caller: Caller<'_, Invocation>, length: i32) -> Result<i32> {
     Ok(reply.bytes.len() as i32)
 }
 
-pub fn invoke(engine: &Engine, module: &Module, event: &[u8]) -> Result<u8> {
+pub fn invoke(engine: &Engine, module: &Module, event: Option<&[u8]>) -> Result<u8> {
     // The compatible module defines exactly one standard-size memory32.
     // Wasmtime's instantiation error for its initial minimum is untyped.
     if module.resources_required().max_initial_memory_size > Some(MAX_PAGES as u64) {
@@ -130,6 +130,8 @@ pub fn invoke(engine: &Engine, module: &Module, event: &[u8]) -> Result<u8> {
         if offset.checked_add(MAILBOX).is_none_or(|end| end > memory.data_size(&store)) {
             return Err(InvalidGuest.into());
         }
+        // A health check stops before enabling the bridge or running the handler.
+        let Some(event) = event else { return Ok(()); };
         store.data_mut().offset = Some(offset);
         memory.write(&mut store, offset, event)?;
         let handler = instance.get_typed_func::<i32, ()>(&mut store, "im_v1_event")?;

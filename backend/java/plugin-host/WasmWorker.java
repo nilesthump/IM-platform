@@ -244,6 +244,16 @@ final class WasmWorker implements AutoCloseable {
                 && text.codePoints().noneMatch(c -> c >= 0xd800 && c <= 0xdfff);
     }
 
+    private static boolean validPreflight(JsonNode binding) {
+        if (!exact(binding, "conversationId", "pluginId", "version", "operationId")) return false;
+        for (String field : List.of("conversationId", "pluginId", "operationId")) {
+            if (!binding.get(field).asText("").matches("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"))
+                return false;
+        }
+        return scalarText(binding.get("version"), 1, 64)
+                && binding.get("version").textValue().matches("[0-9]+[.][0-9]+[.][0-9]+(?:-[a-z0-9-]+)?");
+    }
+
     private static boolean validEvent(JsonNode event) {
         if (!exact(
                         event,
@@ -508,25 +518,27 @@ final class WasmWorker implements AutoCloseable {
             if (claim.status != 200)
                 throw new IOException("Core refused worker claim: " + claim.status);
             var data = object(claim.bytes);
-            if (!exact(data, "module", "event")
+            boolean preflight = data.has("preflight");
+            String field = preflight ? "preflight" : "event";
+            var binding = data.get(field);
+            if (!exact(data, "module", field)
                     || !data.path("module").isTextual()
-                    || !validEvent(data.get("event")))
+                    || !(preflight ? validPreflight(binding) : validEvent(binding)))
                 throw new IOException("Malformed claimed invocation");
-            var event = data.required("event");
             var module = Base64.getDecoder().decode(data.required("module").textValue());
-            var eventBytes = JSON.writeValueAsBytes(event);
+            var eventBytes = preflight ? new byte[0] : JSON.writeValueAsBytes(binding);
             if (module.length == 0 || module.length > MODULE_LIMIT || eventBytes.length > MAILBOX)
                 throw new IOException("Invalid claimed module or event");
             String instance =
-                    event.required("conversationId").textValue()
+                    binding.required("conversationId").textValue()
                             + "/"
-                            + event.required("pluginId").textValue();
+                            + binding.required("pluginId").textValue();
             if (!active.add(instance)) return ResponseEntity.status(429).build();
             key = instance;
             safe = false;
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
             var exchange = slot.begin(() -> {
-                String outcome = exchange(slot, token, module, eventBytes, event, deadline);
+                String outcome = exchange(slot, token, module, eventBytes, data.get("event"), deadline);
                 checkDeadline(deadline);
                 return outcome;
             });
@@ -572,7 +584,8 @@ final class WasmWorker implements AutoCloseable {
         if (ready == 'I') return "incompatible";
         if (ready != 'R') throw new IOException("Unexpected compilation response");
         checkDeadline(deadline);
-        slot.write('E', eventBytes);
+        // A validated preflight has no event and never receives bridge access.
+        slot.write(event == null ? 'H' : 'E', eventBytes);
         while (true) {
             int tag = slot.tag();
             if (tag != 'Q') {
@@ -586,6 +599,7 @@ final class WasmWorker implements AutoCloseable {
                     default -> throw new IOException("Unexpected worker terminal frame");
                 };
             }
+            if (event == null) throw new IOException("Unexpected bridge request during Wasm preflight");
             byte[] request = slot.payload(1, MAILBOX);
             checkDeadline(deadline);
             Reply result = post("/__wasm/call", token, request, MAILBOX);
