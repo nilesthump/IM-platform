@@ -262,6 +262,10 @@ func (o *lifeOperation) prepare(ctx context.Context, stage string, drainStart ti
 	case lifeConflict:
 		return o.restore(ctx, "STATE_CHANGED")
 	case apiError:
+		if e.Status == 401 {
+			// Session loss prevents restoration. The caller audits this receipt.
+			return "", e
+		}
 		if lifecycleUnavailable(e) {
 			return o.restore(ctx, "TARGET_UNAVAILABLE")
 		}

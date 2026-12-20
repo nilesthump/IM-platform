@@ -232,4 +232,18 @@ func TestLifecycleManagedClaimAndReplay(t *testing.T) {
 	if reply := submit(200); reply["progress"] != "SUCCEEDED" || f.count("SELECT count(*) FROM plugin_subscriptions") != 0 {
 		t.Fatal("failed to finish interrupted disable", reply)
 	}
+
+	// A revoked session at the Host callback is a confirmed refusal. It
+	// cannot issue a module or be mistaken for an unconfirmed transport.
+	f.exec("UPDATE sessions SET status='REVOKED',refresh_token_hash=NULL WHERE user_id=$1", b.actor)
+	accepted.token = f.tokens[0]
+	token := groupUUID(t)
+	d.tokens[token] = &wasmInvocation{preflight: accepted}
+	req := httptest.NewRequest("POST", "/__wasm/claim", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	w := httptest.NewRecorder()
+	d.endpoint(w, req)
+	if w.Code != http.StatusNoContent || w.Body.Len() != 0 || d.tokens[token].claimed {
+		t.Fatal("revoked preflight claim", w.Code)
+	}
 }
