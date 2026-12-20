@@ -26,7 +26,7 @@ import java.util.function.Supplier;
 public final class Presentation {
     private static final ObjectMapper JSON = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
     static final String PERMISSION = "ui.conversation_surface";
-    private static final long MAX_REVISION = 9007199254740991L;
+    static final long MAX_REVISION = 9007199254740991L;
     private final JdbcTemplate db;
     private final TransactionTemplate tx;
     private final Registry registry;
@@ -85,10 +85,17 @@ public final class Presentation {
             if (first == JsonToken.START_OBJECT) {
                 while (parser.nextToken() != JsonToken.END_OBJECT) {
                     String key = parser.currentName();
-                    // Keep the unsigned decimal token. A numeric tree would lose the sign of -0.
-                    if (parser.nextToken() == JsonToken.VALUE_NUMBER_INT && revisionField.equals(key))
-                        revision = parser.getText();
-                    body.set(key, JSON.readTree(parser));
+                    JsonToken token = parser.nextToken();
+                    if (revisionField == null && token != null && token.isNumeric()) {
+                        // Lifecycle compares JSON integers by value. Normalize only
+                        // complete number tokens after checking the JSON syntax.
+                        var raw = parser.getText().getBytes(StandardCharsets.US_ASCII);
+                        body.set(key, JSON.readTree(new SyncInput(new java.io.ByteArrayInputStream(raw)).normalized()));
+                    } else {
+                        // Presentation requires the unsigned decimal spelling, even for zero.
+                        if (token == JsonToken.VALUE_NUMBER_INT && key.equals(revisionField)) revision = parser.getText();
+                        body.set(key, JSON.readTree(parser));
+                    }
                 }
             } else {
                 parser.skipChildren(); // A valid non-object fails shape validation after authentication.
@@ -241,26 +248,39 @@ public final class Presentation {
         return result;
     }
 
+    // All three producers (presentation, lifecycle and automatic disablement)
+    // use Groups lock order before allocating per-user Sync cursors.
+    static Set<UUID> lockUsers(JdbcTemplate db, UUID actor, UUID group) {
+        return new HashSet<>(db.queryForList("""
+            SELECT user_id FROM users WHERE user_id=? OR user_id IN
+              (SELECT user_id FROM conversation_members WHERE conversation_id=? AND left_at IS NULL)
+            ORDER BY user_id FOR NO KEY UPDATE
+            """, UUID.class, actor, group));
+    }
+
+    static void lockOwner(JdbcTemplate db, UUID actor, UUID group) {
+        if (db.queryForList("""
+            SELECT c.kind FROM conversations c JOIN conversation_members m USING(conversation_id)
+            WHERE c.conversation_id=? AND c.kind='GROUP' AND m.user_id=? AND m.left_at IS NULL AND m.role='OWNER'
+            FOR UPDATE OF c FOR SHARE OF m
+            """, group, actor).isEmpty()) throw Groups.denied();
+    }
+
+    static List<UUID> recipients(JdbcTemplate db, UUID group) {
+        // The group lock blocks inserts. Lock departed memberships too to prevent reactivation.
+        return db.queryForList("""
+            SELECT CASE WHEN left_at IS NULL THEN user_id END FROM conversation_members
+            WHERE conversation_id=? ORDER BY user_id FOR SHARE
+            """, UUID.class, group).stream().filter(Objects::nonNull).toList();
+    }
+
     private Map<String, Object> change(Registry.Caller who, UUID group, UUID request, long expected, Selection target) {
         while (true) {
             var result = tx.execute(status -> {
-                // Use the Groups user lock order before taking the group lock or allocating Sync cursors.
-                var users = new HashSet<>(db.queryForList("""
-                    SELECT user_id FROM users WHERE user_id=? OR user_id IN
-                      (SELECT user_id FROM conversation_members WHERE conversation_id=? AND left_at IS NULL)
-                    ORDER BY user_id FOR NO KEY UPDATE
-                    """, UUID.class, who.actor(), group));
+                var users = lockUsers(db, who.actor(), group);
                 who.check().run();
-                if (db.queryForList("""
-                    SELECT c.kind FROM conversations c JOIN conversation_members m USING(conversation_id)
-                    WHERE c.conversation_id=? AND c.kind='GROUP' AND m.user_id=? AND m.left_at IS NULL AND m.role='OWNER'
-                    FOR UPDATE OF c FOR SHARE OF m
-                    """, group, who.actor()).isEmpty()) throw Groups.denied();
-                // The group lock blocks inserts. Lock departed memberships too to prevent reactivation.
-                var members = db.queryForList("""
-                    SELECT CASE WHEN left_at IS NULL THEN user_id END FROM conversation_members
-                    WHERE conversation_id=? ORDER BY user_id FOR SHARE
-                    """, UUID.class, group).stream().filter(Objects::nonNull).toList();
+                lockOwner(db, who.actor(), group);
+                var members = recipients(db, group);
                 if (!users.containsAll(members)) {
                     // A concurrent member addition won the group lock. Retry without writing.
                     status.setRollbackOnly();

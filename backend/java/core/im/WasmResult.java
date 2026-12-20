@@ -1,6 +1,7 @@
 package im.platform.core.im;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -158,7 +159,45 @@ final class WasmResult {
         return new WasmBridge.Reply(result, false);
     }
 
-    static void finish(JdbcTemplate db, WasmDispatch.Source s, String outcome) {
+    static void release(JdbcTemplate db, WasmDispatch.Source s) {
+        db.queryForObject("SELECT 1 FROM plugin_instances WHERE conversation_id=? AND plugin_id=? FOR UPDATE",
+                Integer.class, s.instance().conversation(), s.instance().plugin());
+        clearClaim(db, s.instance().conversation(), s.instance().plugin(), s.event(), s.version());
+    }
+
+    // The caller holds the instance lock. Only an unmanaged row lacks a claim.
+    static boolean clearClaim(JdbcTemplate db, UUID group, String plugin, UUID event, String version) {
+        if (db.update("""
+                UPDATE plugin_lifecycle SET claim_event=NULL,claim_version=NULL,claim_revision=NULL
+                WHERE conversation_id=? AND plugin_id=? AND claim_event=? AND claim_version=?
+                """, group, plugin, event, version) == 1) return true;
+        if (!db.queryForList("SELECT 1 FROM plugin_lifecycle WHERE conversation_id=? AND plugin_id=?",
+                group, plugin).isEmpty()) throw new IllegalStateException("Result does not match outstanding claim");
+        return false;
+    }
+
+    static void finish(JdbcTemplate db, TransactionTemplate tx, WasmDispatch.Source s, String outcome) {
+        var group = s.instance().conversation();
+        for (;;) {
+            boolean finished = tx.execute(status -> {
+                List<UUID> members = List.of();
+                if (!outcome.equals("success")) {
+                    var users = Presentation.lockUsers(db, s.actor(), group);
+                    db.queryForObject("SELECT 1 FROM conversations WHERE conversation_id=? FOR UPDATE", Integer.class, group);
+                    members = Presentation.recipients(db, group);
+                    if (!users.containsAll(members)) {
+                        status.setRollbackOnly(); // Concurrent group expansion, no result written yet.
+                        return false;
+                    }
+                }
+                recordOutcome(db, s, outcome, members);
+                return true;
+            });
+            if (finished) return;
+        }
+    }
+
+    private static void recordOutcome(JdbcTemplate db, WasmDispatch.Source s, String outcome, List<UUID> members) {
         var conv = s.instance().conversation();
         var plugin = s.instance().plugin();
         var row =
@@ -186,6 +225,7 @@ final class WasmResult {
         }
         if (!s.version().equals(row.get("active_version")) || !"ENABLED".equals(row.get("status")))
             throw new IllegalStateException("Wasm result no longer matches enabled version");
+        boolean managed = clearClaim(db, conv, plugin, s.event(), s.version());
         int n =
                 outcome.equals("success")
                         ? 0
@@ -207,7 +247,12 @@ final class WasmResult {
                 n == 3 ? "AUTO_DISABLED" : "ENABLED",
                 conv,
                 plugin);
-        if (n == 3) {
+        if (n == 3 && managed) {
+            db.update("UPDATE plugin_lifecycle SET revision=revision+1 WHERE conversation_id=? AND plugin_id=?",
+                    conv, plugin);
+            db.update("DELETE FROM plugin_subscriptions WHERE conversation_id=? AND plugin_id=?", conv, plugin);
+            for (var member : members) Social.event(db, member, "plugin.changed", conv, true);
+        } else if (n == 3) {
             var owner =
                     db.queryForObject(
                             """

@@ -239,7 +239,7 @@ public final class Registry {
             UUID actor, UUID conv, String plugin, String version, String purpose) {
         return one(
                 """
-                SELECT a.registry_format,a.package_hash,a.backend_hash,a.renderer_hash,a.manifest::text,a.execution_type
+                SELECT a.registry_format,a.package_hash,a.backend_hash,a.renderer_hash,a.manifest::text,a.execution_type,a.signer_key,a.validator_version
                 FROM plugin_artifacts a JOIN conversation_members m ON m.conversation_id=? AND m.user_id=? AND m.left_at IS NULL
                 JOIN registry_grants g ON g.actor_id=m.user_id AND g.conversation_id=m.conversation_id
                     AND (g.plugin_id,g.version)=(a.plugin_id,a.version) AND g.purpose=? AND g.granted
@@ -287,36 +287,39 @@ public final class Registry {
         }
     }
 
-    public byte[] businessModule(Map<String, Object> row, UUID event, String plugin, String version)
-            throws IOException {
-        if (!"2.0".equals(row.get("registry_format")))
-            throw new IllegalArgumentException("Legacy archive has no verified module inventory");
+    // Reapply registration checks to the exact stored bytes and metadata.
+    // Pure UI has no module. Never infer a backend from a renderer.
+    public byte[] verifyContent(Map<String, Object> row, UUID requestId, String plugin, String version) {
         var hash = row.get("package_hash").toString();
-        byte[] bytes = RegistryVolume.read(hash);
         try {
+            byte[] bytes = RegistryVolume.read(hash);
             var pkg = parse(bytes);
-            var request =
-                    JSON.createObjectNode()
-                            .put("requestId", event.toString())
-                            .put("packageHash", hash);
+            var request = JSON.createObjectNode().put("requestId", requestId.toString()).put("packageHash", hash);
             request.set("package", pkg);
-            if (!validator.matches("Register", request))
-                throw new IllegalStateException("Stored Registry package lost its verified shape");
+            require(validator.matchesRegistration(request));
             var verified = validator.verify(request);
-            if (!plugin.equals(verified.plugin())
-                    || !version.equals(verified.version())
-                    || !"BUSINESS".equals(verified.kind())
-                    || !verified.backend().equals(row.get("backend_hash"))
-                    || !verified.manifest().equals(JSON.readTree(row.get("manifest").toString())))
-                throw new IllegalStateException(
-                        "Stored BUSINESS artifact differs from verified Registry metadata");
+            require(plugin.equals(verified.plugin()) && version.equals(verified.version())
+                    && verified.kind().equals(row.get("execution_type"))
+                    && verified.format().equals(row.get("registry_format"))
+                    && verified.validatorVersion().equals(row.get("validator_version"))
+                    && Arrays.equals(verified.key(), (byte[]) row.get("signer_key"))
+                    && Objects.equals(verified.backend(), row.get("backend_hash"))
+                    && verified.renderer().equals(row.get("renderer_hash"))
+                    && verified.manifest().equals(JSON.readTree(row.get("manifest").toString())));
+            if (!"BUSINESS".equals(verified.kind())) return null;
             for (var file : pkg.required("payloads"))
                 if (file.required("path").equals(verified.manifest().required("backendEntry")))
                     return base64(file.required("base64").textValue());
-        } catch (ApiFailure malformed) {
-            throw new IllegalStateException("Stored artifact failed verification", malformed);
+            throw new IllegalStateException("Verified backend missing");
+        } catch (ApiFailure failure) {
+            // The validator sees previously verified content, not a caller's package.
+            if (!"VALIDATION_FAILED".equals(failure.code)) throw failure;
+            var damaged = new ApiFailure(500, "REGISTRY_CONTENT_DAMAGED", "Registry content is damaged.");
+            damaged.initCause(failure);
+            throw damaged;
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
         }
-        throw new IllegalStateException("Verified backend missing");
     }
 
     private Object fetch(
