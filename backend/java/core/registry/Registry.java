@@ -47,7 +47,7 @@ public final class Registry {
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
-    private static ApiFailure denied() {
+    public static ApiFailure denied() {
         return new ApiFailure(403, "AUTHORIZATION_DENIED", "Access denied");
     }
 

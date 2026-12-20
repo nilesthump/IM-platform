@@ -258,12 +258,12 @@ public final class Presentation {
             """, UUID.class, actor, group));
     }
 
-    static void lockOwner(JdbcTemplate db, UUID actor, UUID group) {
-        if (db.queryForList("""
+    static boolean lockOwner(JdbcTemplate db, UUID actor, UUID group) {
+        return !db.queryForList("""
             SELECT c.kind FROM conversations c JOIN conversation_members m USING(conversation_id)
             WHERE c.conversation_id=? AND c.kind='GROUP' AND m.user_id=? AND m.left_at IS NULL AND m.role='OWNER'
             FOR UPDATE OF c FOR SHARE OF m
-            """, group, actor).isEmpty()) throw Groups.denied();
+            """, group, actor).isEmpty();
     }
 
     static List<UUID> recipients(JdbcTemplate db, UUID group) {
@@ -279,7 +279,7 @@ public final class Presentation {
             var result = tx.execute(status -> {
                 var users = lockUsers(db, who.actor(), group);
                 who.check().run();
-                lockOwner(db, who.actor(), group);
+                if (!lockOwner(db, who.actor(), group)) throw Groups.denied();
                 var members = recipients(db, group);
                 if (!users.containsAll(members)) {
                     // A concurrent member addition won the group lock. Retry without writing.

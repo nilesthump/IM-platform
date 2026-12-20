@@ -63,7 +63,7 @@ final class Lifecycle {
                 T result = tx.execute(status -> {
                     var users = Presentation.lockUsers(db, actor, group);
                     if (session != null) session.run();
-                    Presentation.lockOwner(db, actor, group);
+                    if (!Presentation.lockOwner(db, actor, group)) throw Registry.denied();
                     var members = Presentation.recipients(db, group);
                     if (!users.containsAll(members)) {
                         status.setRollbackOnly(); // Concurrent addition won the group lock, no writes yet.
@@ -99,7 +99,7 @@ final class Lifecycle {
                        =(l.conversation_id,l.plugin_id,l.operation_revision) ORDER BY step_id DESC LIMIT 1) AS progress
                 FROM plugin_lifecycle l WHERE conversation_id=? AND plugin_id=? FOR UPDATE
                 """, group, plugin);
-        if (managed.isEmpty()) throw Groups.denied();
+        if (managed.isEmpty()) throw Registry.denied();
         var lifecycle = managed.getFirst();
         boolean pending = (boolean) lifecycle.get("pending");
         String progress = (String) lifecycle.get("progress");
@@ -146,10 +146,10 @@ final class Lifecycle {
     Object lookup(UUID request, boolean operation, String key) {
         return tx.execute(status -> {
             session.run();
-            Presentation.lockOwner(db, actor, group);
+            if (!Presentation.lockOwner(db, actor, group)) throw Registry.denied();
             if (operation) {
                 var receipt = find(request, UUID.fromString(key), null);
-                if (receipt == null) throw Groups.denied();
+                if (receipt == null) throw Registry.denied();
                 session.run();
                 return receipt;
             }
@@ -169,12 +169,12 @@ final class Lifecycle {
 
     Artifact artifact(Command c, Target target) {
         var row = registry.eligible(actor, group, c.plugin(), target.version(), target.purpose());
-        if (row == null || !Set.of("2.0", "2.1").contains(row.get("registry_format"))) throw Groups.denied();
+        if (row == null || !Set.of("2.0", "2.1").contains(row.get("registry_format"))) throw Registry.denied();
         if (target.hash() != null && !target.hash().equals(row.get("package_hash"))) throw incompatible();
         byte[] module = registry.verifyContent(row, c.id(), c.plugin(), target.version());
         var declared = stored((String) row.get("manifest")).required("permissions");
         for (String permission : target.permissions())
-            if (!WasmDispatch.contains(declared, permission)) throw Groups.denied();
+            if (!WasmDispatch.contains(declared, permission)) throw Registry.denied();
         return new Artifact((String) row.get("execution_type"), (String) row.get("registry_format"),
                 (String) row.get("backend_hash"), module);
     }
