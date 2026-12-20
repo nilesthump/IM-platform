@@ -280,6 +280,13 @@ func (s *authService) wasmCall(ctx context.Context, b wasmBinding, c guestCall) 
 		return nil, false, err
 	}
 	defer groupRollback(ctx, tx, &err)
+	// Match lifecycle and presentation lock order. A send also allocates
+	// the event source order under this conversation lock.
+	if c.action == "send_message" {
+		if _, err = tx.Exec(ctx, `SELECT 1 FROM conversations WHERE conversation_id=$1 FOR UPDATE`, b.conversation); err != nil {
+			return nil, false, err
+		}
+	}
 	capability, perm := "actions", "action."+c.action
 	if c.query != "" {
 		capability, perm = "queries", "query."+c.query

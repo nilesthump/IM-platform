@@ -5,6 +5,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"im-platform/backend/go/shared"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -33,8 +34,15 @@ func coreHandler(ctx context.Context, db *pgxpool.Pool, key []byte) http.Handler
 	m.HandleFunc("GET /v1/conversations/{conversationId}/messages/{messageId}/plugin-history", s.pluginHistoryHTTP)
 	m.HandleFunc("POST /__core/message", s.sendMessage)
 	m.HandleFunc("POST /__core/history", s.conversationHistory)
+	d := newWasmDispatcher(s)
+	m.HandleFunc("POST /v1/groups/{conversationId}/plugin-operations", d.lifecycleHTTP)
+	m.HandleFunc("GET /v1/groups/{conversationId}/plugin-operations/{operationId}", d.lifecycleHTTP)
+	m.HandleFunc("GET /v1/groups/{conversationId}/plugins/{pluginId}", d.lifecycleHTTP)
+	var recoverOnce sync.Once
 	if ctx != nil {
-		d := newWasmDispatcher(s)
+		if err := d.interrupted(ctx); err != nil {
+			panic(err)
+		}
 		m.HandleFunc("POST /__wasm/claim", d.endpoint)
 		m.HandleFunc("POST /__wasm/call", d.endpoint)
 		go d.loop(ctx)
@@ -44,6 +52,9 @@ func coreHandler(ctx context.Context, db *pgxpool.Pool, key []byte) http.Handler
 		if len(r.Header.Values("X-IM-Render-Site")) != 0 {
 			render.rendererHTTP(w, r)
 			return
+		}
+		if ctx != nil {
+			recoverOnce.Do(func() { go d.recoverOnStart(ctx) })
 		}
 		m.ServeHTTP(w, r)
 	})

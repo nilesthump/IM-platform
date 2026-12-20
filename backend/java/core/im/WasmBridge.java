@@ -233,7 +233,21 @@ final class WasmBridge {
         return new Request(c, args, storable);
     }
 
+    static boolean validPermissions(JsonNode grant, JsonNode manifest) {
+        Set<String> actual = new HashSet<>();
+        for (var permission : grant.get("permissions")) {
+            String name = permission.textValue();
+            if (name == null || !actual.add(name) || !WasmDispatch.contains(manifest.get("permissions"), name))
+                return false;
+        }
+        return true;
+    }
+
     WasmDispatch.Grant currentGrant(WasmDispatch.Source s) {
+        return currentGrant(s, "events");
+    }
+
+    private WasmDispatch.Grant currentGrant(WasmDispatch.Source s, String capability) {
         var row =
                 db.queryForList(
                         """
@@ -247,11 +261,29 @@ final class WasmBridge {
         try {
             var stored = JSON.readTree(row.getFirst().get("grants").toString());
             if (!fields(stored, "grantFormat", "pluginVersion", "purpose", "permissions")
-                    || !text(stored, "grantFormat", "1")
                     || !text(stored, "pluginVersion", s.version())
                     || !Set.of("PREVIEW", "TEST", "PUBLIC")
                             .contains(stored.path("purpose").asText(""))
                     || !stored.get("permissions").isArray()) return null;
+            // Read the gate after acquiring the instance lock. Admitted queries
+            // may finish during a pause, but new calls and effects may not.
+            var gate = db.queryForList("""
+                    SELECT EXISTS (
+                       SELECT FROM plugin_subscriptions p JOIN wasm_event_sources s USING(conversation_id)
+                       JOIN outbox_events e USING(event_id) WHERE p.conversation_id=? AND p.plugin_id=?
+                         AND s.event_id=? AND s.actor_id=? AND p.event_type=? AND e.event_type=p.event_type
+                         AND s.source_order>p.after_order
+                    ) AND (CASE WHEN ?='events' THEN NOT pending AND claim_event IS NULL
+                       ELSE claim_event=? AND claim_version=? AND (?='queries' OR NOT pending) END) IS TRUE
+                    FROM plugin_lifecycle WHERE conversation_id=? AND plugin_id=?
+                    """, Boolean.class, s.instance().conversation(), s.instance().plugin(), s.event(), s.actor(),
+                    s.kind(), capability, s.event(), s.version(), capability, s.instance().conversation(), s.instance().plugin());
+            boolean managed = !gate.isEmpty();
+            if (managed && !gate.getFirst()) return null;
+            String format;
+            if (text(stored, "grantFormat", "1")) format = "2.0";
+            else if (managed && text(stored, "grantFormat", "2")) format = "2.1";
+            else return null;
             var artifact =
                     registry.eligible(
                             s.actor(),
@@ -261,17 +293,14 @@ final class WasmBridge {
                             stored.get("purpose").textValue());
             if (artifact == null
                     || !"BUSINESS".equals(artifact.get("execution_type"))
-                    || !"2.0".equals(artifact.get("registry_format"))) return null;
+                    || !format.equals(artifact.get("registry_format"))) return null;
             var manifest = JSON.readTree(artifact.get("manifest").toString());
-            Set<String> actual = new HashSet<>();
-            for (var permission : stored.get("permissions")) {
-                String name = permission.textValue();
-                if (name == null
-                        || !actual.add(name)
-                        || !WasmDispatch.contains(manifest.get("permissions"), name)) return null;
-            }
+            if (!validPermissions(stored, manifest)) return null;
             var grant = new WasmDispatch.Grant(stored, manifest, artifact);
-            return grant.permits("events", "event." + s.kind()) ? grant : null;
+            if (!grant.permits("events", "event." + s.kind())) return null;
+            if (managed && !capability.equals("events"))
+                registry.verifyContent(artifact, s.event(), s.instance().plugin(), s.version());
+            return grant;
         } catch (IOException bad) {
             throw new UncheckedIOException("Invalid stored JSON", bad);
         }
@@ -279,9 +308,14 @@ final class WasmBridge {
 
     Reply call(WasmDispatch.Source s, Request req) {
         var c = req.call;
-        var grant = currentGrant(s);
         boolean action = req.action();
         String kind = c.get(action ? "action" : "query").textValue();
+        // Messages.send acquires this lock, so take it before the instance as
+        // lifecycle and presentation do, never in the reverse order.
+        if (action && kind.equals("send_message"))
+            db.queryForObject("SELECT 1 FROM conversations WHERE conversation_id=? FOR UPDATE",
+                    Integer.class, s.instance().conversation());
+        var grant = currentGrant(s, action ? "actions" : "queries");
         boolean allowed =
                 grant != null
                         && c.get("pluginId").textValue().equals(s.instance().plugin())

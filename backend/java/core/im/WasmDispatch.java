@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.*;
 import com.fasterxml.jackson.databind.node.*;
 
 import im.platform.core.registry.Registry;
+import im.platform.shared.authsupport.ApiFailure;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -17,6 +18,7 @@ import java.net.*;
 import java.sql.Timestamp;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.Supplier;
 
 public final class WasmDispatch implements AutoCloseable {
     static final ObjectMapper JSON =
@@ -75,14 +77,17 @@ public final class WasmDispatch implements AutoCloseable {
 
     private static final class Delivery {
         final Source source;
+        final Supplier<Map<String, Object>> preflight;
         boolean claimed;
+        String refusal;
         boolean closed;
         org.springframework.jdbc.datasource.SingleConnectionDataSource session;
         TransactionTemplate transactions;
         WasmBridge bridge;
 
-        Delivery(Source source) {
+        Delivery(Source source, Supplier<Map<String, Object>> preflight) {
             this.source = source;
+            this.preflight = preflight;
         }
     }
 
@@ -145,7 +150,11 @@ public final class WasmDispatch implements AutoCloseable {
                         FROM wasm_event_sources s JOIN outbox_events o USING(event_id)
                         JOIN plugin_instances i ON i.conversation_id=s.conversation_id AND i.status='ENABLED'
                         JOIN plugin_artifacts a ON (a.plugin_id,a.version)=(i.plugin_id,i.active_version)
-                        WHERE a.execution_type='BUSINESS' AND i.grants->>'grantFormat'='1' AND i.grants->>'pluginVersion'=i.active_version
+                        LEFT JOIN plugin_lifecycle l ON (l.conversation_id,l.plugin_id)=(i.conversation_id,i.plugin_id)
+                        LEFT JOIN plugin_subscriptions p ON (p.conversation_id,p.plugin_id,p.event_type)=(i.conversation_id,i.plugin_id,o.event_type)
+                        WHERE a.execution_type='BUSINESS' AND i.grants->>'pluginVersion'=i.active_version
+                          AND (l.revision IS NULL AND i.grants->>'grantFormat'='1'
+                            OR NOT l.pending AND l.claim_event IS NULL AND s.source_order>p.after_order)
                           AND (i.grants->'permissions') @> jsonb_build_array('event.' || o.event_type)
                           AND o.event_type IN ('message.created','member.joined','plugin.lifecycle')
                           AND (o.created_at,s.event_id,i.plugin_id)>(?,?,?)
@@ -202,8 +211,31 @@ public final class WasmDispatch implements AutoCloseable {
     private void run(Source source) throws IOException {
         var shared = new WasmBridge(db, registries.load());
         if (!Boolean.TRUE.equals(tx.execute(s -> shared.currentGrant(source) != null))) return;
+        var delivery = new Delivery(source, null);
+        String outcome = runHost(delivery);
+        switch (outcome) {
+            case "refused" -> { return; }
+            case "busy", "incompatible", "invalid" -> {
+                // A full Host can refuse before claiming. Only a matching,
+                // confirmed refusal may release a reservation made in Core.
+                if (delivery.claimed) tx.executeWithoutResult(s -> WasmResult.release(db, source));
+                if (!outcome.equals("busy")) {
+                    invalid.put(outcome.equals("incompatible") ? source.hash : source.toString(), true);
+                    LoggerFactory.getLogger(WasmDispatch.class)
+                            .warn("Wasm guest {} for event {} and plugin {}",
+                                    outcome, source.event, source.instance.plugin);
+                }
+            }
+            default -> WasmResult.finish(db, tx, source, outcome);
+        }
+    }
+
+    String preflight(Supplier<Map<String, Object>> claim) throws IOException {
+        return runHost(new Delivery(null, claim));
+    }
+
+    private String runHost(Delivery delivery) throws IOException {
         String token = UUID.randomUUID().toString();
-        var delivery = new Delivery(source);
         live.put(token, delivery);
         try {
             var conn =
@@ -222,7 +254,12 @@ public final class WasmDispatch implements AutoCloseable {
                     output.write(body);
                 }
                 int code = conn.getResponseCode();
-                if (code == 429 || code == 204) return;
+                synchronized (delivery) {
+                    delivery.closed = true;
+                    if (code == 429) return "busy";
+                    if (code == 204 && !delivery.claimed)
+                        return delivery.refusal == null ? "refused" : delivery.refusal;
+                }
                 if (code != 200) throw new IOException("Unconfirmed Plugin Host response " + code);
                 JsonNode result;
                 try (var input = conn.getInputStream()) {
@@ -235,28 +272,12 @@ public final class WasmDispatch implements AutoCloseable {
                         || result.size() != 1
                         || !result.path("outcome").isTextual())
                     throw new IOException("Corrupt Plugin Host response");
-                synchronized (delivery) {
-                    if (!delivery.claimed || delivery.closed)
-                        throw new IOException("Unclaimed Wasm execution result");
-                    delivery.closed = true;
-                }
+                if (!delivery.claimed) throw new IOException("Unclaimed Wasm execution result");
                 String outcome = result.get("outcome").textValue();
-                switch (outcome) {
-                    case "success", "timeout", "panic", "limit" ->
-                            tx.executeWithoutResult(s -> WasmResult.finish(db, source, outcome));
-                    case "incompatible", "invalid" -> {
-                        invalid.put(
-                                outcome.equals("incompatible") ? source.hash : source.toString(),
-                                true);
-                        LoggerFactory.getLogger(WasmDispatch.class)
-                                .warn(
-                                        "Wasm guest {} for event {} and plugin {}",
-                                        outcome,
-                                        source.event,
-                                        source.instance.plugin);
-                    }
+                return switch (outcome) {
+                    case "success", "timeout", "panic", "limit", "invalid", "incompatible" -> outcome;
                     default -> throw new IOException("Unknown Plugin Host outcome");
-                }
+                };
             } finally {
                 conn.disconnect();
             }
@@ -281,6 +302,18 @@ public final class WasmDispatch implements AutoCloseable {
         if (request.getInputStream().read() != -1) return ResponseEntity.badRequest().build();
         synchronized (d) {
             if (d.claimed || d.closed) return ResponseEntity.status(403).build();
+            if (d.preflight != null) {
+                try {
+                    var payload = d.preflight.get();
+                    d.claimed = true;
+                    return ResponseEntity.ok(payload);
+                } catch (ApiFailure denied) {
+                    // A known denial prior to handoff issues neither module nor bridge.
+                    if (denied.status != 401 && !LifecycleRecovery.unavailable(denied)) throw denied;
+                    d.refusal = denied.code; // Retain the cause in Core, never in the 204 reply.
+                    return ResponseEntity.noContent().build();
+                }
+            }
             // Reuse only the connection for this invocation. Every bridge call commits its own
             // transaction and reads fresh authority.
             var connectionSource = Objects.requireNonNull(db.getDataSource());
@@ -319,16 +352,21 @@ public final class WasmDispatch implements AutoCloseable {
                                 try {
                                     var source = d.source;
                                     var module =
-                                            d.bridge.registry.businessModule(
+                                            d.bridge.registry.verifyContent(
                                                     grant.artifact,
                                                     source.event,
                                                     source.instance.plugin,
                                                     source.version);
-                                    return Map.of(
-                                            "module",
-                                            Base64.getEncoder().encodeToString(module),
-                                            "event",
-                                            event(scoped, source));
+                                    var event = event(scoped, source);
+                                    if (JSON.writeValueAsBytes(event).length > WasmBridge.MAILBOX)
+                                        throw new IOException("Authoritative event exceeds Wasm mailbox");
+                                    // The instance lock from currentGrant serializes the gate and
+                                    // reservation. Unmanaged legacy instances have no slot row.
+                                    scoped.update("""
+                                            UPDATE plugin_lifecycle SET claim_event=?,claim_version=?,claim_revision=revision
+                                            WHERE conversation_id=? AND plugin_id=?
+                                            """, source.event, source.version, source.instance.conversation, source.instance.plugin);
+                                    return Map.of("module", Base64.getEncoder().encodeToString(module), "event", event);
                                 } catch (IOException io) {
                                     throw new UncheckedIOException(io);
                                 }
@@ -411,7 +449,7 @@ public final class WasmDispatch implements AutoCloseable {
         Delivery d = delivery(request);
         if (d == null) return ResponseEntity.status(403).build();
         synchronized (d) {
-            if (!d.claimed || d.closed) return ResponseEntity.status(403).build();
+            if (d.preflight != null || !d.claimed || d.closed) return ResponseEntity.status(403).build();
             var raw = request.getInputStream().readNBytes(65537);
             var parsed = WasmBridge.parse(raw);
             if (parsed == null) return ResponseEntity.badRequest().build();

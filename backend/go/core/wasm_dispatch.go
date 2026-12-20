@@ -18,6 +18,9 @@ import (
 
 type wasmInvocation struct {
 	binding         wasmBinding
+	preflight       *lifeOperation
+	old             bool
+	refusal         string
 	mu              sync.Mutex
 	claimed, closed bool
 }
@@ -67,7 +70,10 @@ func (d *wasmDispatcher) scan(ctx context.Context, cursorEvent, cursorPlugin str
    FROM wasm_event_sources s JOIN outbox_events o USING(event_id)
    JOIN plugin_instances i ON i.conversation_id=s.conversation_id AND i.status='ENABLED'
    JOIN plugin_artifacts a ON a.plugin_id=i.plugin_id AND a.version=i.active_version AND a.execution_type='BUSINESS'
+   LEFT JOIN plugin_lifecycle l ON (l.conversation_id,l.plugin_id)=(i.conversation_id,i.plugin_id)
+   LEFT JOIN plugin_subscriptions p ON (p.conversation_id,p.plugin_id,p.event_type)=(i.conversation_id,i.plugin_id,o.event_type)
    WHERE (s.event_id::text,i.plugin_id)>($1,$2)
+   AND (l.revision IS NULL OR (NOT l.pending AND l.claim_event IS NULL AND s.source_order>p.after_order))
    AND o.event_type IN ('message.created','member.joined','plugin.lifecycle')
    AND i.grants->>'pluginVersion'=i.active_version AND i.grants->'permissions' ? ('event.'||o.event_type)
    AND NOT EXISTS (SELECT 1 FROM wasm_execution_results r WHERE (r.event_id,r.conversation_id,r.plugin_id)=(s.event_id,s.conversation_id,i.plugin_id))
@@ -139,58 +145,19 @@ func (d *wasmDispatcher) deliver(ctx context.Context, b wasmBinding) error {
 	if err != nil || !allowed {
 		return err
 	}
-	token, err := uuid()
+	outcome, err := d.runHost(ctx, &wasmInvocation{binding: b})
 	if err != nil {
 		return err
 	}
-	inv := &wasmInvocation{binding: b}
-	d.mu.Lock()
-	d.tokens[token] = inv
-	d.mu.Unlock()
-	defer func() {
-		d.mu.Lock()
-		delete(d.tokens, token)
-		d.mu.Unlock()
-		inv.mu.Lock()
-		inv.closed = true
-		inv.mu.Unlock()
-	}()
-	body := regCanonical(regObject{"token": token})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.hostURL+"/__wasm/run", bytes.NewReader(body))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := d.client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	switch resp.StatusCode {
-	case 204, 429:
-		return nil // Core refused the claim or a supervisor slot is busy.
-	case 200:
-	default:
-		return fmt.Errorf("Plugin Host returned HTTP %d", resp.StatusCode)
-	}
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 257))
-	if err != nil {
-		return err
-	}
-	doc, ok := wasmObject(raw)
-	if len(raw) > 256 || !ok || !wasmKeys(doc, "outcome") {
-		return errors.New("invalid Plugin Host reply")
-	}
-	inv.mu.Lock()
-	claimed := inv.claimed
-	inv.closed = true
-	inv.mu.Unlock()
-	if !claimed {
-		return errors.New("unclaimed Wasm execution result")
-	}
-	outcome := wasmString(doc, "outcome")
 	switch outcome {
+	case "refused":
+		return nil
+	case "busy":
+		return d.core.releaseWasmClaim(ctx, b)
 	case "incompatible", "invalid":
+		if err := d.core.releaseWasmClaim(ctx, b); err != nil {
+			return err
+		}
 		log.Printf("Wasm guest %s for event %s plugin %s", outcome, b.event, b.plugin)
 		if outcome == "incompatible" {
 			b = wasmBinding{hash: b.hash}
@@ -207,6 +174,74 @@ func (d *wasmDispatcher) deliver(ctx context.Context, b wasmBinding) error {
 		return nil
 	default:
 		return d.core.recordWasmResult(ctx, b, outcome)
+	}
+}
+
+func (d *wasmDispatcher) runHost(ctx context.Context, inv *wasmInvocation) (string, error) {
+	token, err := uuid()
+	if err != nil {
+		return "", err
+	}
+	d.mu.Lock()
+	d.tokens[token] = inv
+	d.mu.Unlock()
+	defer func() {
+		d.mu.Lock()
+		delete(d.tokens, token)
+		d.mu.Unlock()
+		inv.mu.Lock()
+		inv.closed = true
+		inv.mu.Unlock()
+	}()
+	body := regCanonical(regObject{"token": token})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.hostURL+"/__wasm/run", bytes.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := d.client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	inv.mu.Lock()
+	defer inv.mu.Unlock()
+	inv.closed = true
+	switch resp.StatusCode {
+	case 204:
+		if inv.claimed {
+			return "", errors.New("claimed invocation cannot be refused")
+		}
+		if inv.refusal != "" {
+			return inv.refusal, nil
+		}
+		return "refused", nil
+	case 429:
+		if !inv.claimed {
+			return "", errors.New("unclaimed busy invocation")
+		}
+		return "busy", nil
+	case 200:
+	default:
+		return "", fmt.Errorf("Plugin Host returned HTTP %d", resp.StatusCode)
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 257))
+	if err != nil {
+		return "", err
+	}
+	doc, ok := wasmObject(raw)
+	if len(raw) > 256 || !ok || !wasmKeys(doc, "outcome") {
+		return "", errors.New("invalid Plugin Host reply")
+	}
+	if !inv.claimed {
+		return "", errors.New("unclaimed Wasm execution result")
+	}
+	outcome := wasmString(doc, "outcome")
+	switch outcome {
+	case "incompatible", "invalid", "success", "panic", "timeout", "limit":
+		return outcome, nil
+	default:
+		return "", errors.New("unknown Plugin Host outcome")
 	}
 }
 
@@ -236,7 +271,22 @@ func (d *wasmDispatcher) endpoint(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(403)
 			return
 		}
-		claim, allowed, err := d.core.wasmClaim(ctx, inv.binding)
+		var claim regObject
+		var allowed bool
+		var err error
+		if inv.preflight != nil {
+			claim, err = inv.preflight.healthClaim(ctx, inv.old)
+			if e, ok := err.(apiError); ok && (e.Status == 401 || lifecycleUnavailable(e)) {
+				// A revoked session, grant or signed pair cannot authorize preflight.
+				// Keep the cause in Core. No module or reason crosses the 204 boundary.
+				inv.refusal = e.Code
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			allowed = err == nil
+		} else {
+			claim, allowed, err = d.core.wasmClaim(ctx, inv.binding)
+		}
 		if err != nil {
 			log.Printf("Wasm claim for event %s failed: %v", inv.binding.event, err)
 			w.WriteHeader(503)
@@ -250,7 +300,7 @@ func (d *wasmDispatcher) endpoint(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, claim)
 		return
 	}
-	if !inv.claimed {
+	if !inv.claimed || inv.preflight != nil {
 		w.WriteHeader(403)
 		return
 	}
@@ -344,6 +394,13 @@ func (s *authService) wasmClaim(ctx context.Context, b wasmBinding) (reply regOb
 	event := regObject{"event": b.kind, "eventId": b.event, "actorId": b.actor, "pluginId": b.plugin, "version": b.version, "conversationId": b.conversation, "payload": payload}
 	if len(regCanonical(event)) > 65536 {
 		return nil, false, errors.New("authoritative event exceeds Wasm mailbox")
+	}
+	// The gate check and this reservation are serialized by the same
+	// instance lock. A legacy instance has no row to reserve.
+	_, err = tx.Exec(ctx, `UPDATE plugin_lifecycle SET claim_event=$3,claim_version=$4,claim_revision=revision
+	WHERE conversation_id=$1 AND plugin_id=$2`, b.conversation, b.plugin, b.event, b.version)
+	if err != nil {
+		return nil, false, err
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return nil, false, err

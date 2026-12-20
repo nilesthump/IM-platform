@@ -106,7 +106,8 @@ public class Gateway implements WebSocketConfigurer,DisposableBean {
     }
 
     @RequestMapping({"/frame", "/boot/**", "/r/**", "/v1/groups/*/presentation/loads", "/v1/groups/*/presentation/loads/*",
-                     "/v1/conversations/*/messages/*/plugin-history"})
+                     "/v1/conversations/*/messages/*/plugin-history", "/v1/groups/*/plugin-operations",
+                     "/v1/groups/*/plugin-operations/*", "/v1/groups/*/plugins/*"})
     public ResponseEntity<byte[]> delivery(HttpServletRequest r) throws InterruptedException {
         boolean renderer = !r.getRequestURI().startsWith("/v1/");
         if (renderer && (!Collections.list(r.getHeaders("X-IM-Render-Site")).equals(List.of("1"))
@@ -135,7 +136,9 @@ public class Gateway implements WebSocketConfigurer,DisposableBean {
         URI target=URI.create(config.coreUrl+r.getRequestURI()+(query==null?"":"?"+query));
         var stream=r.getInputStream();
         var body=HttpRequest.BodyPublishers.ofInputStream(()->stream);
-        HttpRequest.Builder request=HttpRequest.newBuilder(target).timeout(Duration.ofSeconds(10)).method(r.getMethod(),body);
+        // The command may drain an invocation and check both the new and the old pair.
+        long timeout = r.getRequestURI().endsWith("/plugin-operations") ? 45 : 10;
+        HttpRequest.Builder request=HttpRequest.newBuilder(target).timeout(Duration.ofSeconds(timeout)).method(r.getMethod(),body);
         for(String h:headers)
             for(String value:Collections.list(r.getHeaders(h)))request.header(h,value);
         var result=client.send(request.build(),HttpResponse.BodyHandlers.ofByteArray());

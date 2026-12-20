@@ -37,7 +37,15 @@ public class CoreAuth {
     private WasmDispatch wasm;
     @jakarta.annotation.PostConstruct public void startWasm() throws java.io.IOException {
         wasm = new WasmDispatch(db,tx,this::registry);
+        LifecycleRecovery.interrupted(db);
         wasm.start();
+    }
+    // The supervisor needs to call this Core back to claim an old-pair check.
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    public void recoverLifecycle() throws java.io.IOException {
+        String setting = System.getenv("IM_LIFECYCLE_RECOVERY");
+        if (setting != null && !setting.isEmpty())
+            LifecycleRecovery.recover(db,tx,registry(),wasm,setting);
     }
     @jakarta.annotation.PreDestroy public void stopWasm() throws InterruptedException {
         if (wasm != null) wasm.close();
@@ -244,7 +252,9 @@ public class CoreAuth {
                 || route.matches("DELETE /v1/groups/[^/]+/presentation/loads/[^/]+");
         boolean history=route.matches("GET /v1/conversations/[^/]+/messages/[^/]+/plugin-history");
         boolean page=route.equals("POST /v1/sync/conversation");
-        if(history || page || presentation || surface || route.equals("POST /v1/registry/artifacts") || route.matches("GET "+REGISTRY_READ)){
+        boolean lifecycle=route.matches("POST /v1/groups/[^/]+/plugin-operations")
+                || route.matches("GET /v1/groups/[^/]+/(plugin-operations|plugins)/[^/]+");
+        if(lifecycle || history || page || presentation || surface || route.equals("POST /v1/registry/artifacts") || route.matches("GET "+REGISTRY_READ)){
             try{
                 if(surface) return delivery().host(request, () -> authenticate(bearer(request)));
                 if(history) return pluginHistory(request);
@@ -254,12 +264,13 @@ public class CoreAuth {
                     var claims=authenticate(token);
                     return new Registry.Caller(uuid(claims.userId()),sessionCheck(token,claims));
                 };
+                if(lifecycle) return LifecycleHttp.handle(request,caller,db,tx,registry(),wasm);
                 if(presentation) return new Presentation(db,tx,registry()).handle(request,caller);
                 return registry().handle(request,caller);
             }catch(ApiFailure rejection){throw rejection;}
             catch(java.io.IOException|RuntimeException failure){
                 org.slf4j.LoggerFactory.getLogger(CoreAuth.class).error(
-                    history || page ? "Conversation history request failed" :
+                    lifecycle ? "Plugin operation failed" : history || page ? "Conversation history request failed" :
                     presentation || surface ? "Group presentation request failed":"Registry request failed",failure);
                 return ResponseEntity.internalServerError().header("Cache-Control","no-store")
                     .contentType(org.springframework.http.MediaType.TEXT_PLAIN).body("Internal Server Error");

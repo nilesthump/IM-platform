@@ -310,7 +310,34 @@ func (a *instanceAccess) permitsSlot(slot string) bool {
 }
 
 func wasmGrant(ctx context.Context, tx pgx.Tx, b wasmBinding, capability, permission, slot string) (string, bool, error) {
-	a, err := readInstanceAccess(ctx, tx, b.actor, b.conversation, b.plugin, b.version, "1", "2.0", true)
+	// Lock before resolving the current gate. Only managed installations may
+	// use format 2 for execution. Legacy retries have no subscription boundary.
+	var format string
+	err := tx.QueryRow(ctx, `SELECT coalesce(grants->>'grantFormat','') FROM plugin_instances
+	WHERE conversation_id=$1 AND plugin_id=$2 AND status='ENABLED' AND active_version=$3 FOR UPDATE`, b.conversation, b.plugin, b.version).Scan(&format)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	var eligible bool
+	err = tx.QueryRow(ctx, `SELECT EXISTS (
+	   SELECT 1 FROM plugin_subscriptions p JOIN wasm_event_sources s USING(conversation_id)
+	   JOIN outbox_events e USING(event_id) WHERE p.conversation_id=$1 AND p.plugin_id=$2
+	   AND s.event_id=$3 AND s.actor_id=$4 AND p.event_type=$5 AND e.event_type=p.event_type AND s.source_order>p.after_order
+	  ) AND (CASE WHEN $6='events' THEN NOT pending AND claim_event IS NULL
+	     ELSE claim_event=$3 AND claim_version=$7 AND ($6='queries' OR NOT pending) END) IS TRUE
+	  FROM plugin_lifecycle WHERE conversation_id=$1 AND plugin_id=$2`,
+		b.conversation, b.plugin, b.event, b.actor, b.kind, capability, b.version).Scan(&eligible)
+	managed := !errors.Is(err, pgx.ErrNoRows)
+	if managed && err != nil {
+		return "", false, err
+	}
+	if managed && !eligible || !managed && format != "1" || registryFormat(format) == "" {
+		return "", false, nil
+	}
+	a, err := readInstanceAccess(ctx, tx, b.actor, b.conversation, b.plugin, b.version, format, registryFormat(format), true)
 	if err != nil || a == nil {
 		return "", false, err
 	}
@@ -318,6 +345,11 @@ func wasmGrant(ctx context.Context, tx pgx.Tx, b wasmBinding, capability, permis
 		!a.granted[permission] || !a.granted["event."+b.kind] || !slices.Contains(a.manifest.Capabilities, "events") ||
 		(slot != "" && !a.permitsSlot(slot)) {
 		return "", false, nil
+	}
+	if managed && capability != "events" {
+		if _, err = wasmModule(a.hash, b); err != nil {
+			return "", false, err
+		}
 	}
 	return a.hash, true, nil
 }
@@ -379,17 +411,25 @@ func readInstanceAccess(ctx context.Context, tx pgx.Tx, actor, conversation, plu
 	if !lock {
 		return a, nil
 	}
+	allowed, err := lockRegistryAuthority(ctx, tx, actor, conversation, plugin, version, purpose)
+	if !allowed || err != nil {
+		return nil, err
+	}
+	return a, nil
+}
+
+func lockRegistryAuthority(ctx context.Context, tx pgx.Tx, actor, conversation, plugin, version, purpose string) (bool, error) {
 	var publisher string
 	var key []byte
-	err = tx.QueryRow(ctx, `SELECT publisher_id,signer_key FROM plugin_artifacts WHERE plugin_id=$1 AND version=$2`, plugin, version).Scan(&publisher, &key)
+	err := tx.QueryRow(ctx, `SELECT publisher_id,signer_key FROM plugin_artifacts WHERE plugin_id=$1 AND version=$2`, plugin, version).Scan(&publisher, &key)
 	if err != nil {
-		return nil, err
+		return false, err
 	}
 	if err = regBinding(ctx, tx, publisher, plugin, key); err != nil {
 		if refusal, ok := err.(apiError); ok && refusal.Code == "AUTHORIZATION_DENIED" {
-			return nil, nil
+			return false, nil
 		}
-		return nil, err
+		return false, err
 	}
 	var locked bool
 	switch purpose {
@@ -399,36 +439,50 @@ func readInstanceAccess(ctx context.Context, tx pgx.Tx, actor, conversation, plu
 		err = tx.QueryRow(ctx, `SELECT true FROM registry_preview_spaces WHERE conversation_id=$1 AND owner_id=$2 FOR SHARE`, conversation, actor).Scan(&locked)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
+		return false, nil
 	}
 	if err != nil {
-		return nil, err
+		return false, err
 	}
-	return a, nil
+	return true, nil
+}
+
+// A stored package is untrusted until the volume digest, signed manifest and
+// actual payloads have passed the same checks as registration.
+func loadPackage(hash, request string) (regPackage, regObject, error) {
+	raw, err := registryRead(hash)
+	if err != nil {
+		return regPackage{}, nil, err
+	}
+	v, err := registryJSON(raw)
+	if err != nil {
+		return regPackage{}, nil, storedPackageError(err)
+	}
+	pkg, ok := v.(regObject)
+	schemas, err := registrySchemas()
+	if err != nil {
+		return regPackage{}, nil, err
+	}
+	req := regObject{"requestId": request, "packageHash": hash, "package": pkg}
+	if !ok || !schemas.validRegistration(req) {
+		return regPackage{}, nil, regDamaged()
+	}
+	verified, err := verifyRegistry(req, schemas)
+	if err != nil {
+		return regPackage{}, nil, storedPackageError(err)
+	}
+	return verified, pkg, nil
+}
+
+func storedPackageError(err error) error {
+	if e, ok := err.(apiError); ok && e.Code == "VALIDATION_FAILED" {
+		return regDamaged()
+	}
+	return err
 }
 
 func wasmModule(hash string, b wasmBinding) ([]byte, error) {
-	raw, err := registryRead(hash)
-	if err != nil {
-		return nil, err
-	}
-	decoded, err := registryJSON(raw)
-	if err != nil {
-		return nil, err
-	}
-	pkg, ok := decoded.(regObject)
-	if !ok {
-		return nil, regDamaged()
-	}
-	schemas, err := registrySchemas()
-	if err != nil {
-		return nil, err
-	}
-	req := regObject{"requestId": b.event, "packageHash": hash, "package": pkg}
-	if !schemas.valid("Register", req) {
-		return nil, regDamaged()
-	}
-	verified, err := verifyRegistry(req, schemas)
+	verified, pkg, err := loadPackage(hash, b.event)
 	if err != nil {
 		return nil, err
 	}

@@ -71,6 +71,9 @@ function surfaceCases() {
         request.packageHash = hash(canonical(request.package));
         return request;
     }
+    if (process.argv[2] === 'life') {
+        return JSON.parse(readFileSync(0, 'utf8')).map(signed);
+    }
     if (process.argv[2] === 'renderer') {
         // A separately signed classic entry. Do not reinterpret or rewrite the module fixture.
         const request = structuredClone(surface.positive.find(v => v.name === 'custom').request);
@@ -133,5 +136,5 @@ function surfaceCases() {
     fresh20.requestId = '71000000-0000-4000-8000-0000000000f0';
     return {invalid, fresh20: signed(fresh20)};
 }
-process.stdout.write(JSON.stringify(['surface', 'renderer'].includes(process.argv[2])
+process.stdout.write(JSON.stringify(['surface', 'renderer', 'life'].includes(process.argv[2])
     ? surfaceCases() : fixture.negative.map(v=>negative(v.mutation))));
