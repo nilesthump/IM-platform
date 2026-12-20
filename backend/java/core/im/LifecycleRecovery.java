@@ -11,7 +11,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.*;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 public final class LifecycleRecovery {
     private final Lifecycle life;
@@ -77,23 +80,39 @@ public final class LifecycleRecovery {
     }
 
     private boolean drain(long start) {
-        long budget = TimeUnit.SECONDS.toNanos(5);
-        // No transaction or group/user lock is held while polling. Include
-        // the DRAINING commit reply in the single monotonic time budget.
-        while (System.nanoTime() - start < budget) {
+        long deadline = start + TimeUnit.SECONDS.toNanos(5);
+        if (deadline - System.nanoTime() <= 0) return false;
+        // JDBC query timeouts exclude connection setup and round to seconds.
+        // Bound the whole read-only poll, including connect and socket reads.
+        // Interrupting the virtual thread also closes blocked JDK sockets.
+        var poll = new FutureTask<>(() -> pollIdle(deadline));
+        Thread.startVirtualThread(poll);
+        try {
+            return poll.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)
+                    && deadline - System.nanoTime() > 0;
+        } catch (TimeoutException expired) {
+            return false;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while draining plugin", interrupted);
+        } catch (ExecutionException failed) {
+            if (failed.getCause() instanceof RuntimeException failure) throw failure;
+            if (failed.getCause() instanceof Error error) throw error;
+            throw new IllegalStateException("Plugin drain failed", failed.getCause());
+        } finally {
+            poll.cancel(true);
+        }
+    }
+
+    private boolean pollIdle(long deadline) throws InterruptedException {
+        while (deadline - System.nanoTime() > 0) {
             var idle = db.queryForObject("""
                     SELECT claim_event IS NULL FROM plugin_lifecycle
                     WHERE conversation_id=? AND plugin_id=? AND pending AND operation_revision=?
                     """, Boolean.class, group, plugin, command.revision());
-            long remaining = budget - (System.nanoTime() - start);
-            if (remaining <= 0) return false;
             if (idle) return true;
-            try {
-                TimeUnit.NANOSECONDS.sleep(Math.min(remaining, TimeUnit.MILLISECONDS.toNanos(25)));
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("Interrupted while draining plugin", interrupted);
-            }
+            long remaining = deadline - System.nanoTime();
+            TimeUnit.NANOSECONDS.sleep(Math.min(remaining, TimeUnit.MILLISECONDS.toNanos(25)));
         }
         return false;
     }

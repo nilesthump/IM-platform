@@ -1,8 +1,10 @@
 package im.platform.core.im;
 
+import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import im.platform.core.registry.Registry;
@@ -25,6 +27,10 @@ import java.util.function.Supplier;
 
 public final class Presentation {
     private static final ObjectMapper JSON = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
+    // A LIFE revision may occupy the whole body budget in decimal or exponent
+    // form. Preserve the token until SyncInput normalizes its exact value.
+    private static final JsonFactory LIFE = JSON.getFactory().copy().setStreamReadConstraints(
+            StreamReadConstraints.builder().maxNumberLength(16384).build());
     static final String PERMISSION = "ui.conversation_surface";
     static final long MAX_REVISION = 9007199254740991L;
     private final JdbcTemplate db;
@@ -79,7 +85,8 @@ public final class Presentation {
         byte[] bytes = request.getInputStream().readNBytes(16385);
         var body = JSON.createObjectNode();
         String revision = null;
-        try (var parser = JSON.createParser(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString())) {
+        var factory = revisionField == null ? LIFE : JSON.getFactory();
+        try (var parser = factory.createParser(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString())) {
             var first = parser.nextToken();
             if (first == null) throw Groups.invalid();
             if (first == JsonToken.START_OBJECT) {
