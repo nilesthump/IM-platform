@@ -5,42 +5,42 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-LIFE-001`
-Batch Status: 冻结已验收，产品接入中
+Batch Status: 产品待独立审查与验收
 Current Task: `LOOP1-PLUGIN-LIFE-001`
-Current Task State: `active`
-Execution Status: `IMPLEMENTING`
+Current Task State: `review`
+Execution Status: `IN_REVIEW`
 Assigned Worktree: H:/.codex/worktrees/u/IM-platform
 Task Branch: task/LOOP1-PLUGIN-LIFE-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-[PR135 冻结与同步](evidence/LOOP1-PLUGIN-LIFE-001/product/freeze-integration.md) 已核验。冻结候选 `8618a621fb63e70802454ea6a3c956378ec42604` 常规和错误处理专项均 PASS。产品双审和托管 CI 均待执行。
+[PR135 冻结与同步](evidence/LOOP1-PLUGIN-LIFE-001/product/freeze-integration.md) 已核验。Go、Java 和既有宿主已接入 [LIFE](../tasks/review/LOOP1-PLUGIN-LIFE-001.md)。产品候选的常规和错误处理专项审查均待执行。
 
 ## Current Blockers
 
-无待定架构问题。产品实施限于 [LIFE 任务卡](../tasks/active/LOOP1-PLUGIN-LIFE-001.md) 的允许路径。
+无待定架构问题。须先取得同一最终 SHA 的两项独立审查通过记录。
 
 ## Verification
 
-- Command: `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`
-  - Result: 退出 0。冻结后干净检出和架构哈希通过，PostgreSQL 21 项、群契约 47 项通过，架构 103 项通过、1 项平台跳过。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/verification.md`
+- Command: `python -Xutf8 -B tests/e2e/parity.py`
+  - Result: 退出 0。双端 LIFE、原 IM、同一 Web 产物与跨端备份恢复通过。原 ADR-0004 延后项不计入。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/product/verification.md`
 - Command: `python -Xutf8 -B ci/check_architecture.py --scope all --json`
-  - Result: 无违规。冻结候选、PR 和实际主线均已核验 14 项作业。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/product/freeze-integration.md`
+  - Result: 退出 0。全范围检查零违规，103 项架构测试通过，平台跳过 1 项。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/product/verification.md`
 
 ## Changed Files or Migrations
 
-ADR-0021、群命令与查询、错误和迁移 0007 已接受。产品阶段不修改契约与旧迁移。
+本轮仅接入既有服务、受限 worker、测试与分类。沿用已验收的迁移 0007 与契约。
 
 ## Known Failures, Risks, and Assumptions
 
-首次推送 TLS EOF 已保留，同一提交完整重跑通过。排空、恢复、健康检查、旧行为与并行 IM 仍需双端产品验证。不得凭内存空闲或超时推断调用已停止。
+审计失败、授权撤销或在途结果不明时，必须按原操作核实。受信运维需要确认原调用和副作用，不能凭超时或重启自动清除。原 ADR-0004 延后项不计通过。原始失败和复测见产品验证记录。
 
 ## Next Exact Action
 
-先完成现有 Rust worker 及 Go/Java Plugin Host 的无事件预检，再依次接入 Go、Java Core 与 Gateway，运行同一套 HTTPS 场景。最终产品候选须重新双审、托管验收、受保护合入、实际主线验收及安全同步。
+对当前 review 最终提交执行全新常规独立审查，再由不同的新审查人执行错误处理专项。两项均待执行，报告位于产品验证记录约定的外部目录，文件名绑定完整候选 SHA。失败交新修复人，任何修复重做两审。通过后核实同一候选的推送与 PR 托管验收、受保护集成、实际主线和安全同步，再单独收尾。
 
 ## Last Known Good Commit
 
@@ -52,7 +52,7 @@ ADR-0021、群命令与查询、错误和迁移 0007 已接受。产品阶段不
 
 ## Uncommitted Changes / Ownership
 
-/root 负责范围与验收，产品写者串行持有任务工作树。主目录原有文件与索引归原所有者。
+/root 协调范围、验收和收尾。任务分支无计划外遗留，主目录原有文件与索引归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

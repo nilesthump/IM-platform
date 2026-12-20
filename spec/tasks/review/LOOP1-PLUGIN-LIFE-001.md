@@ -1,7 +1,7 @@
 ---
 task_id: LOOP1-PLUGIN-LIFE-001
 title: 群插件安装、启停、卸载、升级与回滚
-status: active
+status: review
 owner: /root
 stage: S4
 gate: S4
@@ -9,7 +9,7 @@ gate: S4
 
 # Goal
 
-让已有群的有效群主对获准的确定版本执行安装、启停、卸载、同类型升级和失败回滚，基础 IM 保持可用。PR135 已冻结 ADR-0021、接口和迁移。当前按该决定接入两个后端及现有宿主。
+让已有群的有效群主对获准的确定版本执行安装、启停、卸载、同类型升级和失败回滚，基础 IM 保持可用。PR135 已冻结 ADR-0021、接口和迁移。两个后端及现有宿主已接入，等待独立审查。
 
 # Inputs
 
@@ -37,6 +37,7 @@ gate: S4
 # Allowed Paths
 
 - spec/tasks/active/LOOP1-PLUGIN-LIFE-001.md
+- spec/tasks/review/LOOP1-PLUGIN-LIFE-001.md
 - spec/progress/current.md
 - spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/product/**
 - spec/progress/checkpoints/2026-12-20-life-freeze.md
@@ -111,14 +112,16 @@ gate: S4
 
 [领取与核验](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/intake.md) · [决定原提案](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/proposal.md)
 
-[冻结验证](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/verification.md) 记录了命令及失败重测。群契约 47 项、PostgreSQL 16.14 迁移 21 项通过，架构测试 104 项中通过 103 项，平台跳过 1 项。锁释放后仍可写，真实宿主排空与产品未验收。
+[冻结验证](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/verification.md) 记录了命令及失败重测。群契约 47 项、PostgreSQL 16.14 迁移 21 项通过，架构测试 104 项中通过 103 项，平台跳过 1 项。锁释放后仍可写，当时真实宿主排空与产品尚未验收。
 
 # Handoff
 
-[冻结独立验收及同步](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/product/freeze-integration.md) · [恢复点](../../progress/checkpoints/2026-12-20-life-freeze.md)
+[冻结独立验收及同步](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/product/freeze-integration.md) · [恢复点](../../progress/checkpoints/2026-12-20-life-freeze.md) · [产品验证](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/product/verification.md)
 
-分支 `task/LOOP1-PLUGIN-LIFE-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。冻结候选 `8618a621fb63e70802454ea6a3c956378ec42604` 的常规与错误专项均 PASS，PR135 已同步至 H:/IM-platform 的 `86299ce958db84b3d31f5c95d71b23bde79b2c0a`。主目录既有修改归原所有者。/root 协调产品实施，各写者串行提交任务文件。产品尚未提交完整候选，双审及托管验收均待执行，S4 OPEN。
+分支 `task/LOOP1-PLUGIN-LIFE-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。最近已验收提交为 PR135 的 `86299ce958db84b3d31f5c95d71b23bde79b2c0a`，已安全同步。主目录既有修改归原所有者。产品实现与验证由 /root 和串行写者提交，本轮未委托未提交文件。S4 OPEN。
+
+已完成签名包与权限核实、受理去重、审计、通知、订阅与业务切换，接入既有宿主的无事件预检。按 [测试及恢复说明](../../../tests/e2e/README.md) 根据原操作和已核实的领取记录恢复。运维核实是必要条件，超时和重启不会解除不明状态的暂停。已知限制、故障与重测在产品验证记录中。
 
 # Next Action
 
-先完成现有 Rust worker 及 Go/Java Plugin Host 的无事件预检，再依次接入 Go、Java Core 与 Gateway，运行同一套 HTTPS 场景。最终产品候选须重新双审、托管验收、受保护合入、实际主线验收及安全同步。
+对当前 review 最终提交执行全新常规独立审查，再由不同的新审查人执行错误处理专项。两项均待执行，报告位于产品验证记录约定的外部目录，文件名绑定完整候选 SHA。失败交新修复人，任何修复重做两审。通过后核实同一候选的推送与 PR 托管验收、受保护集成、实际主线和安全同步，再单独收尾。
