@@ -65,6 +65,9 @@ func NewHandler(db *pgxpool.Pool, key []byte, nc *nats.Conn, coreURL string) (ht
 		w.WriteHeader(http.StatusBadGateway)
 	}
 	m.Handle("/v1/conversations/{conversationId}/messages/{messageId}/plugin-history", delivery)
+	m.Handle("/v1/groups/{conversationId}/plugin-operations", delivery)
+	m.Handle("/v1/groups/{conversationId}/plugin-operations/{operationId}", delivery)
+	m.Handle("/v1/groups/{conversationId}/plugins/{pluginId}", delivery)
 	m.Handle("/v1/groups/{conversationId}/presentation/loads", delivery)
 	m.Handle("/v1/groups/{conversationId}/presentation/loads/{loadId}", delivery)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

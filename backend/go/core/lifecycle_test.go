@@ -1,0 +1,219 @@
+package core
+
+import (
+	"context"
+	"encoding/json"
+	"github.com/jackc/pgx/v5/pgproto3"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestLifecycleCommandVectors(t *testing.T) {
+	wasmTestSchemas(t)
+	raw, err := os.ReadFile("../../../contracts/fixtures/group/lifecycle.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tests struct{ Commands, Invalid []json.RawMessage }
+	if err = json.Unmarshal(raw, &tests); err != nil {
+		t.Fatal(err)
+	}
+	parse := func(raw []byte) regObject {
+		v, err := registryJSON(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v.(regObject)
+	}
+	for _, input := range tests.Commands {
+		var o lifeOperation
+		if err = o.parse(parse(input)); err != nil {
+			t.Fatalf("valid command: %s: %v", input, err)
+		}
+	}
+	for _, patch := range tests.Invalid {
+		obj := parse(tests.Commands[0])
+		for k, v := range parse(patch) {
+			obj[k] = v
+		}
+		if err = (&lifeOperation{}).parse(obj); err == nil {
+			t.Fatalf("invalid command accepted: %s", patch)
+		}
+	}
+	var original, replay lifeOperation
+	obj := parse(tests.Commands[1])
+	if err = original.parse(obj); err != nil {
+		t.Fatal(err)
+	}
+	obj = parse(tests.Commands[1])
+	slices.Reverse(obj["target"].(regObject)["permissions"].([]any))
+	obj["expectedRevision"] = json.Number("1.00e0")
+	if err = replay.parse(obj); err != nil || string(regCanonical(original.command)) != string(regCanonical(replay.command)) {
+		t.Fatal("replay normalization", err)
+	}
+	for _, raw := range []string{`{"a":{"b":1,"b":2}}`, `{}{}`, `{"b":"\ud800"}`, strings.Repeat(" ", 16385) + "{}"} {
+		req := httptest.NewRequest("POST", "/", strings.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		id := ""
+		if _, err = presentationInput(req, &id); err == nil {
+			t.Error("accepted invalid JSON or oversized command")
+		}
+	}
+}
+
+func TestLifecyclePreflightCannotUseBridge(t *testing.T) {
+	d := newWasmDispatcher(&authService{})
+	token := groupUUID(t)
+	d.tokens[token] = &wasmInvocation{claimed: true, preflight: &lifeOperation{}}
+	for _, path := range []string{"/__wasm/call", "/__wasm/claim"} {
+		req := httptest.NewRequest("POST", path, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		w := httptest.NewRecorder()
+		d.endpoint(w, req)
+		if w.Code != 403 {
+			t.Fatalf("preflight authorized %s: %d", path, w.Code)
+		}
+	}
+}
+
+func TestLifecycleManagedClaimAndReplay(t *testing.T) {
+	ctx := context.Background()
+	f := newGroupFixture(t, 2)
+	f.friend(0, 1)
+	b := wasmBinding{actor: f.users[0], conversation: f.create(0, 1).ConversationID, plugin: groupUUID(t), version: "1.0.0", kind: "message.created"}
+	registerWasmTestArtifact(t, f, b, wasmTestSchemas(t))
+	d := newWasmDispatcher(f.s)
+	if err := f.db.QueryRow(ctx, `SELECT package_hash FROM plugin_artifacts WHERE plugin_id=$1`, b.plugin).Scan(&b.hash); err != nil {
+		t.Fatal(err)
+	}
+	path := "/v1/groups/" + b.conversation + "/plugin-operations"
+	id := groupUUID(t)
+	body := regCanonical(regObject{"operation": "INSTALL", "pluginId": b.plugin, "expectedRevision": 0, "requestId": id, "confirmRetained": false,
+		"target": lifeTarget{b.version, b.hash, "PUBLIC", []string{"event.message.created", "action.plugin_state"}}})
+	submit := func(want int) regObject {
+		req := httptest.NewRequest("POST", path, strings.NewReader(string(body)))
+		req.SetPathValue("conversationId", b.conversation)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+f.tokens[0])
+		w := httptest.NewRecorder()
+		d.lifecycleHTTP(w, req)
+		if w.Code != want || w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("command %d: %s", w.Code, w.Body.String())
+		}
+		var doc regObject
+		if err := json.Unmarshal(w.Body.Bytes(), &doc); err != nil {
+			t.Fatal(err)
+		}
+		return doc
+	}
+	submit(403) // Existing records cannot be adopted by an owner.
+	f.exec("DELETE FROM plugin_instances WHERE plugin_id=$1", b.plugin)
+	host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var run struct{ Token string }
+		if err := json.NewDecoder(r.Body).Decode(&run); err != nil {
+			t.Error(err)
+			w.WriteHeader(500)
+			return
+		}
+		req := httptest.NewRequest("POST", "/__wasm/claim", nil)
+		req.Header.Set("Authorization", "Bearer "+run.Token)
+		claim := httptest.NewRecorder()
+		d.endpoint(claim, req)
+		var data struct {
+			Module    string
+			Preflight struct{ OperationID string }
+			Event     json.RawMessage
+		}
+		if claim.Code != 200 || json.Unmarshal(claim.Body.Bytes(), &data) != nil || data.Module == "" || data.Event != nil || data.Preflight.OperationID != id {
+			t.Error("invalid preflight binding", claim.Code)
+			w.WriteHeader(500)
+			return
+		}
+		if err := json.NewEncoder(w).Encode(regObject{"outcome": "success"}); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer host.Close()
+	d.hostURL = host.URL
+	send := func() string {
+		v := sendFrame{RequestID: groupUUID(t)}
+		v.Payload.ConversationID = b.conversation
+		v.Payload.Content = textContent{Kind: "TEXT", Text: "source"}
+		msg, err := f.s.commitMessage(ctx, f.claims[0], v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var event string
+		if err = f.db.QueryRow(ctx, "SELECT event_id FROM outbox_events WHERE message_id=$1", msg.MessageID).Scan(&event); err != nil {
+			t.Fatal(err)
+		}
+		return event
+	}
+	b.event = send()
+	submit(200)
+	submit(200)
+	if n := f.count("SELECT count(*) FROM plugin_operations WHERE plugin_id=$1", b.plugin); n != 1 {
+		t.Fatal("receipt count", n)
+	}
+	if _, ok, err := f.s.wasmClaim(ctx, b); err != nil || ok {
+		t.Fatal("pre-install claim", ok, err)
+	}
+	b.event = send()
+	if _, ok, err := f.s.wasmClaim(ctx, b); err != nil || !ok {
+		t.Fatal("new claim", ok, err)
+	}
+	if _, ok, err := f.s.wasmClaim(ctx, b); err != nil || ok {
+		t.Fatal("duplicate claim", ok, err)
+	}
+	// Cut the actual PostgreSQL CommandComplete at the durable acceptance
+	// boundary. A second connection sees the very same pending operation.
+	cfg := f.db.Config()
+	cfg.MaxConns = 1
+	cut := newGroupCommitCut()
+	factory := cfg.ConnConfig.BuildFrontend
+	cfg.ConnConfig.BuildFrontend = func(r io.Reader, w io.Writer) *pgproto3.Frontend {
+		return factory(&groupCutReader{Reader: r, c: cut}, &groupCutWriter{Writer: w, c: cut})
+	}
+	interrupted := *f.s
+	interrupted.db = groupPool(t, cfg)
+	stopID := groupUUID(t)
+	body = regCanonical(regObject{"operation": "DISABLE", "pluginId": b.plugin, "expectedRevision": 1, "requestId": stopID})
+	d.core = &interrupted
+	cut.arm()
+	cut.unblock()
+	if reply := submit(503); reply["error"].(regObject)["code"] != "LIFECYCLE_UNCONFIRMED" {
+		t.Fatal(reply)
+	}
+	d.core = f.s
+	if reply := submit(200); reply["progress"] != "DRAINING" || reply["revision"] != float64(2) {
+		t.Fatal(reply)
+	}
+	if f.count("SELECT count(*) FROM plugin_operation_steps WHERE revision=2") != 1 {
+		t.Fatal("replay changed pending transition")
+	}
+	call := guestCall{doc: regObject{"pluginId": b.plugin, "conversationId": b.conversation, "version": b.version}, action: "plugin_state", id: groupUUID(t), args: regObject{"key": "test", "op": "put", "value": true}}
+	call.rawArgs = regCanonical(call.args)
+	if reply, violation, err := f.s.wasmCall(ctx, b, call); err != nil || violation || reply["reason"] != "denied" {
+		t.Fatal("paused write", reply, err)
+	}
+	if err := f.s.recordWasmResult(ctx, b, "success"); err != nil {
+		t.Fatal(err)
+	}
+	if f.count("SELECT count(*) FROM plugin_lifecycle WHERE pending AND claim_event IS NULL") != 1 || f.count("SELECT count(*) FROM plugin_kv") != 0 || f.count("SELECT count(*) FROM wasm_action_attempts WHERE outcome='denied'") != 1 {
+		t.Fatal("missing result reconciliation or write during pause")
+	}
+	if err := d.interrupted(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.operator(ctx, strings.Join([]string{b.actor, b.conversation, stopID}, ",")); err != nil {
+		t.Fatal(err)
+	}
+	if reply := submit(200); reply["progress"] != "SUCCEEDED" || f.count("SELECT count(*) FROM plugin_subscriptions") != 0 {
+		t.Fatal("failed to finish interrupted disable", reply)
+	}
+}

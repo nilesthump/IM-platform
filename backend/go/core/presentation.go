@@ -191,14 +191,7 @@ func (s *authService) updatePresentation(ctx context.Context, token string, c cl
 		return 0, err
 	}
 	defer groupRollback(ctx, tx, &err)
-	// Match group mutation and UserSync serialization, including the actor.
-	rows, err := tx.Query(ctx, `SELECT user_id FROM users WHERE user_id IN
-		(SELECT user_id FROM conversation_members WHERE conversation_id=$1 AND left_at IS NULL UNION SELECT $2::uuid)
-		ORDER BY user_id FOR NO KEY UPDATE`, conversation, c.UserID)
-	if err != nil {
-		return 0, err
-	}
-	locked, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	locked, err := lockGroupUsers(ctx, tx, conversation, c.UserID)
 	if err != nil {
 		return 0, err
 	}
@@ -219,6 +212,21 @@ func (s *authService) updatePresentation(ctx context.Context, token string, c cl
 	return revision, tx.Commit(ctx)
 }
 
+func lockGroupUsers(ctx context.Context, tx pgx.Tx, conversation, actor string) ([]string, error) {
+	// Match group mutation and UserSync serialization, including the actor.
+	rows, err := tx.Query(ctx, `SELECT user_id FROM users WHERE user_id IN
+		(SELECT user_id FROM conversation_members WHERE conversation_id=$1 AND left_at IS NULL UNION SELECT $2::uuid)
+		ORDER BY user_id FOR NO KEY UPDATE`, conversation, actor)
+	if err != nil {
+		return nil, err
+	}
+	locked, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	return locked, nil
+}
+
 // The group row serializes the initial selection too. Its FK lock blocks new
 // memberships. Lock existing rows including departures to prevent reactivation.
 func presentationRecipients(ctx context.Context, tx pgx.Tx, conversation, actor string, locked []string) ([]string, error) {
@@ -232,6 +240,10 @@ func presentationRecipients(ctx context.Context, tx pgx.Tx, conversation, actor 
 	if err != nil {
 		return nil, err
 	}
+	return lockedGroupRecipients(ctx, tx, conversation, locked)
+}
+
+func lockedGroupRecipients(ctx context.Context, tx pgx.Tx, conversation string, locked []string) ([]string, error) {
 	rows, err := tx.Query(ctx, `SELECT user_id,left_at IS NULL FROM conversation_members
 		WHERE conversation_id=$1 ORDER BY user_id FOR SHARE`, conversation)
 	if err != nil {
