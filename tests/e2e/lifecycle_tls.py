@@ -10,7 +10,7 @@ import time
 import uuid
 
 from presentation_tls import create_group, request_id, snapshot, update
-from registry_tls import POST, SURFACE, check, error
+from registry_tls import POST, SURFACE, check, error, public_read
 from wasm_tls import GOLDEN, canonical, compile_guest, send, socket_for
 
 HERE = Path(__file__).resolve().parent
@@ -79,9 +79,11 @@ def package_versions(group):
             payload["base64"] = base64.b64encode(module).decode()
         return req
 
+    cross_type = variant(custom, "1.3.4")
+    cross_type["package"]["manifest"]["pluginId"] = plugin
     requests = [variant(custom, "1.3.0"), variant(business, "1.3.0", write),
                 variant(business, "1.3.1", write), variant(business, "1.3.2", fails_start),
-                variant(business, "1.3.3", fails_event)]
+                variant(business, "1.3.3", fails_event), cross_type]
     raw = subprocess.check_output(["node", str(HERE / "registry_sign.mjs"), "life"],
                                   input=canonical(requests), timeout=15)
     return [custom, *json.loads(raw)]
@@ -105,7 +107,7 @@ def command(request, op, revision, **extra):
     return {**body, **extra}
 
 
-def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
+def exercise(profile, call, sql, users, tokens, bind, direct, change_core, desktop, logout):
     owner, member, outsider = tokens[:3]
     group = create_group(call, owner, users[1])
     base = f"/v1/groups/{group}"
@@ -139,8 +141,9 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
             "revision": revision, "activeVersion": version, "progress": payload.get("progress"),
         }, f"{profile} instance differs: {response}")
 
-    def conflict(body, field, reason):
-        reply = submit(body)
+    def conflict(body, field, reason, reply=None):
+        if reply is None:
+            reply = submit(body)
         error(reply, 409, "LIFECYCLE_CONFLICT", body["requestId"])
         check(reply[1]["error"]["violations"] == [{"field": field, "reason": reason}],
               f"wrong conflict: {reply}")
@@ -153,6 +156,10 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
             JOIN outbox_events o ON o.event_id=(s.payload->>'eventId')::uuid
             WHERE s.event_type='plugin.changed' AND s.payload->>'subjectId'='{group}'
               AND o.event_type=s.event_type AND o.aggregate_id=s.user_id AND o.payload->'event'=s.payload"""))
+
+    def effects():
+        return (total("plugin_operations"), total("plugin_operation_steps"), notice_pairs(),
+                total("outbox_events", "AND event_type='plugin.lifecycle'"))
 
     first, *rest = CASES["commands"]
     ui = first["pluginId"]
@@ -213,10 +220,32 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
     check(submit(reordered) == (200, receipt(current)), "permission set ordering changed identity")
     check(total("plugin_operations") == len(CASES["commands"]), "replay created a second operation")
 
-    custom, custom2, normal, upgrade, broken, trap = package_versions(group)
+    # Distinct IDs race for one revision. Use exact integer spellings beyond
+    # the default Jackson number limit, including on replay of the winner.
+    contenders = [dict(rest[2], requestId=request_id(), expectedRevision=8) for _ in range(2)]
+
+    def spell(body, number):
+        return canonical(dict(body, expectedRevision="number")).replace(b'"number"', number)
+
+    before = effects()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        replies = list(pool.map(submit, [spell(c, b"8." + b"0" * 1200) for c in contenders]))
+    check(sorted(r[0] for r in replies) == [200, 409], f"same revision race: {replies}")
+    for body, reply in zip(contenders, replies, strict=True):
+        if reply[0] == 409:
+            conflict(body, "expectedRevision", "9", reply)
+            continue
+        check(reply == (200, receipt(body)) and submit(body) == reply
+              and submit(spell(body, b"8e" + b"0" * 1200)) == reply, "revision spelling changed receipt")
+        error(submit(spell(body, b"8." + b"0" * 1200 + b"1")), 400, "VALIDATION_FAILED", body["requestId"])
+    instance(ui, 9, "DISABLED")
+    check(effects() == tuple(n + d for n, d in zip(before, (1, 1, 2, 1), strict=True)),
+          "competing commands or replay duplicated receipts, audit or fanout")
+
+    custom, custom2, normal, upgrade, broken, trap, cross_type = package_versions(group)
     change_core(False, writes21=True)
     try:
-        for req in (custom2, normal, upgrade, broken, trap):
+        for req in (custom2, normal, upgrade, broken, trap, cross_type):
             publisher = 1 if req is custom2 else 0
             status, published = call("POST", POST, tokens[publisher], req)
             check(status == 201 and published["packageHash"] == req["packageHash"]
@@ -227,7 +256,7 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
         change_core(False)
     custom_id = custom["package"]["manifest"]["pluginId"]
     business = normal["package"]["manifest"]["pluginId"]
-    for req in (custom, custom2, normal, upgrade, broken, trap):
+    for req in (custom, custom2, normal, upgrade, broken, trap, cross_type):
         manifest = req["package"]["manifest"]
         sql(f"""INSERT INTO registry_grants
             SELECT user_id,'{group}','{manifest["pluginId"]}','{manifest["version"]}','PUBLIC',true,false,false
@@ -303,6 +332,17 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
     completed(command(normal, "INSTALL", 1))
     instance(business, 2, "ENABLED", "1.3.0")
     check(not total("plugin_kv") and not total("wasm_action_attempts"), "health check ran an Action")
+    # Both targets are signed and available for this plugin and purpose.
+    # Empty KV ensures no storage incompatibility masks the type check.
+    public_read(call, group, owner, cross_type)
+    public_read(call, group, owner, upgrade)
+    before_rejections = effects()
+    conflict(command(cross_type, "UPGRADE", 2), "target", "INCOMPATIBLE")
+    excess = command(upgrade, "UPGRADE", 2)
+    excess["target"]["permissions"] = [*excess["target"]["permissions"], "action.send_message"]
+    error(submit(excess), 403, "AUTHORIZATION_DENIED", excess["requestId"])
+    check(effects() == before_rejections and not total("plugin_kv"), "rejected target had effects")
+    instance(business, 2, "ENABLED", "1.3.0")
     failed_upgrade = command(broken, "UPGRADE", 2)
     completed(failed_upgrade, "FAILED")
     instance(business, 3, "ENABLED", "1.3.0")
@@ -468,6 +508,56 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
     check(total("wasm_action_receipts") == 2, "recovery rewrote committed actions")
 
     sender, receiver = socket_for(bind, owner), socket_for(bind, member)
+    # Queue the switch behind an actual claim, then delay only its result
+    # commit so a second owner session can log out during the drain.
+    completed(command(normal, "INSTALL", 13, confirmRetained=True))
+    revoked = command(upgrade, "UPGRADE", 14)
+    before_loss = effects()
+    sql(f"""CREATE FUNCTION delay_life_claim() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF NEW.claim_event IS NOT NULL THEN PERFORM pg_sleep(1);
+          ELSIF NEW.pending THEN PERFORM pg_sleep(2);
+          END IF;
+          RETURN NEW;
+        END $$;
+        CREATE TRIGGER delay_life_claim AFTER UPDATE OF claim_event ON plugin_lifecycle
+        FOR EACH ROW WHEN (NEW.conversation_id='{group}' AND NEW.plugin_id='{business}')
+        EXECUTE FUNCTION delay_life_claim()""")
+    try:
+        mid, _ = send(sender, receiver, group, "revoking", "life-revoking", users[0])
+        until = time.monotonic() + 10
+        while not int(sql("""SELECT count(*) FROM pg_stat_activity WHERE wait_event='PgSleep'
+                AND query ILIKE '%UPDATE plugin_lifecycle SET claim_event=%'""")):
+            check(time.monotonic() < until, "did not observe old guest claim")
+            time.sleep(.03)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pending = pool.submit(submit, revoked, desktop)
+            while not total("plugin_operation_steps", f"AND plugin_id='{business}' AND revision=15 AND progress='DRAINING'"):
+                check(not pending.done() and time.monotonic() < until, "revocation drain did not start")
+                time.sleep(.03)
+            check(logout(token=desktop)[0] == 204, "desktop logout failed")
+            error(pending.result(timeout=10), 401, "AUTH_SESSION_REVOKED", revoked["requestId"])
+    finally:
+        sql("DROP TRIGGER delay_life_claim ON plugin_lifecycle; DROP FUNCTION delay_life_claim()")
+    event = str(uuid.UUID(sql(f"SELECT event_id FROM outbox_events WHERE message_id='{mid}' AND event_type='message.created'")))
+    result(event, "1.3.0", "success")
+    check(total("wasm_action_attempts", f"AND event_id='{event}' AND outcome='denied'") == 1,
+          "paused instance admitted the in-flight write")
+    error(submit(revoked, desktop), 401, "AUTH_SESSION_REVOKED", revoked["requestId"])
+    rid = request_id()
+    error(call("GET", post + "/" + revoked["requestId"] + "?requestId=" + rid, desktop),
+          401, "AUTH_SESSION_REVOKED", rid)
+    check(submit(revoked) == (200, receipt(revoked, "RECOVERY_REQUIRED")), "original operation not paused")
+    check(sql(f"""SELECT progress,reason FROM plugin_operation_steps
+        WHERE {active} AND revision=15 ORDER BY step_id""") == "DRAINING|\nRECOVERY_REQUIRED|AUTHORITY_LOST",
+          "session loss not audited against the accepted revision")
+    check(sql(f"""SELECT pending,active_version,claim_event IS NULL,snapshot IS NULL FROM plugin_lifecycle
+        JOIN plugin_instances USING(conversation_id,plugin_id) WHERE {active}""") == "t|1.3.0|t|t",
+          "revoked switch changed the pair or lost the pause")
+    check(effects() == tuple(n + d for n, d in zip(before_loss, (1, 2, 0, 0), strict=True))
+          and sql(f"SELECT key,value,schema_version FROM plugin_kv WHERE {active}") == switched_kv
+          and total("wasm_action_receipts") == 2, "revoked switch or replay had effects")
+
     for index in (1, 2, 3):
         send(sender, receiver, secondary, "trap", f"life-trap-{index}", users[0])
         deadline = time.monotonic() + 20
@@ -484,4 +574,5 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
     check(sql(status_query) == "ENABLED|0|3", "violation counter was not reset on restart")
     print(f"PASS LIFE {profile}: signed UI and BUSINESS, owner scope, original receipts, atomic audit, "
           "selected switch, rollback, prospective events, retained data, real guest health, trusted recovery, "
-          "parallel IM, automatic disablement and restart", flush=True)
+          "parallel IM, automatic disablement and restart, revision race, exact numeric replay, "
+          "cross-type and excess grant refusal, logout during real claim", flush=True)

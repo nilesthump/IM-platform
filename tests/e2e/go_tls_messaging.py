@@ -491,8 +491,11 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
             exercise_wasm(profile, port, context, sql, call, bind, change_core, users, wasm_tokens,
                           pair['directConversationId'])
             from lifecycle_tls import exercise as exercise_lifecycle
+            status, owner_desktop = call('POST', '/v1/auth/login', desktop_login)
+            require(status == 200 and owner_desktop['session']['userId'] == users[0], 'LIFE desktop login')
             exercise_lifecycle(profile, surface_call, sql, users, wasm_tokens, bind,
-                               pair['directConversationId'], change_core)
+                               pair['directConversationId'], change_core, owner_desktop['tokens']['accessToken'],
+                               partial(call, 'POST', '/v1/auth/logout'))
             if registry_handoff is not None and profile == 'java':
                 recover(registry_handoff,Path(temp),command,docker,compose,config,call,port,context,
                         login_input,registration['request']['body']['password'],
