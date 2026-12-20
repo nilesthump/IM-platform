@@ -414,8 +414,8 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
     for rev, blocked in [(8, "'CHECKING'"), (9, "'SUCCEEDED'"), (10, "'SUCCEEDED','FAILED'")]:
         attempt = command(upgrade, "UPGRADE", rev)
         notices = notice_pairs()
-        sql(f"""CREATE FUNCTION block_stage() RETURNS trigger LANGUAGE plpgsql AS $
-            BEGIN RAISE EXCEPTION 'test step unavailable'; END $;
+        sql(f"""CREATE FUNCTION block_stage() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN RAISE EXCEPTION 'test step unavailable'; END $$;
             CREATE CONSTRAINT TRIGGER block_stage AFTER INSERT ON plugin_operation_steps
             DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.conversation_id='{group}'
               AND NEW.plugin_id='{business}' AND NEW.progress IN ({blocked}))
