@@ -26,13 +26,32 @@ def package_versions(group):
     action = copy.deepcopy(GOLDEN["exchanges"][2]["request"])
     action["call"].update(pluginId=plugin, conversationId=group, version="1.3.0")
     data = canonical(action)
-    escaped = "".join(f"\\{n:02x}" for n in data)
+    next_action = copy.deepcopy(action)
+    next_action["call"].update(version="1.3.1", requestId=request_id())
+    next_action["args"]["value"] = "after-switch"
+    changed = canonical(next_action)
+
+    def data_segment(raw):
+        return "".join(f"\\{n:02x}" for n in raw)
+
+    # Both versions carry exactly the same backend. The guest reads the
+    # bound version in the event and uses its own request ID for each write.
     write = compile_guest(f"""(module
         (import "im_v1" "call" (func $call (param i32) (result i32)))
         (memory (export "memory") 2)
         (global (export "im_v1_mailbox") i32 (i32.const 0))
-        (data (i32.const 65536) "{escaped}")
-        (func (export "im_v1_event") (param i32)
+        (data (i32.const 65536) "{data_segment(data)}")
+        (data (i32.const 66560) "{data_segment(changed)}")
+        (func (export "im_v1_event") (param $n i32) (local $i i32)
+            (block $old (loop $find
+                (br_if $old (i32.gt_u (i32.add (local.get $i) (i32.const 5)) (local.get $n)))
+                (if (i32.and
+                    (i32.eq (i32.load (local.get $i)) (i32.const 0x2e332e31))
+                    (i32.eq (i32.load8_u offset=4 (local.get $i)) (i32.const 49))) (then
+                        (memory.copy (i32.const 0) (i32.const 66560) (i32.const {len(changed)}))
+                        (drop (call $call (i32.const {len(changed)}))) return))
+                (local.set $i (i32.add (local.get $i) (i32.const 1)))
+                br $find))
             (memory.copy (i32.const 0) (i32.const 65536) (i32.const {len(data)}))
             (drop (call $call (i32.const {len(data)})))))""")
     fails_start = compile_guest("""(module
@@ -173,6 +192,9 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
         check(status == 200 and result["progress"] in ("PREPARING", "CHECKING", "SUCCEEDED")
               and result == dict(original, progress=result["progress"]), f"duplicate receipt: {result}")
     check(total("plugin_operations") == 1 and notice_pairs() == 4, "duplicate installation or fanout")
+    counts = sql(f"""SELECT user_id,count(*) FROM user_sync_events
+        WHERE event_type='plugin.changed' AND payload->>'subjectId'='{group}' GROUP BY user_id""")
+    check(sorted(counts.splitlines()) == sorted(f"{uid}|2" for uid in users[:2]), "incomplete member fanout")
     instance(ui, 1, "ENABLED", "1.0.0")
     rid = request_id()
     error(call("GET", post + "/" + first["requestId"] + "?requestId=" + rid, member),
@@ -241,7 +263,8 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
         raise AssertionError("unconfirmed stop did not commit")
 
     submit(stop, abandon=observe)
-    check(submit(stop) == (200, receipt(stop)), "lost stop response replay")
+    recovered = receipt(stop)
+    check(submit(stop) == (200, recovered), "lost stop response replay")
     snapshot(call, group, member, 3, None)
     conflict(command(custom, "UNINSTALL", 4), "operation", "INVALID_STATE")
     select(3, None)
@@ -287,8 +310,31 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
     original_kv = sql(f"SELECT key,value,schema_version FROM plugin_kv WHERE {active}")
     incompatible = command(trap, "UPGRADE", 3)
     conflict(incompatible, "target", "INCOMPATIBLE")
-    completed(command(upgrade, "UPGRADE", 3))
+    # Hold the old invocation's result transaction, then request a switch.
+    # The upgrade must still see the old committed KV and no outstanding claim.
+    sql(f"""CREATE FUNCTION slow_life_result() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN PERFORM pg_sleep(1.5); RETURN NEW; END $$;
+        CREATE TRIGGER slow_life_result BEFORE INSERT ON wasm_execution_results
+        FOR EACH ROW WHEN (NEW.conversation_id='{group}' AND NEW.plugin_id='{business}')
+        EXECUTE FUNCTION slow_life_result()""")
+    try:
+        real_call = message("last-before-switch")
+        until = time.monotonic() + 10
+        while not int(sql("""SELECT count(*) FROM pg_stat_activity WHERE wait_event='PgSleep'
+                AND query ILIKE '%INSERT INTO wasm_execution_results%'""")):
+            check(time.monotonic() < until, "did not observe old result in flight")
+            time.sleep(.03)
+        completed(command(upgrade, "UPGRADE", 3))
+        result(real_call, "1.3.0", "success")
+    finally:
+        sql("DROP TRIGGER slow_life_result ON wasm_execution_results; DROP FUNCTION slow_life_result()")
+    check(sql(f"SELECT key,value,schema_version FROM plugin_kv WHERE {active}") == original_kv,
+          "same-module migration changed the store")
     instance(business, 4, "ENABLED", "1.3.1")
+    result(message("after-switch"), "1.3.1", "success")
+    switched_kv = sql(f"SELECT key,value,schema_version FROM plugin_kv WHERE {active}")
+    check(switched_kv != original_kv and '"after-switch"' in switched_kv,
+          "newly active version did not commit its own write")
     completed(command(normal, "ROLLBACK", 4))
     instance(business, 5, "ENABLED", "1.3.0")
     completed(command(normal, "DISABLE", 5))
@@ -296,9 +342,9 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
     completed(command(normal, "ENABLE", 6))
     result(message("again"), "1.3.0", "success")
     check(not total("wasm_execution_results", f"AND event_id='{gap}'"), "backfilled a disabled event")
-    check(total("wasm_action_receipts") == 1, "repeated Action duplicated the committed receipt")
-    check(sql(f"SELECT key,value,schema_version FROM plugin_kv WHERE {active}") == original_kv,
-          "data changed through failed upgrade, switch, rollback, or restart")
+    check(total("wasm_action_receipts") == 2, "repeated Action duplicated the committed receipt")
+    check(sql(f"SELECT key,value,schema_version FROM plugin_kv WHERE {active}") == switched_kv,
+          "rollback or restart lost the later committed write")
 
     # Restore a durable in-flight marker using a genuine, not-yet-dispatched
     # source. No real guest has been started for the fixture. A second IM
@@ -310,6 +356,13 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
         UPDATE plugin_lifecycle SET claim_event='{held}',claim_version='1.3.0',claim_revision=7 WHERE {active};
         UPDATE registry_grants SET granted=true WHERE {active} AND version='1.3.0';
         COMMIT;""")
+    # Use a fresh group to isolate automatic disablement from retained data.
+    secondary = create_group(call, owner, users[1])
+    other = f"conversation_id='{secondary}' AND plugin_id='{business}'"
+    sql(f"""INSERT INTO registry_grants VALUES
+            ('{users[0]}','{secondary}','{business}','1.3.3','PUBLIC',true,false,false)""")
+    route = f"/v1/groups/{secondary}/plugin-operations"
+
     transition = command(upgrade, "UPGRADE", 7)
     receiver.close()
     sender.close()
@@ -322,6 +375,9 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
             time.sleep(.05)
         send(peer, contact, direct, "parallel lifecycle", "life-parallel", users[1])
         check(not pending.done(), "parallel IM blocked for the whole drain")
+        check(call("POST", route, owner, command(trap, "INSTALL", 0))[1]["progress"] == "SUCCEEDED",
+              "event-only trap ran during preflight")
+        check(not pending.done(), "another instance blocked for the whole drain")
         answer = pending.result(timeout=12)
         check(answer[0] == 200 and answer[1]["progress"] == "RECOVERY_REQUIRED", f"unknown drain: {answer}")
     peer.close()
@@ -353,21 +409,48 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
     check(sql(f"SELECT pending,snapshot IS NULL,claim_event IS NULL FROM plugin_lifecycle WHERE {active}")
           == "f|t|t", "recovery left a snapshot or in-flight marker")
     change_core(False)
-    completed(command(normal, "DISABLE", 8))
-    completed(command(normal, "UNINSTALL", 9))
-    instance(business, 10, "RETAINED")
-    check(sql(f"SELECT key,value,schema_version FROM plugin_kv WHERE {active}") == original_kv,
+    # Reject the snapshot audit, then the switch audit, then even the old
+    # pair recovery audit. No rejected transaction may publish new state.
+    for rev, blocked in [(8, "'CHECKING'"), (9, "'SUCCEEDED'"), (10, "'SUCCEEDED','FAILED'")]:
+        attempt = command(upgrade, "UPGRADE", rev)
+        notices = notice_pairs()
+        sql(f"""CREATE FUNCTION block_stage() RETURNS trigger LANGUAGE plpgsql AS $
+            BEGIN RAISE EXCEPTION 'test step unavailable'; END $;
+            CREATE CONSTRAINT TRIGGER block_stage AFTER INSERT ON plugin_operation_steps
+            DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.conversation_id='{group}'
+              AND NEW.plugin_id='{business}' AND NEW.progress IN ({blocked}))
+            EXECUTE FUNCTION block_stage()""")
+        try:
+            check(submit(attempt)[0] == 500, "rejected phase reported success")
+        finally:
+            sql("DROP TRIGGER block_stage ON plugin_operation_steps; DROP FUNCTION block_stage()")
+        check(notice_pairs() == notices, "aborted switch sent a notification")
+        if rev < 10:
+            receipt(attempt, "FAILED")
+            instance(business, rev + 1, "ENABLED", "1.3.0")
+        else:
+            check(sql(f"""SELECT pending,active_version,snapshot->>'version',snapshot->'kv' IS NOT NULL
+                FROM plugin_lifecycle JOIN plugin_instances USING(conversation_id,plugin_id) WHERE {active}""")
+                  == "t|1.3.0|1.3.0|t", "failed restore lost the pause, old version or snapshot")
+            change_core(False)
+            receipt(attempt, "RECOVERY_REQUIRED")
+            change_core(False, recovery=",".join((users[0], group, attempt["requestId"])))
+            deadline = time.monotonic() + 24
+            while sql(f"SELECT pending FROM plugin_lifecycle WHERE {active}") == "t":
+                check(time.monotonic() < deadline, "snapshot recovery did not finish")
+                time.sleep(.1)
+            receipt(attempt, "FAILED")
+            instance(business, 11, "ENABLED", "1.3.0")
+            change_core(False)
+        check(sql(f"SELECT key,value,schema_version FROM plugin_kv WHERE {active}") == switched_kv,
+              "aborted upgrade changed private data")
+    completed(command(normal, "DISABLE", 11))
+    completed(command(normal, "UNINSTALL", 12))
+    instance(business, 13, "RETAINED")
+    check(sql(f"SELECT key,value,schema_version FROM plugin_kv WHERE {active}") == switched_kv,
           "uninstall erased persistent state")
-    check(total("wasm_action_receipts") == 1, "recovery rewrote committed actions")
+    check(total("wasm_action_receipts") == 2, "recovery rewrote committed actions")
 
-    # Use a fresh group to isolate automatic disablement from retained data.
-    secondary = create_group(call, owner, users[1])
-    other = f"conversation_id='{secondary}' AND plugin_id='{business}'"
-    sql(f"""INSERT INTO registry_grants VALUES
-            ('{users[0]}','{secondary}','{business}','1.3.3','PUBLIC',true,false,false)""")
-    route = f"/v1/groups/{secondary}/plugin-operations"
-    check(call("POST", route, owner, command(trap, "INSTALL", 0))[1]["progress"] == "SUCCEEDED",
-          "event-only trap ran during preflight")
     sender, receiver = socket_for(bind, owner), socket_for(bind, member)
     for index in (1, 2, 3):
         send(sender, receiver, secondary, "trap", f"life-trap-{index}", users[0])
