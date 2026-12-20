@@ -577,6 +577,57 @@ class GroupMigrationPostgreSQLTests(unittest.TestCase):
         self.assertEqual(self.psql("SELECT pending,revision FROM plugin_lifecycle;"), 't|1')
         self.assertEqual(self.psql("SELECT count(*) FROM plugin_operation_steps;"), '2')
 
+    def test_lifecycle_step_cannot_reopen_a_completed_operation_from_an_old_snapshot(self):
+        self.seed_0001()
+        self.group()
+        self.migrate('up')
+        group = '30000000-0000-4000-8000-000000000002'
+        actor = '10000000-0000-4000-8000-000000000001'
+        request = '40000000-0000-4000-8000-000000000006'
+        lock = "SELECT plugin_id FROM plugin_instances WHERE plugin_id='probe' FOR UPDATE;"
+        checking = f"""INSERT INTO plugin_operation_steps(conversation_id,plugin_id,revision,progress)
+                       VALUES ('{group}','probe',1,'CHECKING');"""
+        self.psql(f"""BEGIN;
+            INSERT INTO plugin_instances(conversation_id,plugin_id,status)
+                VALUES ('{group}','probe','INSTALLING');
+            INSERT INTO plugin_operations(actor_id,conversation_id,request_id,plugin_id,revision,command)
+                VALUES ('{actor}','{group}','{request}','probe',1,
+                    '{{"requestId":"{request}","pluginId":"probe","expectedRevision":0,"operation":"INSTALL",
+                       "target":{{"version":"1","packageHash":"{'a'*64}","purpose":"TEST","permissions":[]}},
+                       "confirmRetained":false}}');
+            INSERT INTO plugin_lifecycle(conversation_id,plugin_id,revision,operation_revision,pending)
+                VALUES ('{group}','probe',1,1,true);
+            {checking}
+            COMMIT;""")
+
+        late = subprocess.Popen(['psql', '-X', '-v', 'ON_ERROR_STOP=1', '-qAt'],
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, env=self.env)
+        self.addCleanup(self.cleanup_process, late)
+        late.stdin.write("BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT progress FROM plugin_operation_steps;\n")
+        late.stdin.flush()
+        self.assertEqual(late.stdout.readline().strip(), 'CHECKING')
+
+        # The other connection holds the instance lock but does not rewrite the
+        # instance. Acquiring that lock later cannot refresh a fixed snapshot.
+        self.assertEqual(self.psql(f"""BEGIN;
+            {lock}
+            UPDATE plugin_lifecycle SET pending=false;
+            INSERT INTO plugin_operation_steps(conversation_id,plugin_id,revision,progress,reason)
+                VALUES ('{group}','probe',1,'FAILED','health');
+            COMMIT;"""), 'probe')
+        output, error = late.communicate(lock + checking + "COMMIT;\n", timeout=10)
+        self.assertEqual(output.strip(), 'probe', error)
+        self.assertEqual(late.returncode, 3, error)
+        self.assertIn('fixed snapshot', error)
+        self.assertIn('fixed snapshot', self.psql(
+            'BEGIN ISOLATION LEVEL SERIALIZABLE;' + lock + checking, success=False))
+        self.assertIn('already completed', self.psql(
+            'BEGIN ISOLATION LEVEL READ COMMITTED;' + lock + checking, success=False))
+        self.assertEqual(self.psql("SELECT pending FROM plugin_lifecycle; "
+                                   "SELECT progress FROM plugin_operation_steps ORDER BY step_id;"),
+                         'f\nCHECKING\nFAILED')
+
     def test_presentation_upgrade_keeps_0005_and_pins_the_selected_version(self):
         self.seed_0001()
         self.group()

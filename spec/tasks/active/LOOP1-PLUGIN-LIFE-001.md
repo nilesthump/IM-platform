@@ -100,13 +100,13 @@ gate: S4
 
 [领取与核验](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/intake.md) · [决定原提案](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/proposal.md)
 
-[冻结验证](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/verification.md) 记录了命令及失败重测。群契约 47 项、PostgreSQL 16.14 迁移 20 项通过，架构测试 104 项中通过 103 项，平台跳过 1 项。锁释放后仍可写，真实宿主排空与产品未验收。
+[冻结验证](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/verification.md) 记录了命令及失败重测。群契约 47 项、PostgreSQL 16.14 迁移 21 项通过，架构测试 104 项中通过 103 项，平台跳过 1 项。锁释放后仍可写，真实宿主排空与产品未验收。
 
 # Handoff
 
 分支 `task/LOOP1-PLUGIN-LIFE-001`，已附加工作树 `H:/.codex/worktrees/u/IM-platform`。最近已验收且同步的主线为 `f8cdcfb81099e8121e47086766680efdd6cb7c5e`。/root 负责协调及冻结，/root/life_fix_resume 已修复领取实验及记录。主目录既有变更归原所有者。S4 OPEN，迁移 0007 仅在隔离库验证，未实施产品。
 
-原候选 `89d62e6e2af5834db29dd12b421c759b5fe8ca31` 常规 PASS、错误专项 FAIL。修复后最终候选的全新常规审查、另一全新错误专项、精确提交托管 CI、受保护合入、实际 main 验证与主目录同步均待执行。隔离替身与真实容器的本地复测均退出 0，命令和结果见[领取与核验](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/intake.md)。
+原候选 `89d62e6e2af5834db29dd12b421c759b5fe8ca31` 常规 PASS、错误专项 FAIL。冻结候选 `b30f67a0a4d0eccc7426fef910682175ae8c8055` 常规 FAIL，未进入专项。/root/life_freeze_sqlfix 已修复固定快照下终态仍可追加步骤的问题。修复后最终候选的全新常规审查、另一全新错误专项、精确提交托管 CI、受保护合入、实际 main 验证与主目录同步均待执行。隔离替身与真实容器的本地复测均退出 0，命令和结果见[领取与核验](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/intake.md)。
 
 审查与集成收据位于 `C:/Users/21441/.codex/visualizations/2026/12/19/01a28dcd-157d-7123-be97-5095fd26053a/`。以候选完整 40 位提交号替换 `<sha>`，依次核对 `regular-<sha>.json`、`error-<sha>.json`、`integration-<sha>.json`。只有报告所列提交与候选相同才可采用。
 

@@ -31,7 +31,7 @@ Coordinator: /root
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/drain.json`
 
 - Command: `python -Xutf8 -B -m unittest discover -s tests/contract/group -v`
-  - Result: 退出 0，47 项通过。另用 PostgreSQL 16.14 实测迁移 20 项通过。架构测试 103 项通过，1 项平台跳过。
+  - Result: 退出 0，47 项通过。另用 PostgreSQL 16.14 实测迁移 21 项通过。架构测试 103 项通过，1 项平台跳过。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/verification.md`
 
 ## Changed Files or Migrations
@@ -42,7 +42,7 @@ Coordinator: /root
 
 实例锁释放后仍可写入，排空需另核宿主和未决结果。已有扫描无法单凭缺少执行结果区分历史未授权事件和原事件重派。实验只测了数据库锁等待，未覆盖宿主排空。
 
-原候选 `89d62e6e2af5834db29dd12b421c759b5fe8ca31` 常规 PASS、错误专项 FAIL。修复后最终候选的全新常规审查、另一全新错误专项、精确提交托管 CI、受保护合入、实际 main 验证与主目录同步均待执行。
+原候选 `89d62e6e2af5834db29dd12b421c759b5fe8ca31` 常规 PASS、错误专项 FAIL。冻结候选 `b30f67a0a4d0eccc7426fef910682175ae8c8055` 常规 FAIL，未进入专项。/root/life_freeze_sqlfix 已修复固定快照下终态仍可追加步骤的问题。修复后最终候选的全新常规审查、另一全新错误专项、精确提交托管 CI、受保护合入、实际 main 验证与主目录同步均待执行。
 
 审查与集成收据位于 `C:/Users/21441/.codex/visualizations/2026/12/19/01a28dcd-157d-7123-be97-5095fd26053a/`。以候选完整 40 位提交号替换 `<sha>`，依次核对 `regular-<sha>.json`、`error-<sha>.json`、`integration-<sha>.json`。只有报告所列提交与候选相同才可采用。
 

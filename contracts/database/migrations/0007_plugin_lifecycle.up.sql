@@ -46,6 +46,10 @@ CREATE UNIQUE INDEX plugin_one_completion ON plugin_operation_steps(conversation
 -- cannot append another stage after a terminal result.
 CREATE FUNCTION check_plugin_step() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+    -- Locking the immutable receipt cannot refresh a transaction-wide snapshot.
+    IF current_setting('transaction_isolation') IN ('repeatable read', 'serializable') THEN
+        RAISE EXCEPTION 'plugin operation steps cannot use a fixed snapshot';
+    END IF;
     PERFORM 1 FROM plugin_operations
         WHERE (conversation_id, plugin_id, revision) = (NEW.conversation_id, NEW.plugin_id, NEW.revision)
         FOR UPDATE;
