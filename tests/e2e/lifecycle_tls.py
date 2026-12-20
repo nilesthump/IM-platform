@@ -162,6 +162,8 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
         rid = request_id()
         error(call("GET", f"{base}/plugins/{ui}?requestId={rid}", token), 403, "AUTHORIZATION_DENIED", rid)
     error(submit(first), 403, "AUTHORIZATION_DENIED", first["requestId"])
+    ineligible = dict(first, requestId=request_id(), expectedRevision=1)
+    error(submit(ineligible), 403, "AUTHORIZATION_DENIED", ineligible["requestId"])
     for case in CASES["invalid"]:
         malformed = {**first, **case}
         status, result = submit(malformed)
@@ -434,7 +436,21 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core):
                   == "t|1.3.0|1.3.0|t", "failed restore lost the pause, old version or snapshot")
             change_core(False)
             receipt(attempt, "RECOVERY_REQUIRED")
-            change_core(False, recovery=",".join((users[0], group, attempt["requestId"])))
+            recovery = ",".join((users[0], group, attempt["requestId"]))
+            # The same valid operator instruction cannot bypass revocation.
+            # A refused old-version check must leave the Core usable.
+            refused = f"AND plugin_id='{business}' AND revision=11 AND progress='RECOVERY_REQUIRED'"
+            count = total("plugin_operation_steps", refused)
+            sql(f"UPDATE registry_grants SET granted=false WHERE {active} AND version='1.3.0'")
+            change_core(False, recovery=recovery)
+            deadline = time.monotonic() + 24
+            while total("plugin_operation_steps", refused) == count:
+                check(time.monotonic() < deadline, "no audit after recovery denial")
+                time.sleep(.1)
+            receipt(attempt, "RECOVERY_REQUIRED")
+            check(sql(f"SELECT pending FROM plugin_lifecycle WHERE {active}") == "t", "revoked grant reopened")
+            sql(f"UPDATE registry_grants SET granted=true WHERE {active} AND version='1.3.0'")
+            change_core(False, recovery=recovery)
             deadline = time.monotonic() + 24
             while sql(f"SELECT pending FROM plugin_lifecycle WHERE {active}") == "t":
                 check(time.monotonic() < deadline, "snapshot recovery did not finish")

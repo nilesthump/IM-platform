@@ -258,6 +258,7 @@ func (o *lifeOperation) allowed(s lifeState) bool {
 func (o *lifeOperation) submit(ctx context.Context) (any, error) {
 	var replay regObject
 	var stage string
+	var drainStart time.Time
 	err := o.transaction(ctx, func(tx pgx.Tx, members []string) error {
 		var err error
 		replay, err = o.find(ctx, tx, o.id)
@@ -268,18 +269,20 @@ func (o *lifeOperation) submit(ctx context.Context) (any, error) {
 		if err != nil {
 			return err
 		}
-		if s.rev != o.expected {
-			return revisionConflict("expectedRevision", s.rev)
-		}
-		if !o.allowed(s) {
-			return invalidState
-		}
 		var p regPackage
 		if o.target.Version != "" {
 			p, err = o.artifact(ctx, tx, o.target)
 			if err != nil {
 				return err
 			}
+		}
+		if s.rev != o.expected {
+			return revisionConflict("expectedRevision", s.rev)
+		}
+		if !o.allowed(s) {
+			return invalidState
+		}
+		if o.target.Version != "" {
 			if err = o.validate(ctx, tx, s, p); err != nil {
 				return err
 			}
@@ -318,7 +321,15 @@ func (o *lifeOperation) submit(ctx context.Context) (any, error) {
 			stage = "SUCCEEDED"
 			return o.apply(ctx, tx, members, s, p)
 		}
-		return o.step(ctx, tx, stage, "")
+		if err = o.step(ctx, tx, stage, ""); err != nil {
+			return err
+		}
+		// The pause becomes visible at commit. A delayed COMMIT reply must
+		// consume the same budget as any other time spent draining.
+		if stage == "DRAINING" {
+			drainStart = time.Now()
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -330,8 +341,14 @@ func (o *lifeOperation) submit(ctx context.Context) (any, error) {
 		// Finish a durably accepted operation even when its HTTP response is lost.
 		work, cancel := context.WithTimeout(context.WithoutCancel(ctx), 45*time.Second)
 		defer cancel()
-		stage, err = o.prepare(work, stage)
+		stage, err = o.prepare(work, stage, drainStart)
 		if err != nil {
+			var auth apiError
+			if errors.As(err, &auth) && (auth.Status == 401 || auth.Status == 403) {
+				if auditErr := o.authorityLost(work); auditErr != nil {
+					return nil, errors.Join(err, auditErr)
+				}
+			}
 			return nil, err
 		}
 	}

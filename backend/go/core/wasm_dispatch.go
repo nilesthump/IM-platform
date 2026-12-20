@@ -272,6 +272,12 @@ func (d *wasmDispatcher) endpoint(w http.ResponseWriter, r *http.Request) {
 		var err error
 		if inv.preflight != nil {
 			claim, err = inv.preflight.healthClaim(ctx, inv.old)
+			if lifecycleUnavailable(err) {
+				// The current grant or signed pair is no longer available.
+				// Refuse the claim before issuing a module to the worker.
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
 			allowed = err == nil
 		} else {
 			claim, allowed, err = d.core.wasmClaim(ctx, inv.binding)

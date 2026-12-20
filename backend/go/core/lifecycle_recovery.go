@@ -64,6 +64,9 @@ func (o *lifeOperation) current(ctx context.Context, tx pgx.Tx) (lifeState, erro
 
 func (o *lifeOperation) drain(ctx context.Context, start time.Time) (bool, error) {
 	deadline := start.Add(5 * time.Second)
+	if !time.Now().Before(deadline) {
+		return false, nil
+	}
 	wait, cancel := context.WithDeadline(ctx, deadline)
 	defer cancel()
 	ticker := time.NewTicker(25 * time.Millisecond)
@@ -125,6 +128,13 @@ func (o *lifeOperation) healthClaim(ctx context.Context, old bool) (regObject, e
 	return out, err
 }
 
+// Only a confirmed authorization refusal or damaged artifact can be
+// projected to a refused preflight. Preserve internal and joined failures.
+func lifecycleUnavailable(err error) bool {
+	e, ok := err.(apiError)
+	return ok && (e.Code == "AUTHORIZATION_DENIED" || e.Code == "REGISTRY_CONTENT_DAMAGED")
+}
+
 func (o *lifeOperation) healthy(ctx context.Context, old bool) (bool, error) {
 	outcome, err := o.d.runHost(ctx, &wasmInvocation{preflight: o, old: old})
 	if err != nil {
@@ -133,11 +143,24 @@ func (o *lifeOperation) healthy(ctx context.Context, old bool) (bool, error) {
 	switch outcome {
 	case "success":
 		return true, nil
-	case "incompatible", "invalid", "panic", "limit", "timeout", "busy":
+	case "incompatible", "invalid", "panic", "limit", "timeout", "busy", "refused":
 		return false, nil
 	default:
 		return false, errors.New("preflight was not claimed")
 	}
+}
+
+// Session rotation or role loss can prevent even the regular pause
+// transaction. Only mark this exact accepted operation for reconciliation.
+// This cannot publish, switch, reopen the instance or clear a claim.
+func (o *lifeOperation) authorityLost(ctx context.Context) error {
+	_, err := o.d.core.db.Exec(ctx, `INSERT INTO plugin_operation_steps(conversation_id,plugin_id,revision,progress,reason)
+ SELECT p.conversation_id,p.plugin_id,p.revision,'RECOVERY_REQUIRED','AUTHORITY_LOST'
+ FROM plugin_operations p JOIN plugin_lifecycle l USING(conversation_id,plugin_id)
+ WHERE p.actor_id=$1 AND p.conversation_id=$2 AND p.request_id=$3 AND p.plugin_id=$4
+ AND p.revision=$5 AND l.operation_revision=p.revision AND l.pending FOR UPDATE OF l`,
+		o.actor.UserID, o.group, o.id, o.plugin, o.expected+1)
+	return err
 }
 
 func (o *lifeOperation) pause(ctx context.Context, reason string) error {
@@ -149,9 +172,9 @@ func (o *lifeOperation) pause(ctx context.Context, reason string) error {
 	})
 }
 
-func (o *lifeOperation) prepare(ctx context.Context, stage string) (string, error) {
+func (o *lifeOperation) prepare(ctx context.Context, stage string, drainStart time.Time) (string, error) {
 	if stage == "DRAINING" {
-		drained, err := o.drain(ctx, time.Now())
+		drained, err := o.drain(ctx, drainStart)
 		if err != nil {
 			return "", err
 		}
@@ -239,7 +262,7 @@ func (o *lifeOperation) prepare(ctx context.Context, stage string) (string, erro
 	case lifeConflict:
 		return o.restore(ctx, "STATE_CHANGED")
 	case apiError:
-		if e.Code == "AUTHORIZATION_DENIED" || e.Code == "REGISTRY_CONTENT_DAMAGED" {
+		if lifecycleUnavailable(e) {
 			return o.restore(ctx, "TARGET_UNAVAILABLE")
 		}
 	}
@@ -347,6 +370,9 @@ func (d *wasmDispatcher) operator(ctx context.Context, setting string) error {
 		var revision int64
 		err := tx.QueryRow(ctx, `SELECT command,revision FROM plugin_operations WHERE actor_id=$1 AND conversation_id=$2 AND request_id=$3`,
 			o.actor.UserID, o.group, o.id).Scan(&raw, &revision)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return blockedRecovery("unknown operation identity")
+		}
 		if err != nil {
 			return err
 		}
@@ -423,7 +449,7 @@ func (d *wasmDispatcher) recoverOnStart(ctx context.Context) {
 		if err := d.operator(ctx, setting); err != nil {
 			// A confirmed evidence mismatch or unsuccessful health check
 			// leaves the audited pause in place for the next operator.
-			if _, ok := err.(blockedRecovery); ok {
+			if _, ok := err.(blockedRecovery); ok || lifecycleUnavailable(err) {
 				log.Printf("Plugin operator recovery refused: %v", err)
 				return
 			}

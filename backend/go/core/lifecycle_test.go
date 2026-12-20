@@ -11,7 +11,16 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
+
+func TestLifecycleDelayedCommitCannotRestartDrain(t *testing.T) {
+	// Even an idle reply would arrive too late. Do not issue a new query.
+	op := &lifeOperation{}
+	if idle, err := op.drain(context.Background(), time.Now().Add(-5*time.Second)); err != nil || idle {
+		t.Fatal("accepted a timed-out drain", idle, err)
+	}
+}
 
 func TestLifecycleCommandVectors(t *testing.T) {
 	wasmTestSchemas(t)
@@ -206,6 +215,13 @@ func TestLifecycleManagedClaimAndReplay(t *testing.T) {
 	}
 	if f.count("SELECT count(*) FROM plugin_lifecycle WHERE pending AND claim_event IS NULL") != 1 || f.count("SELECT count(*) FROM plugin_kv") != 0 || f.count("SELECT count(*) FROM wasm_action_attempts WHERE outcome='denied'") != 1 {
 		t.Fatal("missing result reconciliation or write during pause")
+	}
+	accepted := &lifeOperation{d: d, actor: f.claims[0], group: b.conversation, plugin: b.plugin, id: stopID, expected: 1}
+	if err := accepted.authorityLost(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if reply := submit(200); reply["progress"] != "RECOVERY_REQUIRED" {
+		t.Fatal("lost authority did not leave an audited pause", reply)
 	}
 	if err := d.interrupted(ctx); err != nil {
 		t.Fatal(err)
