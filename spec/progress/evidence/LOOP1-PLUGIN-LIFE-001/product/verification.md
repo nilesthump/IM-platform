@@ -53,3 +53,18 @@ Java 修复 `5962825a` 以剩余预算限制同一只读 JDBC 轮询，包括建
 
 - `python -Xutf8 -B tests/e2e/parity.py` 首次 29.485 秒在初始 TLS 探针收到 TLSV1_ALERT_INTERNAL_ERROR，退出 1。清理后同命令完整重跑 886.234 秒退出 0，原 Web、IM 与 16 版本恢复及全部 LIFE 向量均通过，ADR-0004 仍延期。原输出 SHA-256 `04fc5a44d0da940ac79645421774426f42b4b2f7f6bd11fa8f91a5a8419e0d6d`。
 - 原双端失败处理 4 项通过。全架构检查零违规，架构 103 项通过，跳过 1 项平台用例。提交后 `im_probe.py im` 在 `bc475e7a` 复跑 Maven verify 5 项均通过，`tools/verify_java_im.py` 67.94 秒退出 0，组交互 86 项、消息验证 2 项、同库切换 2 项、未确认重试 1 项。原输出 SHA-256 `99e7b1d5b6527eb55c511860e51bae8b8b32f0139993d997e538cbdef168953f`。
+
+## 候选 ef0f5577 的两审与专项修复
+
+同一范围 `86299ce958db84b3d31f5c95d71b23bde79b2c0a..ef0f557718d11bf8bd073eb08805778bcf94b6bc`。常规独立审查 /root/regular_ef0f5577 通过并复核 R1–R4。错误处理专项 /root/error_ef0f5577 对 38 个路径分别检查，保留 172 条处理记录，结论 FAIL。该候选未推送。收据及 SHA-256 如下。
+
+- `regular-ef0f557718d11bf8bd073eb08805778bcf94b6bc.json` 为 `c994f37ccea14c1f21b7ac057c96216a122f3b95722da70d24dcb072a3c1b541`。
+- `error-ef0f557718d11bf8bd073eb08805778bcf94b6bc.json` 为 `1462c1b4754fb83c517988277d1379de90cafa9207e26ff2a99bf9cb2ab343d6`。
+
+专项指出两处问题。预检汇总丢失具体宿主结果，旧包在健康检查与最终核验之间受损时 Go 未写恢复失败的审计。全新修复人 /root/fix_ef0f 负责两端处理和相应回归，未改公开契约。
+
+Go 提交 `907776d8540d3e2813bb6448dcebd9413201cde9` 与 Java 及共用测试提交 `8600f4ac44aab5f7ae53fa626ee755ce69af49cc` 仅保留已知的预检类别，分别记录目标和旧版原因。拒绝、损坏与会话失效按确认的类别处理。复核发现旧包损坏时在原操作下审计并保持暂停，保留内部未知错误与审计失败。修复运行 `R-LIFE-1220-fix-ef0f-01a28dcd` 已校验 72 个事件，首次 PowerShell 转发失败后改用同一记录器的 Python 入口。
+
+- `go -C backend/go test -count=1 ./...`、`go -C backend/go vet ./...` 和实际 PostgreSQL 16.14 的 5 项 LIFE 全过。外部 `im_probe.py go-race` 重跑全量数据库竞态，89.61 秒退出 0，352 项中 351 通过，Java 专用用例单独运行。旧包在健康检查后丢失由 Go 实库与模拟宿主复现。原输出 SHA-256 `68321b3c87eedf7e29e9cf3b93b42566c522031a945c37229027249756b29c79`。
+- Java 原因探针分别核实宿主各结果、拒绝、401、403 和损坏，未知结果抛出异常。外部 `im_probe.py im` 在 `8600f4ac` 复跑 Maven verify 5 项通过，`tools/verify_java_im.py` 66.52 秒退出 0，双向切换与未确认重试通过。4 项双端失败控制通过。架构检查零违规，103 项通过，1 项平台跳过。
+- 在 `8600f4ac` 运行 `python -Xutf8 -B tests/e2e/parity.py`，902.656 秒退出 0，协调记录第 461 项，命令 `C-7a546101-891d-46dc-8570-5400f1e6e1cf`。同组双端验证现有 ABI 不兼容、启动陷阱、撤销旧授权对应的不同诊断，以及真实撤权、修订竞争、跨类拒绝、原 IM 与 16 个版本备份恢复。两套 Web 哈希均与初测相同，ADR-0004 仍延期，两个专有环境已清理。
