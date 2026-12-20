@@ -135,19 +135,14 @@ func lifecycleUnavailable(err error) bool {
 	return ok && (e.Code == "AUTHORIZATION_DENIED" || e.Code == "REGISTRY_CONTENT_DAMAGED")
 }
 
-func (o *lifeOperation) healthy(ctx context.Context, old bool) (bool, error) {
+// runHost accepts only known outcomes or the local claim rejection code.
+// Preserve this cause even if the subsequent recovery or audit cannot commit.
+func (o *lifeOperation) preflight(ctx context.Context, old bool) (string, error) {
 	outcome, err := o.d.runHost(ctx, &wasmInvocation{preflight: o, old: old})
-	if err != nil {
-		return false, err
+	if err == nil && outcome != "success" {
+		log.Printf("Plugin operation %s preflight old=%t: %s", o.id, old, outcome)
 	}
-	switch outcome {
-	case "success":
-		return true, nil
-	case "incompatible", "invalid", "panic", "limit", "timeout", "busy", "refused":
-		return false, nil
-	default:
-		return false, errors.New("preflight was not claimed")
-	}
+	return outcome, err
 }
 
 // Session rotation or role loss can prevent even the regular pause
@@ -218,12 +213,12 @@ func (o *lifeOperation) prepare(ctx context.Context, stage string, drainStart ti
 		return "SUCCEEDED", nil
 	}
 	if err == nil {
-		healthy, e := o.healthy(ctx, false)
+		outcome, e := o.preflight(ctx, false)
 		if e != nil {
 			return "", errors.Join(e, o.pause(ctx, "PREFLIGHT_UNCONFIRMED"))
 		}
-		if !healthy {
-			return o.restore(ctx, "PREFLIGHT_FAILED")
+		if outcome != "success" {
+			return o.restore(ctx, "PREFLIGHT_"+strings.ToUpper(outcome))
 		}
 		err = o.transaction(ctx, func(tx pgx.Tx, members []string) error {
 			s, err := o.current(ctx, tx)
@@ -267,7 +262,7 @@ func (o *lifeOperation) prepare(ctx context.Context, stage string, drainStart ti
 			return "", e
 		}
 		if lifecycleUnavailable(e) {
-			return o.restore(ctx, "TARGET_UNAVAILABLE")
+			return o.restore(ctx, "TARGET_"+e.Code)
 		}
 	}
 	_, recovery := o.restore(ctx, "TRANSACTION_FAILED")
@@ -313,12 +308,12 @@ func (o *lifeOperation) restore(ctx context.Context, reason string) (string, err
 	if err != nil || !verify {
 		return stage, err
 	}
-	ok, err := o.healthy(ctx, true)
+	outcome, err := o.preflight(ctx, true)
 	if err != nil {
-		return "", errors.Join(err, o.pause(ctx, "OLD_HEALTH_UNCONFIRMED"))
+		return "", errors.Join(err, o.pause(ctx, reason+"+OLD_HEALTH_UNCONFIRMED"))
 	}
-	if !ok {
-		return "RECOVERY_REQUIRED", o.pause(ctx, "OLD_HEALTH_FAILED")
+	if outcome != "success" {
+		return "RECOVERY_REQUIRED", o.pause(ctx, reason+"+OLD_HEALTH_"+strings.ToUpper(outcome))
 	}
 	stage = "FAILED"
 	err = o.transaction(ctx, func(tx pgx.Tx, _ []string) error {
@@ -330,15 +325,25 @@ func (o *lifeOperation) restore(ctx context.Context, reason string) (string, err
 		if err != nil {
 			return err
 		}
+		if !same || s.claimed || s.rev != s.operation {
+			stage = "RECOVERY_REQUIRED"
+			return o.step(ctx, tx, stage, reason+"+OLD_STATE_UNVERIFIED")
+		}
 		a, err := readInstanceAccess(ctx, tx, o.actor.UserID, o.group, o.plugin, s.active, s.format, registryFormat(s.format), true)
 		if err != nil {
 			return err
 		}
-		if !same || a == nil || s.claimed || s.rev != s.operation {
+		if a == nil {
 			stage = "RECOVERY_REQUIRED"
-			return o.step(ctx, tx, stage, "OLD_STATE_UNVERIFIED")
+			return o.step(ctx, tx, stage, reason+"+OLD_HEALTH_AUTHORIZATION_DENIED")
 		}
 		if _, err = o.artifact(ctx, tx, lifeTarget{Version: s.active, Purpose: s.purpose}); err != nil {
+			// Access or content can change after the old Host check. Only
+			// confirmed refusals can be audited as a failed recovery here.
+			if e, ok := err.(apiError); ok && lifecycleUnavailable(e) {
+				stage = "RECOVERY_REQUIRED"
+				return o.step(ctx, tx, stage, reason+"+OLD_HEALTH_"+e.Code)
+			}
 			return err
 		}
 		return o.step(ctx, tx, stage, reason)

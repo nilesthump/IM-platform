@@ -20,6 +20,7 @@ type wasmInvocation struct {
 	binding         wasmBinding
 	preflight       *lifeOperation
 	old             bool
+	refusal         string
 	mu              sync.Mutex
 	claimed, closed bool
 }
@@ -211,6 +212,9 @@ func (d *wasmDispatcher) runHost(ctx context.Context, inv *wasmInvocation) (stri
 		if inv.claimed {
 			return "", errors.New("claimed invocation cannot be refused")
 		}
+		if inv.refusal != "" {
+			return inv.refusal, nil
+		}
 		return "refused", nil
 	case 429:
 		if !inv.claimed {
@@ -274,7 +278,8 @@ func (d *wasmDispatcher) endpoint(w http.ResponseWriter, r *http.Request) {
 			claim, err = inv.preflight.healthClaim(ctx, inv.old)
 			if e, ok := err.(apiError); ok && (e.Status == 401 || lifecycleUnavailable(e)) {
 				// A revoked session, grant or signed pair cannot authorize preflight.
-				// Refuse the claim before issuing a module to the worker.
+				// Keep the cause in Core. No module or reason crosses the 204 boundary.
+				inv.refusal = e.Code
 				w.WriteHeader(http.StatusNoContent)
 				return
 			}

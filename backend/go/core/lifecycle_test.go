@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -243,7 +244,75 @@ func TestLifecycleManagedClaimAndReplay(t *testing.T) {
 	req.Header.Set("Authorization", "Bearer "+token)
 	w := httptest.NewRecorder()
 	d.endpoint(w, req)
-	if w.Code != http.StatusNoContent || w.Body.Len() != 0 || d.tokens[token].claimed {
+	if w.Code != http.StatusNoContent || w.Body.Len() != 0 || d.tokens[token].claimed || d.tokens[token].refusal != "AUTH_SESSION_REVOKED" {
 		t.Fatal("revoked preflight claim", w.Code)
+	}
+}
+
+func TestLifecycleOldPackageLostAfterHealthCheck(t *testing.T) {
+	ctx := context.Background()
+	f := newGroupFixture(t, 2)
+	f.friend(0, 1)
+	b := wasmBinding{actor: f.users[0], conversation: f.create(0, 1).ConversationID, plugin: groupUUID(t), version: "1.0.0"}
+	registerWasmTestArtifact(t, f, b, wasmTestSchemas(t))
+	d := newWasmDispatcher(f.s)
+	o := &lifeOperation{d: d, actor: f.claims[0], token: f.tokens[0], group: b.conversation,
+		plugin: b.plugin, op: "UPGRADE", id: groupUUID(t), expected: 1}
+	// Enter recovery after a rejected target and a committed snapshot.
+	f.exec(`INSERT INTO plugin_operations(actor_id,conversation_id,request_id,plugin_id,revision,command)
+ VALUES($1,$2,$3,$4,2,$5::jsonb)`, b.actor, b.conversation, o.id, b.plugin, string(regCanonical(regObject{
+		"requestId": o.id, "pluginId": b.plugin, "operation": o.op, "expectedRevision": o.expected,
+		"expectedPresentationRevision": nil, "target": lifeTarget{"1.0.1", strings.Repeat("a", 64), "PUBLIC", []string{"event.message.created"}},
+	})))
+	f.exec(`INSERT INTO plugin_lifecycle(conversation_id,plugin_id,revision,operation_revision,pending,snapshot)
+ VALUES($1,$2,2,2,true,(`+lifeSnapshot+`))`, b.conversation, b.plugin)
+	f.exec(`INSERT INTO plugin_operation_steps(conversation_id,plugin_id,revision,progress)
+ VALUES($1,$2,2,'CHECKING')`, b.conversation, b.plugin)
+	var hash string
+	if err := f.db.QueryRow(ctx, "SELECT package_hash FROM plugin_artifacts WHERE plugin_id=$1", b.plugin).Scan(&hash); err != nil {
+		t.Fatal(err)
+	}
+	host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var run struct{ Token string }
+		if err := json.NewDecoder(r.Body).Decode(&run); err != nil {
+			t.Error(err)
+			w.WriteHeader(500)
+			return
+		}
+		req := httptest.NewRequest("POST", "/__wasm/claim", nil)
+		req.Header.Set("Authorization", "Bearer "+run.Token)
+		claim := httptest.NewRecorder()
+		d.endpoint(claim, req)
+		if claim.Code != 200 {
+			w.WriteHeader(claim.Code)
+			return
+		}
+		// The real claim verified the old package. Remove only the fixture's
+		// private copy before Core receives the successful Host result.
+		if err := os.Remove(filepath.Join(registryDir(), hash)); err != nil {
+			t.Error(err)
+			w.WriteHeader(500)
+			return
+		}
+		if err := json.NewEncoder(w).Encode(regObject{"outcome": "success"}); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer host.Close()
+	d.hostURL = host.URL
+	stage, err := o.restore(ctx, "PREFLIGHT_BUSY")
+	if err != nil || stage != "RECOVERY_REQUIRED" {
+		t.Fatal("old package loss", stage, err)
+	}
+	if f.count(`SELECT count(*) FROM plugin_operation_steps s JOIN plugin_lifecycle l USING(conversation_id,plugin_id)
+ JOIN plugin_instances i USING(conversation_id,plugin_id) WHERE l.pending AND i.active_version=$1
+ AND l.snapshot->>'version'=$1 AND s.revision=l.operation_revision AND s.progress='RECOVERY_REQUIRED'
+ AND s.reason='PREFLIGHT_BUSY+OLD_HEALTH_REGISTRY_CONTENT_DAMAGED'`, b.version) != 1 {
+		t.Fatal("lost the original failure, old pair, snapshot or pause")
+	}
+	// An independent recheck now fails before handoff. The private 204
+	// must carry no payload and must not erase the local cause.
+	if outcome, err := o.preflight(ctx, true); err != nil || outcome != "REGISTRY_CONTENT_DAMAGED" {
+		t.Fatal("damaged preflight claim", outcome, err)
 	}
 }
