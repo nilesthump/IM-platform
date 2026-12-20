@@ -9,7 +9,7 @@ gate: S4
 
 # Goal
 
-让群内获准的确定版本可以安装、启停、卸载、同类型升级和失败回滚，基础 IM 保持可用。首步核实依赖和既有契约，验证数据库排空前提，提出 ADR-0015 留给 LIFE 的最小决定。`APPROVED_PENDING_FREEZE`。Human 已批准两项决定，涵盖权限、接口、增量迁移、升级与恢复。待按 §2.1 正式冻结、独立双审及受保护集成。冻结验收完成前不实施产品。
+让已有群的有效群主对获准的确定版本执行安装、启停、卸载、同类型升级和失败回滚，基础 IM 保持可用。PR135 已冻结 ADR-0021、接口和迁移。当前按该决定接入两个后端及现有宿主。
 
 # Inputs
 
@@ -21,13 +21,13 @@ gate: S4
 
 # Freeze Scope
 
-**2026-12-20 冻结范围。** Human 已明确批准 [原提案](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/proposal.md) 的两项决定。本候选按 §2.1 冻结 §9、ADR-0021、群生命周期命令、查询、错误及增量迁移，验证准入、幂等、审计、订阅与恢复。正式接受后才实施产品。
+**2026-12-20 冻结范围。** Human 已明确批准 [原提案](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/proposal.md) 的两项决定。PR135 按 §2.1 冻结 §9、ADR-0021、群生命周期命令、查询、错误及增量迁移，验证准入、幂等、审计、订阅与恢复。产品须保持冻结边界。
 
-- [批准原文](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/human-approval.md)、[ADR-0021](../../architecture/decisions/ADR-0021-group-plugin-lifecycle.md)、`contracts/http/lifecycle.openapi.json`、`contracts/fixtures/group/lifecycle.json` 和迁移 0007 是本轮待审对象。
+- [批准原文](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/human-approval.md)、[ADR-0021](../../architecture/decisions/ADR-0021-group-plugin-lifecycle.md)、`contracts/http/lifecycle.openapi.json`、`contracts/fixtures/group/lifecycle.json` 和迁移 0007 已在 PR135 获独立接受。
 
 # Technology Authorization
 
-沿用 PostgreSQL 16 和仓库现有 Python 3、Node、PowerShell 验证工具。无新产品依赖。后端职责遵守 §3、§10、§11、ADR-0014、ADR-0017、ADR-0018。
+沿用 PostgreSQL 16 和仓库现有 Python 3、Node、PowerShell 验证工具。沿用既有 Go、Java、Rust Wasmtime 与本机受限 worker，测试沿用 Node、WABT、Compose 和 PostgreSQL 16。无新产品依赖。后端职责遵守 §3、§10、§11、ADR-0014、ADR-0017、ADR-0018。
 
 # Dependencies
 
@@ -38,34 +38,43 @@ gate: S4
 
 - spec/tasks/active/LOOP1-PLUGIN-LIFE-001.md
 - spec/progress/current.md
-- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/intake.md
-- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/pr134-main-audit.json
-- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/proposal.md
-- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/drain.py
-- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/drain.json
-
-- spec/architecture/README.md
-- spec/architecture/baseline.md
-- spec/architecture/frozen-architecture.md
-- spec/architecture/decisions/ADR-0021-group-plugin-lifecycle.md
-- tools/verify_frozen_architecture.py
-- tests/architecture/test_frozen_architecture.py
-- contracts/http/lifecycle.openapi.json
-- contracts/errors/http-errors.schema.json
-- contracts/http/verify-auth-user-friend.ps1
-- contracts/fixtures/group/lifecycle.json
-- contracts/database/README.md
-- contracts/database/migrate.py
-- contracts/database/migrations/0007_plugin_lifecycle.up.sql
-- contracts/database/migrations/0007_plugin_lifecycle.down.sql
-- tests/database/test_migrations.py
-- tests/contract/group/test_lifecycle.py
-- tests/contract/group/test_verification_failures.py
-- tests/infrastructure/smoke.ps1
+- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/product/**
+- spec/progress/checkpoints/2026-12-20-life-freeze.md
+- backend/plugin-host/worker/src/main.rs
+- backend/plugin-host/worker/src/engine.rs
+- backend/go/plugin-host/worker.go
+- backend/go/plugin-host/worker_test.go
+- backend/java/plugin-host/WasmWorker.java
+- backend/go/gateway/http.go
+- backend/go/core/http.go
+- backend/go/core/registry.go
+- backend/go/core/presentation.go
+- backend/go/core/wasm_dispatch.go
+- backend/go/core/wasm_bridge.go
+- backend/go/core/wasm_result.go
+- backend/go/core/wasm_test.go
+- backend/go/core/lifecycle_http.go
+- backend/go/core/lifecycle.go
+- backend/go/core/lifecycle_recovery.go
+- backend/go/core/lifecycle_test.go
+- backend/java/gateway/auth/Gateway.java
+- backend/java/core/auth/CoreAuth.java
+- backend/java/core/registry/Registry.java
+- backend/java/core/im/Presentation.java
+- backend/java/core/im/WasmDispatch.java
+- backend/java/core/im/WasmBridge.java
+- backend/java/core/im/WasmResult.java
+- backend/java/core/im/Lifecycle.java
+- backend/java/core/im/LifecycleRecovery.java
+- backend/java/core/im/LifecycleHttp.java
+- tests/e2e/lifecycle_tls.py
 - tests/e2e/go_tls_messaging.py
-- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/**
+- tests/e2e/registry_sign.mjs
+- tests/e2e/README.md
+- ci/classify.py
+- tests/ci/test_classify.py
 
-本次限于领取、隔离实验、已批准的冻结与恢复记录。基础设施和端到端入口仅同步既有精确迁移清单。产品路径待冻结接受后按职责列出。
+本轮从 PR135 实际主线开始。上列 allowed_paths 只限定本轮写入范围，不豁免 §3、§10 SRC-01 至 SRC-07 或 §11 的职责与依赖方向。Gateway 仅转发，Core 持有会话、资格、受理、修订、审计、订阅、执行与恢复的权威状态。Plugin Host 和 worker 仅执行受限预检及既有调用。仅在已有角色中接线，禁止跨服务导入。CI 分类只补足新增双端测试的覆盖，不放宽任何既有检查。
 
 # Error Handling Review
 
@@ -82,19 +91,21 @@ gate: S4
 
 # Forbidden
 
-本轮不得接入产品或扩展批准范围。不得改写旧格式、绕过逐次授权、创建清除权限、删除历史或替代旧 renderer。不得用本地实验宣称产品、正式样包或 S4 Gate 已通过。
+本轮不得扩展冻结规范、契约、旧迁移、权限或公开运维能力。不得改写旧格式、绕过逐次授权、创建清除权限、删除历史或替代旧 renderer。不得用本地实验宣称产品、正式样包或 S4 Gate 已通过。
 
 # Minimality
 
-复用现有实例键、版本、用途、私有数据和配置修订。确认缺口后才提出增量存储。隔离实验只用现有迁移和合成数据，不增加服务、消息通道、宿主权限或迁移语言。
+复用现有群锁、会话、Registry 验签、群配置修订、存储、通知及宿主 token/claim。仅为获批的真实配对检查增加无事件的内部预检。不得伪造事件、放开桥接或增加来宾导出、服务、公开接口、依赖或数据变换。
 
 # Verification
 
 恢复检查入口为 `tools/verify-loop1-ctrl-002.ps1`。
 
-最低基线为 `python -Xutf8 -B tools/verify_frozen_architecture.py` 和 `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`。未提交时用 Development 模式检查恢复格式。运行 `python -Xutf8 -B ci/check_architecture.py --scope all --json` 及 `python -Xutf8 -B -m unittest discover -s tests/architecture`。契约与实验命令见领取记录。数据库实验须有本机 PostgreSQL 16 容器镜像，无跳过替代。产品阶段另列双后端和宿主验收命令。
+最低基线为 `python -Xutf8 -B tools/verify_frozen_architecture.py` 和 `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance`。未提交时用 Development 模式检查恢复格式。运行 `python -Xutf8 -B ci/check_architecture.py --scope all --json` 及 `python -Xutf8 -B -m unittest discover -s tests/architecture`。契约与实验命令见领取记录。数据库实验须有本机 PostgreSQL 16 容器镜像，无跳过替代。产品命令见下文。
 
 冻结还须执行 `python -Xutf8 -B -m unittest discover -s tests/contract/group -v`、`pwsh -NoProfile -File contracts/http/verify-auth-user-friend.ps1` 及隔离 PostgreSQL 16 下设置 `DB_TEST_ENABLE=1` 的 `python3 -B -m unittest discover -s tests/database -v`。
+
+产品验证包含 Rust worker 的 locked 测试、Go 的 `go test ./...`、Java 的既有构建和 `tools/verify_java_im.py`、`python -Xutf8 -B -m unittest discover -s tests/ci`、`python -Xutf8 -B tests/e2e/test_parity_failures.py` 与 `python -Xutf8 -B tests/e2e/parity.py`。以仓库真实 Compose 双 profile 的 HTTPS、宿主、PostgreSQL 16、WSS 和同组向量为准。逐项核查步骤与真实跳过，保持错误和原始证据。
 
 # Evidence
 
@@ -104,12 +115,10 @@ gate: S4
 
 # Handoff
 
-分支 `task/LOOP1-PLUGIN-LIFE-001`，已附加工作树 `H:/.codex/worktrees/u/IM-platform`。最近已验收且同步的主线为 `f8cdcfb81099e8121e47086766680efdd6cb7c5e`。/root 负责协调及冻结，/root/life_fix_resume 已修复领取实验及记录。主目录既有变更归原所有者。S4 OPEN，迁移 0007 仅在隔离库验证，未实施产品。
+[冻结独立验收及同步](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/product/freeze-integration.md) · [恢复点](../../progress/checkpoints/2026-12-20-life-freeze.md)
 
-原候选 `89d62e6e2af5834db29dd12b421c759b5fe8ca31` 常规 PASS、错误专项 FAIL。冻结候选 `b30f67a0a4d0eccc7426fef910682175ae8c8055` 常规 FAIL，未进入专项。/root/life_freeze_sqlfix 已修复固定快照下终态仍可追加步骤的问题。修复后最终候选的全新常规审查、另一全新错误专项、精确提交托管 CI、受保护合入、实际 main 验证与主目录同步均待执行。隔离替身与真实容器的本地复测均退出 0，命令和结果见[领取与核验](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/intake.md)。
-
-审查与集成收据位于 `C:/Users/21441/.codex/visualizations/2026/12/19/01a28dcd-157d-7123-be97-5095fd26053a/`。以候选完整 40 位提交号替换 `<sha>`，依次核对 `regular-<sha>.json`、`error-<sha>.json`、`integration-<sha>.json`。只有报告所列提交与候选相同才可采用。
+分支 `task/LOOP1-PLUGIN-LIFE-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。冻结候选 `8618a621fb63e70802454ea6a3c956378ec42604` 的常规与错误专项均 PASS，PR135 已同步至 H:/IM-platform 的 `86299ce958db84b3d31f5c95d71b23bde79b2c0a`。主目录既有修改归原所有者。/root 协调产品实施，各写者串行提交任务文件。产品尚未提交完整候选，双审及托管验收均待执行，S4 OPEN。
 
 # Next Action
 
-在干净提交上执行 Acceptance，交全新常规审查人核实整个冻结候选。通过后再由另一全新审查人执行错误专项。双审均通过才可推送并核实托管 CI、受保护合入、实际主线与安全同步。
+先完成现有 Rust worker 及 Go/Java Plugin Host 的无事件预检，再依次接入 Go、Java Core 与 Gateway，运行同一套 HTTPS 场景。最终产品候选须重新双审、托管验收、受保护合入、实际主线验收及安全同步。
