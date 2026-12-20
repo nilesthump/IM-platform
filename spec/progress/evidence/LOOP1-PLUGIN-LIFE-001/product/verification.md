@@ -38,3 +38,18 @@
 ## 审查与集成
 
 外部目录 `C:/Users/21441/.codex/visualizations/2026/12/19/01a28dcd-157d-7123-be97-5095fd26053a/`。实施输出 `host-results.json`、`go-results.json`、`java-results.json`、`im-results.json`，摘要与版本见各自收据。Go 竞态与 Java 双向切换外部运行 `R-LIFE-1220-im-probe-01a28dcd` 已校验 58 个事件。协调运行 `R-LIFE-1220-resume-01a28dcd`。以本次 review 最终 40 位提交号查找 `regular-<sha>.json`、`error-<sha>.json` 与 `integration-<sha>.json`。常规审查通过才启动独立错误专项，两份同提交收据齐全才可向 GitHub 提交。主线验收及安全同步前不结项。
+
+## 常规独立审查 ed8194b1 与修复
+
+/root/regular_ed8194b1 审查 `86299ce958db84b3d31f5c95d71b23bde79b2c0a..ed8194b1d148096374d893f4892359d5eda9f68e`，覆盖 38 个路径，结果 FAIL，未执行专项或推送。外部收据 `regular-ed8194b1d148096374d893f4892359d5eda9f68e.json` 的 SHA-256 为 `927b47d7b6f58f5cf0fba217cb174554e7855569ebe474ac15d026745e226406`。记录器已校验 98 条事件。
+
+审查确认四项问题。Go 的会话撤销可能被二次恢复错误覆盖，Java 的查询未受排空剩余预算约束，长小数形式的整数修订解析存在差异，双端缺少不同请求同修订竞争、失效会话、超出制品权限及跨类型换版等反例。
+
+全新修复人 /root/fix_ed8194b1 在原工作树交接。Go 修复提交 `096442e20112d6c0e0fe64140d37911058931f16`。外部 `im_probe.py go-race` 核对已提交 Go 树，PostgreSQL 16.14 七次迁移与 NATS 2.10.29 启用，`go -C backend/go test -race -count=1 -json ./...` 91.33 秒退出 0。含子测试 350 通过，1 个 Java 专用宿主留给双向切换流程，4 项 LIFE 通过。原输出 SHA-256 `38e5cd311cccde0cb430ec3330ee9d29e9c3d8d23b92a89fc7a8cf3107c43819`。前置检查曾因 Go 未提交停止，另一次 NATS 初始 INFO 未收到。两次均未开始测试，新隔离容器重测后已清理。
+
+Java 修复 `5962825a` 以剩余预算限制同一只读 JDBC 轮询，包括建立连接。只使用既有 JDK，虚拟线程用于中止阻塞读取。原探针剩 200 毫秒的 1.4 秒查询在 200 毫秒结束，补测 400 毫秒预算的阻塞握手确认关闭。其他内部异常原样传播。LIFE 数字词法限制对齐 16 KiB 请求边界，保留原 Presentation 拼写和重复字段拒绝。
+
+共用测试提交 `bc475e7ab663b9a5f9e9e078fc35ee4c9342e165`。排空期间真实 Desktop 会话退出，验证两端 401、原请求的 AUTHORITY_LOST 审计、拒写和原值不变。另覆盖同插件跨类型拒绝、超出制品声明的业务权限、并发修订冲突、长小数和指数形式的整数重放及非整数拒绝。修复运行 `R-LIFE-fix-ed8194b1` 的 69 个事件已校验，外部目录 `fix-ed8194b1-research`。
+
+- `python -Xutf8 -B tests/e2e/parity.py` 首次 29.485 秒在初始 TLS 探针收到 TLSV1_ALERT_INTERNAL_ERROR，退出 1。清理后同命令完整重跑 886.234 秒退出 0，原 Web、IM 与 16 版本恢复及全部 LIFE 向量均通过，ADR-0004 仍延期。原输出 SHA-256 `04fc5a44d0da940ac79645421774426f42b4b2f7f6bd11fa8f91a5a8419e0d6d`。
+- 原双端失败处理 4 项通过。全架构检查零违规，架构 103 项通过，跳过 1 项平台用例。提交后 `im_probe.py im` 在 `bc475e7a` 复跑 Maven verify 5 项均通过，`tools/verify_java_im.py` 67.94 秒退出 0，组交互 86 项、消息验证 2 项、同库切换 2 项、未确认重试 1 项。原输出 SHA-256 `99e7b1d5b6527eb55c511860e51bae8b8b32f0139993d997e538cbdef168953f`。
