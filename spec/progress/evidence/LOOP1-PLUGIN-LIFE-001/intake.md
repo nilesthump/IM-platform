@@ -39,7 +39,7 @@
 
 ## 实例锁实验
 
-执行 `python -Xutf8 -B spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/drain.py`，退出 0，用时 9.422 秒。[脚本](drain.py) 使用已有 postgres:16 本机镜像、隔离网络和一次性内存数据目录，禁用 TCP 监听，运行 0001 至 0006 的原始升级 SQL。只构造满足表约束的测试行，未签发真实授权。脚本通过容器内本地套接字访问，退出时已停止实验容器。[原始输出](drain.json) 仅规范化为 LF 换行。
+执行 `python -Xutf8 -B spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/drain.py`，退出 0，用时 9.422 秒。[脚本](drain.py) 使用已有 postgres:16 本机镜像、隔离网络和一次性内存数据目录，禁用 TCP 监听，运行 0001 至 0006 的原始升级 SQL。只构造满足表约束的测试行，未签发真实授权。脚本通过容器内本地套接字访问，退出时已停止实验容器。首次输出保留在提交 `89d62e6e2af5834db29dd12b421c759b5fe8ca31` 的同路径，SHA-256 为 `cb2b9f312081051057780ca3d0f0596242add4fb18dec95c85eecabee6a66239`。当前 [drain.json](drain.json) 对应下文最终复测。
 
 在 PostgreSQL 16.14 的 READ COMMITTED 下，写者锁住目标实例，私有值从 0 改为 1 但未提交。普通查询仍得到 0。另一次申请相同行锁设置 5 秒超时，返回 55P03，包含启动客户端的耗时为 5,203 毫秒。活动版本仍为 1。再次等待时通过 pg_blocking_pids 确认阻塞者，同群另一实例和会话序号更新成功。写者提交后，等待方取得锁并以后一条查询读到 1。该事务退出后，另一写者成功改为 2。
 
@@ -48,3 +48,22 @@
 ## 研究记录和限制
 
 恢复运行 `R-20261219T101858Z-83569fa1-ee8e-4da0-8722-b15244e6dad3` 按 prospective_resume 完成并验证，启动读取不算完整事前记录。系统默认 Python 2.7 初次未能启动 Recorder，已用仓库脚本和随附 Python 3 恢复。领取运行 `R-LIFE-1219-01a28dcd` 和只读盘点 `R-LIFE-1219-01a28dcd-gap` 单独保留。只读盘点曾有参数及事件转义错误，修正后按架构阻塞结束并通过结构校验。Git 全局忽略文件读取告警保留，原始分支索引锁、容器管道、工作树目录和证据写入受限，分别经授权重试。研究记录、本地结果和产品验收分别判断。
+
+## 2026-12-20 专项失败及复测
+
+原候选 `89d62e6e2af5834db29dd12b421c759b5fe8ca31` 经 /root/life_intake_review 常规 PASS、/root/life_intake_error 专项 FAIL，未推送。两份报告的 SHA-256 分别为 `600f079f932c4ddef32fdaa52c5d41e12a64cf4a2d2a7184aa82d884a5d952b6` 和 `64bb62a0c6409c27ee093d5f305c7a20955773d1e5baf31234a041751807eca3`。审查与集成收据位于 `C:/Users/21441/.codex/visualizations/2026/12/19/01a28dcd-157d-7123-be97-5095fd26053a/`。以候选完整 40 位提交号替换 `<sha>`，依次核对 `regular-<sha>.json`、`error-<sha>.json`、`integration-<sha>.json`。只有报告所列提交与候选相同才可采用。
+
+- E1 原脚本把全部启动错误当作未就绪。实测本机镜像初始化时 PID 1 为 bash，正式服务为 postgres。现仅前者及后者的 pg_isready 拒绝连接或无响应（1、2）可在原期限内重试。命令执行错误保留非零状态，读取失败、未知进程和异常输出直接失败。
+- E2 原脚本会在空结果或非法值后继续轮询，后续成功可掩盖故障。现只去掉一处行结束符，两处 SELECT EXISTS 都只对 f 重试，t 返回，其他结果连同原查询明确报错。
+- 按原名固定六份升级 SQL，新增迁移不会混入这次实验。任何一份无法读取时终止。保留 finally 中带退出码检查的容器停止操作，清理失败时保留原始异常链，不输出成功 JSON。
+
+/root/life_fix_resume 在指定工作树用 Python 3 执行前述冻结架构与干净 Acceptance 基线，均退出 0。原默认 Python 2.7 导致首次恢复检查失败，调整本进程 PATH 后通过。Docker 引擎起初未启动，启动阶段遇到连接失败和超时。就绪后确认无残留实验容器，随后检查临时容器进程名并停止。
+
+| 本地复测 | 结果 |
+| --- | --- |
+| `python -Xutf8 -B spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/drain.py` | 初修 11.516 秒，锁超时 5,312 毫秒。固定六个原名后重跑 11.203 秒，锁超时 5,266 毫秒，均退出 0，除耗时外与首测相同。无网络容器已停止。 |
+| `python -Xutf8 -B -c` 隔离替身（下文运行记录保存完整参数） | 退出 0。Docker 首次错误后接成功和持续错误分别注入 1、2、3、125、126、127，均首轮失败且未执行 SHOW。两处布尔查询各注入空、非法、夹带空白及多行结果后接 t，均首轮失败。f 后接 t 完成。清理异常与原始异常均可见。逐个模拟六份 SQL 缺失，均终止。 |
+| 同一替身调用 Git 自带 sh 执行原启动片段，替换进程名输入和 pg_isready | 退出 0。初始化等待，0 就绪，1、2 等待，3、127 原码失败，未知进程及读取失败终止。首次替身在 Windows 输入 CRLF 触发拒绝，按 Linux 真实输入改送 LF 字节后复验。 |
+| `python -Xutf8 -B -m unittest discover -s tests/architecture` | 退出 0。104 项中通过 103，平台跳过 1 项。 |
+
+最终脚本 SHA-256 为 `cda3dca2da4b51c282b5e5a391e423536a008d65516a9d5c5722a1c6041b63f2`，JSON 为 `80cbb22a9d1b968be630b318572feb10e379bfff42d28614657c8a6587681241`。上文外部目录下 `fix2-research/runs/R-LIFE-FIX2-01a28dcd/events.jsonl` 记录命令。首次注册时 --research-root 在子命令之前被拒，调整位置后重新登记原请求和续接提示，以 prospective_resume 启动，先前读取未记为完整跟踪。修复自测不代替最终提交的独立双审和托管验收。

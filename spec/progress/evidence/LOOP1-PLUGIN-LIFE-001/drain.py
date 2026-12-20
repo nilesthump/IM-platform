@@ -23,25 +23,52 @@ def probe(cid):
 
     def sql(query):
         return subprocess.run(client, input=query, text=True, stdout=subprocess.PIPE,
-                              timeout=20, check=True).stdout.strip()
+                              timeout=20, check=True).stdout.removesuffix("\n")
 
     def wait_for(query):
         limit = time.monotonic() + 10
-        while sql(query) != "t":
+        while True:
+            value = sql(query)
+            if value == "t":
+                return
+            require(value == "f", (query, value))
             require(time.monotonic() < limit, query)
             time.sleep(0.05)
 
-    # Wait for the final postmaster, after the entrypoint's temporary server exits.
+    # The entrypoint runs a temporary server before it execs the final postmaster.
+    startup = """
+        read -r process < /proc/1/comm
+        case "$process" in
+            bash) echo initializing ;;
+            postgres)
+                if pg_isready -q -U postgres; then
+                    echo ready
+                else
+                    rc=$?
+                    case "$rc" in
+                        1|2) echo pending ;;
+                        *) exit "$rc" ;;
+                    esac
+                fi ;;
+            *) echo "Unexpected PID 1: $process" >&2; exit 1 ;;
+        esac
+    """
     deadline = time.monotonic() + 30
-    while subprocess.run(["docker", "exec", cid, "sh", "-c",
-                          'test "$(cat /proc/1/comm)" = postgres && pg_isready -q -U postgres'],
-                         timeout=5).returncode != 0:
+    while True:
+        status = subprocess.run(["docker", "exec", cid, "sh", "-ec", startup],
+                                stdout=subprocess.PIPE, text=True, timeout=5)
+        status.check_returncode()
+        if status.stdout == "ready\n":
+            break
+        require(status.stdout in ("initializing\n", "pending\n"), status.stdout)
         require(time.monotonic() < deadline, "isolated server did not start")
         time.sleep(0.2)
     version = sql("SHOW server_version;")
     require(version.startswith("16."), version)
-    migrations = sorted((ROOT / "contracts/database/migrations").glob("*.up.sql"))
-    require([p.name[:4] for p in migrations] == [f"{n:04}" for n in range(1, 7)], migrations)
+    migrations = [ROOT / "contracts/database/migrations" / name for name in (
+        "0001_initial.up.sql", "0002_group_operations.up.sql", "0003_plugin_registry.up.sql",
+        "0004_wasm_execution.up.sql", "0005_registry_2_1.up.sql", "0006_group_presentation.up.sql",
+    )]
     sql("BEGIN;\n" + "\n".join(p.read_text("utf8") for p in migrations) + f"""
         INSERT INTO users VALUES ('{ACTOR}', 'probe', 'probe', 'unused');
         INSERT INTO conversations(conversation_id,kind,created_by,group_create_request_id)

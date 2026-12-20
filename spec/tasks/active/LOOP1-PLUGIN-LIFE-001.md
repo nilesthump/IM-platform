@@ -9,7 +9,7 @@ gate: S4
 
 # Goal
 
-让群内获准的确定版本可以安装、启停、卸载、同类型升级和失败回滚，基础 IM 保持可用。首步核实依赖和既有契约，验证数据库排空前提，提出 ADR-0015 留给 LIFE 的最小决定。产品受 `BLOCKED_BY_ARCHITECTURE` 限制，须先完成授权与独立冻结验收。
+让群内获准的确定版本可以安装、启停、卸载、同类型升级和失败回滚，基础 IM 保持可用。首步核实依赖和既有契约，验证数据库排空前提，提出 ADR-0015 留给 LIFE 的最小决定。`APPROVED_PENDING_FREEZE`。Human 已批准两项决定，涵盖权限、接口、增量迁移、升级与恢复。待按 §2.1 正式冻结、独立双审及受保护集成。冻结验收完成前不实施产品。
 
 # Inputs
 
@@ -67,14 +67,18 @@ gate: S4
 
 # Evidence
 
-[领取与核验](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/intake.md) · [待决提案](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/proposal.md)
+[领取与核验](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/intake.md) · [决定原提案](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/proposal.md)
 
 现行契约、冻结架构和源码归属检查通过。架构测试 104 项有 1 项平台跳过。PostgreSQL 16.14 的行锁实验确认了在途提交的可见性与超时，锁释放后仍可写。无产品验收结论。
 
 # Handoff
 
-分支 `task/LOOP1-PLUGIN-LIFE-001`，已附加工作树 `H:/.codex/worktrees/u/IM-platform`。最近已验收且同步的主线为 `f8cdcfb81099e8121e47086766680efdd6cb7c5e`。/root 只负责领取范围，主目录既有变更归原所有者。S4 OPEN。常规审查和错误处理专项尚未执行，产品及其迁移未实施。
+分支 `task/LOOP1-PLUGIN-LIFE-001`，已附加工作树 `H:/.codex/worktrees/u/IM-platform`。最近已验收且同步的主线为 `f8cdcfb81099e8121e47086766680efdd6cb7c5e`。/root 负责协调，/root/life_fix_resume 修复领取实验及记录，主目录既有变更归原所有者。S4 OPEN，产品及其迁移未实施。
+
+原候选 `89d62e6e2af5834db29dd12b421c759b5fe8ca31` 常规 PASS、错误专项 FAIL。修复后最终候选的全新常规审查、另一全新错误专项、精确提交托管 CI、受保护合入、实际 main 验证与主目录同步均待执行。隔离替身与真实容器的本地复测均退出 0，命令和结果见[领取与核验](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/intake.md)。
+
+审查与集成收据位于 `C:/Users/21441/.codex/visualizations/2026/12/19/01a28dcd-157d-7123-be97-5095fd26053a/`。以候选完整 40 位提交号替换 `<sha>`，依次核对 `regular-<sha>.json`、`error-<sha>.json`、`integration-<sha>.json`。只有报告所列提交与候选相同才可采用。
 
 # Next Action
 
-依据 [提案](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/proposal.md) 取得 Human 对生命周期权限、契约与恢复策略的明确决定，再按 §2.1 冻结并独立验收。
+根据两项批准列出 §2.1 冻结所需的具体路径，记录批准原文并冻结正文、ADR 和机读契约。最终提交经全新双审通过才可推送。
