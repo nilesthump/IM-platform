@@ -2,10 +2,10 @@
 
 - baseline_title: 面向十万级在线连接的可扩展分布式即时通信平台
 - version: `v1.1`
-- status: ADR-0020 已获 Human 批准，待独立冻结验收；S4 Gate OPEN
+- status: ADR-0021 已获 Human 批准，待独立冻结验收；S4 Gate OPEN
 - canonical_format: `markdown`
 - repository_path: `spec/architecture/frozen-architecture.md`
-- sha256: `d269e5b2bf33ca3dd4869284080e50732fa3c45c6d4f04c7bd2b13adf0b5aef3`
+- sha256: `418c8ceda7164b8fc6d9ea223f5f5c86a92bfd4b2576ba3faf2a20d358e4d5ff`
 - previous_canonical_format: `pdf`
 - previous_repository_path: `scalable-distributed-im-architecture.pdf`
 - previous_sha256: `546915f639f30cd294f11390da3ade2ce6a85b620bf55727c2a90ca6017d7510`
@@ -232,3 +232,13 @@ APPROVED_PENDING_FREEZE; previous acceptance/PDF unchanged. New dual Review/exac
 - delivery_previous_sha256: `a1a8dd0000d1d1beb14e07930d7596ca26c96f256949b84c33fb68ca8ac121eb`
 
 正文 §6.1、§8.2、§9.4 和 §11.5 记录本次语义修订。接受状态按任务的确切候选、独立审查和主线收据核验。
+
+## 群插件生命周期修订
+
+- life_revision_task_id: `LOOP1-PLUGIN-LIFE-001`
+- life_revision_adr: `spec/architecture/decisions/ADR-0021-group-plugin-lifecycle.md`
+- life_approval_source: `spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/human-approval.md`
+- life_approval_sha256: `1b91e6e5abbe6b9d75e81493df54ca2732990c099b7e8da37aa5b06ec145db90`
+- life_previous_sha256: `d269e5b2bf33ca3dd4869284080e50732fa3c45c6d4f04c7bd2b13adf0b5aef3`
+
+正文 §9.1–9.3 与 ADR-0021 共同记录本次语义修订。原提案保留决定前的措辞，批准范围以批准原文为准。

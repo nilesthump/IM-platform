@@ -97,3 +97,5 @@ REG 的四项架构决定依 [ADR-0016](decisions/ADR-0016-registry-contract-bou
 ## 三端宿主加载及历史读取
 
 [ADR-0020](decisions/ADR-0020-surface-delivery-and-history.md) 记录 [Human 批准](../progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/human-approval.md) 的边界。通过 [manifest](baseline.md) 验证现行正文、上次摘要及批准链，再从[当前任务](../progress/current.md)核对冻结及产品状态。
+
+群插件管理见 [ADR-0021](decisions/ADR-0021-group-plugin-lifecycle.md) 和正文 §9.1–9.3。[批准原文](../progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/human-approval.md) 与迁移 0007 的接受状态按 LIFE 任务收据核实。

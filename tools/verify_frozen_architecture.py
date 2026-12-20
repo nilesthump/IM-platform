@@ -77,6 +77,12 @@ def structural_errors(doc):
         need(bool(re.search(r'S' + str(n) + r'\["[^"\n]*<br/>Gate PASS"\]', g)), f'S{n} missing Gate PASS prerequisite')
         if n < 6:
             need(bool(re.search(r'S' + str(n) + r'(?:\["[^"\n]*"\])?\s*-->\s*S' + str(n + 1) + r'\[', g)), f'S{n} progression edge missing')
+    for key, boundaries in (
+            ('9-1', ('仅有效群主', '审计失败中止该笔提交', '停用和卸载期间不补派')),
+            ('9-2', ('5 秒单调时钟排空期限', '超时不得切版', '无法确认或恢复失败保持暂停', '禁止公开强制解锁')),
+            ('9-3', ('卸载默认 RETAINED', '不开放清除接口'))):
+        current = section(doc, 'section-' + key)
+        need(all(item in current for item in ('ADR-0021', *boundaries)), f'ADR-0021 boundary missing in {key}')
     c = chapter(doc, 10)
     for n in range(1, 8):
         need(f'**SRC-{n:02}**' in c, f'missing source rule SRC-{n:02}')
@@ -124,6 +130,20 @@ def verify(root, base_commit=''):
     for key, value in expected.items():
         if fields.get(key) != value:
             errors.append(f'manifest {key} mismatch')
+    life = 'spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/'
+    life_files = {
+        life + 'freeze/human-approval.md': '1b91e6e5abbe6b9d75e81493df54ca2732990c099b7e8da37aa5b06ec145db90',
+        life + 'proposal.md': 'ed9daa4569a5e74e14fd1abeccfe5eb905716587d7dfdd27d892567c16e7aa5a',
+        'spec/architecture/decisions/ADR-0021-group-plugin-lifecycle.md': 'a4cb5a26e9c014f6a5fbbbe528cea8fc651bfd91022efa9781ca275b8cb2fd03',
+    }
+    if (fields.get('life_revision_task_id') != 'LOOP1-PLUGIN-LIFE-001'
+            or fields.get('life_previous_sha256') != 'd269e5b2bf33ca3dd4869284080e50732fa3c45c6d4f04c7bd2b13adf0b5aef3'
+            or fields.get('life_revision_adr') != 'spec/architecture/decisions/ADR-0021-group-plugin-lifecycle.md'
+            or fields.get('life_approval_source') != life + 'freeze/human-approval.md'
+            or fields.get('life_approval_sha256') != life_files[life + 'freeze/human-approval.md']
+            or any(not (root / name).is_file() or hashlib.sha256((root / name).read_bytes()).hexdigest() != digest
+                   for name, digest in life_files.items())):
+        errors.append('ADR-0021 decision, proposal or approval mismatch')
     if not delivery_approved(root, fields):
         errors.append('ADR-0020 approval, revision or decision linkage mismatch')
     surface_approval = 'spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md'

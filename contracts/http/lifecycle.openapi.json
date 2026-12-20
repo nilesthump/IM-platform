@@ -1,0 +1,827 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Group plugin lifecycle",
+    "version": "1.0.0",
+    "description": "The x-lifecycle-binding rules apply to each operation."
+  },
+  "servers": [
+    {
+      "url": "https://api.example.invalid"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/groups/{conversationId}/plugin-operations": {
+      "post": {
+        "operationId": "commandGroupPlugin",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Committed acceptance and observed progress. Only SUCCEEDED confirms completion.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_FAILED"
+            ]
+          },
+          "401": {
+            "description": "Session rejected.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_REQUIRED",
+              "AUTH_TOKEN_INVALID",
+              "AUTH_TOKEN_EXPIRED",
+              "AUTH_SESSION_REVOKED",
+              "AUTH_SESSION_EPOCH_STALE",
+              "AUTH_CLIENT_TYPE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "No current access or no such scoped resource.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTHORIZATION_DENIED"
+            ]
+          },
+          "409": {
+            "description": "Identity, revision, state or compatibility conflict.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "LIFECYCLE_CONFLICT"
+            ]
+          },
+          "500": {
+            "description": "Proven artifact damage after authorization.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "REGISTRY_CONTENT_DAMAGED"
+            ]
+          },
+          "503": {
+            "description": "Commit unconfirmed. Inspect the original operation.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "LIFECYCLE_UNCONFIRMED"
+            ]
+          },
+          "default": {
+            "description": "Unclassified internal failure. No success or invented error.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/groups/{conversationId}/plugin-operations/{operationId}": {
+      "get": {
+        "operationId": "readGroupPluginOperation",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          },
+          {
+            "name": "operationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorized observation.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_FAILED"
+            ]
+          },
+          "401": {
+            "description": "Session rejected.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_REQUIRED",
+              "AUTH_TOKEN_INVALID",
+              "AUTH_TOKEN_EXPIRED",
+              "AUTH_SESSION_REVOKED",
+              "AUTH_SESSION_EPOCH_STALE",
+              "AUTH_CLIENT_TYPE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "No current access or no such scoped resource.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTHORIZATION_DENIED"
+            ]
+          },
+          "default": {
+            "description": "Unclassified internal failure. No success or invented error.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/groups/{conversationId}/plugins/{pluginId}": {
+      "get": {
+        "operationId": "readGroupPlugin",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          },
+          {
+            "name": "pluginId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorized observation.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Instance"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_FAILED"
+            ]
+          },
+          "401": {
+            "description": "Session rejected.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_REQUIRED",
+              "AUTH_TOKEN_INVALID",
+              "AUTH_TOKEN_EXPIRED",
+              "AUTH_SESSION_REVOKED",
+              "AUTH_SESSION_EPOCH_STALE",
+              "AUTH_CLIENT_TYPE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "No current access or no such scoped resource.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTHORIZATION_DENIED"
+            ]
+          },
+          "default": {
+            "description": "Unclassified internal failure. No success or invented error.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "$ref": "./auth-user-friend.openapi.json#/components/securitySchemes/bearerAuth"
+      }
+    },
+    "schemas": {
+      "Revision": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "Version": {
+        "$ref": "./presentation.openapi.json#/components/schemas/Version"
+      },
+      "Target": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "packageHash",
+          "purpose",
+          "permissions"
+        ],
+        "properties": {
+          "version": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "packageHash": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Digest"
+          },
+          "purpose": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Purpose"
+          },
+          "permissions": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 24,
+            "items": {
+              "$ref": "../plugin-api/registry-v2.1.schema.json#/$defs/BusinessPermission"
+            }
+          }
+        }
+      },
+      "Command": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "requestId",
+              "pluginId",
+              "expectedRevision",
+              "operation",
+              "target",
+              "confirmRetained"
+            ],
+            "properties": {
+              "requestId": {
+                "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+              },
+              "pluginId": {
+                "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+              },
+              "expectedRevision": {
+                "$ref": "#/components/schemas/Revision"
+              },
+              "operation": {
+                "const": "INSTALL"
+              },
+              "target": {
+                "$ref": "#/components/schemas/Target"
+              },
+              "confirmRetained": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "requestId",
+              "pluginId",
+              "expectedRevision",
+              "operation",
+              "target"
+            ],
+            "properties": {
+              "requestId": {
+                "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+              },
+              "pluginId": {
+                "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+              },
+              "expectedRevision": {
+                "$ref": "#/components/schemas/Revision"
+              },
+              "operation": {
+                "const": "ENABLE"
+              },
+              "target": {
+                "$ref": "#/components/schemas/Target"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "requestId",
+              "pluginId",
+              "expectedRevision",
+              "operation"
+            ],
+            "properties": {
+              "requestId": {
+                "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+              },
+              "pluginId": {
+                "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+              },
+              "expectedRevision": {
+                "$ref": "#/components/schemas/Revision"
+              },
+              "operation": {
+                "enum": [
+                  "DISABLE",
+                  "UNINSTALL"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "requestId",
+              "pluginId",
+              "expectedRevision",
+              "operation",
+              "target",
+              "expectedPresentationRevision"
+            ],
+            "properties": {
+              "requestId": {
+                "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+              },
+              "pluginId": {
+                "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+              },
+              "expectedRevision": {
+                "$ref": "#/components/schemas/Revision"
+              },
+              "operation": {
+                "enum": [
+                  "UPGRADE",
+                  "ROLLBACK"
+                ]
+              },
+              "target": {
+                "$ref": "#/components/schemas/Target"
+              },
+              "expectedPresentationRevision": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Revision"
+                  },
+                  {
+                    "const": null
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "Progress": {
+        "enum": [
+          "PREPARING",
+          "DRAINING",
+          "CHECKING",
+          "SUCCEEDED",
+          "FAILED",
+          "RECOVERY_REQUIRED"
+        ]
+      },
+      "Receipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "conversationId",
+          "operationId",
+          "pluginId",
+          "revision",
+          "progress"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "conversationId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "operationId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "pluginId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          }
+        }
+      },
+      "Instance": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "conversationId",
+          "pluginId",
+          "revision",
+          "status",
+          "activeVersion",
+          "progress"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "conversationId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "pluginId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "status": {
+            "enum": [
+              "ABSENT",
+              "INSTALLING",
+              "ENABLED",
+              "DISABLED",
+              "INSTALL_FAILED",
+              "AUTO_DISABLED",
+              "RETAINED"
+            ]
+          },
+          "activeVersion": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Version"
+              },
+              {
+                "const": null
+              }
+            ]
+          },
+          "progress": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Progress"
+              },
+              {
+                "const": null
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "x-lifecycle-binding": {
+    "identity": [
+      "actorId",
+      "conversationId",
+      "requestId"
+    ],
+    "bodyByteLimit": 16384,
+    "request": "HTTPS only. Use a current Bearer session, canonical lowercase UUIDs and exact declared path/query parameters. For POST require one UTF-8 JSON object without duplicate keys or trailing data. No client identity fields. Correlate each reply using its own requestId, or a server UUID when unavailable. Do not expose credentials or cache results.",
+    "scope": "Active GROUP OWNER only, including receipt replay and query. Lock and recheck Session, membership, role and required eligibility through commit. Operation lookup also requires the original actor. A missing or inaccessible operation, or an ineligible requested artifact, is indistinguishable from a denied one. An owner may read ABSENT at revision zero. Instance reads return only local state, null activeVersion unless enabled and currently eligible for the active version under its pinned purpose. Reads confer no capability. An unmanaged existing row cannot be controlled or inspected here. Deny it without projecting credentials or state.",
+    "receipt": "operationId is the POST requestId. Receipt revision is the immutable accepted instance revision. progress is the latest observed step of that operation, independent of later operations. A new accepted command advances the instance revision once; an automatic disable also advances it. No wrap. Commands compare the full parsed body ignoring object order and permission set order. Check a matching receipt before revision or target checks, never reapply it. A missing operation does not establish noncommit. If a commit cannot be confirmed, query under the same identity, retry only identical input. A changed input needs a new ID.",
+    "conflict": "Return 409 LIFECYCLE_CONFLICT only after authorization. Use one error.violations entry with field=requestId, expectedRevision, expectedPresentationRevision, operation or target and reason respectively DIFFERENT_INPUT, current decimal instance revision, current decimal presentation revision, INVALID_STATE or INCOMPATIBLE. No new effects. Stop concurrent transitions while any operation on the instance is nonterminal, including RECOVERY_REQUIRED.",
+    "authorization": "Use an immutable VERIFIED Registry 2.0 or 2.1 package with matching digest and current eligibility for this owner, group, version and purpose under registry-policy-v2.json and registry-policy-v2.1.json. Verify bytes before use, including health checks. An explicitly confirmed subset of signed, type-valid permissions is the only instance grant. Format 1 for 2.0, format 2 for 2.1. Only a new managed BUSINESS installation enables 2.1 business execution under explicit grants. Neither a surface permission nor a fetch credential grants operations. Keep old instances and legacy v1 semantics unchanged. Do not adopt or overwrite unmanaged rows via these commands.",
+    "from": {
+      "INSTALL": [
+        "ABSENT",
+        "INSTALL_FAILED",
+        "RETAINED"
+      ],
+      "ENABLE": [
+        "DISABLED",
+        "AUTO_DISABLED"
+      ],
+      "DISABLE": [
+        "ENABLED"
+      ],
+      "UNINSTALL": [
+        "DISABLED",
+        "AUTO_DISABLED",
+        "INSTALL_FAILED"
+      ],
+      "UPGRADE": [
+        "ENABLED"
+      ],
+      "ROLLBACK": [
+        "ENABLED"
+      ]
+    },
+    "install": "INSTALL requires confirmRetained exactly for retained data, including after a failed reinstall. Require matching purpose and type for retained state. Persist INSTALLING, grants and target with acceptance. Only successful preparation makes it ENABLED. On confirmed failure record INSTALL_FAILED, preserve retained data and prevent execution. ENABLE reconfirms the same version and purpose with explicit grants and health checks. Reset automatic disablement only on successful authorized restart. First use without retained data requires false. A failed restart keeps the disabled state. Retained data obeys the same unchanged-data rule as a switch.",
+    "stop": "DISABLE and UNINSTALL need no artifact access. Stop new dispatch and effects, preserve the data and existing receipts. Uninstall only after clearing any selection, retire the binding, remove active grants and keep RETAINED. No purge. No pending invocation may be lost. On an interrupted first installation with no active or retained data, preserve the failed target reference and purpose on uninstall. Do not turn a failed reinstall into a new retention baseline.",
+    "upgrade": "UPGRADE selects a different version of the same plugin, type and purpose. ROLLBACK selects only the paired previous version as a new authorized transition. Both preserve later committed writes. If the plugin is selected, require explicit current expectedPresentationRevision and a compatible authorized surface. Atomically replace that selection with the target and increment the group revision on success. Otherwise require null and leave other selections unchanged. Recheck on switch. A concurrent selection change cannot be overwritten.",
+    "business": "Pause only the target before draining. Deny new dispatch, state writes and side-effecting actions. Wait at most 5000 ms total on a monotonic clock, without group, membership or user Sync locks. Reconcile claims, results and action identities. Do not switch on timeout. Snapshot only after drain. Preserve KV unchanged only when empty or all rows use schema 1 and the original and target backend digests match. No guest migration calls. Check the actual authorized WASM and renderer pair without executing an event. Revalidate access before atomic switch. If automatic disablement intervenes, preserve AUTO_DISABLED and do not switch. The prior admitted call must be reconciled even on disablement. A crash never restarts the drain budget.",
+    "ui": "No backend preparation, execution, subscription, private storage or background task for either UI type. Check signed components and configuration compatibility. Preserve old references until confirmed switch. Devices verify and load independently. Never revert group configuration on a device failure.",
+    "recovery": "On a confirmed failure preserve the old authorized pair, configuration and data. Resume only after checking old health and consistent state. Never overwrite later commits. Keep unresolved results or failed recovery paused until trusted, audited reconciliation of the same operation. Crash recovery must not infer outcomes from elapsed time or missing in-memory tasks. No public override.",
+    "events": "New managed subscriptions are prospective. No dispatch of pre-install, disabled or uninstalled events. Preserve the original boundary only for continuous subscriptions through upgrade. Reauthorize before dispatch and every call. Preserve legacy retries, prior outcomes, Action receipt identities and audit. Only an attributable member action can produce plugin.lifecycle, with its own committed source. Do not use a user notification as an invocation.",
+    "commit": "Each change, receipt or progress, audit and required notification is atomic. Audit failure aborts the step. Emit one plugin.changed Sync and Outbox pair per active group member on each visible change, with subjectId equal to the conversation ID. Never publish private grants or state. Keep original error causes. Server failures with no defined mapping remain non-2xx. For a member-initiated effective lifecycle change, persist exactly one plugin.lifecycle Outbox source with the initiating actor, pluginId and status under the existing event contract. Automatic and operational changes do not invent a member."
+  }
+}

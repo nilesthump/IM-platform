@@ -1,0 +1,1330 @@
+{
+  "result": "PASS",
+  "reviewer": "/root/close_audit",
+  "task": "LOOP1-PLUGIN-UI-001",
+  "state": "done",
+  "stageGate": "S4 OPEN",
+  "independence": "独立集成验收上下文。未参与实现、修复、视觉审批或两项候选审查。只读检查 Git、GitHub 与原始记录，未推送、触发 CI、操作 PR、合入或同步主目录。",
+  "scope": "PR134 仅完成 PR133 已验收产品的任务结项。独立核实 15 条路径、10 份原始 JSON、双审、受保护合入、精确提交的托管检查与安全同步。",
+  "branch": "task/LOOP1-PLUGIN-UI-001",
+  "worktree": "H:/.codex/worktrees/u/IM-platform",
+  "base": "ba2b8d950e0584e48693ae6d6c90094e994d2c66",
+  "candidate": "85281aa191861d8f8ba41b1b0361810d57b8294f",
+  "actualMain": "f8cdcfb81099e8121e47086766680efdd6cb7c5e",
+  "pr": 134,
+  "tree": "9cd5e83a2e8613145304c30ea260b15ca7f70f27",
+  "parents": [
+    "ba2b8d950e0584e48693ae6d6c90094e994d2c66",
+    "85281aa191861d8f8ba41b1b0361810d57b8294f"
+  ],
+  "protected": true,
+  "strict": true,
+  "requiredChecks": {
+    "enforcement_level": "everyone",
+    "contexts": [
+      "gate"
+    ],
+    "checks": [
+      {
+        "context": "gate",
+        "app_id": 15368
+      }
+    ]
+  },
+  "draft": {
+    "pr": 134,
+    "id": 5921318552,
+    "url": "https://github.com/nilesthump/IM-platform/pull/134",
+    "state": "open",
+    "draft": true,
+    "head": "85281aa191861d8f8ba41b1b0361810d57b8294f",
+    "base": "ba2b8d950e0584e48693ae6d6c90094e994d2c66",
+    "branch": "task/LOOP1-PLUGIN-UI-001",
+    "tree": "9cd5e83a2e8613145304c30ea260b15ca7f70f27",
+    "createdAt": "2026-12-19T08:41:12Z",
+    "mergedAt": null,
+    "observedMain": "ba2b8d950e0584e48693ae6d6c90094e994d2c66",
+    "protected": true,
+    "requiredChecks": {
+      "enforcement_level": "everyone",
+      "contexts": [
+        "gate"
+      ],
+      "checks": [
+        {
+          "context": "gate",
+          "app_id": 15368
+        }
+      ]
+    },
+    "observedAt": "2026-12-19T08:44:44.984292+00:00",
+    "strict": true,
+    "enforceAdmins": true,
+    "requireConversationResolution": true,
+    "allowForcePush": false,
+    "allowDeletion": false,
+    "changedFiles": 14,
+    "pathsExpanded": 15
+  },
+  "ready": {
+    "capturedAt": "2026-12-19T08:48:33.797717+00:00",
+    "pr": 134,
+    "candidate": "85281aa191861d8f8ba41b1b0361810d57b8294f",
+    "base": "ba2b8d950e0584e48693ae6d6c90094e994d2c66",
+    "branch": "task/LOOP1-PLUGIN-UI-001",
+    "state": "open",
+    "draft": false,
+    "mergeable": true,
+    "mergeableState": "clean",
+    "protected": true,
+    "requiredChecks": {
+      "url": "https://api.github.com/repos/nilesthump/IM-platform/branches/main/protection/required_status_checks",
+      "strict": true,
+      "contexts": [
+        "gate"
+      ],
+      "contexts_url": "https://api.github.com/repos/nilesthump/IM-platform/branches/main/protection/required_status_checks/contexts",
+      "checks": [
+        {
+          "context": "gate",
+          "app_id": 15368
+        }
+      ]
+    },
+    "receipt": "ready-85281aa191861d8f8ba41b1b0361810d57b8294f.json",
+    "receiptSha256": "a1d80c2e5a46e39df273d81b1223d0acb1febaac174c98ca72144df0dedbeb85"
+  },
+  "merged": {
+    "pr": 134,
+    "id": 5921318552,
+    "url": "https://github.com/nilesthump/IM-platform/pull/134",
+    "state": "closed",
+    "draft": false,
+    "head": "85281aa191861d8f8ba41b1b0361810d57b8294f",
+    "base": "ba2b8d950e0584e48693ae6d6c90094e994d2c66",
+    "branch": "task/LOOP1-PLUGIN-UI-001",
+    "tree": "9cd5e83a2e8613145304c30ea260b15ca7f70f27",
+    "createdAt": "2026-12-19T08:41:12Z",
+    "mergedAt": "2026-12-19T08:49:02Z",
+    "observedMain": "f8cdcfb81099e8121e47086766680efdd6cb7c5e",
+    "protected": true,
+    "requiredChecks": {
+      "enforcement_level": "everyone",
+      "contexts": [
+        "gate"
+      ],
+      "checks": [
+        {
+          "context": "gate",
+          "app_id": 15368
+        }
+      ]
+    },
+    "observedAt": "2026-12-19T08:58:09.375829+00:00",
+    "strict": true,
+    "enforceAdmins": true,
+    "requireConversationResolution": true,
+    "allowForcePush": false,
+    "allowDeletion": false,
+    "changedFiles": 14,
+    "pathsExpanded": 15
+  },
+  "mergedAt": "2026-12-19T08:49:02Z",
+  "verifiedCommit": true,
+  "signature": {
+    "sha": "f8cdcfb81099e8121e47086766680efdd6cb7c5e",
+    "tree": "9cd5e83a2e8613145304c30ea260b15ca7f70f27",
+    "parents": [
+      "ba2b8d950e0584e48693ae6d6c90094e994d2c66",
+      "85281aa191861d8f8ba41b1b0361810d57b8294f"
+    ],
+    "verified": true,
+    "verifiedAt": "2026-12-19T08:49:02Z",
+    "payloadSha256": "ecab4d47d5d3ebab1063b680710eb4f070c67350f222187d0d1a7a9f6ee5a13d",
+    "signatureSha256": "27c914d73039d1fed83561dc3b366859af65d5ef1116fba3dd7e261fd0584e2e"
+  },
+  "timeline": [
+    {
+      "event": "ready_for_review",
+      "utc": "2026-12-19T08:48:12Z",
+      "commit": null
+    },
+    {
+      "event": "merged",
+      "utc": "2026-12-19T08:49:02Z",
+      "commit": "f8cdcfb81099e8121e47086766680efdd6cb7c5e"
+    },
+    {
+      "event": "closed",
+      "utc": "2026-12-19T08:49:02Z",
+      "commit": null
+    }
+  ],
+  "workflow": ".github/workflows/ci.yml",
+  "workflowSha256": "29f9fa8d79c7dd7e709206533b101663267591679afa63a727a6fc43bf34ca85",
+  "reviews": [
+    {
+      "kind": "regular",
+      "reviewer": "/root/close_regular",
+      "role": "常规独立审查",
+      "independence": "全新独立常规审查上下文，未参与当前候选或产品的实现、修复、视觉批准、先前审查、集成或同步。未写仓库、主目录或 Git，未推送、操作 PR 或合入。",
+      "file": "regular-85281aa191861d8f8ba41b1b0361810d57b8294f.json",
+      "sha256": "dd8e7097f6756c3cace80e22a15ce9364eed94abdc19ca0607de0d569b85cf7d",
+      "candidate": "85281aa191861d8f8ba41b1b0361810d57b8294f",
+      "result": "PASS",
+      "pathsChecked": 15,
+      "diffSha256": "4c2ddee017c33a15a37358266d043eec63e77fde5cd7151d87eaabb3124e62c3",
+      "signedAt": "2026-12-19T08:26:41.468807Z",
+      "recorder": "R-UI-CLOSE-1219-REG-85281AA",
+      "startedAt": "2026-12-19T08:17:34.491037Z",
+      "finishedAt": "2026-12-19T08:25:42.309117Z",
+      "commandsMatched": 35,
+      "nonzeroStarts": [
+        4,
+        34,
+        44
+      ]
+    },
+    {
+      "kind": "error",
+      "reviewer": "/root/close_error",
+      "role": "独立错误处理专项审查",
+      "independence": "全新独立专项上下文，未参与候选或既有产品实现、修复、常规审查、集成、取图或审批。先确认同 SHA 常规审查 PASS。无仓库、Git 或主目录写入，未推送、操作 PR 或合入。",
+      "file": "error-85281aa191861d8f8ba41b1b0361810d57b8294f.json",
+      "sha256": "dc9cebfc6032cab980d61bbf86a5a9e5ef1fe07ca46208e3428236145d00930a",
+      "candidate": "85281aa191861d8f8ba41b1b0361810d57b8294f",
+      "result": "PASS",
+      "pathsChecked": 15,
+      "diffSha256": "4c2ddee017c33a15a37358266d043eec63e77fde5cd7151d87eaabb3124e62c3",
+      "signedAt": "2026-12-19T08:37:57.437193Z",
+      "recorder": "R-UI-CLOSE-ERROR-85281AA19",
+      "startedAt": "2026-12-19T08:30:26.586147Z",
+      "finishedAt": "2026-12-19T08:36:57.417122Z",
+      "commandsMatched": 23,
+      "nonzeroStarts": []
+    }
+  ],
+  "pushStart": "2026-12-19T08:40:51.480505Z",
+  "hosted": [
+    {
+      "phase": "push",
+      "run": 50466516341,
+      "sha": "85281aa191861d8f8ba41b1b0361810d57b8294f",
+      "base": "ff7fdd7c8ac82ff8dcf4db6b2a39cfca18ee7fd8",
+      "status": "completed",
+      "result": "success",
+      "event": "push",
+      "branch": "task/LOOP1-PLUGIN-UI-001",
+      "attempt": 1,
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/50466516341",
+      "createdAt": "2026-12-19T08:40:56Z",
+      "completedAt": "2026-12-19T08:43:32Z",
+      "selected": 5,
+      "matrix": {
+        "go": false,
+        "java": false,
+        "web": false,
+        "desktop": false,
+        "mobile": false,
+        "shared": false,
+        "old_client": false,
+        "plugin": false,
+        "migration": false,
+        "compatibility": false,
+        "deploy": false,
+        "architecture": true,
+        "source_go": true,
+        "source_java": true
+      },
+      "jobs": {
+        "classify": "success",
+        "architecture": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "go": "skipped",
+        "java": "skipped",
+        "web": "skipped",
+        "mobile": "skipped",
+        "shared": "skipped",
+        "compatibility": "skipped",
+        "deploy": "skipped",
+        "gate": "success",
+        "desktop": "skipped"
+      },
+      "actual": [
+        {
+          "id": 155717774576,
+          "name": "classify",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Diagnose checkout status",
+              "success"
+            ],
+            [
+              "Verify clean repository recovery",
+              "success"
+            ],
+            [
+              "Test path matrix",
+              "success"
+            ],
+            [
+              "Classify full diff, including deletions",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155718052949,
+          "name": "source_java",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Java current source and explicit placeholder boundary",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155718052954,
+          "name": "architecture",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Canonical integrity and authority structure",
+              "success"
+            ],
+            [
+              "Current governance references and task scopes",
+              "success"
+            ],
+            [
+              "Active client technology/source/dependency/configuration guard",
+              "success"
+            ],
+            [
+              "Checker positive and negative controls",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155718053116,
+          "name": "source_go",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Real Go source ownership and AST dependency graph",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155718054064,
+          "name": "mobile",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718054131,
+          "name": "shared",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718054151,
+          "name": "java",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718054172,
+          "name": "deploy",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718054179,
+          "name": "desktop",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718054546,
+          "name": "compatibility",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718054678,
+          "name": "web",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718055008,
+          "name": "go",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718394535,
+          "name": "gate",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Require every selected job to pass",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        }
+      ],
+      "logs": {
+        "architecture": {
+          "id": 155718052954,
+          "logSha256": "e962968bc7562570e08fe689c4c0788f40a603b75e906b8d785c16b61ebc6cb6",
+          "webView2Checks": {
+            "confirmedOk": 2,
+            "exactInterleavedWarning": "/home/runner/work/IM-platform/IM-platform/ci/check_architecture.py:622: DeprecationWarning: 'maxsplit' is passed as positional argument",
+            "occurrences": 2
+          },
+          "markers": [
+            "Ran 104 tests in",
+            "PASS: scope=governance violations=0",
+            "PASS: v1.1 current SHA/PDF provenance/ADR and section-bound semantic structure",
+            "test_symlink_cannot_bypass_boundary",
+            "Windows junction case; POSIX executes real symlink case",
+            "\"scope\": \"clients\"",
+            "\"violations\": []"
+          ]
+        },
+        "classify": {
+          "id": 155717774576,
+          "logSha256": "73cf107d07955e84f8c9c565f5103fd4f17e3d544af45c9e4d1276f0895436dd",
+          "markers": [
+            "checkout_status_entries=0",
+            "status_entries=0 diff_lines=0",
+            "PASS: generic repository recovery verified task=LOOP1-PLUGIN-UI-001",
+            "mode=Acceptance"
+          ]
+        },
+        "gate": {
+          "id": 155718394535,
+          "logSha256": "1f404b3bf3187600e8d9da1661b6377feb6aba406610b60e7aa4156ccb0c7c50",
+          "markers": [
+            "PASS: every selected CI job succeeded"
+          ]
+        },
+        "source_go": {
+          "id": 155718053116,
+          "logSha256": "ef8febb4386c8b88a184132115317b7ed8b856d106b876f5d91cd43622af33af",
+          "markers": [
+            "\"scope\": \"go\"",
+            "\"result\": \"PASS\"",
+            "\"violations\": []"
+          ]
+        },
+        "source_java": {
+          "id": 155718052949,
+          "logSha256": "2f1eabb2813f4c276f8fa685867c3dfba8f28398aca2d7acc1353960f9af319d",
+          "markers": [
+            "\"scope\": \"java\"",
+            "\"result\": \"PASS\"",
+            "\"violations\": []"
+          ]
+        }
+      },
+      "gateUrl": "https://github.com/nilesthump/IM-platform/actions/runs/50466516341/job/155718394535",
+      "durationGateMs": 16000,
+      "stepCount": 37,
+      "skippedSteps": 0,
+      "receipt": "hosted-push-50466516341-attempt1.json",
+      "receiptSha256": "02cd52ee24f9bf917f3103ee8079b15fc32992c50d398224c95ca69fd89e1f6b",
+      "gateReceipt": "gate-50466516341-attempt1.json",
+      "gateReceiptSha256": "682704babe2639aaea2a9e9cf9d1489ee11cc375aafb43d04c4ea0611facc2a2",
+      "independentCiSha256": "42535a8833a6f6901f9d72a800fffcccf40ba3dbc8acb822d4ec52fee2c7a3bd"
+    },
+    {
+      "phase": "pr",
+      "run": 50466544603,
+      "sha": "85281aa191861d8f8ba41b1b0361810d57b8294f",
+      "base": "ba2b8d950e0584e48693ae6d6c90094e994d2c66",
+      "status": "completed",
+      "result": "success",
+      "event": "pull_request",
+      "branch": "task/LOOP1-PLUGIN-UI-001",
+      "attempt": 1,
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/50466544603",
+      "createdAt": "2026-12-19T08:41:15Z",
+      "completedAt": "2026-12-19T08:43:31Z",
+      "selected": 5,
+      "matrix": {
+        "go": false,
+        "java": false,
+        "web": false,
+        "desktop": false,
+        "mobile": false,
+        "shared": false,
+        "old_client": false,
+        "plugin": false,
+        "migration": false,
+        "compatibility": false,
+        "deploy": false,
+        "architecture": true,
+        "source_go": true,
+        "source_java": true
+      },
+      "jobs": {
+        "classify": "success",
+        "architecture": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "go": "skipped",
+        "java": "skipped",
+        "web": "skipped",
+        "mobile": "skipped",
+        "shared": "skipped",
+        "compatibility": "skipped",
+        "deploy": "skipped",
+        "gate": "success",
+        "desktop": "skipped"
+      },
+      "actual": [
+        {
+          "id": 155717861570,
+          "name": "classify",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Diagnose checkout status",
+              "success"
+            ],
+            [
+              "Verify clean repository recovery",
+              "success"
+            ],
+            [
+              "Test path matrix",
+              "success"
+            ],
+            [
+              "Classify full diff, including deletions",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155718115181,
+          "name": "source_go",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Real Go source ownership and AST dependency graph",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155718115205,
+          "name": "architecture",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Canonical integrity and authority structure",
+              "success"
+            ],
+            [
+              "Current governance references and task scopes",
+              "success"
+            ],
+            [
+              "Active client technology/source/dependency/configuration guard",
+              "success"
+            ],
+            [
+              "Checker positive and negative controls",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155718115228,
+          "name": "source_java",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Java current source and explicit placeholder boundary",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155718116371,
+          "name": "web",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718116380,
+          "name": "deploy",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718116387,
+          "name": "go",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718116391,
+          "name": "java",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718116408,
+          "name": "compatibility",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718116654,
+          "name": "desktop",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718117259,
+          "name": "mobile",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718117291,
+          "name": "shared",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155718375346,
+          "name": "gate",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Require every selected job to pass",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        }
+      ],
+      "logs": {
+        "architecture": {
+          "id": 155718115205,
+          "logSha256": "fd701f7af810724ec6c8bb6d63176716fe2e2c6063efb8746a25bb3b96d499ad",
+          "webView2Checks": {
+            "confirmedOk": 2,
+            "exactInterleavedWarning": "/home/runner/work/IM-platform/IM-platform/ci/check_architecture.py:622: DeprecationWarning: 'maxsplit' is passed as positional argument",
+            "occurrences": 2
+          },
+          "markers": [
+            "Ran 104 tests in",
+            "PASS: scope=governance violations=0",
+            "PASS: v1.1 current SHA/PDF provenance/ADR and section-bound semantic structure",
+            "test_symlink_cannot_bypass_boundary",
+            "Windows junction case; POSIX executes real symlink case",
+            "\"scope\": \"clients\"",
+            "\"violations\": []"
+          ]
+        },
+        "classify": {
+          "id": 155717861570,
+          "logSha256": "4132ede1504c7dd9ba5a456df7e3834cfbb6bee9c08a0be4f8e2b371282753f1",
+          "markers": [
+            "checkout_status_entries=0",
+            "status_entries=0 diff_lines=0",
+            "PASS: generic repository recovery verified task=LOOP1-PLUGIN-UI-001",
+            "mode=Acceptance"
+          ]
+        },
+        "gate": {
+          "id": 155718375346,
+          "logSha256": "17086d8511d1622d9fad8b1c537460e09fd473295c6da00209f0686824414e4a",
+          "markers": [
+            "PASS: every selected CI job succeeded"
+          ]
+        },
+        "source_go": {
+          "id": 155718115181,
+          "logSha256": "5f6bec8d68b8262fe527fe15884e2e03c94f961531b186f7aac5516760b4c089",
+          "markers": [
+            "\"scope\": \"go\"",
+            "\"result\": \"PASS\"",
+            "\"violations\": []"
+          ]
+        },
+        "source_java": {
+          "id": 155718115228,
+          "logSha256": "809178323a2fa191a3068b18b8e3fe75f25c16ce432ab6a9febf12e1ddb88604",
+          "markers": [
+            "\"scope\": \"java\"",
+            "\"result\": \"PASS\"",
+            "\"violations\": []"
+          ]
+        }
+      },
+      "gateUrl": "https://github.com/nilesthump/IM-platform/actions/runs/50466544603/job/155718375346",
+      "durationGateMs": 16000,
+      "stepCount": 37,
+      "skippedSteps": 0,
+      "receipt": "hosted-pr-50466544603-attempt1.json",
+      "receiptSha256": "d5ec67789a21ae1f1d6ef294663789e67dba808380a70929ef90dceb2a225ecd",
+      "gateReceipt": "gate-50466544603-attempt1.json",
+      "gateReceiptSha256": "b00efa8c6ff71a8194fdad32920d3ae9d226e6f09d98be9b41d026cb8cded205",
+      "independentCiSha256": "ecde76714b6a2dc13fddba954bb891e3cfda4d5747360ee7a4b8f289ef522313"
+    },
+    {
+      "phase": "main",
+      "run": 50467235469,
+      "sha": "f8cdcfb81099e8121e47086766680efdd6cb7c5e",
+      "base": "ba2b8d950e0584e48693ae6d6c90094e994d2c66",
+      "status": "completed",
+      "result": "success",
+      "event": "push",
+      "branch": "main",
+      "attempt": 1,
+      "url": "https://github.com/nilesthump/IM-platform/actions/runs/50467235469",
+      "createdAt": "2026-12-19T08:49:05Z",
+      "completedAt": "2026-12-19T08:51:47Z",
+      "selected": 5,
+      "matrix": {
+        "go": false,
+        "java": false,
+        "web": false,
+        "desktop": false,
+        "mobile": false,
+        "shared": false,
+        "old_client": false,
+        "plugin": false,
+        "migration": false,
+        "compatibility": false,
+        "deploy": false,
+        "architecture": true,
+        "source_go": true,
+        "source_java": true
+      },
+      "jobs": {
+        "classify": "success",
+        "architecture": "success",
+        "source_go": "success",
+        "source_java": "success",
+        "go": "skipped",
+        "java": "skipped",
+        "web": "skipped",
+        "mobile": "skipped",
+        "shared": "skipped",
+        "compatibility": "skipped",
+        "deploy": "skipped",
+        "gate": "success",
+        "desktop": "skipped"
+      },
+      "actual": [
+        {
+          "id": 155720026338,
+          "name": "classify",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Diagnose checkout status",
+              "success"
+            ],
+            [
+              "Verify clean repository recovery",
+              "success"
+            ],
+            [
+              "Test path matrix",
+              "success"
+            ],
+            [
+              "Classify full diff, including deletions",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155720249625,
+          "name": "source_java",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Java current source and explicit placeholder boundary",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155720249666,
+          "name": "source_go",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Real Go source ownership and AST dependency graph",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155720249747,
+          "name": "architecture",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Canonical integrity and authority structure",
+              "success"
+            ],
+            [
+              "Current governance references and task scopes",
+              "success"
+            ],
+            [
+              "Active client technology/source/dependency/configuration guard",
+              "success"
+            ],
+            [
+              "Checker positive and negative controls",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-java@v4",
+              "success"
+            ],
+            [
+              "Post Run actions/setup-go@v5",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        },
+        {
+          "id": 155720251106,
+          "name": "deploy",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155720251130,
+          "name": "shared",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155720251263,
+          "name": "web",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155720251434,
+          "name": "mobile",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155720251569,
+          "name": "go",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155720251651,
+          "name": "compatibility",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155720251690,
+          "name": "java",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155720251888,
+          "name": "desktop",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 155720581902,
+          "name": "gate",
+          "conclusion": "success",
+          "steps": [
+            [
+              "Set up job",
+              "success"
+            ],
+            [
+              "Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Require every selected job to pass",
+              "success"
+            ],
+            [
+              "Post Run actions/checkout@v4",
+              "success"
+            ],
+            [
+              "Complete job",
+              "success"
+            ]
+          ]
+        }
+      ],
+      "logs": {
+        "architecture": {
+          "id": 155720249747,
+          "logSha256": "28ec34444a7a9e2d77a3742eae6b64baeecaba6b23ea0d3c183ad498f943a90c",
+          "webView2Checks": {
+            "confirmedOk": 2,
+            "exactInterleavedWarning": "/home/runner/work/IM-platform/IM-platform/ci/check_architecture.py:622: DeprecationWarning: 'maxsplit' is passed as positional argument",
+            "occurrences": 2
+          },
+          "markers": [
+            "Ran 104 tests in",
+            "PASS: scope=governance violations=0",
+            "PASS: v1.1 current SHA/PDF provenance/ADR and section-bound semantic structure",
+            "test_symlink_cannot_bypass_boundary",
+            "Windows junction case; POSIX executes real symlink case",
+            "\"scope\": \"clients\"",
+            "\"violations\": []"
+          ]
+        },
+        "classify": {
+          "id": 155720026338,
+          "logSha256": "20a1ea0fe4e365553e6bac42da8c1b00d0666cf62b743a3304140d601c6b6b13",
+          "markers": [
+            "checkout_status_entries=0",
+            "status_entries=0 diff_lines=0",
+            "PASS: generic repository recovery verified task=LOOP1-PLUGIN-UI-001",
+            "mode=Acceptance"
+          ]
+        },
+        "gate": {
+          "id": 155720581902,
+          "logSha256": "c1fd2e021c0a6d534072d153e2128f7407cd625860182734ea1163cdb46f1d22",
+          "markers": [
+            "PASS: every selected CI job succeeded"
+          ]
+        },
+        "source_go": {
+          "id": 155720249666,
+          "logSha256": "ab01eb74aab69068d8ccd8bc4197b3ac452edc55d83acc67d2d9fccc5c2cac50",
+          "markers": [
+            "\"scope\": \"go\"",
+            "\"result\": \"PASS\"",
+            "\"violations\": []"
+          ]
+        },
+        "source_java": {
+          "id": 155720249625,
+          "logSha256": "2e4c96d7408e62f3c9c6f2a1cbb381d0e5cf8918629414a72d2e802d12f0ac00",
+          "markers": [
+            "\"scope\": \"java\"",
+            "\"result\": \"PASS\"",
+            "\"violations\": []"
+          ]
+        }
+      },
+      "gateUrl": "https://github.com/nilesthump/IM-platform/actions/runs/50467235469/job/155720581902",
+      "durationGateMs": 21000,
+      "stepCount": 37,
+      "skippedSteps": 0,
+      "receipt": "hosted-main-50467235469-attempt1.json",
+      "receiptSha256": "569aaebad41e06118653d6e620730bfba019df9ce3d896daf4bbdd55252f0ebd",
+      "gateReceipt": "gate-50467235469-attempt1.json",
+      "gateReceiptSha256": "bf83f36e2ea291ef25bb5fc75b67e55ca2f5d38d5ed15df035857bc8d2950a57"
+    }
+  ],
+  "failedAttempts": [],
+  "selection": "每次首轮 5 个适用作业成功，包括 classify、architecture、source_go、source_java 和 gate。每轮 37 步成功，另外 8 个作业按路径规则未启用。",
+  "safeSync": {
+    "result": "PASS",
+    "root": "H:/IM-platform",
+    "beforeHead": "ba2b8d950e0584e48693ae6d6c90094e994d2c66",
+    "mainSHA": "f8cdcfb81099e8121e47086766680efdd6cb7c5e",
+    "receipt": "sync-f8cdcfb81099e8121e47086766680efdd6cb7c5e.json",
+    "receiptSha256": "585252bf020eb499ba7c74fb0c6f1f616a67796fb9b32ae90959dbade79f4ce2",
+    "paths": 15,
+    "committedBytesMatched": 14,
+    "committedIndexEntriesMatched": 14,
+    "deletionConfirmed": "spec/tasks/review/LOOP1-PLUGIN-UI-001.md",
+    "preserved": {
+      "status": "7737c2e881455d6211d305f21ce414eb8f208a3af0930674b9528d1822f6e4c2",
+      "branch": "recovery/s1-handoff-20261001",
+      "staged": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unstaged": "d29d604a7c2e2d6c0ec0b7b68ad490431a84415b5db960edd4bcd6b9362d6625",
+      "localContents": "ae4efaf63ed03ef11723403db0212372476547898d1a8a757c6ede9ca67bf023",
+      "localFileCount": 782,
+      "otherIndex": "03d1e13b00f0d81d41258651bc30dfcff76758a738ee4ee60d36ff81b0431c30"
+    },
+    "preflightSha256": "6f2d9f28e208efb7cb310fe6b3b4fe8c5d0fa5f631b479efcb990046d8aaa015",
+    "scopeManifestSha256": "41125e91267dd8b58cb2cb865e967bd245f80d40b93248a225baa590043ae508",
+    "changedPathOverlap": 0,
+    "coordinatorOperations": [
+      {
+        "run": "R-UI-CLOSE-1219",
+        "script": "protected_merge.py",
+        "start": 55,
+        "end": 56,
+        "durationMs": 1828.0,
+        "exitCode": 0,
+        "stdoutSha256": "3cbb54a574bbd58a511b345d2bbf6fbc2a50f2e22a640c7ab6777c29d4fbc067",
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "run": "R-UI-CLOSE-1219",
+        "script": "verified_merge_fetch.py",
+        "start": 57,
+        "end": 58,
+        "durationMs": 3625.0,
+        "exitCode": 0,
+        "stdoutSha256": "fe0bd6eeb16fbcc6e5a88f81bb857aa8db09db48d1917d069ffb774fb38f708a",
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "run": "R-UI-CLOSE-1219",
+        "script": "verify_hosted.py",
+        "start": 59,
+        "end": 60,
+        "durationMs": 4672.0,
+        "exitCode": 0,
+        "stdoutSha256": "44c528a31bf80bbf008d45ccbb69276ac5327f15a02997642f07d11f85cde7ab",
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "run": "R-UI-CLOSE-1219",
+        "script": "check_closure_runs.py",
+        "start": 61,
+        "end": 62,
+        "durationMs": 16219.0,
+        "exitCode": 0,
+        "stdoutSha256": "6d91325f9296c6e6ef57dd8c77b5984f54ce2a43576d5567320e3f0cfdf997c7",
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "run": "R-UI-CLOSE-1219",
+        "script": "sync_wasm.py",
+        "start": 64,
+        "end": 65,
+        "durationMs": 6781.0,
+        "exitCode": 0,
+        "stdoutSha256": "9ff0c96d0164dbd589b914daf078fc1aadc70f3d3a44faeb52edf8ae93cf3624",
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  },
+  "recorder": "R-UI-CLOSE-AUDIT134-MAIN-1219",
+  "preflightRecorder": "R-UI-CLOSE-AUDIT134-PREMERGE-1219",
+  "preflightReportSha256": "bb711b83ae10ca17a75db6f0b272240ee262f56edb678eb686a1f14bd2b78037",
+  "draftReportSha256": "ac2a28cc80a0a56634d22fc7c93b36d590afc2b443afc82ac6de2818d5084e5a",
+  "candidateAuditSha256": "5ab0e8e7add2a5a22568f38e5bd86e4068c239e9a74c0a2b606b2443d626f4d6",
+  "remoteReportSha256": "3b00a9089c5508c99fe346860b8c96aa296c42dd959b2ee8c78adb5536a6257d",
+  "toolSha256": "1390c48ebc36e096b6ca5bd372e867d94bd6c3ce34e33aadc64892a6bbc0b7aa",
+  "limitations": [
+    "本次仅涉及结项文档及收据，未重新执行 PR133 三端产品、双后端或 GUI 验收。既有离线释放、异步错误可见性、模拟器限制及先前研究记录缺口仍保留。",
+    "常规审查的引号转义、CRLF 行尾及补丁计数问题均保留原始非零退出并已复核。最初访问 GitHub 严格保护规则失败，获准只读复查后成功。",
+    "托管 Linux 架构套件按平台排除 Windows junction 用例。WebView2 用例的 maxsplit 弃用警告后均已验证代码行和单项成功。Windows 本地按平台排除 POSIX 符号链接用例。",
+    "本次没有验收插件生命周期、正式样包和 S4 阶段门禁。"
+  ],
+  "auditedAt": "2026-12-19T09:00:01.887758+00:00"
+}
