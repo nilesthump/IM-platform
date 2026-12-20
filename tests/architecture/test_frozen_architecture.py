@@ -16,6 +16,11 @@ class ArchitectureIntegrityTests(unittest.TestCase):
 
     def test_semantic_negative_controls(self):
         mutations = {
+            'management escalation': ('仅有效群主', '任意成员'),
+            'skip failed audit': ('审计失败中止该笔提交', '审计失败忽略'),
+            'switch on timeout': ('超时不得切版', '超时切版'),
+            'automatic unlock': ('无法确认或恢复失败保持暂停', '重启解除暂停'),
+            'enable purge': ('不开放清除接口', '开放清除接口'),
             'unapproved technology permission': ('Agent 没有未授权技术选型权', 'Agent 可以自由选型'),
             'missing Desktop native boundary': ('clients/desktop/src-tauri/**', 'clients/shared/native/**'),
             'Mobile premature framework': ('Mobile = Android + Kotlin + Jetpack Compose', 'Mobile = Flutter'),
@@ -59,11 +64,21 @@ class ArchitectureIntegrityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             for name in ('spec/architecture','AGENTS.md','spec/handoff/agent-context.md','scalable-distributed-im-architecture.pdf','spec/progress/evidence/LOOP1-ARCH-REMEDIATION-001/approval-and-recovery.md','spec/progress/evidence/LOOP1-CLIENT-ARCH-CLARIFICATION-001/approval-and-recovery.md','spec/progress/evidence/LOOP1-CLIENT-ARCH-CLARIFICATION-001/human-mobile-kotlin-compose-decision.txt','spec/progress/evidence/LOOP1-CLIENT-SUPPLEMENT-PLAN-001/human-request.txt','spec/progress/evidence/LOOP1-GROUP-PLAN-001/human-request.txt','spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md',
-                         'spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/human-approval.md'):
+                         'spec/progress/evidence/LOOP1-PLUGIN-UI-001/host-freeze/human-approval.md',
+                         'spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/human-approval.md',
+                         'spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/proposal.md'):
                 src=ROOT/name; dst=root/name; dst.parent.mkdir(parents=True,exist_ok=True)
                 if src.is_dir(): shutil.copytree(src,dst)
                 else: shutil.copyfile(src,dst)
             self.assertEqual([],frozen.verify(root))
+            for name in ('spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/human-approval.md',
+                         'spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/proposal.md',
+                         'spec/architecture/decisions/ADR-0021-group-plugin-lifecycle.md'):
+                path = root / name
+                saved = path.read_bytes()
+                path.write_bytes(saved + b'changed')
+                self.assertTrue(any('ADR-0021' in error for error in frozen.verify(root)))
+                path.write_bytes(saved)
             approval = root / 'spec/progress/evidence/LOOP1-PLUGIN-UI-001/freeze/human-approval.md'
             original_approval = approval.read_bytes()
             approval.write_bytes(original_approval + b'changed')

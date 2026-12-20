@@ -1,0 +1,329 @@
+{
+  "conversationId": "30000000-0000-4000-8000-000000000002",
+  "commands": [
+    {
+      "requestId": "40000000-0000-4000-8000-000000000701",
+      "pluginId": "70000000-0000-4000-8000-000000000001",
+      "expectedRevision": 0,
+      "operation": "INSTALL",
+      "target": {
+        "version": "1.0.0",
+        "packageHash": "b488ccc5c867896b3d5534330f5c63079ceb7fa841df8fb102c568adb9e3efe0",
+        "purpose": "TEST",
+        "permissions": [
+          "ui.panel"
+        ]
+      },
+      "confirmRetained": false
+    },
+    {
+      "requestId": "40000000-0000-4000-8000-000000000702",
+      "pluginId": "70000000-0000-4000-8000-000000000001",
+      "expectedRevision": 1,
+      "operation": "UPGRADE",
+      "target": {
+        "version": "1.1.0",
+        "packageHash": "1e86513edab39211624df5a26925e8305e35c04f709ae113fb616e1d54918c0f",
+        "purpose": "TEST",
+        "permissions": [
+          "ui.panel",
+          "ui.conversation_surface"
+        ]
+      },
+      "expectedPresentationRevision": null
+    },
+    {
+      "requestId": "40000000-0000-4000-8000-000000000703",
+      "pluginId": "70000000-0000-4000-8000-000000000001",
+      "expectedRevision": 2,
+      "operation": "ROLLBACK",
+      "target": {
+        "version": "1.0.0",
+        "packageHash": "b488ccc5c867896b3d5534330f5c63079ceb7fa841df8fb102c568adb9e3efe0",
+        "purpose": "TEST",
+        "permissions": [
+          "ui.panel"
+        ]
+      },
+      "expectedPresentationRevision": null
+    },
+    {
+      "requestId": "40000000-0000-4000-8000-000000000704",
+      "pluginId": "70000000-0000-4000-8000-000000000001",
+      "expectedRevision": 3,
+      "operation": "DISABLE"
+    },
+    {
+      "requestId": "40000000-0000-4000-8000-000000000705",
+      "pluginId": "70000000-0000-4000-8000-000000000001",
+      "expectedRevision": 4,
+      "operation": "ENABLE",
+      "target": {
+        "version": "1.0.0",
+        "packageHash": "b488ccc5c867896b3d5534330f5c63079ceb7fa841df8fb102c568adb9e3efe0",
+        "purpose": "TEST",
+        "permissions": [
+          "ui.panel"
+        ]
+      }
+    },
+    {
+      "requestId": "40000000-0000-4000-8000-000000000706",
+      "pluginId": "70000000-0000-4000-8000-000000000001",
+      "expectedRevision": 5,
+      "operation": "DISABLE"
+    },
+    {
+      "requestId": "40000000-0000-4000-8000-000000000707",
+      "pluginId": "70000000-0000-4000-8000-000000000001",
+      "expectedRevision": 6,
+      "operation": "UNINSTALL"
+    },
+    {
+      "requestId": "40000000-0000-4000-8000-000000000708",
+      "pluginId": "70000000-0000-4000-8000-000000000001",
+      "expectedRevision": 7,
+      "operation": "INSTALL",
+      "target": {
+        "version": "1.1.0",
+        "packageHash": "1e86513edab39211624df5a26925e8305e35c04f709ae113fb616e1d54918c0f",
+        "purpose": "TEST",
+        "permissions": [
+          "ui.panel",
+          "ui.conversation_surface"
+        ]
+      },
+      "confirmRetained": true
+    }
+  ],
+  "states": [
+    "ABSENT",
+    "ENABLED",
+    "ENABLED",
+    "ENABLED",
+    "DISABLED",
+    "ENABLED",
+    "DISABLED",
+    "RETAINED",
+    "ENABLED"
+  ],
+  "invalid": [
+    {
+      "actorId": "40000000-0000-4000-8000-000000000001"
+    },
+    {
+      "confirmRetained": 1
+    },
+    {
+      "expectedRevision": 9007199254740992
+    },
+    {
+      "expectedRevision": -1
+    },
+    {
+      "expectedRevision": true
+    },
+    {
+      "pluginId": "70000000-0000-4000-8000-000000000001\n"
+    },
+    {
+      "requestId": "bad"
+    },
+    {
+      "operation": "PURGE"
+    },
+    {
+      "target": {
+        "version": "1.0.0\n",
+        "packageHash": "b488ccc5c867896b3d5534330f5c63079ceb7fa841df8fb102c568adb9e3efe0",
+        "purpose": "TEST",
+        "permissions": [
+          "ui.panel"
+        ]
+      }
+    },
+    {
+      "target": {
+        "version": "1.0.0",
+        "packageHash": "b488ccc5c867896b3d5534330f5c63079ceb7fa841df8fb102c568adb9e3efe0",
+        "purpose": "TEST",
+        "permissions": [
+          "ui.panel",
+          "ui.panel"
+        ]
+      }
+    },
+    {
+      "target": {
+        "version": "1.0.0",
+        "packageHash": "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "purpose": "TEST",
+        "permissions": [
+          "ui.panel"
+        ]
+      }
+    },
+    {
+      "target": {
+        "version": "1.0.0",
+        "packageHash": "b488ccc5c867896b3d5534330f5c63079ceb7fa841df8fb102c568adb9e3efe0",
+        "purpose": "TEST",
+        "permissions": [
+          "action.all"
+        ]
+      }
+    }
+  ],
+  "receipt": {
+    "requestId": "40000000-0000-4000-8000-000000000801",
+    "conversationId": "30000000-0000-4000-8000-000000000002",
+    "pluginId": "70000000-0000-4000-8000-000000000001",
+    "revision": 1,
+    "operationId": "40000000-0000-4000-8000-000000000701",
+    "progress": "SUCCEEDED"
+  },
+  "instance": {
+    "requestId": "40000000-0000-4000-8000-000000000801",
+    "conversationId": "30000000-0000-4000-8000-000000000002",
+    "pluginId": "70000000-0000-4000-8000-000000000001",
+    "revision": 1,
+    "status": "ENABLED",
+    "activeVersion": "1.0.0",
+    "progress": "SUCCEEDED"
+  },
+  "conflicts": [
+    [
+      "requestId",
+      "DIFFERENT_INPUT"
+    ],
+    [
+      "expectedRevision",
+      "1"
+    ],
+    [
+      "expectedPresentationRevision",
+      "6"
+    ],
+    [
+      "operation",
+      "INVALID_STATE"
+    ],
+    [
+      "target",
+      "INCOMPATIBLE"
+    ]
+  ],
+  "replay": [
+    {
+      "progress": "PREPARING",
+      "retryEffects": 0
+    },
+    {
+      "progress": "FAILED",
+      "retryEffects": 0
+    },
+    {
+      "progress": "RECOVERY_REQUIRED",
+      "retryEffects": 0
+    },
+    {
+      "progress": "SUCCEEDED",
+      "retryEffects": 0
+    }
+  ],
+  "business": [
+    {
+      "kv": 0,
+      "sameBackend": false,
+      "schema": 1,
+      "compatible": true
+    },
+    {
+      "kv": 1,
+      "sameBackend": true,
+      "schema": 1,
+      "compatible": true
+    },
+    {
+      "kv": 1,
+      "sameBackend": false,
+      "schema": 1,
+      "compatible": false
+    },
+    {
+      "kv": 1,
+      "sameBackend": true,
+      "schema": 2,
+      "compatible": false
+    }
+  ],
+  "drain": [
+    {
+      "elapsedMs": 23,
+      "claim": false,
+      "health": true,
+      "oldVerified": true,
+      "expected": "SUCCEEDED"
+    },
+    {
+      "elapsedMs": 5000,
+      "claim": true,
+      "health": false,
+      "oldVerified": true,
+      "expected": "RECOVERY_REQUIRED"
+    },
+    {
+      "elapsedMs": 5001,
+      "claim": false,
+      "health": true,
+      "oldVerified": true,
+      "expected": "FAILED"
+    },
+    {
+      "elapsedMs": 42,
+      "claim": false,
+      "health": false,
+      "oldVerified": true,
+      "expected": "FAILED"
+    },
+    {
+      "elapsedMs": 42,
+      "claim": false,
+      "health": false,
+      "oldVerified": false,
+      "expected": "RECOVERY_REQUIRED"
+    }
+  ],
+  "events": [
+    {
+      "source": null,
+      "after": 4,
+      "eligible": false
+    },
+    {
+      "source": 2,
+      "after": 4,
+      "eligible": false
+    },
+    {
+      "source": 5,
+      "after": 4,
+      "eligible": true
+    },
+    {
+      "source": 5,
+      "after": null,
+      "eligible": false
+    },
+    {
+      "source": 7,
+      "after": 8,
+      "eligible": false
+    },
+    {
+      "source": 9,
+      "after": 8,
+      "eligible": true
+    }
+  ]
+}

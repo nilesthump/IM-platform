@@ -5,7 +5,7 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-LIFE-001`
-Batch Status: 已领取，架构决定已获批准，等待正式冻结
+Batch Status: 冻结候选已编写，待独立双审及受保护集成
 Current Task: `LOOP1-PLUGIN-LIFE-001`
 Current Task State: `active`
 Execution Status: `APPROVED_PENDING_FREEZE`
@@ -30,9 +30,13 @@ Coordinator: /root
   - Result: 退出 0。修复启动及布尔探针后在 PostgreSQL 16.14 复测，锁超时 5,266 毫秒，同群其他行可更新，取得锁后可读已提交值。隔离故障注入见[领取记录](evidence/LOOP1-PLUGIN-LIFE-001/intake.md)。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/drain.json`
 
+- Command: `python -Xutf8 -B -m unittest discover -s tests/contract/group -v`
+  - Result: 退出 0，47 项通过。另用 PostgreSQL 16.14 实测迁移 20 项通过。架构测试 103 项通过，1 项平台跳过。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/freeze/verification.md`
+
 ## Changed Files or Migrations
 
-仅任务卡、本进度和 LIFE 下的领取记录、收据、提案及隔离实验。迁移仍止于 0006。没有产品、契约或规范改动。
+领取、修复和[冻结候选](evidence/LOOP1-PLUGIN-LIFE-001/freeze/verification.md) 涵盖正文 §9、ADR-0021、群管理接口、两项错误、迁移 0007 及相应验证。旧迁移保持原字节。尚未接入产品。
 
 ## Known Failures, Risks, and Assumptions
 
@@ -44,7 +48,7 @@ Coordinator: /root
 
 ## Next Exact Action
 
-按 §2.1 列明冻结路径，记录两项批准原文并落实到正式规范、ADR 和机读契约。最终提交经全新双审通过才可推送。
+在干净提交上执行 Acceptance，交全新常规审查人核实整个冻结候选。通过后再由另一全新审查人执行错误专项。双审均通过才可推送并核实托管 CI、受保护合入、实际主线与安全同步。
 
 ## Last Known Good Commit
 
@@ -56,7 +60,7 @@ Coordinator: /root
 
 ## Uncommitted Changes / Ownership
 
-/root 负责协调，/root/life_fix_resume 仅修复实验与交接，主目录原有本地文件及索引归原所有者。研究记录与仓库候选分开。
+/root 负责协调及冻结，/root/life_fix_resume 已修复实验与交接。主目录原有本地文件及索引归原所有者。研究记录与仓库候选分开。
 
 ## Architecture Conflicts / ACP / ADR
 
