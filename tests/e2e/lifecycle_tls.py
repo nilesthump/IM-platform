@@ -151,6 +151,13 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core, deskt
     def total(table, extra=""):
         return int(sql(f"SELECT count(*) FROM {table} WHERE {scope} {extra}"))
 
+    def failure_reason(conversation, body, expected):
+        actual = sql(f"""SELECT reason FROM plugin_operation_steps
+            JOIN plugin_operations USING(conversation_id,plugin_id,revision)
+            WHERE conversation_id='{conversation}' AND actor_id='{users[0]}' AND request_id='{body["requestId"]}'
+              AND progress IN ('FAILED','RECOVERY_REQUIRED') ORDER BY step_id DESC LIMIT 1""")
+        check(actual == expected, f"{profile} lifecycle failure: {actual} vs {expected}")
+
     def notice_pairs():
         return int(sql(f"""SELECT count(*) FROM user_sync_events s
             JOIN outbox_events o ON o.event_id=(s.payload->>'eventId')::uuid
@@ -309,6 +316,7 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core, deskt
     # instantiation can distinguish it from a trap in the event handler.
     failed = command(broken, "INSTALL", 0)
     completed(failed, "FAILED")
+    failure_reason(group, failed, "PREFLIGHT_PANIC")
     instance(business, 1, "INSTALL_FAILED")
     check(submit(failed) == (200, receipt(failed, "FAILED")), "failed install was retried")
     sender, receiver = socket_for(bind, owner), socket_for(bind, member)
@@ -345,6 +353,7 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core, deskt
     instance(business, 2, "ENABLED", "1.3.0")
     failed_upgrade = command(broken, "UPGRADE", 2)
     completed(failed_upgrade, "FAILED")
+    failure_reason(group, failed_upgrade, "PREFLIGHT_PANIC")
     instance(business, 3, "ENABLED", "1.3.0")
     result(message("live"), "1.3.0", "success")
     check(total("wasm_action_receipts") == 1 and total("plugin_kv") == 1, "2.1 storage grant was not executed")
@@ -488,6 +497,7 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core, deskt
                 check(time.monotonic() < deadline, "no audit after recovery denial")
                 time.sleep(.1)
             receipt(attempt, "RECOVERY_REQUIRED")
+            failure_reason(group, attempt, "OPERATOR_VERIFIED+OLD_HEALTH_AUTHORIZATION_DENIED")
             check(sql(f"SELECT pending FROM plugin_lifecycle WHERE {active}") == "t", "revoked grant reopened")
             sql(f"UPDATE registry_grants SET granted=true WHERE {active} AND version='1.3.0'")
             change_core(False, recovery=recovery)
@@ -572,7 +582,21 @@ def exercise(profile, call, sql, users, tokens, bind, direct, change_core, deskt
     check(call("POST", route, owner, command(trap, "ENABLE", 2))[1]["progress"] == "SUCCEEDED",
           "authorized explicit restart rejected")
     check(sql(status_query) == "ENABLED|0|3", "violation counter was not reset on restart")
+    # The registered 2.1 echo module lacks the business ABI. Revoking the
+    # old pair also blocks recovery. Both causes belong to this one receipt.
+    echo = next(v["request"] for v in SURFACE["positive"] if v["name"] == "business")
+    sql(f"""INSERT INTO registry_grants VALUES
+            ('{users[0]}','{secondary}','{business}','{target(echo)["version"]}','PUBLIC',true,false,false);
+            UPDATE registry_grants SET granted=false WHERE {other} AND version='1.3.3'""")
+    attempt = command(echo, "UPGRADE", 3)
+    rejected = call("POST", route, owner, attempt)
+    check(rejected[0] == 200 and rejected[1]["progress"] == "RECOVERY_REQUIRED"
+          and call("POST", route, owner, attempt) == rejected, f"unverified old pair: {rejected}")
+    failure_reason(secondary, attempt, "PREFLIGHT_INCOMPATIBLE+OLD_HEALTH_AUTHORIZATION_DENIED")
+    check(sql(f"""SELECT pending,active_version,snapshot->>'version',consecutive_violations
+        FROM plugin_lifecycle JOIN plugin_instances USING(conversation_id,plugin_id) WHERE {other}""")
+          == "t|1.3.3|1.3.3|0", "failed pair recovery changed the old version, pause, snapshot or counter")
     print(f"PASS LIFE {profile}: signed UI and BUSINESS, owner scope, original receipts, atomic audit, "
           "selected switch, rollback, prospective events, retained data, real guest health, trusted recovery, "
           "parallel IM, automatic disablement and restart, revision race, exact numeric replay, "
-          "cross-type and excess grant refusal, logout during real claim", flush=True)
+          "cross-type and excess grant refusal, logout during real claim, distinct preflight and recovery causes", flush=True)

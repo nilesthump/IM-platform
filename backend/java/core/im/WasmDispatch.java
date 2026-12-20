@@ -79,6 +79,7 @@ public final class WasmDispatch implements AutoCloseable {
         final Source source;
         final Supplier<Map<String, Object>> preflight;
         boolean claimed;
+        String refusal;
         boolean closed;
         org.springframework.jdbc.datasource.SingleConnectionDataSource session;
         TransactionTemplate transactions;
@@ -229,12 +230,8 @@ public final class WasmDispatch implements AutoCloseable {
         }
     }
 
-    boolean healthy(Supplier<Map<String, Object>> claim) throws IOException {
-        return switch (runHost(new Delivery(null, claim))) {
-            case "success" -> true;
-            case "invalid", "incompatible", "panic", "limit", "timeout", "busy", "refused" -> false;
-            default -> throw new IOException("Wasm preflight was not claimed");
-        };
+    String preflight(Supplier<Map<String, Object>> claim) throws IOException {
+        return runHost(new Delivery(null, claim));
     }
 
     private String runHost(Delivery delivery) throws IOException {
@@ -260,7 +257,8 @@ public final class WasmDispatch implements AutoCloseable {
                 synchronized (delivery) {
                     delivery.closed = true;
                     if (code == 429) return "busy";
-                    if (code == 204 && !delivery.claimed) return "refused";
+                    if (code == 204 && !delivery.claimed)
+                        return delivery.refusal == null ? "refused" : delivery.refusal;
                 }
                 if (code != 200) throw new IOException("Unconfirmed Plugin Host response " + code);
                 JsonNode result;
@@ -312,6 +310,7 @@ public final class WasmDispatch implements AutoCloseable {
                 } catch (ApiFailure denied) {
                     // A known denial prior to handoff issues neither module nor bridge.
                     if (denied.status != 401 && !LifecycleRecovery.unavailable(denied)) throw denied;
+                    d.refusal = denied.code; // Retain the cause in Core, never in the 204 reply.
                     return ResponseEntity.noContent().build();
                 }
             }

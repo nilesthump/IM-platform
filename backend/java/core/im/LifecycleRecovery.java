@@ -169,13 +169,18 @@ public final class LifecycleRecovery {
         });
     }
 
-    private boolean healthy(boolean old) {
+    private String preflightFailure(boolean old, String prefix) {
         try {
-            return life.wasm.healthy(() -> claim(old));
+            String outcome = life.wasm.preflight(() -> claim(old));
+            if (outcome.equals("success")) return null;
+            // Keep the bounded cause even if recovery or the audit fails.
+            LoggerFactory.getLogger(LifecycleRecovery.class).warn("Plugin operation {} preflight old={}: {}",
+                    command.id(), old, outcome);
+            return prefix + outcome.toUpperCase(Locale.ROOT);
         } catch (IOException failure) {
             var unconfirmed = new UncheckedIOException(failure);
             try {
-                pause(old ? "OLD_HEALTH_UNCONFIRMED" : "PREFLIGHT_UNCONFIRMED");
+                pause(prefix + "UNCONFIRMED");
             } catch (RuntimeException auditFailure) {
                 unconfirmed.addSuppressed(auditFailure);
             }
@@ -203,7 +208,8 @@ public final class LifecycleRecovery {
             return afterFailure(failure);
         }
         if (next.equals("SUCCEEDED")) return next;
-        if (!healthy(false)) return restore("PREFLIGHT_FAILED");
+        String rejection = preflightFailure(false, "PREFLIGHT_");
+        if (rejection != null) return restore(rejection);
         try {
             return life.transaction(members -> {
                 var s = current();
@@ -227,7 +233,7 @@ public final class LifecycleRecovery {
         if (failure instanceof Unconfirmed) throw failure; // Never restore over a possibly committed switch.
         if (failure instanceof Conflict) return restore("STATE_CHANGED");
         if (failure instanceof ApiFailure rejected) {
-            if (unavailable(rejected)) return restore("TARGET_UNAVAILABLE");
+            if (unavailable(rejected)) return restore("TARGET_" + rejected.code);
             throw rejected;
         }
         // A failed statement or deferred trigger aborts the step. Check the old
@@ -240,16 +246,16 @@ public final class LifecycleRecovery {
         throw failure;
     }
 
-    private boolean oldVerified(State s) {
-        if (s.claimed() || s.revision() != s.operation() || !unchanged(s) || !life.authorized(plugin, s))
-            return false;
+    private String oldFailure(State s) {
+        if (s.claimed() || s.revision() != s.operation() || !unchanged(s)) return "OLD_STATE_UNVERIFIED";
+        if (!life.authorized(plugin, s)) return "OLD_HEALTH_AUTHORIZATION_DENIED";
         try {
             life.artifact(command, oldTarget(s));
-            return true;
+            return null;
         } catch (ApiFailure failure) {
             if (!unavailable(failure)) throw failure;
             // Known revocation or damaged old content cannot reopen the gate.
-            return false;
+            return "OLD_HEALTH_" + failure.code;
         }
     }
 
@@ -260,7 +266,8 @@ public final class LifecycleRecovery {
             if (command.operation().equals("DISABLE") && s.status().equals("ENABLED"))
                 return life.apply(command, members, s, null);
             if (command.switching() && s.status().equals("ENABLED")) {
-                if (!oldVerified(s)) return life.step(command, "RECOVERY_REQUIRED", "OLD_STATE_UNVERIFIED");
+                String failure = oldFailure(s);
+                if (failure != null) return life.step(command, "RECOVERY_REQUIRED", reason + "+" + failure);
                 return "VERIFY_OLD";
             }
             // An intervening AUTO_DISABLED wins. Never replace its status or
@@ -275,10 +282,13 @@ public final class LifecycleRecovery {
             return life.step(command, "FAILED", reason);
         });
         if (!stage.equals("VERIFY_OLD")) return stage;
-        if (!healthy(true)) return pause("OLD_HEALTH_FAILED");
-        return life.transaction(members -> oldVerified(current())
-                ? life.step(command, "FAILED", reason)
-                : life.step(command, "RECOVERY_REQUIRED", "OLD_STATE_UNVERIFIED"));
+        String rejection = preflightFailure(true, reason + "+OLD_HEALTH_");
+        if (rejection != null) return pause(rejection);
+        return life.transaction(members -> {
+            String failure = oldFailure(current());
+            return failure == null ? life.step(command, "FAILED", reason)
+                    : life.step(command, "RECOVERY_REQUIRED", reason + "+" + failure);
+        });
     }
 
     // Startup never renews a drain or interprets local worker loss as termination.
