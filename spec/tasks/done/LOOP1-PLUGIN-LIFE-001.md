@@ -1,7 +1,7 @@
 ---
 task_id: LOOP1-PLUGIN-LIFE-001
 title: 群插件安装、启停、卸载、升级与回滚
-status: review
+status: done
 owner: /root
 stage: S4
 gate: S4
@@ -9,7 +9,7 @@ gate: S4
 
 # Goal
 
-让已有群的有效群主对获准的确定版本执行安装、启停、卸载、同类型升级和失败回滚，基础 IM 保持可用。PR135 已冻结 ADR-0021、接口和迁移。两个后端及现有宿主已接入，等待独立审查。
+让已有群的有效群主对获准的确定版本执行安装、启停、卸载、同类型升级和失败回滚，基础 IM 保持可用。PR135 已冻结 ADR-0021、接口和迁移。两个后端及现有宿主已接入并完成独立验收。
 
 # Inputs
 
@@ -36,46 +36,13 @@ gate: S4
 
 # Allowed Paths
 
-- spec/tasks/active/LOOP1-PLUGIN-LIFE-001.md
 - spec/tasks/review/LOOP1-PLUGIN-LIFE-001.md
+- spec/tasks/done/LOOP1-PLUGIN-LIFE-001.md
 - spec/progress/current.md
-- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/product/**
-- spec/progress/checkpoints/2026-12-20-life-freeze.md
-- backend/plugin-host/worker/src/main.rs
-- backend/plugin-host/worker/src/engine.rs
-- backend/go/plugin-host/worker.go
-- backend/go/plugin-host/worker_test.go
-- backend/java/plugin-host/WasmWorker.java
-- backend/go/gateway/http.go
-- backend/go/core/http.go
-- backend/go/core/registry.go
-- backend/go/core/presentation.go
-- backend/go/core/wasm_dispatch.go
-- backend/go/core/wasm_bridge.go
-- backend/go/core/wasm_result.go
-- backend/go/core/wasm_test.go
-- backend/go/core/lifecycle_http.go
-- backend/go/core/lifecycle.go
-- backend/go/core/lifecycle_recovery.go
-- backend/go/core/lifecycle_test.go
-- backend/java/gateway/auth/Gateway.java
-- backend/java/core/auth/CoreAuth.java
-- backend/java/core/registry/Registry.java
-- backend/java/core/im/Presentation.java
-- backend/java/core/im/WasmDispatch.java
-- backend/java/core/im/WasmBridge.java
-- backend/java/core/im/WasmResult.java
-- backend/java/core/im/Lifecycle.java
-- backend/java/core/im/LifecycleRecovery.java
-- backend/java/core/im/LifecycleHttp.java
-- tests/e2e/lifecycle_tls.py
-- tests/e2e/go_tls_messaging.py
-- tests/e2e/registry_sign.mjs
-- tests/e2e/README.md
-- ci/classify.py
-- tests/ci/test_classify.py
+- spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/product/acceptance.md
+- spec/progress/checkpoints/2026-12-20-life-product.md
 
-本轮从 PR135 实际主线开始。上列 allowed_paths 只限定本轮写入范围，不豁免 §3、§10 SRC-01 至 SRC-07 或 §11 的职责与依赖方向。Gateway 仅转发，Core 持有会话、资格、受理、修订、审计、订阅、执行与恢复的权威状态。Plugin Host 和 worker 仅执行受限预检及既有调用。仅在已有角色中接线，禁止跨服务导入。CI 分类只补足新增双端测试的覆盖，不放宽任何既有检查。
+上述 allowed_paths 仅适用于 PR136 验收和同步后的管理收尾。完整产品实施范围保留在 [审查时的任务卡](https://github.com/nilesthump/IM-platform/blob/4f347019b0d5f3046ef45afdc732eedf3031287e/spec/tasks/review/LOOP1-PLUGIN-LIFE-001.md)。产品和公共契约不得在本次收尾改动。
 
 # Error Handling Review
 
@@ -116,16 +83,12 @@ gate: S4
 
 # Handoff
 
-[冻结独立验收及同步](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/product/freeze-integration.md) · [恢复点](../../progress/checkpoints/2026-12-20-life-freeze.md) · [产品验证](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/product/verification.md)
+[产品实测及两轮修复](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/product/verification.md) · [双审、托管验收及同步](../../progress/evidence/LOOP1-PLUGIN-LIFE-001/product/acceptance.md) · [恢复点](../../progress/checkpoints/2026-12-20-life-product.md)
 
-分支 `task/LOOP1-PLUGIN-LIFE-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。最近已验收提交为 PR135 的 `86299ce958db84b3d31f5c95d71b23bde79b2c0a`，已安全同步。主目录既有修改归原所有者。产品实现与验证由 /root 和串行写者提交，本轮未委托未提交文件。S4 OPEN。
+分支 `task/LOOP1-PLUGIN-LIFE-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。[PR136](https://github.com/nilesthump/IM-platform/pull/136) 产品提交 `4f347019b0d5f3046ef45afdc732eedf3031287e` 通过常规独立审查和错误处理专项，受保护合并后实际主线 `515f6088a091295b5eac396633c99aee8eacb508` 已验收并安全同步到 H:/IM-platform，保留原分支、索引和 782 个原有本地路径。
 
-已完成签名包与权限核实、受理去重、审计、通知、订阅与业务切换，接入既有宿主的无事件预检。按 [测试及恢复说明](../../../tests/e2e/README.md) 根据原操作和已核实的领取记录恢复。运维核实是必要条件，超时和重启不会解除不明状态的暂停。已知限制、故障与重测在产品验证记录中。
-
-候选 `ed8194b1d148096374d893f4892359d5eda9f68e` 常规审查 FAIL，未执行专项，未推送。修复提交 `bc475e7ab663b9a5f9e9e078fc35ee4c9342e165`。四项修复后的双端真实回归通过。本轮最终 SHA 的两项审查均须重新执行。详见产品验证记录。
-
-候选 `ef0f557718d11bf8bd073eb08805778bcf94b6bc` 常规审查 PASS，错误处理专项 FAIL，未推送。修复提交 `8600f4ac44aab5f7ae53fa626ee755ce69af49cc`。预检原因与旧包损坏审计已修复，完整双端复测通过。本轮最终 SHA 的两项审查均须重新执行。详见产品验证记录。
+最近稳定提交为上述实际主线。任务 done，S4 OPEN。/root 负责管理收尾，主目录既有工作归原所有者。已接受的原样迁移仅允许空数据或现行格式且业务模块摘要相同的版本。卸载保留数据。旧调用或提交不明须核对原操作和副作用，保持暂停至受信运维确认。原 ADR-0004 延后项和 Windows 不适用的测试均未计入通过。
 
 # Next Action
 
-对当前 review 最终提交执行全新常规独立审查，再由不同的新审查人执行错误处理专项。两项均待执行，报告位于产品验证记录约定的外部目录，文件名绑定完整候选 SHA。失败交新修复人，任何修复重做两审。通过后核实同一候选的推送与 PR 托管验收、受保护集成、实际主线和安全同步，再单独收尾。
+先核对 [PR136](https://github.com/nilesthump/IM-platform/pull/136) 后的管理收尾提交。外部目录 `C:/Users/21441/.codex/visualizations/2026/12/19/01a28dcd-157d-7123-be97-5095fd26053a/` 按 40 位候选提交号读取 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`。若收据不全，从同提交常规独立审查、不同审查人的错误专项、推送及 PR 验收、受保护合入、实际主线验收和主目录安全同步中第一项未完成的步骤继续。仅在收尾同步核实后，按冻结 §20 另立并领取 `LOOP1-PLUGIN-FIX-001`。正式样包与 S4 Gate 仍需另行验收。
