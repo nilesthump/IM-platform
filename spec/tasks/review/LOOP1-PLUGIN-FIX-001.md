@@ -203,6 +203,8 @@ Java 接入限既有受信入口和角色。Gateway 只核对并代理已定义�
 
 `b6a5cf683fad9c60f3080d0bad2d29edb92c7762` 常规独立审查 R1 FAIL，未送错误专项。/root/fix_vote_order 仅修改 Go Core 投票的用户与 Session 取锁顺序并添加并发回归，已提交 `55001d64258d8cdc98ca9eb8b12c797701cef567`。PostgreSQL 16.14 旧版实测 `40P01`，修复后同测五次、Go 测试与 vet、数据库 23 项、群契约 55 项、架构与干净恢复通过。完整双后端 parity 首轮 884.73 秒退出 0，验证两票、纯 UI 后台零活动、相同 Web 产物与 16 个版本恢复。未改变客户端或既有 11 步的可见状态，逐张复算 106 份原图摘要后仍引用原审批。命令、时长、跳过项与收据见[修复复测](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md)。提交后移交 /root，分支应干净，产品未推送或同步。最终候选的两项新审查均待执行。
 
+`38e2d2317ea8e8619d841db7143ccba893b80f47` 常规独立审查 R2 FAIL，未送错误专项。/root/publication_fix 提交 `eda330a6941df90724550a78aaae1584dcac0e3b`，在 Go 和 Java Core 的两类 Wasm 消息操作中先锁事件绑定的发送者，再锁群和实例。旧版发布、读取旧投票与替换登录并发复现 `40P01` 和 GET 500。修复后 Go 三事务回归连续五次通过，核实锁顺序、发布、读取和登录结果。Go 和 vet、Maven 12 项、真实数据库 23 项、群契约 55 项、架构与干净恢复通过。`python -Xutf8 -B tests/e2e/parity.py` 首轮 Java 启动健康检查 TLS EOF，原样复跑 872.68 秒退出 0。未改客户端与呈现行为，六套清单和 106 份原图仍匹配。详见[命令、范围、风险及收据](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md)。提交后工作树应干净，写权交回 /root。产品未推送、未同步，已验收主线仍为 PR138。最终提交须另行双审。
+
 # Next Action
 
 对 review 的最终提交先执行全新独立常规审查，再由不同的全新审查人执行错误处理专项。两项均待核验，见产品核验记录中的带完整 SHA 收据。任一失败交全新修复人，修复后重新双审。两项通过前禁止推送。随后核实精确候选的推送与 PR 作业、受保护合入、实际主线、主目录与任务分支安全同步及独立集成核对，再收尾。

@@ -79,6 +79,36 @@ WABT 沿用外部测试工具目录，命令 `python -Xutf8 -B tests/e2e/parity.
 
 修复后保持 review，最终提交待全新常规独立审查及另一位全新错误处理专项审查。未推送，产品未集成或同步。最近已知良好主线仍为 PR138。
 
+## 常规审查 R2 与发布并发复测
+
+候选 `38e2d2317ea8e8619d841db7143ccba893b80f47` 常规独立审查 **FAIL**，未进入错误专项或推送。原件为下述目录的 `regular-38e2d2317ea8e8619d841db7143ccba893b80f47.json`，SHA-256 `006b744c7f02dcbca30cab9f472c1279ecade926dfbf7367d3823f20863fbd26`。R1 修复的是投票 POST。R2 在新投票消息发布、同一成员读取旧投票与同一 WEB 槽位替换登录同时发生时复现。发布持有群锁，写入消息时因 `messages.sender_id` 外键等待用户。读取持有 Session 并等待群，登录持有用户并等待 Session。
+
+/root/publication_fix 在干净的上述工作树提交 `eda330a6941df90724550a78aaae1584dcac0e3b`。Go 的 `backend/go/core/wasm_bridge.go` 和 Java 的 `backend/java/core/im/WasmBridge.java` 仅对 `send_message` 和 `send_plugin_message` 在同一事务里先按受信事件绑定的成员取 `users FOR KEY SHARE`，再按原序锁群和实例。查询失败沿原调用链传播并回滚。普通客户端发送、成员与授权检查、原子写入、回执、审计、重试、ACK 和公共契约均未修改。未增加依赖、服务和锁重试。
+
+在 `backend/go/core/poll_test.go` 的 `TestPollLifecycleAndVotes` 复用真实安装、已提交命令和领取流程。测试事务临时持有消息表 SHARE 锁，在新消息 INSERT 前暂停发布。确认原成员的 GET 等待发布后才启动同槽登录。用 `pg_blocking_pids` 确认两个请求都等待发布，再释放测试锁。验证操作已提交、GET 200、替换成功，且同一来源和发送者对应一份回执、一条 PLUGIN 和一条 message.created Outbox 事件。测试不依赖数据库选中哪笔事务回滚。三笔事务的受控交错在 Go Core 和 PostgreSQL 上执行，Java 核对同一取锁顺序并执行 Maven 与真实双后端测试。与前轮一样，Go 集成测试仅为安装预检使用监督器桩，真实 worker 在 TLS 链路验证。
+
+| 范围与命令 | 秒 | 退出与结果 |
+| --- | ---: | --- |
+| 旧实现加测试，`/publish.test -test.v -test.run TestPollLifecycleAndVotes -test.count=1 -test.timeout=180s` | 7.23 | 1，等待对象错误，GET 500，PostgreSQL `40P01`，发布和登录成功。命令 `C-729ca808-5c92-4ebb-a4f3-b9ea2210b25a` |
+| 修复后按本用例连接名筛选等待者，同测 `-test.count=5` | 9.21 | 0，五次通过。命令 `C-23ec3935-8531-4ea2-8440-90f7ab9ed5a6` |
+| 同一程序 `-test.run 'TestPoll\|TestWasm\|TestLifecycle\|TestRegistry' -test.count=1` | 8.70 | 0，14 项通过，含 R1 与 R2 |
+| `backend/go` 下 `go vet ./...`、`go test ./...`、`go test -count=1 ./...` | 15.90 | 0，Go 1.26.6，真实数据库单列 |
+| `mvn -B -f backend/java/pom.xml "-Dim.build.dir=$ext/pub02-java-build" verify` | 6.50 | 0，12 项通过，无跳过 |
+| `python3 -Xutf8 -B -m unittest discover -s tests/database -v` | 44.96 | 0，23 项通过 |
+| `python -Xutf8 -B ci/check_architecture.py --scope all --json`、`python -Xutf8 -B -m unittest discover -s tests/architecture` 和 `-s tests/ci` | 1.99 / 23.60 / 4.75 | 0，零违规。Windows 两套分别运行 104、43 项，跳过 1、4 项，不计通过 |
+| `python -Xutf8 -B -m unittest discover -s tests/contract/group -v`、`node contracts/plugin-api/verify-registry.mjs`、`pwsh -NoProfile -File contracts/http/verify-auth-user-friend.ps1` | 71.83 / 0.43 / 7.16 | 0，55 项群契约、三版 Registry 和双后端 HTTP |
+| `python -Xutf8 -B tests/e2e/test_parity_failures.py`、`pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance` | 0.37 / 25.06 | 0，4 项负例和干净产品提交恢复 |
+
+Go 真实数据库用例均在 `backend/go` 设 `GOOS=linux GOARCH=amd64 CGO_ENABLED=0` 后执行 `go test -c -o $out ./core`。以上容器时间包含构建或初始化。沿用[Go 验证](go.md)同一镜像和隔离参数，每次无网络临时 PostgreSQL 16.14，`DB_TEST_ENABLE=1`，只读挂载契约和测试程序或数据库测试。外部 `$ext` 为下述收据目录的父目录。首次研究注册将研究根置于子命令前，参数解析退出 2，纠正后注册成功。记录 `R-FIX-01a29629-PUB02` 关联 `R-FIX-01a29629`。
+
+### 真实双后端与三端原图
+
+原样使用外部 WABT 和 `python -Xutf8 -B tests/e2e/parity.py`。干净产品提交首次 584.20 秒退出 1，Go 完成样包与清理，Java 启动时在 `go_tls_messaging.py` 的 `check_health` 收到 TLS 握手 EOF 并清理。根因未确定，命令 `C-bf148740-ae63-4a2f-9190-057c316123dc`。同一提交原样重跑 872.68 秒退出 0，命令 `C-c2bdf638-46b7-43ca-95db-f788c745871c`，标准输出 SHA-256 `7172e55eed22038e638c6157c72fbf45b16e82311f8e3985c473a6c42b4cc5f7`。本轮 Go TLS 由 parity 调用同一 `go_tls_messaging.run_profile`，此前单独执行记录见[样包](fixtures.md)。Go 群 `3fb9fc3d-3b01-4071-a3dc-6f0ecc1553e1` 和 Java 群 `6c741ad8-c577-4e16-898d-55b869afb040` 均为群呈现修订 3、Poll 修订 6，Web SHA-256 均为 `5c1ba4d54e1456e981e073dde05d807dbfd01e52d4107dfb25ab2251215a706e`。两类纯 UI 后台六项为零。Echo 各执行 3 次、输出 1 条，Poll 各执行 4 次、3 个 Action、两份私有记录，无在途领取。真实 TLS、WSS、Sync、替换登录、原请求重放和事务回滚、跨后端恢复 16 个版本与两项故障、清理均通过。ADR-0004 既有延期未计通过。
+
+对照 `4af9abf4`，客户端、签名样包、部署、公共契约和共用测试未变，相关目录仅多 R1 与 R2 的两端锁顺序及 Go 回归差异。原 11 步在稳定 Session 中执行，未交错重新登录。投票、加载、撤权、消息内容和回退呈现的既有断言仍适用。命令 `C-91f9ba33-efe0-41fd-828d-c93d93abdf0f` 对照六份正式清单逐张核验 106 份原图摘要，六份样包和步骤摘要仍为上文 `74161efd…`。本次沿用三份独立视觉审批，未重拍。原图不覆盖本次新增并发场景。
+
+保持 review，最终提交须重新进行常规独立审查和不同审查人的错误处理专项。产品未推送、未集成或同步。已验收主线仍为 PR138，S4 Gate 开放。
+
 ## 独立验收恢复
 
 外部收据目录为 `C:/Users/21441/.codex/visualizations/2026/12/21/01a29629-dc0a-78e0-a43a-40d967360b84/product/`，按完整候选 SHA 读取 `scope-<sha>.json`、`regular-<sha>.json`、`error-<sha>.json`、`integration-<sha>.json`。先由全新常规审查人检查候选，再由不同的全新专项人检查同一提交。任何修复后重做两审。通过后核对推送、PR 与受保护合入后的实际主线，验证同步与主目录原有工作未受影响后再收尾。研究记录单列，不替代上述过程。
