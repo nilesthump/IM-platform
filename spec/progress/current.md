@@ -5,7 +5,7 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-FIX-001`
-Batch Status: Go 与四个样包已本地验证，三端产品接入中
+Batch Status: Go、样包、Web 和 Desktop 已本地验证，Android 产品接入待办
 Current Task: `LOOP1-PLUGIN-FIX-001`
 Current Task State: `active`
 Execution Status: `IN_PROGRESS`
@@ -41,9 +41,13 @@ Coordinator: /root
   - Result: 最终样包退出 0，受控群两票各计一次，撤权、审计回滚、原身份重试和换版后回退通过。Windows 架构检查有 1 项跳过。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/fixtures.md`
 
+- Command: `python -Xutf8 -B tests/clients/group/verify.py`、`python -Xutf8 -B tests/clients/web/verify.py`、`python -Xutf8 -B tests/clients/i18n/verify.py` 与隔离目录下 `python -Xutf8 -B tests/clients/gui/native.py desktop`
+  - Result: 均退出 0。真实样包两端 10 组预检通过。Rust 检查、全仓架构与产品干净恢复退出 0。Windows 跳过 1 项 POSIX 测试。真实 GUI 待验收。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/clients.md`
+
 ## Changed Files or Migrations
 
-已接受 ADR-0022、Registry 2.2、授权格式 3、受限邮箱、Poll 契约和迁移 0008。Go 产品提交 `1fba3655f375b27762d13a6c11f8bd1f611f194a` 已接入 Registry、生命周期、群呈现、受限邮箱及 Poll。样包及测试提交 `824b8b950502b1097255d5939158ba22faf6172f` 已本地验证。三端实测、Java 等价实现、产品最终同提交常规与错误专项双审、托管验证和同步待办。
+已接受 ADR-0022、Registry 2.2、授权格式 3、受限邮箱、Poll 契约和迁移 0008。Go 产品提交 `1fba3655f375b27762d13a6c11f8bd1f611f194a` 已接入 Registry、生命周期、群呈现、受限邮箱及 Poll。样包及测试提交 `824b8b950502b1097255d5939158ba22faf6172f` 已本地验证。共享 TypeScript、Web、Windows Desktop 和三端九份文案已提交到 `c3e502b1e337deb83db1fb2ce138b7512dc5ff1b`。Android 产品、三端实测、Java 等价实现、产品最终同提交常规与错误专项双审、托管验证和同步待办。
 
 ## Known Failures, Risks, and Assumptions
 
@@ -51,7 +55,7 @@ Coordinator: /root
 
 ## Next Exact Action
 
-依次在共享 TypeScript、Web、Windows Desktop 和 Android 接入 Echo 和 Poll 的已批准功能，执行宿主、签名和三语回归。保留原文，在详情核对原引用并逐次授权，宿主单独确认选择，重试沿用原身份。再实现 Java 等价行为，完成双后端和三端真实截图验收。产品尚未经双审或托管验收，不推送。
+在 Android 依照 ADR-0022 和 Poll 契约接入业务验签、当前消息授权、隔离呈现、宿主确认及原请求重试，复用已提交的三语资源。随后实现 Java 等价行为，执行双后端与三端真实 GUI 矩阵、独立 Architect 验收和产品双审。未满足双审前不推送。
 
 ## Last Known Good Commit
 
@@ -63,7 +67,7 @@ Coordinator: /root
 
 ## Uncommitted Changes / Ownership
 
-/root/fixture_plan 负责样包及交接记录，本地提交后写权归 /root。主目录已有工作归原所有者。
+/root/client_mapping 负责共享宿主、Web、Desktop、三端文案及交接记录，本地提交后写权归 /root。主目录已有工作归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
