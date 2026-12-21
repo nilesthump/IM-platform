@@ -75,11 +75,7 @@ final class Lifecycle {
                 });
                 if (result != null) return result;
             } catch (TransactionSystemException failure) {
-                // A deferred constraint error is definitive. Only a connection loss
-                // at commit leaves the server decision unknown.
-                if (failure.getApplicationException() == null && failure.getCause() instanceof SQLException sql
-                        && ("08006".equals(sql.getSQLState()) || "08007".equals(sql.getSQLState())))
-                    throw new Unconfirmed(failure);
+                if (uncertainCommit(failure)) throw new Unconfirmed(failure);
                 throw failure;
             }
         }
@@ -131,6 +127,12 @@ final class Lifecycle {
                 (long) row.get("revision"), Objects.requireNonNull((String) row.get("progress")));
     }
 
+    static boolean uncertainCommit(TransactionSystemException failure) {
+        // A deferred constraint failure is definitive. A connection loss at commit is not.
+        return failure.getApplicationException() == null && failure.getCause() instanceof SQLException sql
+                && ("08006".equals(sql.getSQLState()) || "08007".equals(sql.getSQLState()));
+    }
+
     boolean authorized(String plugin, State s) {
         if (!"ENABLED".equals(s.status())) return false;
         var grant = s.grant();
@@ -169,7 +171,7 @@ final class Lifecycle {
 
     Artifact artifact(Command c, Target target) {
         var row = registry.eligible(actor, group, c.plugin(), target.version(), target.purpose());
-        if (row == null || !Set.of("2.0", "2.1").contains(row.get("registry_format"))) throw Registry.denied();
+        if (row == null || !Set.of("2.0", "2.1", "2.2").contains(row.get("registry_format"))) throw Registry.denied();
         if (target.hash() != null && !target.hash().equals(row.get("package_hash"))) throw incompatible();
         byte[] module = registry.verifyContent(row, c.id(), c.plugin(), target.version());
         var declared = stored((String) row.get("manifest")).required("permissions");
@@ -183,6 +185,7 @@ final class Lifecycle {
         return switch (format) {
             case "2.0" -> "1";
             case "2.1" -> "2";
+            case "2.2" -> "3";
             default -> throw new IllegalStateException("Unexpected managed Registry format");
         };
     }
@@ -199,7 +202,7 @@ final class Lifecycle {
             if (s.selected() != (c.presentation() != null)
                     || c.presentation() != null && c.presentation() != s.presentation())
                 throw new Conflict("expectedPresentationRevision", Long.toString(s.presentation()));
-            if (s.selected() && (!artifact.format().equals("2.1")
+            if (s.selected() && (!Set.of("2.1", "2.2").contains(artifact.format())
                     || !target.permissions().contains(Presentation.PERMISSION))) throw incompatible();
             if (s.selected() && s.presentation() == Presentation.MAX_REVISION) throw invalidState();
             if (target.version().equals(s.active())
@@ -357,13 +360,13 @@ final class Lifecycle {
         }
         notifyMembers(c, members, status);
         // Allocate fresh lower bounds after the enabling event. Continuous
-        // subscriptions keep their original boundary across a version change.
+        // subscriptions keep their original boundary except for version-pinned ballots.
         if (artifact == null || artifact.kind().equals("BUSINESS")) {
             var permissions = artifact == null ? "[]" : c.input().requiredAt("/target/permissions").toString();
             db.update("""
                     DELETE FROM plugin_subscriptions WHERE conversation_id=? AND plugin_id=?
-                      AND NOT jsonb_exists(?::jsonb,'event.' || event_type)
-                    """, group, c.plugin(), permissions);
+                    AND (NOT jsonb_exists(?::jsonb,'event.' || event_type) OR (event_type='poll.vote' AND ?))
+                    """, group, c.plugin(), permissions, c.switching());
             if (artifact != null) for (String permission : c.target().permissions()) {
                 if (permission.startsWith("event."))
                     db.update("""

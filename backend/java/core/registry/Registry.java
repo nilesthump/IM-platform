@@ -59,6 +59,7 @@ public final class Registry {
         String name = switch (format) {
             case "2.0" -> "IM_REGISTRY_WRITES";
             case "2.1" -> "IM_REGISTRY_21_WRITES";
+            case "2.2" -> "IM_REGISTRY_22_WRITES";
             default -> throw new IllegalStateException("Unknown Registry write format: " + format);
         };
         return switch (System.getenv().getOrDefault(name, "false")) {
@@ -245,7 +246,7 @@ public final class Registry {
                     AND (g.plugin_id,g.version)=(a.plugin_id,a.version) AND g.purpose=? AND g.granted
                 LEFT JOIN LATERAL (SELECT * FROM registry_version_access va WHERE (va.plugin_id,va.version)=(a.plugin_id,a.version) FOR SHARE) v ON true
                 WHERE a.plugin_id=? AND a.version=? AND a.status='VERIFIED'
-                AND ((a.registry_format='1.0' AND v.publisher_id IS NOT NULL) OR (a.registry_format IN ('2.0','2.1') AND EXISTS
+                AND ((a.registry_format='1.0' AND v.publisher_id IS NOT NULL) OR (a.registry_format IN ('2.0','2.1','2.2') AND EXISTS
                     (SELECT 1 FROM registry_publishers p JOIN registry_keys k USING(public_key) WHERE p.plugin_id=a.plugin_id
                     AND p.publisher_id=a.publisher_id AND p.public_key=a.signer_key AND p.active AND NOT k.revoked FOR SHARE OF p,k)))
                 AND ((g.purpose='TEST' AND g.invited AND g.consented) OR (g.purpose='PREVIEW'
@@ -261,35 +262,17 @@ public final class Registry {
                 version);
     }
 
-    public JsonNode verifiedSurface(Map<String, Object> row, JsonNode manifest, String requestId) {
-        String hash = (String) row.get("package_hash");
-        try {
-            // The read reports proven absent/digest-mismatched content separately from I/O failure.
-            byte[] bytes = RegistryVolume.read(hash);
-            try {
-                var pkg = parse(bytes);
-                var request = JSON.createObjectNode().put("requestId", requestId).put("packageHash", hash);
-                request.set("package", pkg);
-                if (!validator.matchesRegistration(request))
-                    throw new IllegalStateException("Stored surface lost its verified shape");
-                var verified = validator.verify(request);
-                if (!"2.1".equals(verified.format()) || !"CUSTOM_UI".equals(verified.kind())
-                        || !verified.renderer().equals(row.get("renderer_hash"))
-                        || !manifest.equals(verified.manifest()))
-                    throw new IllegalStateException("Stored surface differs from verified Registry metadata");
-                return pkg;
-            } catch (ApiFailure malformed) {
-                // The validator examines a previously registered package, never caller input.
-                throw new IllegalStateException("Stored surface failed verification", malformed);
-            }
-        } catch (IOException failure) {
-            throw new UncheckedIOException(failure);
-        }
+    public byte[] verifyContent(Map<String, Object> row, UUID requestId, String plugin, String version) {
+        var pkg = verifiedPackage(row, requestId, plugin, version);
+        if (!"BUSINESS".equals(row.get("execution_type"))) return null;
+        for (var file : pkg.required("payloads"))
+            if (file.required("path").equals(pkg.required("manifest").required("backendEntry")))
+                return base64(file.required("base64").textValue());
+        throw new IllegalStateException("Verified backend missing");
     }
 
-    // Reapply registration checks to the exact stored bytes and metadata.
-    // Pure UI has no module. Never infer a backend from a renderer.
-    public byte[] verifyContent(Map<String, Object> row, UUID requestId, String plugin, String version) {
+    // Verify both halves of the exact pair before selecting any file for a worker or a renderer.
+    public JsonNode verifiedPackage(Map<String, Object> row, UUID requestId, String plugin, String version) {
         var hash = row.get("package_hash").toString();
         try {
             byte[] bytes = RegistryVolume.read(hash);
@@ -306,11 +289,7 @@ public final class Registry {
                     && Objects.equals(verified.backend(), row.get("backend_hash"))
                     && verified.renderer().equals(row.get("renderer_hash"))
                     && verified.manifest().equals(JSON.readTree(row.get("manifest").toString())));
-            if (!"BUSINESS".equals(verified.kind())) return null;
-            for (var file : pkg.required("payloads"))
-                if (file.required("path").equals(verified.manifest().required("backendEntry")))
-                    return base64(file.required("base64").textValue());
-            throw new IllegalStateException("Verified backend missing");
+            return pkg;
         } catch (ApiFailure failure) {
             // The validator sees previously verified content, not a caller's package.
             if (!"VALIDATION_FAILED".equals(failure.code)) throw failure;
@@ -332,7 +311,7 @@ public final class Registry {
         String hash = (String) row.get("package_hash");
         if (q.containsKey("expectedHash") && !hash.equals(q.get("expectedHash"))) throw conflict();
         byte[] bytes = RegistryVolume.read(hash);
-        if (Set.of("2.0", "2.1").contains(row.get("registry_format")))
+        if (Set.of("2.0", "2.1", "2.2").contains(row.get("registry_format")))
             return Map.of(
                     "requestId",
                     q.get("requestId"),

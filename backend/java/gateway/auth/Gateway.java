@@ -107,7 +107,8 @@ public class Gateway implements WebSocketConfigurer,DisposableBean {
 
     @RequestMapping({"/frame", "/boot/**", "/r/**", "/v1/groups/*/presentation/loads", "/v1/groups/*/presentation/loads/*",
                      "/v1/conversations/*/messages/*/plugin-history", "/v1/groups/*/plugin-operations",
-                     "/v1/groups/*/plugin-operations/*", "/v1/groups/*/plugins/*"})
+                     "/v1/groups/*/plugin-operations/*", "/v1/groups/*/plugins/*",
+            "/v1/groups/*/messages/*/poll", "/v1/groups/*/messages/*/poll/loads"})
     public ResponseEntity<byte[]> delivery(HttpServletRequest r) throws InterruptedException {
         boolean renderer = !r.getRequestURI().startsWith("/v1/");
         if (renderer && (!Collections.list(r.getHeaders("X-IM-Render-Site")).equals(List.of("1"))

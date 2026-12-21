@@ -61,7 +61,7 @@ final class WasmResult {
         var receipts =
                 db.queryForList(
                         """
-                        SELECT source.actor_id, r.action, r.arguments=?::jsonb AS same_args, r.message_id,m.seq
+                        SELECT source.actor_id, r.action, r.event_id, r.version, r.arguments=?::jsonb AS same_args, r.message_id,m.seq
                         FROM wasm_action_receipts r JOIN wasm_event_sources source ON source.event_id=r.event_id
                         LEFT JOIN messages m ON m.server_message_id=r.message_id AND m.conversation_id=r.conversation_id
                         WHERE r.conversation_id=? AND r.plugin_id=? AND r.request_id=?
@@ -79,9 +79,10 @@ final class WasmResult {
             var prior = receipts.getFirst();
             if (!s.actor().equals(prior.get("actor_id"))
                     || !action.equals(prior.get("action"))
+                    || s.poll() && (!s.event().equals(prior.get("event_id")) || !s.version().equals(prior.get("version")))
                     || !Boolean.TRUE.equals(prior.get("same_args")))
                 return refuse(db, s, request, action, "conflict");
-            if (action.equals("send_message"))
+            if (action.equals("send_message") || action.equals("send_plugin_message"))
                 result.put("messageId", prior.get("message_id").toString())
                         .put("seq", ((Number) prior.get("seq")).longValue());
             audit(db, s, request, action, "replayed");
@@ -89,28 +90,25 @@ final class WasmResult {
         }
         UUID message = null;
         switch (action) {
-            case "send_message" -> {
-                var payload =
-                        WasmBridge.JSON.createObjectNode().put("conversationId", conv.toString());
-                payload.set(
-                        "content",
-                        WasmBridge.JSON
-                                .createObjectNode()
-                                .put("kind", "TEXT")
-                                .put("text", args.get("text").textValue()));
-                var envelope =
-                        WasmBridge.JSON.valueToTree(
-                                Messages.frame(
-                                        "message.send", UUID.randomUUID().toString(), payload));
-                // Core already checked the event actor; Messages.send also locks and verifies
-                // current membership.
-                var ack =
-                        WasmBridge.JSON
-                                .valueToTree(Messages.send(db, s.actor(), envelope, () -> {}))
-                                .required("payload");
-                message = UUID.fromString(ack.required("messageId").textValue());
-                result.put("messageId", message.toString())
-                        .put("seq", ack.required("seq").longValue());
+            case "send_message", "send_plugin_message" -> {
+                var stored = Messages.action(db, s, args.required(s.poll() ? "fallbackText" : "text").textValue());
+                message = stored.message();
+                result.put("messageId", message.toString()).put("seq", stored.seq());
+            }
+            case "record_vote" -> {
+                String key = "poll/" + args.required("messageId").textValue() + "/" + s.actor();
+                boolean matches = db.queryForObject("""
+                        SELECT jsonb_build_object('messageId',message_id,'choice',choice)=?::jsonb
+                        AND NOT EXISTS(SELECT FROM plugin_kv WHERE conversation_id=? AND plugin_id=? AND key=?)
+                        FROM poll_votes WHERE conversation_id=? AND plugin_id=? AND event_id=? AND actor_id=? AND version=?
+                        """, Boolean.class, json, conv, plugin, key, conv, plugin, s.event(), s.actor(), s.version());
+                if (!matches) return refuse(db, s, request, action, "conflict");
+                String value = Integer.toString(args.required("choice").intValue());
+                if (db.queryForObject(EXCEEDS_QUOTA, Boolean.class, conv, plugin, key, value))
+                    return refuse(db, s, request, action, "limit");
+                db.update("""
+                        INSERT INTO plugin_kv(conversation_id,plugin_id,key,value,schema_version) VALUES(?,?,?,?::jsonb,1)
+                        """, conv, plugin, key, value);
             }
             case "ui" -> {
                 return refuse(db, s, request, action, "unavailable_slot");

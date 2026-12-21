@@ -78,7 +78,7 @@ final class WasmBridge {
 
     // Build the tree iteratively. Do not convert arbitrary guest numbers through binary floating
     // point.
-    static Request parse(byte[] data) throws IOException {
+    static Request parse(byte[] data, boolean poll) throws IOException {
         if (data.length < 1 || data.length > MAILBOX) return null;
         String document;
         try {
@@ -155,6 +155,7 @@ final class WasmBridge {
             return null;
         }
         if (root == null || !stack.isEmpty()) return null;
+        if (poll) return pollRequest(root, storable);
         boolean action = root.has("call");
         JsonNode c = action ? root.get("call") : root;
         JsonNode args = action ? root.get("args") : null;
@@ -233,6 +234,44 @@ final class WasmBridge {
         return new Request(c, args, storable);
     }
 
+    private static boolean bounded(JsonNode node, int max) {
+        if (!node.isTextual()) return false;
+        var value = node.textValue();
+        return !value.isEmpty() && value.codePointCount(0, value.length()) <= max;
+    }
+
+    static boolean validCreation(JsonNode args) {
+        if (!fields(args, "question", "options", "fallbackText")
+                || !bounded(args.get("question"), 256) || !bounded(args.get("fallbackText"), 4096)) return false;
+        var options = args.get("options");
+        return options.isArray() && options.size() == 2 && bounded(options.get(0), 128)
+                && bounded(options.get(1), 128) && !options.get(0).equals(options.get(1));
+    }
+
+    static boolean validChoice(JsonNode n) {
+        return n.isNumber() && (n.decimalValue().signum() == 0 || n.decimalValue().compareTo(BigDecimal.ONE) == 0);
+    }
+
+    // Only the trusted, signed source selects this document set.
+    private static Request pollRequest(JsonNode root, boolean storable) {
+        if (!fields(root, "call", "args")) return null;
+        var call = root.get("call");
+        var args = root.get("args");
+        if (!fields(call, "apiVersion", "type", "version", "pluginId", "conversationId", "action", "requestId")
+                || !text(call, "apiVersion", "1.1") || !text(call, "type", "action")
+                || !Presentation.validVersion(call.get("version").textValue())
+                || !Groups.validId(call.get("pluginId").textValue())
+                || !Groups.validId(call.get("conversationId").textValue())
+                || !Groups.validId(call.get("requestId").textValue())) return null;
+        boolean valid = switch (call.get("action").asText("")) {
+            case "send_plugin_message" -> validCreation(args);
+            case "record_vote" -> fields(args, "messageId", "choice")
+                    && Groups.validId(args.get("messageId").textValue()) && validChoice(args.get("choice"));
+            default -> false;
+        };
+        return valid ? new Request(call, args, storable) : null;
+    }
+
     static boolean validPermissions(JsonNode grant, JsonNode manifest) {
         Set<String> actual = new HashSet<>();
         for (var permission : grant.get("permissions")) {
@@ -283,6 +322,7 @@ final class WasmBridge {
             String format;
             if (text(stored, "grantFormat", "1")) format = "2.0";
             else if (managed && text(stored, "grantFormat", "2")) format = "2.1";
+            else if (managed && text(stored, "grantFormat", "3")) format = "2.2";
             else return null;
             var artifact =
                     registry.eligible(
@@ -293,11 +333,22 @@ final class WasmBridge {
                             stored.get("purpose").textValue());
             if (artifact == null
                     || !"BUSINESS".equals(artifact.get("execution_type"))
-                    || !format.equals(artifact.get("registry_format"))) return null;
+                    || !format.equals(artifact.get("registry_format")) || !format.equals(s.format())
+                    || !s.hash().equals(artifact.get("package_hash"))) return null;
             var manifest = JSON.readTree(artifact.get("manifest").toString());
             if (!validPermissions(stored, manifest)) return null;
             var grant = new WasmDispatch.Grant(stored, manifest, artifact);
             if (!grant.permits("events", "event." + s.kind())) return null;
+            if (s.poll()) {
+                boolean permitted = switch (s.kind()) {
+                    case "message.created" -> grant.permits("actions", "action.send_plugin_message");
+                    case "poll.vote" -> grant.permits("actions", "action.record_vote")
+                            && grant.permits("ui", "ui.message_renderer")
+                            && WasmDispatch.contains(manifest.get("slots"), "message_renderer");
+                    default -> false;
+                };
+                if (!permitted || capability.equals("queries") || !Poll.validSource(db, s)) return null;
+            }
             if (managed && !capability.equals("events"))
                 registry.verifyContent(artifact, s.event(), s.instance().plugin(), s.version());
             return grant;
@@ -310,9 +361,8 @@ final class WasmBridge {
         var c = req.call;
         boolean action = req.action();
         String kind = c.get(action ? "action" : "query").textValue();
-        // Messages.send acquires this lock, so take it before the instance as
-        // lifecycle and presentation do, never in the reverse order.
-        if (action && kind.equals("send_message"))
+        // Sequence allocation takes the group lock before the instance, as lifecycle does.
+        if (action && (kind.equals("send_message") || kind.equals("send_plugin_message")))
             db.queryForObject("SELECT 1 FROM conversations WHERE conversation_id=? FOR UPDATE",
                     Integer.class, s.instance().conversation());
         var grant = currentGrant(s, action ? "actions" : "queries");
@@ -326,6 +376,10 @@ final class WasmBridge {
                         && grant.permits(
                                 action ? "actions" : "queries",
                                 (action ? "action." : "query.") + kind);
+        if (allowed && s.poll())
+            allowed = s.event().toString().equals(c.required("requestId").textValue())
+                    && (s.kind().equals("message.created") && kind.equals("send_plugin_message")
+                        || s.kind().equals("poll.vote") && kind.equals("record_vote"));
         if (allowed && action && kind.equals("ui")) {
             String slot = req.args.get("slot").textValue();
             allowed =

@@ -254,7 +254,7 @@ final class WasmWorker implements AutoCloseable {
                 && binding.get("version").textValue().matches("[0-9]+[.][0-9]+[.][0-9]+(?:-[a-z0-9-]+)?");
     }
 
-    private static boolean validEvent(JsonNode event) {
+    static boolean validEvent(JsonNode event, boolean poll) {
         if (!exact(
                         event,
                         "event",
@@ -270,6 +270,21 @@ final class WasmWorker implements AutoCloseable {
                 || !id(event, "pluginId")
                 || !scalarText(event.get("version"), 1, Integer.MAX_VALUE)) return false;
         var p = event.get("payload");
+        if (poll) {
+            for (String key : List.of("eventId", "conversationId", "actorId", "pluginId")) {
+                var id = event.get(key).textValue();
+                if (!id.equals(id.toLowerCase(Locale.ROOT))) return false;
+            }
+            if (!scalarText(event.get("version"), 1, 64)
+                    || !event.get("version").textValue().matches("[0-9]+[.][0-9]+[.][0-9]+(?:-[a-z0-9-]+)?"))
+                return false;
+            if ("poll.vote".equals(event.get("event").textValue()))
+                return exact(p, "messageId", "choice") && id(p, "messageId")
+                        && p.get("messageId").textValue().equals(p.get("messageId").textValue().toLowerCase(Locale.ROOT))
+                        && p.get("choice").isIntegralNumber() && p.get("choice").canConvertToInt()
+                        && (p.get("choice").intValue() == 0 || p.get("choice").intValue() == 1);
+            if (!"message.created".equals(event.get("event").textValue())) return false;
+        }
         return switch (event.path("event").asText("")) {
             case "message.created" -> {
                 if (!exact(
@@ -376,8 +391,61 @@ final class WasmWorker implements AutoCloseable {
         return new ReplyRequest(request, storable, op);
     }
 
-    private static boolean validResult(
-            JsonNode result, byte[] requestBytes, JsonNode event, boolean violation)
+    // The only number in the restricted request is choice. Compare its actual
+    // token before accepting a success, never a rounded binary floating value.
+    private static boolean sameChoice(byte[] bytes, int expected) throws IOException {
+        try (var p = JSON.getFactory().createParser(bytes)) {
+            while (p.nextToken() != null) {
+                if (!p.currentToken().isNumeric() || !"choice".equals(p.currentName())) continue;
+                String raw = p.getText();
+                if (raw.matches("-?0(?:[.]0+)?(?:[eE][+-]?[0-9]+)?")) return expected == 0;
+                if (expected != 1 || !storableNumber(raw)) return false;
+                return new BigDecimal(raw).compareTo(BigDecimal.ONE) == 0;
+            }
+            return false;
+        }
+    }
+
+    private static boolean pollResult(JsonNode result, byte[] requestBytes, JsonNode event) throws IOException {
+        var request = object(requestBytes);
+        var call = request.path("call");
+        var args = request.path("args");
+        if (!exact(request, "call", "args") || !args.isObject()
+                || !exact(call, "apiVersion", "type", "pluginId", "version", "action", "conversationId", "requestId")
+                || !"1.1".equals(call.get("apiVersion").textValue()) || !"action".equals(call.get("type").textValue()))
+            return false;
+        boolean rejected = "rejected".equals(result.path("type").textValue());
+        String reason = result.path("reason").asText("");
+        if (rejected && reason.equals("denied")) return true;
+        for (String key : List.of("pluginId", "version", "conversationId"))
+            if (!event.get(key).equals(call.get(key))) return false;
+        if (!event.get("eventId").equals(call.get("requestId"))) return false;
+        boolean committed = "action.committed".equals(result.path("type").textValue())
+                && event.get("eventId").equals(result.path("requestId"));
+        if ("poll.vote".equals(event.get("event").textValue())) {
+            if (!"record_vote".equals(call.get("action").textValue())
+                    || !exact(args, "messageId", "choice")) return false;
+            if (rejected && reason.equals("conflict")) return true;
+            var ballot = event.get("payload");
+            if (!ballot.get("messageId").equals(args.get("messageId"))
+                    || !sameChoice(requestBytes, ballot.get("choice").intValue())) return false;
+            return committed && exact(result, "type", "requestId") || rejected && reason.equals("limit");
+        }
+        var options = args.path("options");
+        if (!"send_plugin_message".equals(call.get("action").textValue())
+                || !exact(args, "question", "options", "fallbackText")
+                || !scalarText(args.get("question"), 1, 256) || !scalarText(args.get("fallbackText"), 1, 4096)
+                || !options.isArray() || options.size() != 2 || options.get(0).equals(options.get(1))
+                || !scalarText(options.get(0), 1, 128) || !scalarText(options.get(1), 1, 128)) return false;
+        for (var item : List.of(args.get("question"), args.get("fallbackText"), options.get(0), options.get(1)))
+            if (item.textValue().indexOf(0) >= 0) return rejected && reason.equals("invalid");
+        return rejected && reason.equals("conflict")
+                || committed && exact(result, "type", "requestId", "messageId", "seq")
+                    && id(result, "messageId") && positive(result.get("seq"));
+    }
+
+    static boolean validResult(
+            JsonNode result, byte[] requestBytes, JsonNode event, boolean violation, boolean poll)
             throws IOException {
         String kind = result.path("type").asText("");
         boolean limit =
@@ -385,6 +453,7 @@ final class WasmWorker implements AutoCloseable {
         if (violation != limit) return false;
         boolean rejected = kind.equals("rejected");
         if (rejected && !exact(result, "type", "reason")) return false;
+        if (poll) return pollResult(result, requestBytes, event);
         var parsed = replyRequest(requestBytes);
         if (parsed == null) return false;
         var request = parsed.fields();
@@ -519,11 +588,12 @@ final class WasmWorker implements AutoCloseable {
                 throw new IOException("Core refused worker claim: " + claim.status);
             var data = object(claim.bytes);
             boolean preflight = data.has("preflight");
-            String field = preflight ? "preflight" : "event";
+            boolean poll = data.has("pollEvent");
+            String field = preflight ? "preflight" : poll ? "pollEvent" : "event";
             var binding = data.get(field);
             if (!exact(data, "module", field)
                     || !data.path("module").isTextual()
-                    || !(preflight ? validPreflight(binding) : validEvent(binding)))
+                    || !(preflight ? validPreflight(binding) : validEvent(binding, poll)))
                 throw new IOException("Malformed claimed invocation");
             var module = Base64.getDecoder().decode(data.required("module").textValue());
             var eventBytes = preflight ? new byte[0] : JSON.writeValueAsBytes(binding);
@@ -538,7 +608,7 @@ final class WasmWorker implements AutoCloseable {
             safe = false;
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
             var exchange = slot.begin(() -> {
-                String outcome = exchange(slot, token, module, eventBytes, data.get("event"), deadline);
+                String outcome = exchange(slot, token, module, eventBytes, preflight ? null : binding, poll, deadline);
                 checkDeadline(deadline);
                 return outcome;
             });
@@ -575,7 +645,7 @@ final class WasmWorker implements AutoCloseable {
     }
 
     private String exchange(
-            Slot slot, String token, byte[] module, byte[] eventBytes, JsonNode event, long deadline)
+            Slot slot, String token, byte[] module, byte[] eventBytes, JsonNode event, boolean poll, long deadline)
             throws IOException, TimeoutException {
         checkDeadline(deadline);
         slot.write('M', module);
@@ -610,7 +680,7 @@ final class WasmWorker implements AutoCloseable {
             if (result.status != 200)
                 throw new IOException("Core could not confirm bridge outcome: " + result.status);
             JsonNode response = object(result.bytes);
-            if (!validResult(response, request, event, result.violation))
+            if (!validResult(response, request, event, result.violation, poll))
                 throw new IOException("Invalid bridge response");
             slot.write(result.violation ? 'L' : 'A', result.bytes);
         }
