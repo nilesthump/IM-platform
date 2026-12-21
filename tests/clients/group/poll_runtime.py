@@ -58,6 +58,36 @@ class Chat:
                          for name, req in self.samples.items()}
         snapshot(self.call, self.group, self.owner, 0, None)
 
+    def damage_vote_receipt(self):
+        # One disposable project, one known group and one ballot. Configure
+        # before WSS opens. Reloading during a vote would also drop live sockets.
+        service = 'tls-'+self.profile
+        admin = 'http://127.0.0.1:2019'
+        config = json.loads(self.compose('exec', '-T', service, 'wget', '-qO-', admin+'/config/'))
+        server, = [s for s in config['apps']['http']['servers'].values() if ':443' in s['listen']]
+        site, = [r for r in server['routes'] if r.get('match') == [{'host': ['localhost']}]]
+        # Keep both the enclosing request filters and the exact gateway proxy.
+        branch, = [r for r in site['handle'][0]['routes'] if 'match' not in r]
+        routes = branch['handle'][0]['routes']
+        original, = routes
+        proxy, = original['handle']
+        assert proxy['handler'] == 'reverse_proxy' and 'handle_response' not in proxy
+        assert proxy['upstreams'] == [{'dial': f'gateway-{self.profile}:8080'}]
+        uuid = '-'.join('[a-f0-9]'*n for n in (8, 4, 4, 4, 12))
+        path = f'^/v1/groups/{self.group}/messages/{uuid}/poll$'
+        match = dict(method=['POST'], expression="{http.request.orig_uri}.matches('"+path+"')")
+        # Only replace a successful upstream receipt. No response headers
+        # carrying the original length or encoding are copied to the new body.
+        damaged = dict(handler='static_response', status_code=200, body='{}',
+                       headers={'Cache-Control': ['no-store'], 'Content-Type': ['application/json']})
+        on_success = dict(match={'status_code': [200]}, routes=[dict(handle=[damaged])])
+        routes.insert(0, dict(match=[match], handle=[dict(proxy, handle_response=[on_success])], terminal=True))
+        self.pipe(['exec', '-T', service, 'wget', '-qO-', '--header=Content-Type: application/json',
+                   '--post-file=/dev/stdin', admin+'/load'], data=json.dumps(config).encode())
+        assert json.loads(self.compose('exec', '-T', service, 'wget', '-qO-', admin+'/config/')) == config
+        self.observer['receiptFault'] = dict(group=self.group, method='POST', upstreamStatus=200,
+                                             body='{}', routeSHA256=digest(json.dumps(routes[0], sort_keys=True).encode()))
+
     def host_tcp(self):
         # Plugin Host has a dedicated network namespace. Both lifecycle preflight and
         # dispatch require an HTTP run and a successful claim before worker execution.
@@ -134,18 +164,22 @@ class Chat:
         assert row == 'UPDATE 1', row
 
     def check_vote(self):
+        assert self.sql(f"SELECT count(*) FROM poll_votes WHERE {self.scope}") == '1'
         assert self.sql(f"""SELECT count(*) FROM poll_votes v
+              JOIN poll_vote_attempts a USING(conversation_id,message_id,actor_id,request_id)
               JOIN wasm_action_receipts r USING(conversation_id,plugin_id,version,event_id)
               JOIN plugin_kv k USING(conversation_id,plugin_id)
               WHERE v.message_id='{self.mid}' AND v.actor_id='{self.actor}' AND v.version='1.0.0'
                 AND v.choice=1 AND r.action='record_vote' AND k.value=to_jsonb(v.choice)
                 AND k.key='poll/'||v.message_id||'/'||v.actor_id""") == '1'
-        assert self.sql(f"""SELECT string_agg(outcome,',' ORDER BY attempt_id)
-                    FROM poll_vote_attempts WHERE {self.scope}""") == 'accepted'
+        outcomes = self.sql(f"""SELECT string_agg(outcome,',' ORDER BY attempt_id)
+                    FROM poll_vote_attempts WHERE {self.scope}""").split(',')
+        assert outcomes == ['accepted'], outcomes
         rid = request_id()
         path = f'/v1/groups/{self.group}/messages/{self.mid}/poll?requestId={rid}'
         status, body = self.call('GET', path, self.owner)
         assert status == 200 and body['counts'] == [0, 1] and body['ownVote'] == 'NONE'
+        self.observer['vote'] = dict(outcomes=outcomes, counts=body['counts'], observerVote=body['ownVote'])
 
     def action(self, step):
         assert len(self.records) < len(STEPS) and step == STEPS[len(self.records)], step
@@ -208,7 +242,7 @@ class Chat:
         return self.revision
 
 
-def run(profile, target):
+def run(profile, target, *, damage_receipt=False):
     """Invoke target(chat) synchronously. Return only public observations after cleanup."""
     assert profile in ('go', 'java')
     source = sp.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
@@ -219,10 +253,14 @@ def run(profile, target):
 
     def setup(*args):
         chat = Chat(*args)
+        chat.damage_receipt = damage_receipt
+        if damage_receipt:
+            chat.damage_vote_receipt()
         target(chat)
         assert tuple(r['step'] for r in chat.records) == STEPS
         assert chat.check_messages() == chat.mid
         chat.effects(6, 1)
+        assert chat.sql(f"SELECT count(*) FROM poll_vote_attempts WHERE {chat.scope}") == '1'
         summary.update(task='LOOP1-PLUGIN-FIX-001', source=source, profile=profile, group=chat.group,
                        actor=chat.actor, message=chat.mid, steps=chat.records, packages=chat.packages,
                        observer=chat.observer)

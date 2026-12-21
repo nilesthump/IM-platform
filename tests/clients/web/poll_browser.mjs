@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 
 const {chromium}=await import(pathToFileURL(join(process.env.USERPROFILE,
     '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs')));
-const {host,group,login,pins,out,control,packages}=JSON.parse(readFileSync(0,'utf8'));
+const {host,group,login,pins,out,control,packages,damageReceipt}=JSON.parse(readFileSync(0,'utf8'));
 const viewport={width:1440,height:940};
 const guest=host.replace('localhost','render.localhost');
 const files=[], bindings=[], votes=[], faults=[], screenshots=[], failures=[];
@@ -18,7 +18,7 @@ const browser=await chromium.launch({
     args:['--disable-gpu','--no-proxy-server','--host-resolver-rules=MAP render.localhost 127.0.0.1',
         '--ignore-certificate-errors-spki-list='+pins.join(',')],
 });
-let page, chat, stage='initial', index=0;
+let page, chat, damagedMessage, stage='initial', index=0;
 try {
     page=await browser.newPage({viewport,deviceScaleFactor:1});
     page.setDefaultTimeout(32000);
@@ -84,6 +84,7 @@ try {
             list.scrollTop=list.scrollHeight;
             const area=document.querySelector('.composer').getBoundingClientRect();
             return {...s.dataset,theme:root.dataset.theme,language:root.lang,
+                pollFailure:document.querySelector('.poll-fallback')?.dataset.reason,
                 font:root.style.getPropertyValue('--font-size'),density:root.dataset.density,
                 historyHeight:list.getBoundingClientRect().height,composeBottom:area.bottom,
                 overflow:[root,s,list].some(el=>el.scrollWidth>el.clientWidth+1)};
@@ -182,11 +183,34 @@ try {
     await action('selected',3);
     assert.deepEqual(votes,[]);
     await snap('10-selected');
-    await button('Confirm vote').click();
+    if(damageReceipt){
+        const [reply]=await Promise.all([
+            page.waitForResponse(r=>r.request().method()==='POST' && new URL(r.url()).pathname.endsWith('/poll')),
+            button('Confirm vote').click(),
+        ]);
+        damagedMessage=new URL(reply.url()).pathname.split('/').at(-2);
+        assert.equal(reply.url(),host+'/v1/groups/'+group+'/messages/'+damagedMessage+'/poll');
+        assert.equal(reply.status(),200);
+        assert.equal(reply.headers()['cache-control'],'no-store');
+        assert.equal(reply.headers()['content-type'],'application/json');
+        assert.ok(await reply.text()==='{}','expected missing receipt fields');
+        const issue=row.locator('.poll-fallback[data-reason="wire"]');
+        await issue.waitFor();
+        assert.equal(await issue.innerText(),'Vote unconfirmed');
+        await loaded('Echo');
+        assert.equal(await options.count(),0);
+        await row.getByText(packages.poll.rendererHash,{exact:true}).waitFor();
+        await row.getByText('1.0.0',{exact:true}).waitFor();
+        await snap('10b-unconfirmed');
+        await action('counted',3);
+        await inspect();
+    } else {
+        await button('Confirm vote').click();
+    }
     await text('Your vote was counted');
     assert.ok(await options.last().isDisabled());
     await options.last().getByText('1 vote',{exact:true}).waitFor();
-    await action('counted',3);
+    if(!damageReceipt) await action('counted',3);
     await snap('11-counted');
     await action('withdraw',3);
     await denied();
@@ -224,11 +248,11 @@ try {
 }
 // Keep the first failure and any close-time failures. No partial PASS receipt.
 if(failures.length) throw new AggregateError(failures,'Edge run failed');
-assert.equal(screenshots.length,17);
+assert.equal(screenshots.length,damageReceipt?18:17);
 assert.deepEqual(votes,[['selected','POST',200]]);
 assert.deepEqual(faults,[]);
 assert.ok(bindings.filter(x=>x[1]==='POST' && x[3]==='poll').length>=5);
 assert.ok(bindings.filter(x=>x[1]==='DELETE').length>=8);
 assert.ok(files.some(x=>x[3]==='image') && files.some(x=>x[3]==='stylesheet'));
 writeFileSync(join(out,'browser.json'),JSON.stringify({status:'PASS',browser:browser.version(),viewport,
-    screenshots,files,bindings,votes,faults},null,2),{flag:'wx'});
+    screenshots,files,bindings,votes,faults,damagedMessage},null,2),{flag:'wx'});
