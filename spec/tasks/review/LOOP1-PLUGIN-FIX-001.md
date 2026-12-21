@@ -197,9 +197,11 @@ Java 接入限既有受信入口和角色。Gateway 只核对并代理已定义�
 
 分支 `task/LOOP1-PLUGIN-FIX-001`，已附加工作树 `H:/.codex/worktrees/u/IM-platform`。[PR138](https://github.com/nilesthump/IM-platform/pull/138) 已验收且安全同步至 `9bf6e7b2302c030b6bb7c77d72ac22abba92525e`，这是最近已知良好主线。产品尚未推送或同步。主目录 783 条原有路径归原所有者。/root 负责本轮证据和移交，提交后任务分支应干净。
 
-[Go](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/go.md)、[样包](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/fixtures.md)、[三端](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/clients.md) 与 [Java](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/java.md) 均已提交。最终代码 `4af9abf4cabc3554b1269d4a5f6a95dad5f636f7` 的六份正式运行收据各 11 步及样包一致，106 张正式原图分端获独立 Architect PASS。瞬态或故障重试未单独拍摄的范围见各决定。Windows 的 Java 首轮执行计数超时原因未明，同版重跑通过。原始失败迭代均保留。
+[Go](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/go.md)、[样包](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/fixtures.md)、[三端](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/clients.md) 与 [Java](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/java.md) 均已提交。原采集核验提交 `4af9abf4cabc3554b1269d4a5f6a95dad5f636f7` 的六份正式运行收据各 11 步及样包一致，106 张正式原图分端获独立 Architect PASS。瞬态或故障重试未单独拍摄的范围见各决定。Windows 的 Java 首轮执行计数超时原因未明，同版重跑通过。原始失败迭代均保留。
 
 `python -Xutf8 -B tests/e2e/parity.py` 首次 TLS 健康检查 EOF 退出 1，原样复跑 893.18 秒退出 0。架构零违规、群契约 55 项、真实 PostgreSQL 23 项、Go、Java 和客户端验证、冻结及干净恢复均通过。Windows 跳过 1 项架构和 4 项符号链接检查，ADR-0004 既有延期未计通过。详见[产品记录和审查收据定位](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md)。产品最终 SHA 的常规独立审查、错误专项和托管验收仍须核实，S4 OPEN。
+
+`b6a5cf683fad9c60f3080d0bad2d29edb92c7762` 常规独立审查 R1 FAIL，未送错误专项。/root/fix_vote_order 仅修改 Go Core 投票的用户与 Session 取锁顺序并添加并发回归，已提交 `55001d64258d8cdc98ca9eb8b12c797701cef567`。PostgreSQL 16.14 旧版实测 `40P01`，修复后同测五次、Go 测试与 vet、数据库 23 项、群契约 55 项、架构与干净恢复通过。完整双后端 parity 首轮 884.73 秒退出 0，验证两票、纯 UI 后台零活动、相同 Web 产物与 16 个版本恢复。未改变客户端或既有 11 步的可见状态，逐张复算 106 份原图摘要后仍引用原审批。命令、时长、跳过项与收据见[修复复测](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md)。提交后移交 /root，分支应干净，产品未推送或同步。最终候选的两项新审查均待执行。
 
 # Next Action
 
