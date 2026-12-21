@@ -95,3 +95,53 @@ python -Xutf8 -B "$New/poll_desktop.py" go "$W/build-1" "$W/go-3"
 4. 两份收据的 packages、steps 每步群及实例修订、执行计数与 Web 成功记录逐项一致。两次独立源扫描后纯 UI 可调度数、订阅、加载与执行均为 0。两端 Plugin Host 的纯 UI 窗口收发段数保持 10/10，业务正对照分别为 34/38 与 51/55。Echo 各执行 3 次、1 项 Action，Poll 各执行 3 次、2 项 Action 和 1 份私有记录。已核对 48 帧原图的尺寸和文件哈希。
 
 清理构建文件后 `python -Xutf8 -B ci/check_architecture.py --scope all --json` 和 `python -Xutf8 -B -m unittest discover -s tests/architecture` 退出 0，架构无违规，104 项中 103 项通过，Windows 跳过 1 项，保留 maxsplit 弃用提示。以上仅为本地实测。Android 双后端、三端独立 Architect 决定、最终候选双审、托管、集成与主线同步待办。
+
+## Android
+
+2026-12-21，/root/android_mapping 在同一分支和已分配工作树，以 Android 产品 `843698fd6b1ab41eb3c13ac09edf9815ed2770e4`、以上 Go 与 Java 产品、同一组[签名样包](fixtures.md)运行。构建及首批采集来自干净 `cc1704fe6d77f5e079739259879efafa293d528d`，收据字段修正后正式采集来自干净 `433c406c429760e20717a29a24cb67fcce05d350`，两次提交间 `clients/mobile` 无差异。未修改客户端产品、协议、共享场景或判定条件。
+
+### 环境与复现
+
+使用 Windows 11 26200、Python 3.13.14、cryptography、外部 WABT、Docker Compose 和 [native.py](../../../../../tests/clients/gui/native.py) 选择的 JDK 17、Gradle 8.9 与 H:/Android SDK。每次运行借用 [UI-001 设备管理](../../LOOP1-PLUGIN-UI-001/host/gui/mobile/driver/mobile_capture_cause.py) 新建 Pixel 5 模拟器。Android 17 API 37，镜像 `system-images;android-37.0;google_apis_playstore_ps16k;x86_64`，CP21.260330.005/15181570。三键导航，竖屏 480 × 800 px，213 dpi。SwiftShader，无快照。ADB 独占 5189，模拟器独占 5596、5597。只对临时设备反向转发 8443 至测试项目的动态 HTTPS/WSS 端口。应用内实际 Android System WebView 145.0.7632.218，见每份 manifest.webView。
+
+在新建的 C 盘临时目录保留以下 Git 跟踪输入的相对路径，使用 `git ls-files` 与 `shutil.copyfile` 复制 `clients/mobile`、`tests/clients/gui/native.py`、`contracts/fixtures/group/presentation.json`、`contracts/fixtures/registry/surface-v2.1.json` 和 `contracts/fixtures/registry/poll-v2.2.json`。在临时目录执行以下命令，63 个 Gradle 任务成功，保留既有 Kotlin 警告。
+
+```powershell
+python -Xutf8 -B tests/clients/gui/native.py gradle -PimSendInstrumentation=im.platform.client.plugin.SurfaceRuntimeInstrumentation assembleDebug assembleDebugAndroidTest --offline
+```
+
+将 `clients/mobile/app/build/outputs/apk` 复制到新建外部目录 `$D/mobile-build-1/apk`。在其上一级写入 UTF-8 LF 的 `build.json`，结构见收据的 build。candidate 为构建源提交，seconds 为本次隔离构建耗时 48.636 秒，appSha256、testSha256 分别取实际 `debug/app-debug.apk` 和 `androidTest/debug/app-debug-androidTest.apk` 的 SHA-256。本轮四次有效安装共用同两份原始文件，分别为 `005680f9dd0b7e042f342647671729e2cf08913cba4eed07f560043260aa1a45` 与 `8e0e9930a24c8b7ea3d2984f4c309ab3bc3f2c45fea1c3a56b5ad3db87e21a0d`。安装后逐字节核对。临时构建目录已移除。
+
+在干净仓库根执行。$D 沿用 Web 节中的会话目录，H:/Android 下的运行数据目录均按轮次独立创建，重现时另选未使用名称。每次结束核对 SHA-256 后只移走自己的测试输出并移除空目录。
+
+```powershell
+$env:PATH="$D/wabt/node_modules/.bin;$env:PATH"
+$driver='spec/progress/evidence/LOOP1-PLUGIN-FIX-001/gui/mobile/driver/mobile_capture.py'
+python -Xutf8 -B $driver go "$D/mobile-build-1" "H:/Android/Chat37Fix-01a29629-go2/mobile-go-2"
+python -Xutf8 -B $driver java "$D/mobile-build-1" "H:/Android/Chat37Fix-01a29629-java3/mobile-java-3"
+```
+
+[驱动](../gui/mobile/driver/mobile_capture.py) 等待设备时间进入临时证书有效期。受控 Rowan 账号和测试信任材料只经标准输入传入应用私有目录。仪器读取后移除输入，关闭时检查恢复信任并清理临时文件。每轮重建独立的群和账号，图片中的昵称与可见标识仅属于相应临时项目。驱动通过专用设备执行 `am instrument -w -e mode fix -e runId <本次随机标识> -e sourceSHA <当前提交> im.platform.client.test/im.platform.client.plugin.SurfaceRuntimeInstrumentation`。结束时检查应用登出、Compose 容器和卷释放、ADB 转发撤销、系统进程稳定与崩溃缓冲区前后一致，关闭本轮设备和 ADB 服务。
+
+### 运行记录
+
+研究运行 `R-FIX-AndroidCapture-01a29629`。表中秒数取命令结束事件，首轮包含隔离构建。各收据含本次驱动单独计时、安装依据与清单 SHA-256，清单逐帧保存原图哈希、设备、主题、语言、字号间距、操作、版本、消息与实例信息。未提交设备日志、口令、令牌或证书。
+
+| 轮次 | 事件 | 秒 | 退出 | 收据与原图 | 收据 SHA-256 |
+| --- | ---: | ---: | ---: | --- | --- |
+| go-1 | 37 | 375.760 | 0 | [收据](../gui/mobile/cc1704fe6d77f5e079739259879efafa293d528d/go/verified.json) · [清单](../gui/mobile/cc1704fe6d77f5e079739259879efafa293d528d/go/captures/manifest.json) | `288c455911f5eb74a51cd1ef8f1d020ee156d59fef021ee7795d8bb4be1c306b` |
+| java-1 | 43 | 7.457 | 1 | [失败](../gui/mobile/failed/java-1/failure.json)，无安装和截图 | `081fdecd0f443c977ffa93184e9c9bbc406b2b7a4bebf19925f6f19ec273ec5f` |
+| java-2 | 59 | 345.526 | 0 | [收据](../gui/mobile/cc1704fe6d77f5e079739259879efafa293d528d/java/verified.json) · [清单](../gui/mobile/cc1704fe6d77f5e079739259879efafa293d528d/java/captures/manifest.json) | `250d0e88a1ad0111a17a8fa7c9b9ecc3573a6c4dbe60e9f5d4f413b1f74ae937` |
+| go-2 | 71 | 313.269 | 0 | [正式收据](../gui/mobile/433c406c429760e20717a29a24cb67fcce05d350/go/verified.json) · [清单](../gui/mobile/433c406c429760e20717a29a24cb67fcce05d350/go/captures/manifest.json) | `ead3bf2890a2e7bc73fdf19429d001ba838c51c22c98e85979ea20ed38b9bcf8` |
+| java-3 | 81 | 336.438 | 0 | [正式收据](../gui/mobile/433c406c429760e20717a29a24cb67fcce05d350/java/verified.json) · [清单](../gui/mobile/433c406c429760e20717a29a24cb67fcce05d350/java/captures/manifest.json) | `197c9974bcf1171819e016c92d7cd2c0bf8f1df35f5b393234561d537a25f61d` |
+
+- go-1 和 java-1 的最后一项路径分别为 `$D/mobile-go-1` 和 `$D/mobile-java-1`。java-1 创建用户分区时 C 盘可用 5824.06 MB，模拟器需要 7372.80 MB。java-2 改用新建 `H:/Android/Chat37Fix-01a29629-java2/mobile-java-2`，其余条件不变。四次启动成功的设备在安装前均检查系统进程稳定。系统镜像冷启动时记录过 surfaceflinger、System UI 或 Nexus Launcher 退出，详见 preInstallCrashProcesses。安装后无新增记录，无客户端和 WebView 崩溃。
+- 事件 26 在查看研究运行时错用未传入子进程的路径变量，退出 1。随后从正确会话目录读取。事件 58 在预检首轮收据时发现旧设备脚本使用 profile 表示硬件描述，合并时覆盖后端名称。go-1、java-2 的后端由命令及运行记录核实，原收据保持不变。go-1 与 java-3 的 WebView 启动初探测为空，安装前已等到实际服务稳定。正式驱动保留 deviceProfile 和 bootWebView，校验合并后 profile 与请求后端相同，重新执行了完整场景。
+
+### 逐帧核对
+
+1. 01–06 从 Chat 打开在线群，顶部依次出现修订 0 空白、修订 1 的 Field notes、修订 2 的 Trail journal、显式默认。跟随群后撤回 PUBLIC 资格，恢复后发送 `Morning walk.`。空白、声明式、默认和失权状态均无来宾。采用独立运行器两次活跃扫描、调度候选与 Plugin Host TCP 对照检查纯 UI，安装业务样包前收发段数保持 10/10，正式 Go、Java 的业务正对照分别为 32/36 和 53/55。
+2. 07–08 群修订 3 的 Echo 置于消息区上方。输入 `/echo Hello` 后只收到一条 `Echo: Hello`，再发 `/poll 午餐`，第 5 条已提交消息显示原文“午餐 · 米饭 / 面条”。09 由该行 Message details 打开独立弹窗，群来宾已释放。原文、插件预览、宿主操作区和可滚动的原版引用分层展示。检查全部窗口中只有一个活跃 WebView，文档源隔离、仅暴露 ui/ 资源，网络、文件、内容、第三方 Cookie 和 DOM 存储均禁用。
+3. 10–11 在宿主按钮边界内且在 WebView 外，注入两次实际触屏按下和抬起。先点“面条” (240,492)，看到勾选与确认按钮。服务端断言 5 次业务执行成功、投票尝试和票数均为 0 后，再点 Confirm vote (240,567)。仅 1 次 accepted，记录、私有键与 Action 收据对应同一票。本人已计票，米饭 0、面条 1，群主读到同一汇总且未投票。Echo 最终执行 3 次、1 项 Action，Poll 最终执行 3 次、2 项 Action 和 1 份私有记录。
+4. 12 撤回 TEST 同意，13 恢复后关闭再开详情，仍计一票。01–13 为 Cold AI 16/1、英语。14–16 沿用仪器内真实外观和语言设置接口，关闭并重新从第 5 行打开弹窗，分别验证 Cold AI 14/0.8 中文、Warm Creative 22/1.2 日文、Warm Creative 16/1 英语。最大字号下需滚动查看下方引用。17 升级到 1.0.1，实例修订 2，群修订仍为 3。12、17 均观察到 Poll HTTP 403、旧来宾释放、无投票控件、群 Echo 恢复，原文、1.0.0 与旧 renderer 哈希可读。各补拍一张检查引用后的原图，引用已在屏内时无需滚动。每轮 17 个状态共 19 张原图。
+5. 四轮完整采集的 packages 和 steps 与相应后端的正式 Web 与 Windows 收据逐项相同。四套清单与 76 张未编辑的 PNG 均核对 SHA-256。`python -Xutf8 -B ci/check_architecture.py --scope all --json` 和 `python -Xutf8 -B -m unittest discover -s tests/architecture` 均退出 0。架构无违规，104 项中通过 103，Windows 跳过 1 项 Linux/POSIX 符号链接测试，保留 maxsplit 弃用警告。以上仅为本地验证，独立 Architect 决定、最终候选双审、托管验证、集成及主线同步仍待完成。

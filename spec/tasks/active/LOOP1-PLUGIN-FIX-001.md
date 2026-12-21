@@ -205,6 +205,8 @@ Java 产品提交 `a6d2feccde42564e0fe6a7a846a09423c6741df6` 在两个真实 pro
 
 [Windows Tauri 实测](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md) 由 /root/desktop_driver 负责。干净 `0921af560126631e0d2a2b1c108fa45365c21b64` 构建同一 EXE，`37491d112e48659b942cd435b4dbeeca0dbd418a` 执行 `python -Xutf8 -B spec/progress/evidence/LOOP1-PLUGIN-FIX-001/gui/desktop/driver/poll_desktop.py <go 或 java> <构建目录> <新输出目录>`，两端各 17 帧退出 0。保留草稿读取、首次 TLS 探测和 Java 计数超时三轮失败。Java 在相同条件复跑通过，首轮逐实例结果缺失，原因未确认。架构无违规，Windows 跳过 1 项。提交后写权归 /root。最后同步主线仍为 PR138，Android、独立 Architect 审批及最终双审、托管与集成同步未完成。
 
+[Android 实测](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md#android) 由 /root/android_mapping 负责。干净 `cc1704fe6d77f5e079739259879efafa293d528d` 构建 APK。首批收据中设备描述覆盖后端名，保留全部原件。修正驱动后在 `433c406c429760e20717a29a24cb67fcce05d350` 用同一 APK 执行 `python -Xutf8 -B spec/progress/evidence/LOOP1-PLUGIN-FIX-001/gui/mobile/driver/mobile_capture.py <go 或 java> <构建目录> <新输出目录>`，API 37 两端各 19 张原图、17 个状态，退出 0。首次 Java 模拟器空间不足已换专属临时目录恢复。两次触控之间无票，确认后只计一票，撤权、升级保留原文和旧引用。架构无违规，Windows 跳过 1 项。提交后写权归 /root。最后同步主线仍为 PR138，独立 Architect、最终双审、托管与集成同步待办。
+
 # Next Action
 
-在 Android API 37 模拟器分别经 Go、Java 执行共用的真实安装及投票步骤，归档原图、失败迭代和计数。三端由独立 Architect 审阅。完成原生后在最终代码重跑 `python -Xutf8 -B tests/e2e/parity.py`。产品最终同提交常规独立审查、错误专项、托管 CI、受保护合入与同步均待办，两项审查通过前禁止推送。
+提交三端原始截图、清单和失败记录供独立 Architect 审阅，在最终代码上重跑 `python -Xutf8 -B tests/e2e/parity.py`。产品最终同提交常规独立审查、错误专项、托管 CI、受保护合入与同步均待办，两项审查通过前禁止推送。
