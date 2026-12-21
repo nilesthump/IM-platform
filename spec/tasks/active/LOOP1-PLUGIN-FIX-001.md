@@ -110,8 +110,10 @@ gate: S4
 
 分支 `task/LOOP1-PLUGIN-FIX-001`，已附加工作树 `H:/.codex/worktrees/u/IM-platform`。冻结提交 `62724cba192590756f1b72f896ee5af4947edb93` 同提交常规与错误处理专项均 PASS。PR138 合入后实际主线 `9bf6e7b2302c030b6bb7c77d72ac22abba92525e` 已验收并同步到 H:/IM-platform，保留原分支和 783 个本地路径。 /root 协调本轮产品，主目录既有改动属于原所有者。当前任务 active，S4 OPEN。
 
-Go 产品代码 `1fba3655f375b27762d13a6c11f8bd1f611f194a` 已由 /root/go_reference 本地提交，写权交回 /root。详见 [Go 证据](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/go.md)。在 backend/go 执行 `go test ./...` 与 `go vet ./...` 退出 0。另在 PostgreSQL 16 验证真实事务及丢失回包，架构检查与恢复退出 0，Windows 有 1 个 POSIX 跳过。尚未实跑真实签名样包和三端，常规审查及独立错误专项均待最终 SHA，产品未推送或同步。
+Go 产品代码 `1fba3655f375b27762d13a6c11f8bd1f611f194a` 已由 /root/go_reference 本地提交，写权交回 /root。详见 [Go 证据](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/go.md)。在 backend/go 执行 `go test ./...` 与 `go vet ./...` 退出 0。另在 PostgreSQL 16 验证真实事务及丢失回包，架构检查与恢复退出 0，Windows 有 1 个 POSIX 跳过。Go 代码提交当时尚未实跑真实签名样包和三端，常规审查及独立错误专项均待最终 SHA，产品未推送或同步。
+
+样包提交 `824b8b950502b1097255d5939158ba22faf6172f` 已在 Go 真实 Registry、受限 worker 和 HTTPS/WSS 中验证。[样包证据](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/fixtures.md)记录签名摘要和调用次数。`python -Xutf8 -B tests/e2e/go_tls_messaging.py --profile go` 退出 0。群契约 55 项、数据库 23 项、CI 分类 21 项通过，Windows 架构测试跳过 1 项。/root/fixture_plan 已本地提交并交回写权。最后已验收同步主线仍为 `9bf6e7b2302c030b6bb7c77d72ac22abba92525e`。三端、Java 和最终候选双审、托管 CI、受保护集成与同步均未完成。
 
 # Next Action
 
-接入真实 Echo、Poll 签名样包并扩展 TLS 回归，在 Go profile 运行 `python -Xutf8 -B tests/e2e/go_tls_messaging.py --profile go`。测试服务启用 `IM_REGISTRY_22_WRITES=true`，旧开关独立。随后做三端实测、Java 等价验证和双后端回归。产品未经两项全新独立审查与托管验收，禁止推送。
+先在任务卡登记三端 Chat 切片的路径、真实运行矩阵与 GUI 证据。复用 tests/e2e/fixture_tls.py 的 packages、install、select 和 counts。客户端对同版业务包验签，单独授权消息呈现，在可信宿主确认投票与原身份重试，失权恢复原文。随后接入 Java 并执行双后端与三端验证。最终提交未经两项全新独立审查禁止推送。

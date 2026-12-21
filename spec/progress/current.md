@@ -5,7 +5,7 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-FIX-001`
-Batch Status: Go 已本地提交，待真实样包验证
+Batch Status: Go 与真实样包已本地验证，待三端接入
 Current Task: `LOOP1-PLUGIN-FIX-001`
 Current Task State: `active`
 Execution Status: `IN_PROGRESS`
@@ -21,7 +21,7 @@ Coordinator: /root
 
 ## Current Blockers
 
-无待定架构问题。样包、三端与双后端的产品验收未完成。
+无待定架构问题。三端与双后端的产品验收未完成。
 
 ## Verification
 
@@ -37,9 +37,13 @@ Coordinator: /root
   - Result: 退出 0。另在 PostgreSQL 16 实测投票与计票事务，验证回包丢失与原身份核对。架构检查、干净恢复、55 项群测试和 23 项数据库测试退出 0。Windows 跳过 1 项 POSIX 架构测试。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/go.md`
 
+- Command: `python -Xutf8 -B tests/e2e/go_tls_messaging.py --profile go`
+  - Result: 最终样包退出 0，受控群两票各计一次，撤权、审计回滚、原身份重试和换版后回退通过。Windows 架构检查有 1 项跳过。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/fixtures.md`
+
 ## Changed Files or Migrations
 
-已接受 ADR-0022、Registry 2.2、授权格式 3、受限邮箱、Poll 契约和迁移 0008。Go 产品提交 `1fba3655f375b27762d13a6c11f8bd1f611f194a` 已接入 Registry、生命周期、群呈现、受限邮箱及 Poll。尚未执行真实样包和三端验收，产品双审、托管验证和同步待办。
+已接受 ADR-0022、Registry 2.2、授权格式 3、受限邮箱、Poll 契约和迁移 0008。Go 产品提交 `1fba3655f375b27762d13a6c11f8bd1f611f194a` 已接入 Registry、生命周期、群呈现、受限邮箱及 Poll。样包及测试提交 `824b8b950502b1097255d5939158ba22faf6172f` 已本地验证。三端实测、Java 等价实现、产品最终同提交常规与错误专项双审、托管验证和同步待办。
 
 ## Known Failures, Risks, and Assumptions
 
@@ -47,7 +51,7 @@ Coordinator: /root
 
 ## Next Exact Action
 
-接入真实 Echo、Poll 签名样包并扩展 TLS 回归，在 Go profile 运行 `python -Xutf8 -B tests/e2e/go_tls_messaging.py --profile go`。测试服务启用 `IM_REGISTRY_22_WRITES=true`，旧开关独立。随后做三端实测、Java 等价验证和双后端回归。产品未经两项全新独立审查与托管验收，禁止推送。
+先在任务卡登记三端 Chat 切片的路径、真实运行矩阵与 GUI 证据。复用 tests/e2e/fixture_tls.py 的 packages、install、select 和 counts。客户端对同版业务包验签，单独授权消息呈现，在可信宿主确认投票与原身份重试，失权恢复原文。随后接入 Java 并执行双后端与三端验证。最终提交未经两项全新独立审查禁止推送。
 
 ## Last Known Good Commit
 
@@ -59,7 +63,7 @@ Coordinator: /root
 
 ## Uncommitted Changes / Ownership
 
-/root/go_reference 负责 Go 本地提交及本次恢复记录，交接后写权归 /root。主目录已有工作归原所有者。
+/root/fixture_plan 负责样包及交接记录，本地提交后写权归 /root。主目录已有工作归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
