@@ -1,4 +1,5 @@
 """Isolated release Tauri Chat, owned window only. Run once per profile from repository root."""
+import argparse
 import base64
 from contextlib import contextmanager
 import json
@@ -203,8 +204,17 @@ def sample(chat, exe, prefs, out, frames):
             chat.action('selected')
             capture('10-selected', 'Message poll', 'Poll', details=True)
             press('Confirm vote')
-            wait(counted)
-            chat.action('counted')
+            if chat.damage_receipt:
+                capture('10b-unconfirmed', 'Vote unconfirmed', 'Echo', details=True)
+                assert 'Vote unconfirmed' in frames[-1]['observation']['labels']
+                assert frames[-1]['observation']['retry'] == 0
+                assert frames[-1]['guestDirectories'] != frames[-2]['guestDirectories']
+                chat.action('counted')
+                press('Message details', 4)
+                inspect()
+            else:
+                wait(counted)
+                chat.action('counted')
             capture('11-counted', counted, 'Poll', details=True)
             chat.action('withdraw')
             capture('12-withdrawn', denied, 'Echo', details=True)
@@ -229,9 +239,14 @@ def sample(chat, exe, prefs, out, frames):
 
 
 def main():
-    profile, build_path, out_path = sys.argv[1:]
-    build, out = Path(build_path).resolve(), Path(out_path).resolve()
-    assert profile in ('go', 'java') and ROOT != out and ROOT not in out.parents
+    parser = argparse.ArgumentParser()
+    parser.add_argument('profile', choices=('go', 'java'))
+    parser.add_argument('build', type=Path)
+    parser.add_argument('out', type=Path)
+    parser.add_argument('--damage-receipt', action='store_true')
+    args = parser.parse_args()
+    profile, build, out = args.profile, args.build.resolve(), args.out.resolve()
+    assert ROOT != out and ROOT not in out.parents
     assert not {'WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS', 'WEBVIEW2_USER_DATA_FOLDER'} & os.environ.keys()
     spec = json.loads((build/'build.json').read_bytes())
     exe = build/'im-client-storage.exe'
@@ -263,10 +278,10 @@ def main():
     clean()
     out.mkdir(exist_ok=False)
     try:
-        summary = run(profile, observe)
+        summary = run(profile, observe, damage_receipt=args.damage_receipt)
     finally:
         clean()
-    assert summary['source'] == source and len(frames) == 17
+    assert summary['source'] == source and len(frames) == (18 if args.damage_receipt else 17)
     for f in frames:
         assert digest((out/f['file']).read_bytes()) == f['sha256']
     summary.update(build=spec, platform=platform.platform(), python=platform.python_version(),

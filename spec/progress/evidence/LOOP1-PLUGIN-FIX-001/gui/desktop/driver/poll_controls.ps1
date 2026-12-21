@@ -67,8 +67,9 @@ if($runtime.Count -ne 1){throw 'Unexpected WebView2 runtime'}
     runtime=$runtime[0]
     rows=$rows.Count
     options=@($options | ForEach-Object {@{name=$_.Current.Name;enabled=$_.Current.IsEnabled}})
+    retry=@($buttons | Where-Object {$_.Current.Name -eq 'Retry original vote'}).Count
     confirm=@($buttons | Where-Object {$_.Current.Name -eq 'Confirm vote'}).Count
     labels=@(Get-Controls Text | ForEach-Object {$_.Current.Name} | Where-Object {
-        $_ -match '^(Message poll|Group view|Revision|[0-9]+$|v?1\.0\.0|[0-9a-f]{64}$|Original version|Renderer reference|Trail journal|Morning walk|Echo|/echo|/poll|Poll|Choose|Selected|Your vote|Interactive view|[01] vote)' -or $_.Contains([char]0x5348)
+        $_ -match '^(Message poll|Group view|Revision|[0-9]+$|v?1\.0\.0|[0-9a-f]{64}$|Original version|Renderer reference|Trail journal|Morning walk|Echo|/echo|/poll|Poll|Choose|Selected|Your vote|Vote unconfirmed|Interactive view|[01] vote)' -or $_.Contains([char]0x5348)
     })
 } | ConvertTo-Json -Depth 3 -Compress
