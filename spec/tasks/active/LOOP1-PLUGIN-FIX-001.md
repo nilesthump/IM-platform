@@ -33,6 +33,7 @@ gate: S4
 - spec/progress/checkpoints/2026-12-21-fix-freeze.md
 - spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/freeze-integration.md
 - spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/go.md
+- spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/fixtures.md
 - backend/go/gateway/http.go
 - backend/go/core/http.go
 - backend/go/core/registry.go
@@ -61,8 +62,9 @@ gate: S4
 - deploy/verify_registry_volume.py
 - plugins/fixtures/echo/echo.wat
 - plugins/fixtures/poll/poll.wat
-- plugins/fixtures/echo/index.html
-- plugins/fixtures/poll/index.html
+- plugins/fixtures/mailbox.wat
+- plugins/fixtures/custom/main.js
+- plugins/fixtures/declarative/view.json
 - plugins/fixtures/echo/main.js
 - plugins/fixtures/poll/main.js
 - plugins/fixtures/README.md
@@ -73,7 +75,7 @@ gate: S4
 - ci/classify.py
 - tests/ci/test_classify.py
 
-本轮从 PR138 已接受的实际主线开始。以上 allowed_paths 限 Go 参考链路和 Echo、Poll 共用实测输入。Gateway 只路由，Core 负责同版授权、投递、汇总、状态、审计和恢复。Plugin Host 仅检查和传送受限邮箱。部署限现有认证路由、Registry 新版写入开关和制品卷验证。夹具使用现有签名工具与 WABT。CI 分类仅允许为新测试补足触发，禁止改变判定、放宽 TLS 或跳过旧断言。客户端、Java 和截图路径在对应步骤开始前按已有职责登记。禁止改冻结正文与公共契约。
+本轮从 PR138 已接受的实际主线开始。以上 allowed_paths 限 Go 参考链路和 Echo、Poll、两种纯 UI 共用实测输入。mailbox.wat 只供两个样包处理受限邮箱。声明式与自定义样包各保留一个三端共用入口。启动页面由隔离宿主提供。Gateway 只路由，Core 负责同版授权、投递、汇总、状态、审计和恢复。Plugin Host 仅检查和传送受限邮箱。部署限现有认证路由、Registry 新版写入开关和制品卷验证。夹具使用现有签名工具与 WABT。CI 分类仅允许为新测试补足触发，禁止改变判定、放宽 TLS 或跳过旧断言。客户端、Java 和截图路径在对应步骤开始前按已有职责登记。禁止改冻结正文与公共契约。
 
 # Error Handling Review
 

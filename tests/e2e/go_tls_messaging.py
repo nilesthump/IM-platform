@@ -172,7 +172,7 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
         port = reservation.getsockname()[1]
     env = os.environ.copy()
     env.update(IM_HTTPS_PORT=str(port), COMPOSE_PROGRESS='quiet', IM_REGISTRY_WRITES='false',
-               IM_REGISTRY_21_WRITES='false')
+               IM_REGISTRY_21_WRITES='false', IM_REGISTRY_22_WRITES='false')
     command = ['docker', 'compose', '-f', str(ROOT / 'deploy/compose.yaml'), '-p', project, '--profile', profile]
 
     def docker(args, *, data=None, expected=0, timeout=300):
@@ -338,9 +338,10 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
                 wait_for_startup(probe,lambda e: 'Connection refused' in str(e) or 'Connection reset' in str(e),
                                  'Registry Core')
 
-            def change_core(writes, readonly=False, volume='/var/lib/im/registry', *, writes21=False, recovery=None):
+            def change_core(writes, readonly=False, volume='/var/lib/im/registry', *, writes21=False, writes22=False, recovery=None):
                 env['IM_REGISTRY_WRITES'] = str(writes).lower()
                 env['IM_REGISTRY_21_WRITES'] = str(writes21).lower()
+                env['IM_REGISTRY_22_WRITES'] = str(writes22).lower()
                 override = Path(temp) / 'registry-override.json'
                 settings = {'IM_REGISTRY_VOLUME': volume}
                 if recovery is not None:
@@ -496,6 +497,8 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
             exercise_lifecycle(profile, surface_call, sql, users, wasm_tokens, bind,
                                pair['directConversationId'], change_core, owner_desktop['tokens']['accessToken'],
                                partial(call, 'POST', '/v1/auth/logout'))
+            from fixture_tls import exercise as exercise_samples
+            exercise_samples(profile, port, context, surface_call, sql, users, wasm_tokens, bind, change_core)
             if registry_handoff is not None and profile == 'java':
                 recover(registry_handoff,Path(temp),command,docker,compose,config,call,port,context,
                         login_input,registration['request']['body']['password'],

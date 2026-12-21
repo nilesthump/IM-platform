@@ -26,8 +26,8 @@ def classify(paths):
         if not path or path.startswith("/") or ".." in path.split("/"):
             raise ValueError(f"not a repository-relative path: {raw!r}")
         parts = path.split("/")
-        if parts[:3] == ["backend", "plugin-host", "worker"] or path in (
-                "tests/e2e/wasm_tls.py", "tests/e2e/lifecycle_tls.py"):
+        if (parts[:3] == ["backend", "plugin-host", "worker"] or parts[:2] == ["plugins", "fixtures"]
+                or path in ("tests/e2e/wasm_tls.py", "tests/e2e/lifecycle_tls.py", "tests/e2e/fixture_tls.py")):
             selected.update({"go", "java", "deploy", "architecture", "source_go", "source_java"})
         governance = (
             path in {"AGENTS.md", "CLAUDE.md", "README.md"}

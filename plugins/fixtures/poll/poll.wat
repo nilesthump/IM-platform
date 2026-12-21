@@ -1,0 +1,25 @@
+(data (i32.const 132000) "\"/poll 午餐\"")
+(data (i32.const 132032) "{\"call\":{\"apiVersion\":\"1.1\",\"type\":\"action\",\"action\":\"send_plugin_message\"")
+(data (i32.const 132128) "{\"question\":\"午餐\",\"options\":[\"米饭\",\"面条\"],\"fallbackText\":\"午餐 · 米饭 / 面条\"")
+(data (i32.const 132256) "\"poll.vote\"")
+(data (i32.const 132288) "{\"call\":{\"apiVersion\":\"1.1\",\"type\":\"action\",\"action\":\"record_vote\"")
+(data (i32.const 132384) "{\"messageId\":")
+(data (i32.const 132416) ",\"choice\":")
+
+(func (export "im_v1_event") (param $length i32)
+  (call $read (local.get $length))
+  (if (call $starts (global.get $event) (i32.const 131424))
+    (then
+      (if (i32.eqz (call $starts (global.get $text) (i32.const 132000))) (then return))
+      (call $literal (i32.const 132032))
+      (call $identity)
+      (call $literal (i32.const 132128)))
+    (else
+      (if (i32.eqz (call $starts (global.get $event) (i32.const 132256))) (then unreachable))
+      (call $literal (i32.const 132288))
+      (call $identity)
+      (call $literal (i32.const 132384)) (call $string (global.get $message))
+      (call $literal (i32.const 132416))
+      ;; Core sends the accepted choice as a single digit, 0 or 1.
+      (call $append (global.get $choice) (i32.const 1))))
+  (call $submit))
