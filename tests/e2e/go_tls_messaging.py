@@ -206,7 +206,14 @@ def run_profile(profile, client_artifact=None, registry_handoff=None):
         config = Path(temp) / 'config'
         config.mkdir()
         env[f'IM_{profile.upper()}_CONFIG_DIR'] = str(config)
-        (config / 'config.json').write_bytes((ROOT / f'backend/{profile}/config.example.json').read_bytes())
+        settings = (ROOT / f'backend/{profile}/config.example.json').read_bytes()
+        if profile == 'java':
+            # Match the isolated browser's actual HTTPS origin in the temporary
+            # WSS allowlist. Never accept a wildcard or rewrite the Origin header.
+            configured = json.loads(settings)
+            configured['publicOrigin'] = f'https://localhost:{port}'
+            settings = json.dumps(configured).encode()
+        (config / 'config.json').write_bytes(settings)
         (config / 'pg_password').write_text('local-development-only', encoding='utf-8')
         (config / 'jwt_key').write_text(secrets.token_urlsafe(48), encoding='utf-8')
         with ExitStack() as resources:
