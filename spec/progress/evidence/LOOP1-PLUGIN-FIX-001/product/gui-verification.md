@@ -145,3 +145,23 @@ python -Xutf8 -B $driver java "$D/mobile-build-1" "H:/Android/Chat37Fix-01a29629
 3. 10–11 在宿主按钮边界内且在 WebView 外，注入两次实际触屏按下和抬起。先点“面条” (240,492)，看到勾选与确认按钮。服务端断言 5 次业务执行成功、投票尝试和票数均为 0 后，再点 Confirm vote (240,567)。仅 1 次 accepted，记录、私有键与 Action 收据对应同一票。本人已计票，米饭 0、面条 1，群主读到同一汇总且未投票。Echo 最终执行 3 次、1 项 Action，Poll 最终执行 3 次、2 项 Action 和 1 份私有记录。
 4. 12 撤回 TEST 同意，13 恢复后关闭再开详情，仍计一票。01–13 为 Cold AI 16/1、英语。14–16 沿用仪器内真实外观和语言设置接口，关闭并重新从第 5 行打开弹窗，分别验证 Cold AI 14/0.8 中文、Warm Creative 22/1.2 日文、Warm Creative 16/1 英语。最大字号下需滚动查看下方引用。17 升级到 1.0.1，实例修订 2，群修订仍为 3。12、17 均观察到 Poll HTTP 403、旧来宾释放、无投票控件、群 Echo 恢复，原文、1.0.0 与旧 renderer 哈希可读。各补拍一张检查引用后的原图，引用已在屏内时无需滚动。每轮 17 个状态共 19 张原图。
 5. 四轮完整采集的 packages 和 steps 与相应后端的正式 Web 与 Windows 收据逐项相同。四套清单与 76 张未编辑的 PNG 均核对 SHA-256。`python -Xutf8 -B ci/check_architecture.py --scope all --json` 和 `python -Xutf8 -B -m unittest discover -s tests/architecture` 均退出 0。架构无违规，104 项中通过 103，Windows 跳过 1 项 Linux/POSIX 符号链接测试，保留 maxsplit 弃用警告。以上仅为本地验证，独立 Architect 决定、最终候选双审、托管验证、集成及主线同步仍待完成。
+
+## Web 补测 E1 投票回执损坏
+
+2026-12-21 UTC，/root/host_readiness 在已分配工作树的 `task/LOOP1-PLUGIN-FIX-001` 上，从干净的测试提交 `78b648d5d4360a316613c8f9f1580f1f7ca1cd25` 构建。该提交包含 E1 产品修复 `a11717377e131d82e8052943eb7d92eb22b4233f`。沿用 Web 一节的 $D、PATH、PowerShell、隔离 TLS 项目及签名输入。Windows 11 26200、Edge 159.0.4402.55 无头模式、1440 × 940、设备缩放 1、Python 3.13.14 和 Node 24.16.0。
+
+```powershell
+python -Xutf8 -B tests/clients/web/poll_tls.py "$D/web-e1-01" --damage-receipt
+```
+
+首轮双后端退出 0，共 258.140 秒。两轮核对的同一 Web 构建哈希为 `833c2b8290cdb0df84d92085d489d012b697df0287cd9c0750af6c7becce3641`。两个项目分别验证 TLS 正反例，运行结束均确认容器和卷已移除。每组 18 张原图，保留原有 17 个状态，在 10 和 11 之间新增一张。所用昵称和账号来自一次性夹具。仅保存应用视口、浏览器清单及后端观察值，检查 JSON 无口令、令牌和请求凭据。全部 PNG 按清单复核尺寸与 SHA-256，清单本身按后端记录的 browserReceipt 复核。旧证据未覆盖。
+
+| 后端 | 清单与原图 | 后端记录 SHA-256 |
+| --- | --- | --- |
+| Go | [清单](../gui/web/78b648d5d4360a316613c8f9f1580f1f7ca1cd25/go/browser.json) · [未确认](../gui/web/78b648d5d4360a316613c8f9f1580f1f7ca1cd25/go/10b-unconfirmed.png) · [重开](../gui/web/78b648d5d4360a316613c8f9f1580f1f7ca1cd25/go/11-counted.png) | [`f5d1581d37821e981edd1c77e500866319bfea854e81bd74950ecc84219a1761`](../gui/web/78b648d5d4360a316613c8f9f1580f1f7ca1cd25/go/verified.json) |
+| Java | [清单](../gui/web/78b648d5d4360a316613c8f9f1580f1f7ca1cd25/java/browser.json) · [未确认](../gui/web/78b648d5d4360a316613c8f9f1580f1f7ca1cd25/java/10b-unconfirmed.png) · [重开](../gui/web/78b648d5d4360a316613c8f9f1580f1f7ca1cd25/java/11-counted.png) | [`59acca98e6979fd72dcb797d56ce50d0ebdf9b1c7991a182850b09716b99e8c9`](../gui/web/78b648d5d4360a316613c8f9f1580f1f7ca1cd25/java/verified.json) |
+
+1. 共用运行器默认关闭故障。显式调用 `run(profile, target, damage_receipt=True)` 时，创建本轮专用群后、打开客户端前，向该项目 Caddy 的 localhost 站点加入一条规则，复用原 Gateway 上游与请求过滤。仅匹配本群完整的 `POST /v1/groups/{group}/messages/{uuid}/poll`，只在真实上游返回 200 后把响应改为无回执字段的 `{}`，保留 200、JSON 和 no-store。回读配置并记录规则哈希。GET、WSS、/loads、其他群及非 200 应答保持原路径。投票过程中不重载配置。
+2. 10 先由宿主按钮选择面条，确认前后台均为零尝试、零票。实际点击确认后，Edge 校验唯一投票响应的完整路径、状态、类型、缓存头和响应体，消息号与第 5 条 PLUGIN 一致。10b 显示 `Vote unconfirmed` 且故障码为 `wire`，投票控件已移除，群 Echo 恢复，原文“午餐 · 米饭 / 面条”、1.0.0 和原渲染引用仍可见。11 由同一消息关闭再打开详情，显示 `Your vote was counted`，米饭 0、面条 1，不能再投。两轮均验证同一用户、群、消息和请求的唯一 accepted 尝试与选票、record_vote 动作及私有记录一致，独立群主 GET 得到 [0, 1]、本人未投。完成全部场景后仍只有一次尝试。
+3. 两组签名输入和 11 步的群修订、实例及执行计数分别与 `e96265406030888003de08a3f263d436c2278ed2` 的正式 Web 记录一致。纯 UI 阶段 Plugin Host 收发段均保持 10/10，业务正对照 Go 为 34/38，Java 为 53/55。群修订最终为 3，Echo 执行 3 次、1 项动作，Poll 执行 3 次、2 项动作和 1 项私有记录。12–17 继续覆盖撤权、恢复、冷色中文 14px 紧凑、暖色日文 20px 宽松、暖色英文 16px 及升级至 1.0.1 修订 2。撤权和升级后仍单独校验 HTTP 403。最大字号下查看较早消息需要滚动。
+4. `python -Xutf8 -B ci/check_architecture.py --scope all --json` 由 Python 子进程执行并解析，退出 0、零违规，含解析 2.231 秒。`python -Xutf8 -B -m unittest discover -s tests/architecture` 退出 0、23.512 秒，104 项通过 103、Windows 跳过 1 项，保留 maxsplit 弃用警告。此次实拍仅覆盖已提交后的回执字段损坏，未模拟网络超时。原生两端复测、最终双后端 parity、独立视觉审批、两项独立审查与托管验收待办。

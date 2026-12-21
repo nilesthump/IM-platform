@@ -5,7 +5,7 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-FIX-001`
-Batch Status: E1 三端修复已提交，待复测、独立视觉审批、双审和托管验收
+Batch Status: E1 Web 双后端已复测，待原生复测、独立视觉审批、双审和托管验收
 Current Task: `LOOP1-PLUGIN-FIX-001`
 Current Task State: `review`
 Execution Status: `IN_REVIEW`
@@ -17,7 +17,7 @@ Coordinator: /root
 
 [任务卡](../tasks/review/LOOP1-PLUGIN-FIX-001.md) · [产品验证及三端独立审批](evidence/LOOP1-PLUGIN-FIX-001/product/verification.md) · [冻结验收](evidence/LOOP1-PLUGIN-FIX-001/product/freeze-integration.md)
 
-PR138 已验收并同步。分支 `task/LOOP1-PLUGIN-FIX-001` 已交付 Echo、Poll 和两类纯 UI 样包。真实 Web、Tauri 和 Android 各对 Go 与 Java 完成相同 11 步，三端 106 张正式原图获分别批准。原图未覆盖 E1。产品未推送、未同步。
+PR138 已验收并同步。分支 `task/LOOP1-PLUGIN-FIX-001` 已交付 Echo、Poll 和两类纯 UI 样包。真实 Web、Tauri 和 Android 各对 Go 与 Java 完成相同 11 步，三端 106 张正式原图获分别批准。原审批未覆盖 E1。Web 已补拍 36 张原图，待独立审批。产品未推送、未同步。
 
 ## Current Blockers
 
@@ -32,17 +32,21 @@ PR138 已验收并同步。分支 `task/LOOP1-PLUGIN-FIX-001` 已交付 Echo、P
   - Result: 退出 0，架构零违规，干净产品提交仍在 review。上次双后端 parity 通过的是 E1 修复前版本。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md`
 
+- Command: `python -Xutf8 -B tests/clients/web/poll_tls.py "$D/web-e1-01" --damage-receipt`
+  - Result: 干净提交 `78b648d5d4360a316613c8f9f1580f1f7ca1cd25`，258.140 秒退出 0。Edge 对 Go、Java 各完成 11 步和 18 帧。已计票后损坏回执，提示未确认，重开仍为唯一一票。架构零违规，104 项测试通过 103、Windows 跳过 1 项。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md`
+
 ## Changed Files or Migrations
 
 冻结阶段已接受 ADR-0022、Registry 2.2、授权格式 3、受限操作、Poll 和增量迁移 0008。产品阶段涉及 Go、Java、三端宿主、签名样包、测试和证据。
 
 ## Known Failures, Risks, and Assumptions
 
-早前 TLS EOF 和 Windows 的 Java 首轮执行计数超时原因未确认，同版复跑通过。大字号需滚动查看历史或引用，短暂状态及异常重试未单独拍摄。Windows 跳过 1 项架构和 4 项符号链接检查，ADR-0004 延后项未计通过。研究记录的限制见冻结及产品核验。
+早前 TLS EOF 和 Windows 的 Java 首轮执行计数超时原因未确认，同版复跑通过。大字号需滚动查看历史或引用，Web 已单独拍摄损坏回执，网络超时未实拍。Windows 跳过 1 项架构和 4 项符号链接检查，ADR-0004 延后项未计通过。研究记录的限制见冻结及产品核验。
 
 ## Next Exact Action
 
-由 /root 复跑修复后的双后端 parity，补齐三端真实投票响应损坏的截图和独立 Architect 决定。对 review 的最终提交先执行全新独立常规审查，再由不同的全新审查人执行错误处理专项。两项均待核验，见产品核验记录中的带完整 SHA 收据。任一失败交全新修复人，修复后重新双审。两项通过前禁止推送。随后核实精确候选的推送与 PR 作业、受保护合入、实际主线、主目录与任务分支安全同步及独立集成核对，再收尾。
+由 /root 依次安排 Windows Tauri 和 Android 用共用运行器重拍双后端 E1，随后复跑最终双后端 parity，取得三端独立 Architect 决定。对 review 的最终提交先执行全新独立常规审查，再由不同的全新审查人执行错误处理专项。两项均待核验，见产品核验记录中的带完整 SHA 收据。任一失败交全新修复人，修复后重新双审。两项通过前禁止推送。随后核实精确候选的推送与 PR 作业、受保护合入、实际主线、主目录与任务分支安全同步及独立集成核对，再收尾。
 
 ## Last Known Good Commit
 
@@ -54,7 +58,7 @@ PR138 已验收并同步。分支 `task/LOOP1-PLUGIN-FIX-001` 已交付 Echo、P
 
 ## Uncommitted Changes / Ownership
 
-/root/fix_receipt 提交修复与证据后交回 /root，已分配工作树应干净。H:/IM-platform 中原分支、索引和 783 条已有路径归原所有者。
+/root/host_readiness 提交 Web E1 驱动及证据后交回 /root，已分配工作树应干净。H:/IM-platform 中原分支、索引和 783 条已有路径归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
