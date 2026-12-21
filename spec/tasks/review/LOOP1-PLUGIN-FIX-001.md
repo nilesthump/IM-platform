@@ -199,8 +199,10 @@ Java 接入限既有受信入口和角色。Gateway 只核对并代理已定义�
 
 [实现与复测](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md) 和 [GUI 运行](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md) 记录 R1、R2 的锁顺序修正和 E1 的投票提示修正。旧候选均未推送。`855a6ad674aa5c818b1ae085d7dd37e59d5dc972` 的六份 E1 正式收据各 11 步一致，新 112 张原图分端获独立 Architect PASS。此前 106 张正常模式原图按旧决定单独保留，未实拍超时。`python -Xutf8 -B tests/e2e/parity.py` 最终退出 0。架构零违规，群契约 55 项、数据库 23 项、Go、Java、Registry、HTTP、客户端验证及恢复通过。Windows 未运行 1 项架构和 4 项符号链接测试，ADR-0004 延期未计入。曾出现 TLS 握手失败及 Java 原生实测中 Echo 动作已提交但结果未确认，后者定位到 Core 回包形状检查，具体原因未知。原始失败和同版复测均保留。S4 OPEN，最新提交仍须双审和托管验收。
 
-候选 `a51b04229117beba13dc6ff5cc6b7ed6b667846b` 常规独立审查 PASS，随后错误处理专项 E2 FAIL。/root/fix_gateway_result 在当前分支提交 `d83db345b7c3f17e1dd6716b1b1e60a9cb150354`，投票发出后空 502 或进度响应无法核实时显示“投票结果未确认”。保留原始错误、原身份、重开查询和明确拒绝处理。群宿主、Web、三语、Android 构建及 API 37 模拟器受控回归通过，架构零违规，104 项中 Windows 跳过 1 项，干净恢复通过。E1 的损坏回执仍用相同布局与文案，旧审批与图片哈希见[验证记录](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md)。502 未另实拍。修复后尚待双后端回归和新双审，产品未推送或同步，最近已验收主线仍为 PR138。提交后工作树应干净，写权交回 /root。
+候选 `a51b04229117beba13dc6ff5cc6b7ed6b667846b` 常规独立审查 PASS，随后错误处理专项 E2 FAIL。/root/fix_gateway_result 在当前分支提交 `d83db345b7c3f17e1dd6716b1b1e60a9cb150354`，投票发出后空 502 或进度响应无法核实时显示“投票结果未确认”。保留原始错误、原身份、重开查询和明确拒绝处理。群宿主、Web、三语、Android 构建及 API 37 模拟器受控回归通过，架构零违规，104 项中 Windows 跳过 1 项，干净恢复通过。E1 的损坏回执仍用相同布局与文案，旧审批与图片哈希见[验证记录](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md)。502 未另实拍。
+
+干净提交 `ffc6a2b3bc0e6a9a50780a0544803552ffe29437` 复跑 `python -Xutf8 -B tests/e2e/parity.py` 退出 0。两后端使用同一 Web 产物，签名样包与版本恢复通过。[独立界面复核](../../progress/evidence/LOOP1-PLUGIN-FIX-001/gui/architect-e2-impact.md) 允许按原范围引用 E1 实拍。仅新增验收记录后提交双审。产品待推送与同步，最近已验收主线仍为 PR138。工作树由 /root 持有，提交后应干净。
 
 # Next Action
 
-由 /root 在干净提交复跑双后端 parity，核对 E2 回归和原图引用范围。对 review 的最终提交重新执行全新独立常规审查，再由不同的全新审查人执行错误处理专项。两项均待核验，收据以完整 SHA 命名，定位见产品核验记录。任一失败交新修复人，修复后重做双审。两审通过前禁止推送。随后核对精确候选的推送及 PR、受保护合入、实际主线、两处安全同步及独立集成结果，完成后另行收尾。
+对 review 的最终提交重新执行全新独立常规审查，再由不同的全新审查人执行错误处理专项。两项均待核验，收据以完整 SHA 命名，定位见产品核验记录。任一失败交新修复人，修复后重做双审。两审通过前禁止推送。随后核对精确候选的推送及 PR、受保护合入、实际主线、两处安全同步及独立集成结果，完成后另行收尾。
