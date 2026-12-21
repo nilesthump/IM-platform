@@ -130,31 +130,77 @@ class PollContractTests(unittest.TestCase):
         self.assertEqual(row["seq"], v["source"]["payload"]["seq"] + 1)
         self.rejects(dict(row, content={"kind": "PLUGIN"}), resolve("websocket/sync-v1.schema.json", "Message"))
 
-    def test_original_vote_replay_and_denial_vectors(self):
+    def vote_allowed(self, context):
+        poll = self.v["before"]
+        manifest = self.package["request"]["package"]["manifest"]
+        grant = context["grant"]
+        required = {self.policy["permissionForSlot"]["message_renderer"],
+                    self.policy["permissionForEvent"]["poll.vote"],
+                    self.policy["permissionForAction"]["record_vote"]}
+        return (context["actorId"] in self.v["membersByGroup"][context["conversationId"]]
+                and context["conversationId"] == poll["conversationId"] == self.v["sync"]["conversationId"]
+                and context["messageId"] == poll["messageId"] == self.v["created"]["messageId"]
+                and context["activeVersion"] == poll["version"] == manifest["version"]
+                and context["packageHash"] == poll["packageHash"] == self.package["receipt"]["packageHash"]
+                and context["status"] == "ENABLED" and not context["paused"]
+                and context["consent"] and context["keyActive"]
+                and grant["grantFormat"] == "3" and grant["pluginVersion"] == poll["version"]
+                and grant["purpose"] == poll["purpose"]
+                and required <= set(grant["permissions"]) <= set(manifest["permissions"]))
+
+    def vote_attempt(self, request, context, accepted):
+        HTTP["validate"](request, self.schemas["Vote"])
+        if not self.vote_allowed(context):
+            return 403, "denied"
+        # The sequence exercises one voter's original message, with one durable intake.
+        if accepted:
+            return (200, "replayed") if accepted[0] == request else (409, "conflict")
+        accepted.append(request)
+        return 200, "accepted"
+
+    def test_denials_before_intake_and_on_replay(self):
         v = self.v
-        original = v["vote"]
-        changed = dict(original, choice=1 - original["choice"])
-        second = dict(original, requestId=v["before"]["requestId"])
-        submitted = {"original": original, "retry": original, "changed-choice": changed,
-                     "new-id": second, "revoked": original}
-        self.assertEqual([a[0] for a in v["attempts"]], list(submitted))
-        stored = None
-        for case, status, audit in v["attempts"]:
-            request = submitted[case]
-            HTTP["validate"](request, self.schemas["Vote"])
-            if case == "revoked":
-                expected = (403, "denied")
-            elif stored is None:
-                stored = request
-                expected = (200, "accepted")
-            elif stored == request:
-                expected = (200, "replayed")
-            else:
-                expected = (409, "conflict")
-            self.assertEqual((status, audit), expected)
-        self.assertEqual(stored, original)
+        self.assertTrue(self.vote_allowed(v["authorization"]))
+        self.assertEqual(v["authorization"]["actorId"], v["voteEvent"]["actorId"])
+        HTTP["validate"](v["authorization"]["grant"], resolve("plugin-api/instance-grants-v3.schema.json"))
         self.assertEqual(set(v["denied"]), {"wrong-member", "other-group", "other-version", "old-grant",
-                                           "surface-only", "wrong-message", "disabled", "consent-ended", "key-revoked"})
+                                             "surface-only", "wrong-message", "disabled", "consent-ended",
+                                             "key-revoked", "paused", "other-package", "mixed-format", "no-renderer",
+                                             "no-event", "no-action"})
+        for name, case in v["denied"].items():
+            context = dict(v["authorization"], **case["change"])
+            for prior in ([], [v["vote"]]):
+                with self.subTest(case=name, replay=bool(prior)):
+                    accepted = prior.copy()
+                    result = self.vote_attempt(v["vote"], context, accepted)
+                    self.assertEqual(result, (case["status"], case["audit"]))
+                    self.assertEqual(result, (403, "denied"))
+                    self.assertEqual(accepted, prior)
+
+    def test_original_vote_replay_and_revocation(self):
+        v = self.v
+        accepted = []
+        counts = v["before"]["counts"].copy()
+        attempts = v["attempts"]
+        self.assertEqual([a["audit"] for a in attempts],
+                         ["accepted", "replayed", "conflict", "conflict", "denied"])
+        self.assertEqual([a["input"] for a in attempts],
+                         [{}, {}, {"choice": 1 - v["vote"]["choice"]}, {"requestId": v["before"]["requestId"]}, {}])
+        self.assertNotEqual(v["before"]["requestId"], v["vote"]["requestId"])
+        self.assertEqual(attempts[-1]["change"], v["denied"]["no-event"]["change"])
+        for case in attempts:
+            request = dict(v["vote"], **case["input"])
+            context = dict(v["authorization"], **case.get("change", {}))
+            result = self.vote_attempt(request, context, accepted)
+            self.assertEqual(result, (case["status"], case["audit"]))
+            if result == (200, "accepted"):
+                # A count needs the separate committed action for this event.
+                self.assertEqual(v["counted"]["requestId"], v["voteEvent"]["eventId"])
+                self.assertEqual(v["counted"]["type"], "action.committed")
+                self.assertEqual(v["count"]["args"], dict(messageId=context["messageId"], choice=request["choice"]))
+                counts[request["choice"]] += 1
+            self.assertEqual(accepted, [v["vote"]])
+            self.assertEqual(counts, v["after"]["counts"])
 
     def test_exposure_and_confirmation(self):
         v = self.v

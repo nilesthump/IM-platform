@@ -97,5 +97,95 @@
     "validatorVersion": "registry-2.2.0",
     "result": "VERIFIED"
   },
-  "signingInput": "{\"files\":[{\"path\":\"backend/plugin.wasm\",\"role\":\"BACKEND\",\"sha256\":\"f73c00c99267e6920d86878817a313466470e2d4572e8f52918ed0d2cf7c5b58\"},{\"path\":\"ui/assets/icon.bmp\",\"role\":\"RESOURCE\",\"sha256\":\"b5ea5817e331338276da8705330dce76db850a18b7c4956e73b7a06bc1d331e7\"},{\"path\":\"ui/assets/title.txt\",\"role\":\"RESOURCE\",\"sha256\":\"4da199fae933d4fa14bb7495676aed4269884851ee727a67297b4035c74d7d43\"},{\"path\":\"ui/render.bundle.js\",\"role\":\"RENDERER\",\"sha256\":\"3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c\"},{\"path\":\"ui/render.css\",\"role\":\"RESOURCE\",\"sha256\":\"7cd4434eec85dbd849e5d6983402101e6a3f6361606134ec5ed5dd7471b6ea23\"}],\"manifest\":{\"apiVersion\":\"2.2\",\"backendEntry\":\"backend/plugin.wasm\",\"capabilities\":[\"ui\",\"events\",\"actions\"],\"csp\":\"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'\",\"executionType\":\"BUSINESS\",\"minimumHostApi\":\"1.2\",\"permissions\":[\"ui.message_renderer\",\"event.message.created\",\"event.poll.vote\",\"action.send_plugin_message\",\"action.record_vote\"],\"platforms\":[\"WEB\",\"DESKTOP\",\"MOBILE\"],\"pluginId\":\"72000000-0000-4000-8000-000000000001\",\"rendererEntry\":\"ui/render.bundle.js\",\"signerKey\":\"11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\",\"slots\":[\"message_renderer\"],\"type\":\"manifest\",\"version\":\"2.0.0\"}}"
+  "signingInput": "{\"files\":[{\"path\":\"backend/plugin.wasm\",\"role\":\"BACKEND\",\"sha256\":\"f73c00c99267e6920d86878817a313466470e2d4572e8f52918ed0d2cf7c5b58\"},{\"path\":\"ui/assets/icon.bmp\",\"role\":\"RESOURCE\",\"sha256\":\"b5ea5817e331338276da8705330dce76db850a18b7c4956e73b7a06bc1d331e7\"},{\"path\":\"ui/assets/title.txt\",\"role\":\"RESOURCE\",\"sha256\":\"4da199fae933d4fa14bb7495676aed4269884851ee727a67297b4035c74d7d43\"},{\"path\":\"ui/render.bundle.js\",\"role\":\"RENDERER\",\"sha256\":\"3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c\"},{\"path\":\"ui/render.css\",\"role\":\"RESOURCE\",\"sha256\":\"7cd4434eec85dbd849e5d6983402101e6a3f6361606134ec5ed5dd7471b6ea23\"}],\"manifest\":{\"apiVersion\":\"2.2\",\"backendEntry\":\"backend/plugin.wasm\",\"capabilities\":[\"ui\",\"events\",\"actions\"],\"csp\":\"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'\",\"executionType\":\"BUSINESS\",\"minimumHostApi\":\"1.2\",\"permissions\":[\"ui.message_renderer\",\"event.message.created\",\"event.poll.vote\",\"action.send_plugin_message\",\"action.record_vote\"],\"platforms\":[\"WEB\",\"DESKTOP\",\"MOBILE\"],\"pluginId\":\"72000000-0000-4000-8000-000000000001\",\"rendererEntry\":\"ui/render.bundle.js\",\"signerKey\":\"11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\",\"slots\":[\"message_renderer\"],\"type\":\"manifest\",\"version\":\"2.0.0\"}}",
+  "withSurface": {
+    "requestId": "42100000-0000-4000-8000-000000000002",
+    "packageHash": "460bf5f5cb73f55817b91bbef79248564d8ae0f1194c275c9f76ec2dcc739951",
+    "package": {
+      "manifest": {
+        "type": "manifest",
+        "apiVersion": "2.2",
+        "pluginId": "72000000-0000-4000-8000-000000000001",
+        "version": "2.0.1",
+        "executionType": "BUSINESS",
+        "signerKey": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+        "platforms": [
+          "WEB",
+          "DESKTOP",
+          "MOBILE"
+        ],
+        "minimumHostApi": "1.2",
+        "slots": [
+          "message_renderer",
+          "conversation_surface"
+        ],
+        "capabilities": [
+          "ui",
+          "events",
+          "actions"
+        ],
+        "permissions": [
+          "ui.message_renderer",
+          "event.message.created",
+          "event.poll.vote",
+          "action.send_plugin_message",
+          "action.record_vote",
+          "ui.conversation_surface"
+        ],
+        "rendererEntry": "ui/render.bundle.js",
+        "csp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'",
+        "backendEntry": "backend/plugin.wasm"
+      },
+      "files": [
+        {
+          "path": "backend/plugin.wasm",
+          "role": "BACKEND",
+          "sha256": "f73c00c99267e6920d86878817a313466470e2d4572e8f52918ed0d2cf7c5b58"
+        },
+        {
+          "path": "ui/assets/icon.bmp",
+          "role": "RESOURCE",
+          "sha256": "b5ea5817e331338276da8705330dce76db850a18b7c4956e73b7a06bc1d331e7"
+        },
+        {
+          "path": "ui/assets/title.txt",
+          "role": "RESOURCE",
+          "sha256": "4da199fae933d4fa14bb7495676aed4269884851ee727a67297b4035c74d7d43"
+        },
+        {
+          "path": "ui/render.bundle.js",
+          "role": "RENDERER",
+          "sha256": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c"
+        },
+        {
+          "path": "ui/render.css",
+          "role": "RESOURCE",
+          "sha256": "7cd4434eec85dbd849e5d6983402101e6a3f6361606134ec5ed5dd7471b6ea23"
+        }
+      ],
+      "payloads": [
+        {
+          "path": "backend/plugin.wasm",
+          "base64": "AGFzbQEAAAABBQFgAAF/AwIBAAcIAQRlY2hvAAAKBgEEAEEqCw=="
+        },
+        {
+          "path": "ui/assets/icon.bmp",
+          "base64": "Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAJZkAA=="
+        },
+        {
+          "path": "ui/assets/title.txt",
+          "base64": "5raI5oGv"
+        },
+        {
+          "path": "ui/render.bundle.js",
+          "base64": "ZXhwb3J0IGNvbnN0IHRpdGxlID0gIkRlbW8iOwo="
+        },
+        {
+          "path": "ui/render.css",
+          "base64": "LnRpdGxlIHsgY29sb3I6ICMyMjU1ODg7IH0K"
+        }
+      ],
+      "signature": "dH+NfzQ67oZUhfEcqBPmNsR+EE45eF2Dtr8aoNZNZlxTdVVIFJ06nqhY0ESLs2Qjl0gJ+nr1Y1JGzfV3TMgcCw=="
+    }
+  }
 }

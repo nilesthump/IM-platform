@@ -28,7 +28,7 @@ Coordinator: /root
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/intake.md`
 
 - Command: `python -Xutf8 -B -m unittest discover -s tests/contract/group -v`
-  - Result: 53 项通过。PostgreSQL 16.14 的 23 项测试通过。架构零违规，架构测试 103 项通过、1 项平台跳过。
+  - Result: 复测 55 项通过。PostgreSQL 16.14 的 23 项测试通过。架构零违规，架构测试 103 项通过、1 项平台跳过。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/freeze/verification.md`
 
 ## Changed Files or Migrations
@@ -37,7 +37,7 @@ Coordinator: /root
 
 ## Known Failures, Risks, and Assumptions
 
-主目录保留原工作，干净检出验收使用已附加工作树。旧端只能显示文本。待核验实际加载、版本和授权，未知提交不得推定失败。冻结候选常规独立审查、错误专项、托管 CI 与同步均待执行。
+主目录保留原工作，干净检出验收使用已附加工作树。旧端只能显示文本。待核验实际加载、版本和授权，未知提交不得推定失败。首轮冻结 `d9f43c64447fd86ee0ba40cb2188cc5fb325d9bc` 常规独立审查 FAIL，未做错误专项，未推送。/root/fix_d9f43c64 已修复群呈现签名与授权格式配对、投票拒绝及撤权后重放反例。修复提交必须重新依次完成两项独立审查。托管 CI 与同步待执行。
 
 ## Next Exact Action
 
@@ -53,7 +53,7 @@ Coordinator: /root
 
 ## Uncommitted Changes / Ownership
 
-/root 协调本轮 FIX 冻结。主目录原有工作归原所有者。
+/root 协调本轮 FIX 冻结。两项首轮修复归 /root/fix_d9f43c64，提交后交回写权。主目录原有工作归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

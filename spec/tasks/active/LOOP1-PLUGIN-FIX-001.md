@@ -48,6 +48,7 @@ gate: S4
 - contracts/http/registry.openapi.json
 - contracts/http/lifecycle.openapi.json
 - contracts/http/render.openapi.json
+- contracts/http/presentation.openapi.json
 - contracts/http/poll.openapi.json
 - contracts/http/verify-auth-user-friend.ps1
 - contracts/errors/http-errors.schema.json
@@ -58,6 +59,7 @@ gate: S4
 - contracts/database/migrations/0008_plugin_polls.up.sql
 - contracts/database/migrations/0008_plugin_polls.down.sql
 - tests/database/test_migrations.py
+- tests/contract/group/test_presentation.py
 - tests/contract/group/test_poll.py
 - tests/contract/group/test_verification_failures.py
 - tests/infrastructure/smoke.ps1
@@ -92,11 +94,11 @@ gate: S4
 
 [领取记录](../../progress/evidence/LOOP1-PLUGIN-FIX-001/intake.md) · [批准原文](../../progress/evidence/LOOP1-PLUGIN-FIX-001/freeze/human-approval.md)
 
-[冻结本地验证](../../progress/evidence/LOOP1-PLUGIN-FIX-001/freeze/verification.md) 记录迁移 0008、53 项群契约、23 项数据库测试、架构检查和一次平台跳过。当前仅提交冻结，产品未接入。
+[冻结本地验证](../../progress/evidence/LOOP1-PLUGIN-FIX-001/freeze/verification.md) 记录迁移 0008、复测 55 项群契约、23 项数据库测试、架构检查和一次平台跳过。当前仅提交冻结，产品未接入。
 
 # Handoff
 
-分支 `task/LOOP1-PLUGIN-FIX-001`，Codex 附加工作树 `H:/.codex/worktrees/u/IM-platform`。最近良好提交为 PR137 实际主线 `1c1ee47f083f7e40ff5dca978a9f15800be193cf`。 /root 负责本次冻结。主目录既有改动属于原所有者。S4 OPEN，当前切片的双审、CI 与同步均待执行。
+分支 `task/LOOP1-PLUGIN-FIX-001`，Codex 附加工作树 `H:/.codex/worktrees/u/IM-platform`。最近良好提交为 PR137 实际主线 `1c1ee47f083f7e40ff5dca978a9f15800be193cf`。 /root 负责本次冻结。首轮冻结 `d9f43c64447fd86ee0ba40cb2188cc5fb325d9bc` 常规独立审查 FAIL，未做错误专项，未推送。/root/fix_d9f43c64 已修复群呈现签名与授权格式配对、投票拒绝及撤权后重放反例。修复提交必须重新依次完成两项独立审查。主目录既有改动属于原所有者。S4 OPEN，当前切片的双审、CI 与同步均待执行。
 
 # Next Action
 

@@ -167,42 +167,242 @@
     "ownVote": "COUNTED",
     "canVote": false
   },
+  "authorization": {
+    "actorId": "00000000-0000-4000-8000-000000000012",
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "messageId": "00000000-0000-4000-8000-000000000015",
+    "activeVersion": "2.0.0",
+    "packageHash": "a6f8ea061b5931c90ea572f8233f5b3a4121e0158a879fba78cb331feb089772",
+    "status": "ENABLED",
+    "consent": true,
+    "keyActive": true,
+    "paused": false,
+    "grant": {
+      "grantFormat": "3",
+      "pluginVersion": "2.0.0",
+      "purpose": "PUBLIC",
+      "permissions": [
+        "ui.message_renderer",
+        "event.message.created",
+        "event.poll.vote",
+        "action.send_plugin_message",
+        "action.record_vote"
+      ]
+    }
+  },
+  "denied": {
+    "wrong-member": {
+      "change": {
+        "actorId": "00000000-0000-4000-8000-000000000099"
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "other-group": {
+      "change": {
+        "conversationId": "00000000-0000-4000-8000-000000000088"
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "other-version": {
+      "change": {
+        "activeVersion": "2.0.1"
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "other-package": {
+      "change": {
+        "packageHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "old-grant": {
+      "change": {
+        "grant": {
+          "grantFormat": "2",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "ui.message_renderer"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "surface-only": {
+      "change": {
+        "grant": {
+          "grantFormat": "3",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "ui.conversation_surface"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "wrong-message": {
+      "change": {
+        "messageId": "00000000-0000-4000-8000-000000000007"
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "disabled": {
+      "change": {
+        "status": "DISABLED"
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "consent-ended": {
+      "change": {
+        "consent": false
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "key-revoked": {
+      "change": {
+        "keyActive": false
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "paused": {
+      "change": {
+        "paused": true
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "no-renderer": {
+      "change": {
+        "grant": {
+          "grantFormat": "3",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "event.message.created",
+            "event.poll.vote",
+            "action.send_plugin_message",
+            "action.record_vote"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "no-event": {
+      "change": {
+        "grant": {
+          "grantFormat": "3",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "ui.message_renderer",
+            "event.message.created",
+            "action.send_plugin_message",
+            "action.record_vote"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "no-action": {
+      "change": {
+        "grant": {
+          "grantFormat": "3",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "ui.message_renderer",
+            "event.message.created",
+            "event.poll.vote",
+            "action.send_plugin_message"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "mixed-format": {
+      "change": {
+        "grant": {
+          "grantFormat": "2",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "ui.message_renderer",
+            "event.message.created",
+            "event.poll.vote",
+            "action.send_plugin_message",
+            "action.record_vote"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    }
+  },
   "attempts": [
-    [
-      "original",
-      200,
-      "accepted"
-    ],
-    [
-      "retry",
-      200,
-      "replayed"
-    ],
-    [
-      "changed-choice",
-      409,
-      "conflict"
-    ],
-    [
-      "new-id",
-      409,
-      "conflict"
-    ],
-    [
-      "revoked",
-      403,
-      "denied"
-    ]
+    {
+      "input": {},
+      "status": 200,
+      "audit": "accepted"
+    },
+    {
+      "input": {},
+      "status": 200,
+      "audit": "replayed"
+    },
+    {
+      "input": {
+        "choice": 0
+      },
+      "status": 409,
+      "audit": "conflict"
+    },
+    {
+      "input": {
+        "requestId": "00000000-0000-4000-8000-000000000016"
+      },
+      "status": 409,
+      "audit": "conflict"
+    },
+    {
+      "input": {},
+      "change": {
+        "grant": {
+          "grantFormat": "3",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "ui.message_renderer",
+            "event.message.created",
+            "action.send_plugin_message",
+            "action.record_vote"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    }
   ],
-  "denied": [
-    "wrong-member",
-    "other-group",
-    "other-version",
-    "old-grant",
-    "surface-only",
-    "wrong-message",
-    "disabled",
-    "consent-ended",
-    "key-revoked"
-  ]
+  "membersByGroup": {
+    "00000000-0000-4000-8000-000000000002": [
+      "00000000-0000-4000-8000-000000000012",
+      "00000000-0000-4000-8000-000000000004"
+    ],
+    "00000000-0000-4000-8000-000000000088": [
+      "00000000-0000-4000-8000-000000000012"
+    ]
+  }
 }

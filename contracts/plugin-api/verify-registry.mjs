@@ -579,6 +579,10 @@ assert.deepEqual(pollPolicy.requiredDeclarations, ['ui.message_renderer','event.
     'event.poll.vote','action.send_plugin_message','action.record_vote']);
 assert.deepEqual(checkRegister(parseRegistration(Buffer.from(JSON.stringify(poll.request)))),
     {receipt:poll.receipt, signingInput:poll.signingInput});
+const withSurface = checkRegister(parseRegistration(Buffer.from(JSON.stringify(poll.withSurface))));
+assert.equal(withSurface.receipt.validatorVersion, pollPolicy.validatorVersion);
+assert.notEqual(withSurface.receipt.version, poll.receipt.version);
+assert(poll.withSurface.package.manifest.slots.includes('conversation_surface'));
 assert(matches(poll.request, pollSchema.$defs.GetResult, pollSchema));
 assert(matches(poll.receipt, pollSchema.$defs.Receipt, pollSchema));
 assert(!matches(poll.request, surfaceSchema.$defs.Register, surfaceSchema));

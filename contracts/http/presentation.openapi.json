@@ -457,7 +457,7 @@
     }
   },
   "x-presentation-binding": {
-    "authority": "Frozen Architecture 8.2, ADR-0019, ../plugin-api/registry-policy-v2.1.json and ../plugin-api/instance-grants-v2.schema.json. Only a group default or an exact installed version is configurable. The operations do not install, grant, query plugin data, run actions or render packages.",
+    "authority": "Frozen Architecture 8.2, ADR-0019 and ADR-0022. Apply ../plugin-api/registry-policy-v2.1.json with ../plugin-api/instance-grants-v2.schema.json or ../plugin-api/registry-policy-v2.2.json with ../plugin-api/instance-grants-v3.schema.json. Only a group default or an exact installed version is configurable. The operations do not install, grant, query plugin data, run actions or render packages.",
     "request": "HTTPS. Bearer credentials only in Authorization. No credentials in URL, data, errors or logs. GET requires just one requestId query parameter and no body. PUT requires application/json, at most 16384 bytes and no query. Reject unknown or repeated query keys, duplicate JSON fields at any depth and invalid UTF-8. UUIDs are lowercase hyphenated strings. Registry patterns consume the entire value. Revision is an unsigned decimal JSON integer token in the schema range. Use the supplied valid requestId, otherwise a fresh server UUID for errors.",
     "order": [
       "reject malformed transport, query or JSON",
@@ -467,7 +467,11 @@
       "on PUT compare prior receipt, then expectedRevision, then authorize any non-null selection"
     ],
     "authentication": "Authoritative session ID, user, epoch, expiry, client type and revocation on every request including replay. Missing group, DIRECT, absent or departed member, insufficient role or denied selection produce uniform 403 AUTHORIZATION_DENIED. Do not reveal which check failed.",
-    "eligibility": "Resolve the ENABLED instance by trusted group and plugin. Require exact active_version, VERIFIED Registry 2.1 artifact, grantFormat string 2, grant pluginVersion equal to active_version, signed conversation_surface slot, ui capability and ui.conversation_surface in both signed and actually granted permissions. All instance grants must be declared. Match the requesting member, group, plugin, version and grant purpose against current Registry eligibility, including the original publisher binding, active key and purpose-specific preview, personal test consent or public approval. Never fall back to another purpose.",
+    "grantFormatBySignedApiVersion": {
+      "2.1": "2",
+      "2.2": "3"
+    },
+    "eligibility": "For selection and read resolve the ENABLED instance by trusted group and plugin. Require the exact active_version and VERIFIED artifact. Pair the original signed apiVersion with the stored grantFormat strictly per grantFormatBySignedApiVersion. Registry 2.2 requires a managed BUSINESS instance. Reject all other pairs without conversion. Require grant pluginVersion equal to active_version, signed conversation_surface slot, ui capability and ui.conversation_surface in both signed and actually granted permissions. All instance grants must be declared. Match the requesting member, group, plugin, version and grant purpose against current Registry eligibility, including the original publisher binding, active key and purpose-specific preview, personal test consent or public approval. Never fall back to another purpose.",
     "read": "Read one consistent view. Absent configuration is revision 0. A group member sees the current revision and presentation null for default, disabled, missing or stale instance, invalid or missing grant, version or purpose mismatch, or failed eligibility. Otherwise disclose only the pinned version, its purpose and package hash and the single effective surface permission. Fetch content through the existing Registry with that purpose and expected hash, then perform host preflight.",
     "identity": [
       "actorId",
