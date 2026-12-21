@@ -1,5 +1,4 @@
-// Registry 2.1 inherits the 2.0 file policy. Only the two pure UI formats
-// are eligible here. No payload, script or manifest capability is executed.
+// Validate the signed pair as one artifact. Only UI files enter the guest bundle.
 import { object, parse } from '../../protocol-sdk/src/send/wire.js';
 
 export class SurfaceFailure extends Error {
@@ -35,27 +34,61 @@ function list(value: unknown, allowed: string[]): string[] {
   return value;
 }
 
-function manifest(value: unknown, selected: Selection, client: 'WEB' | 'DESKTOP') {
-  const custom = (value as {executionType?: unknown})?.executionType === 'CUSTOM_UI';
+type Slot = 'conversation_surface' | 'message_renderer';
+const requiredPoll = ['ui.message_renderer', 'event.message.created', 'event.poll.vote',
+  'action.send_plugin_message', 'action.record_vote'];
+
+function manifest(value: unknown, selected: Selection, client: 'WEB' | 'DESKTOP', slot: Slot) {
+  const type = (value as {executionType?: unknown})?.executionType;
+  const business = type === 'BUSINESS', custom = business || type === 'CUSTOM_UI';
   const keys = ['apiVersion', 'type', 'pluginId', 'version', 'executionType', 'signerKey', 'platforms',
     'minimumHostApi', 'slots', 'capabilities', 'permissions', 'rendererEntry'];
-  const m = object(value, custom ? [...keys, 'csp'] : keys);
-  check(m.type === 'manifest' && m.apiVersion === '2.1' && (custom || m.executionType === 'DECLARATIVE_UI'), 'format');
+  if (custom) keys.push('csp');
+  if (business) keys.push('backendEntry');
+  const m = object(value, keys);
+  const poll = business && m.apiVersion === '2.2';
+  check(m.type === 'manifest' && (poll || (m.apiVersion === '2.1' && (custom || type === 'DECLARATIVE_UI'))), 'format');
   check(m.pluginId === selected.pluginId && m.version === selected.version, 'identity');
-  check(m.minimumHostApi === '1.1' && list(m.platforms, ['WEB', 'DESKTOP', 'MOBILE']).includes(client), 'compatibility');
-  const declared = list(m.slots, slots);
-  const perms = list(m.permissions, [...slots.map(s => 'ui.' + s), 'query.conversation', 'query.members',
-    'query.messages', 'query.friendship', 'action.send_message', 'action.ui']);
-  const capabilities = list(m.capabilities, ['ui', 'queries', 'actions']);
-  const used = new Set<string>(perms.map(p => p.startsWith('ui.') ? 'ui' : p.startsWith('query.') ? 'queries' : 'actions'));
-  check(declared.includes('conversation_surface') &&
+  check(m.minimumHostApi === (poll ? '1.2' : '1.1') &&
+    list(m.platforms, ['WEB', 'DESKTOP', 'MOBILE']).includes(client), 'compatibility');
+  const declared = list(m.slots, poll ? ['message_renderer', 'conversation_surface'] : slots);
+  const permitted = [...slots.map(s => 'ui.' + s), 'query.conversation', 'query.members',
+    'query.messages', 'query.friendship', 'action.send_message', 'action.ui'];
+  if (business) permitted.push('action.plugin_state', 'event.message.created', 'event.member.joined', 'event.plugin.lifecycle');
+  const perms = list(m.permissions, poll ? [...requiredPoll, 'ui.conversation_surface'] : permitted);
+  const capabilities = list(m.capabilities, ['ui', 'queries', 'actions', 'events']);
+  const used = new Set<string>(perms.map(p => p.startsWith('ui.') ? 'ui' : p.startsWith('query.') ? 'queries' :
+    p.startsWith('event.') ? 'events' : 'actions'));
+  check((slot !== 'message_renderer' || poll) && declared.includes(slot) &&
+    (!poll || requiredPoll.every(permission => perms.includes(permission))) &&
     slots.every(s => declared.includes(s) === perms.includes('ui.' + s)) &&
     capabilities.length === used.size && capabilities.every(c => used.has(c)), 'permissions');
-  // Other declarations are never granted by the surface snapshot.
   const entry = custom ? 'ui/render.bundle.js' : 'ui/view.json';
-  check(m.rendererEntry === entry, 'entry');
+  check(m.rendererEntry === entry && (!business || m.backendEntry === 'backend/plugin.wasm'), 'entry');
   check(!custom || m.csp === csp, 'csp');
-  return { custom, entry, key: decode(m.signerKey, 32) };
+  return {custom, business, entry, key: decode(m.signerKey, 32)};
+}
+
+// Registry checks section framing, not runtime execution. Never instantiate a module here.
+function wasm(bytes: Uint8Array) {
+  check([0,97,115,109,1,0,0,0].every((byte, i) => bytes[i] === byte), 'backend');
+  let at = 8, previous = 0;
+  while (at < bytes.length) {
+    const section = bytes[at++];
+    const order = section === 12 ? 10 : section >= 10 ? section + 1 : section;
+    check(section <= 12 && (!section || order > previous), 'backend');
+    if (section) previous = order;
+    let size = 0, shift = 0;
+    for (;;) {
+      const byte = bytes[at++];
+      check(byte !== undefined && (shift < 28 || byte < 16), 'backend');
+      size += (byte & 127) * 2 ** shift;
+      if (byte < 128) break;
+      shift += 7;
+    }
+    at += size;
+    check(at <= bytes.length, 'backend');
+  }
 }
 
 // Registry signed objects contain ASCII keys and String leaves only.
@@ -134,12 +167,13 @@ function view(text: string): Stack | Text {
   return {component: 'stack', direction, gap, children: children.map(literal)};
 }
 
-export async function preflight(response: Uint8Array, requestId: string, selected: Selection, client: 'WEB' | 'DESKTOP') {
+export async function preflight(response: Uint8Array, requestId: string, selected: Selection,
+                                client: 'WEB' | 'DESKTOP', slot: Slot = 'conversation_surface') {
   check(response.length <= 8388608, 'size');
   const reply = object(parse(utf8(response), 8388608, {numbers: 'none', maxValues: 512}), ['requestId', 'packageHash', 'package']);
   check(reply.requestId === requestId && reply.packageHash === selected.packageHash, 'binding');
   const pkg = object(reply.package, ['files', 'manifest', 'payloads', 'signature']);
-  const {custom, entry, key} = manifest(pkg.manifest, selected, client);
+  const {custom, business, entry, key} = manifest(pkg.manifest, selected, client, slot);
   const {files, payloads} = pkg;
   check(Array.isArray(files) && files.length >= 1 && files.length <= 32 &&
     Array.isArray(payloads) && payloads.length === files.length, 'inventory');
@@ -148,7 +182,7 @@ export async function preflight(response: Uint8Array, requestId: string, selecte
   check(await hash(encoder.encode(canonical(pkg))) === selected.packageHash, 'hash');
   await verify(key, decode(pkg.signature, 64), encoder.encode(canonical({files, manifest: pkg.manifest})));
 
-  let total = 0, previous = '';
+  let total = 0, previous = '', paired = false;
   let renderer: Checked | undefined;
   const bundle: Bundle = {entry:'', style:null, images:[], files:[]};
   for (const [i, row] of files.entries()) {
@@ -156,11 +190,17 @@ export async function preflight(response: Uint8Array, requestId: string, selecte
     const payload = object(payloads[i], ['path', 'base64']);
     check(typeof path === 'string' && previous < path && payload.path === path, 'inventory');
     previous = path;
-    check(role === (path === entry ? 'RENDERER' : 'RESOURCE'), 'role');
+    const backend = business && path === 'backend/plugin.wasm';
+    check(role === (backend ? 'BACKEND' : path === entry ? 'RENDERER' : 'RESOURCE'), 'role');
     const bytes = decode(payload.base64);
     total += bytes.length;
     check(bytes.length <= 1048576 && total <= 4194304, 'size');
     check(typeof sha256 === 'string' && await hash(bytes) === sha256, 'file-hash');
+    if (backend) {
+      wasm(bytes);
+      paired = true;
+      continue;
+    }
     check(path === entry || (custom && path === 'ui/render.css') ||
       /^ui\/assets\/[a-z0-9-]{1,48}\.(txt|bmp)$/.test(path), 'path');
     if (custom && !path.endsWith('.txt')) {
@@ -182,6 +222,7 @@ export async function preflight(response: Uint8Array, requestId: string, selecte
       check(css.test(text), 'css');
     }
   }
+  check(!business || paired, 'backend');
   check(renderer, 'entry');
   return {checked: renderer, bundle: custom ? bundle : undefined};
 }

@@ -1,3 +1,4 @@
+import {type Choice, type PollTarget, type PollView, type Polls} from './poll.js';
 import {WireFailure} from '../../protocol-sdk/src/send/wire.js';
 import {SurfaceFailure, type Checked, type Bundle, type Selection} from './preflight.js';
 import type {ConversationSurface} from './surface.js';
@@ -9,12 +10,15 @@ export interface SurfaceView {
   checked?: Checked;
   explicitDefault: boolean;
   reason: string;
+  messageId?: string;
+  poll?: PollView;
 }
 export interface CustomBinding {
   group: string;
   revision: bigint;
   selection: Selection;
   bundle: Bundle;
+  messageId?: string;
 }
 type Mount = (binding:CustomBinding, signal:AbortSignal, loaded:()=>void, failed:(reason:string)=>void)=>void;
 
@@ -25,14 +29,16 @@ export class SurfaceHost {
   private group?: string;
   private deadline?: ReturnType<typeof setTimeout>;
   private verifying = false;
+  private message?: {target:PollTarget; failed:(reason:string)=>void; view?:PollView; loaded:boolean};
 
   constructor(private readonly surface:ConversationSurface,
               private readonly publish:(value:SurfaceView)=>void,
-              private readonly mount:Mount) {}
+              private readonly mount:Mount, private readonly polls?:Polls) {}
 
   private stop() {
     const active = this.active;
     this.active = undefined;
+    this.message = undefined;
     this.verifying = false;
     clearTimeout(this.deadline);
     this.surface.close();
@@ -47,8 +53,15 @@ export class SurfaceHost {
 
   private fail(binding:AbortController, reason:string) {
     if (this.active !== binding) return;
-    const group = this.group!, {revision, selection} = this.surface.current ?? {};
+    const group = this.group!, message = this.message, {revision, selection} = this.surface.current ?? {};
     this.stop();
+    if (message) {
+      message.failed(reason);
+      if (reason !== 'http-401') {
+        void this.open(group);
+        return;
+      }
+    }
     this.publish({group, revision, selection, reason, explicitDefault:this.surface.isDefault(group)});
   }
 
@@ -92,11 +105,119 @@ export class SurfaceHost {
     catch (error) { this.stop(); throw error; }
   }
 
+  // The fixed region alternates between the group and one explicitly expanded
+  // message. Stop the old view before any new I/O. Never change user preferences.
+  async inspect(target:PollTarget, signal:AbortSignal, failed:(reason:string)=>void) {
+    if (!this.polls || signal.aborted || this.group!==target.group) return;
+    this.stop();
+    const binding=this.active=new AbortController();
+    const message:NonNullable<SurfaceHost['message']>={target,failed,loaded:false};
+    this.message=message;
+    const {group,messageId}=target;
+    signal.addEventListener('abort',()=>{ if (this.active===binding) void this.open(group); },
+      {once:true,signal:binding.signal});
+    this.deadline=setTimeout(()=>this.fail(binding,'timeout'),15000);
+    this.publish({group,messageId,explicitDefault:this.surface.isDefault(group),reason:'checking'});
+    let result;
+    try { result=await this.polls.load(target,binding.signal); }
+    catch (error) { return this.rejected(binding,error); }
+    if (binding.signal.aborted) return;
+    const {data,bundle}=result;
+    message.view=this.polls.view(data);
+    this.publishPoll();
+    if (binding.signal.aborted) return;
+    const loaded=()=>{
+      if (binding.signal.aborted) return;
+      clearTimeout(this.deadline);
+      message.loaded=true;
+      this.publishPoll();
+    };
+    try {
+      this.mount({group,messageId,bundle,revision:data.revision,selection:data.selection},
+        binding.signal,loaded,reason=>this.fail(binding,reason));
+    } catch (error) { this.stop(); throw error; }
+  }
+
+  private publishPoll() {
+    const {view,loaded}=this.message!;
+    const {group,messageId,revision,selection}=view!.data;
+    this.publish({group,messageId,revision,selection,explicitDefault:this.surface.isDefault(group),
+      reason:loaded?'custom':'loading',poll:loaded?view:undefined});
+  }
+
+  // Both adapters call this immediately before delivering the verified UI.
+  async authorize(signal:AbortSignal) {
+    if (signal.aborted || this.active?.signal!==signal) return false;
+    const message=this.message;
+    if (!message) return this.surface.revalidate();
+    const data=await this.polls!.revalidate(message.view!.data,signal);
+    if (this.message!==message) return false;
+    message.view=this.polls!.view(data);
+    return true;
+  }
+
+  dismissPoll() {
+    if (this.message) return this.open(this.message.target.group);
+  }
+
+  choose(poll:PollView, choice:Choice) {
+    const message=this.message;
+    if (!message?.loaded || message.view!==poll || poll.state!=='ready' || !poll.data.canVote) return;
+    message.view={...poll,choice};
+    this.publishPoll();
+  }
+
+  async confirm(poll:PollView) {
+    const message=this.message, binding=this.active;
+    if (!binding || !message?.loaded || message.view!==poll || !poll.data.canVote ||
+        poll.choice===undefined || (poll.state!=='ready' && poll.state!=='unconfirmed')) return;
+    message.view={...poll,state:'sending'};
+    this.publishPoll();
+    const timer=setTimeout(()=>this.fail(binding,'timeout'),20000);
+    try {
+      const next=await this.polls!.vote(poll.data,poll.choice,binding.signal);
+      if (binding.signal.aborted) return;
+      message.view=next;
+    } catch (error) { return this.rejected(binding,error); }
+    finally { clearTimeout(timer); }
+    this.publishPoll();
+  }
+
+  notify(group:string) {
+    if (this.message && this.active) {
+      // A change discovered during an earlier check cannot be covered by it.
+      if (this.verifying || !this.message.loaded || this.message.view?.state==='sending')
+        return this.fail(this.active,'authorization-changed');
+      return this.refresh();
+    }
+    return this.open(group);
+  }
+
   // Recheck live projections without restarting guest code on each poll.
   // Explicit opens and Sync notifications supersede any in-flight verification.
   async refresh() {
     const group = this.group, binding = this.active;
     if (!group || this.verifying) return;
+    const message=this.message;
+    if (message && binding) {
+      const previous=message.view;
+      if (!message.loaded || !previous || previous.state==='sending') return;
+      this.verifying=true;
+      const timer=setTimeout(()=>this.fail(binding,'timeout'),10000);
+      let next;
+      try { next=await this.polls!.revalidate(previous.data,binding.signal); }
+      catch (error) { return this.rejected(binding,error); }
+      finally {
+        clearTimeout(timer);
+        if (!binding.signal.aborted) this.verifying=false;
+      }
+      if (binding.signal.aborted || message.view?.state==='sending' || previous.data!==message.view?.data) return;
+      const updated=this.polls!.view(next);
+      if (next.canVote && message.view.state==='ready') updated.choice=message.view.choice;
+      message.view=updated;
+      this.publishPoll();
+      return;
+    }
     if (!binding || !this.surface.current?.checked) {
       if (this.surface.current?.reason !== 'checking') await this.open(group);
       return;

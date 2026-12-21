@@ -1,3 +1,4 @@
+import {Polls,type PollTarget,pollPath} from '../../../shared/plugin-sdk/src/poll.js';
 import {SurfaceHost, type CustomBinding, type SurfaceView} from '../../../shared/plugin-sdk/src/host.js';
 import {ConversationSurface, type Get} from '../../../shared/plugin-sdk/src/surface.js';
 import {readHistory, type VisibleMessage} from '../../../shared/plugin-sdk/src/history.js';
@@ -9,6 +10,7 @@ import type {Http} from './http.js';
 // Exactly one session. React attaches a region only while its group is open.
 export class ChatSurface {
   private readonly surface:ConversationSurface;
+  private readonly ballots:Polls;
   private readonly host:SurfaceHost;
   private readonly get:Get;
   private region?:{group:string; element:HTMLElement; update:(state:SurfaceView)=>void};
@@ -21,6 +23,8 @@ export class ChatSurface {
       check(account === actor, 'account');
       return http.resource(path,token(),limit,signal);
     };
+    this.ballots = new Polls('WEB',actor,this.get,
+      (path,body,signal)=>http.resource(path,token(),16384,signal,'POST',body));
     this.surface = new ConversationSurface('WEB',actor,this.get);
     this.host = new SurfaceHost(this.surface, state => {
       if (this.region?.group === state.group) this.region.update(state);
@@ -28,7 +32,7 @@ export class ChatSurface {
     }, (binding,signal,loaded,failed) => {
       mountFrame(this.region!.element,binding,signal,
         id => this.bind(binding,id,signal), id => this.release(binding.group,id), loaded, failed);
-    });
+    },this.ballots);
   }
 
   attach(group:string, element:HTMLElement, update:(state:SurfaceView)=>void) {
@@ -57,12 +61,17 @@ export class ChatSurface {
     this.lifetime.abort();
     this.lifetime = new AbortController();
   }
-  retire() { this.close(); this.host.retire(); }
+  retire() { this.close(); this.host.retire(); this.ballots.pending.clear(); }
   preferDefault(enabled:boolean) {
     if (this.region) return this.host.preferDefault(this.region.group,enabled);
   }
   poll() { if (this.region) return this.host.refresh(); }
-  notify(group:string) { if (group === this.region?.group) return this.host.open(group); }
+  notify(group:string) { if (group === this.region?.group) return this.host.notify(group); }
+
+  inspect(target:PollTarget, signal:AbortSignal, failed:(reason:string)=>void) {
+    if (target.group===this.region?.group) return this.host.inspect(target,signal,failed);
+  }
+  get controls():Pick<SurfaceHost,'choose'|'confirm'|'dismissPoll'> { return this.host; }
 
   async history(row:VisibleMessage, signal:AbortSignal) {
     const timeout = AbortSignal.timeout(10000);
@@ -80,16 +89,18 @@ export class ChatSurface {
     }
   }
 
-  private async bind({group,revision,selection,bundle}:CustomBinding, loadId:string, signal:AbortSignal) {
+  private async bind({group,messageId,revision,selection,bundle}:CustomBinding, loadId:string, signal:AbortSignal) {
     const requestId = crypto.randomUUID();
-    const body = JSON.stringify({requestId, loadId, revision:Number(revision),
-      presentation:{...selection,permissions:['ui.conversation_surface']}, rendererHash:bundle.entry});
-    const bytes = await this.http.resource('/v1/groups/'+group+'/presentation/loads',
+    const base = {requestId, loadId, revision:Number(revision), rendererHash:bundle.entry};
+    const body = JSON.stringify(messageId ? {...base,...selection} :
+      {...base,presentation:{...selection,permissions:['ui.conversation_surface']}});
+    const path = messageId ? pollPath(group,messageId)+'/loads' : '/v1/groups/'+group+'/presentation/loads';
+    const bytes = await this.http.resource(path,
       this.token(),16384,signal,'POST',body);
     signal.throwIfAborted();
     const result = object(parse(utf8(bytes),16384,{numbers:'none',maxValues:8}),['requestId','loadId']);
     check(result.requestId === requestId && result.loadId === loadId,'binding');
-    check(await this.surface.revalidate(),'authorization-changed');
+    check(await this.host.authorize(signal),'authorization-changed');
   }
 
   private async release(group:string, id:string) {
