@@ -138,11 +138,15 @@ def main():
     clean()
     out.mkdir()
     device.out = out
-    device.record = dict(source=source, profile=profile, build=spec, platform=platform.platform(),
+    device.record = dict(source=source, build=spec, platform=platform.platform(),
                          python=platform.python_version())
     start = time.monotonic()
     try:
         with device.device() as (run, dev, sh):
+            # The reusable AVD helper calls its hardware description "profile".
+            # Keep the backend requested by the shared Chat runner unambiguous.
+            device.record['deviceProfile'] = device.record.pop('profile')
+            device.record['bootWebView'] = device.record.pop('webview')
             for label, package, apk in (('app', device.APP_ID, 'debug/app-debug.apk'),
                                         ('test', device.APP_ID+'.test', 'androidTest/debug/app-debug-androidTest.apk')):
                 file = build/'apk'/apk
@@ -161,10 +165,11 @@ def main():
         clean()
         summary.update(device.record, manifestSha256=verify(out, summary), released=True,
                        seconds=round(time.monotonic()-start, 3))
+        assert summary['profile'] == profile
         save(out/'verified.json', summary)
     except BaseException as exc:
         images = {p.relative_to(out).as_posix(): qa.digest(p.read_bytes()) for p in sorted(out.rglob('*.png'))}
-        save(out/'failure.json', dict(device.record, screenshots=images, failure=type(exc).__name__,
+        save(out/'failure.json', dict(device.record, backend=profile, screenshots=images, failure=type(exc).__name__,
                                       seconds=round(time.monotonic()-start, 3)))
         raise
     device.note('PASS Android Chat', profile, '19 frames')
