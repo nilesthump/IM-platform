@@ -361,10 +361,15 @@ final class WasmBridge {
         var c = req.call;
         boolean action = req.action();
         String kind = c.get(action ? "action" : "query").textValue();
-        // Sequence allocation takes the group lock before the instance, as lifecycle does.
-        if (action && (kind.equals("send_message") || kind.equals("send_plugin_message")))
+        if (action && (kind.equals("send_message") || kind.equals("send_plugin_message"))) {
+            // Take the sender FK lock before the conversation so a replacement
+            // login cannot hold the user while a poll reader waits on this send.
+            db.queryForObject("SELECT 1 FROM users WHERE user_id=? FOR KEY SHARE",
+                    Integer.class, s.actor());
+            // As in lifecycle, lock the conversation before the instance.
             db.queryForObject("SELECT 1 FROM conversations WHERE conversation_id=? FOR UPDATE",
                     Integer.class, s.instance().conversation());
+        }
         var grant = currentGrant(s, action ? "actions" : "queries");
         boolean allowed =
                 grant != null

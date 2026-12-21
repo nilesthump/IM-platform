@@ -280,9 +280,14 @@ func (s *authService) wasmCall(ctx context.Context, b wasmBinding, c guestCall) 
 		return nil, false, err
 	}
 	defer groupRollback(ctx, tx, &err)
-	// Match lifecycle and presentation lock order. A send also allocates
-	// the event source order under this conversation lock.
 	if c.action == "send_message" || c.action == "send_plugin_message" {
+		// Take the sender FK lock before the conversation so a replacement
+		// login cannot hold the user while a poll reader waits on this send.
+		var actor string
+		if err = tx.QueryRow(ctx, `SELECT user_id FROM users WHERE user_id=$1 FOR KEY SHARE`, b.actor).Scan(&actor); err != nil {
+			return nil, false, err
+		}
+		// As in lifecycle, lock the conversation before the instance.
 		if _, err = tx.Exec(ctx, `SELECT 1 FROM conversations WHERE conversation_id=$1 FOR UPDATE`, b.conversation); err != nil {
 			return nil, false, err
 		}

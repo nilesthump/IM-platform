@@ -235,16 +235,6 @@ func TestPollLifecycleAndVotes(t *testing.T) {
 		t.Fatal("incorrect grant")
 	}
 	b := wasmBinding{conversation: group, actor: f.users[0], plugin: p.plugin, version: p.version, kind: "message.created", format: "2.2", hash: p.hash}
-	frame := sendFrame{RequestID: groupUUID(t)}
-	frame.Payload.ConversationID = group
-	frame.Payload.Content = textContent{Kind: "TEXT", Text: "/poll 午餐"}
-	src, err := f.s.commitMessage(ctx, f.claims[0], frame)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = f.db.QueryRow(ctx, "SELECT event_id FROM outbox_events WHERE message_id=$1", src.MessageID).Scan(&b.event); err != nil {
-		t.Fatal(err)
-	}
 	claim := func() {
 		t.Helper()
 		doc, allowed, err := f.s.wasmClaim(ctx, b)
@@ -252,7 +242,6 @@ func TestPollLifecycleAndVotes(t *testing.T) {
 			t.Fatal("claim", allowed, err)
 		}
 	}
-	claim()
 	vectors := pollFixture(t, "group/poll")
 	action := func(key string, args regObject) guestCall {
 		t.Helper()
@@ -278,7 +267,23 @@ func TestPollLifecycleAndVotes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	create := action("create", vectors["create"].(regObject)["args"].(regObject))
+	beginPublication := func() guestCall {
+		t.Helper()
+		b.kind = "message.created"
+		frame := sendFrame{RequestID: groupUUID(t)}
+		frame.Payload.ConversationID = group
+		frame.Payload.Content = textContent{Kind: "TEXT", Text: "/poll 午餐"}
+		src, err := f.s.commitMessage(ctx, f.claims[0], frame)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = f.db.QueryRow(ctx, "SELECT event_id FROM outbox_events WHERE message_id=$1", src.MessageID).Scan(&b.event); err != nil {
+			t.Fatal(err)
+		}
+		claim()
+		return action("create", vectors["create"].(regObject)["args"].(regObject))
+	}
+	create := beginPublication()
 	otherVersion := create
 	otherVersion.doc = regObject{"pluginId": b.plugin, "version": "2.0.0", "conversationId": group}
 	invoke(otherVersion, "denied")
@@ -296,7 +301,8 @@ func TestPollLifecycleAndVotes(t *testing.T) {
 		f.count("SELECT count(*) FROM outbox_events WHERE message_id=$1 AND payload=$2::jsonb", id, string(regCanonical(createdMessage(projected)))) != 1 {
 		t.Fatal("fallback or reference", err)
 	}
-	frame.RequestID, frame.Payload.Content = projected.RequestID, projected.Content
+	frame := sendFrame{RequestID: projected.RequestID}
+	frame.Payload.ConversationID, frame.Payload.Content = group, projected.Content
 	var refusal apiError
 	if _, err = f.s.commitMessage(ctx, f.claims[0], frame); !errors.As(err, &refusal) || refusal.Code != "MESSAGE_REQUEST_CONFLICT" {
 		t.Fatal("PLUGIN replayed as TEXT", err)
@@ -449,6 +455,73 @@ func TestPollLifecycleAndVotes(t *testing.T) {
 		t.Fatal("revived a closed subscription", err)
 	}
 	get(1, 200, "COUNTED", "[0,1]")
+	create = beginPublication()
+	checkPollPublicationOrder(t, f, b, create, path)
+	finish()
 	f.exec(`UPDATE plugin_instances SET grants=jsonb_set(grants,'{grantFormat}','"2"')`)
 	get(1, 403, "", "")
+}
+
+// Publish a new poll while its sender reads an earlier poll and logs in again.
+func checkPollPublicationOrder(t *testing.T, f *groupFixture, b wasmBinding, create guestCall, path string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	guard, err := f.db.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		var cleanup error
+		groupRollback(ctx, guard, &cleanup)
+		if cleanup != nil {
+			t.Error(cleanup)
+		}
+	}()
+	// Stop the INSERT after the conversation lock but before the sender FK.
+	if _, err = guard.Exec(ctx, "LOCK TABLE messages IN SHARE MODE"); err != nil {
+		t.Fatal(err)
+	}
+	published := make(chan error, 1)
+	go func() {
+		out, violation, err := f.s.wasmCall(ctx, b, create)
+		if err == nil && (violation || out["type"] != "action.committed") {
+			t.Error("publication rejected", out)
+		}
+		published <- err
+	}()
+	writer := f.waitBlocked(guard.Conn().PgConn().PID())
+	request := path + "?requestId=" + groupUUID(t)
+	read := make(chan int, 1)
+	go func() { read <- f.request("GET", request, "", f.tokens[0], "").Code }()
+	reader := f.waitBlocked(writer)
+	login := make(chan error, 1)
+	go func() {
+		_, _, _, _, err := f.s.newSession(ctx, b.actor, clientInput{ClientType: f.claims[0].ClientType, DeviceID: "replacement"})
+		login <- err
+	}()
+	// Wait for login to block on either transaction, then verify which one.
+	app := f.db.Config().ConnConfig.RuntimeParams["application_name"]
+	for f.count(`SELECT count(*) FROM pg_stat_activity WHERE application_name=$3 AND pid<>$2
+		AND ($1=ANY(pg_blocking_pids(pid)) OR $2=ANY(pg_blocking_pids(pid)))`, writer, reader, app) == 0 {
+		select {
+		case <-ctx.Done():
+			t.Fatal("replacement did not block", ctx.Err())
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	if f.count("SELECT count(*) FROM pg_stat_activity WHERE application_name=$2 AND $1=ANY(pg_blocking_pids(pid))", writer, app) != 2 {
+		t.Error("expected both login and poll reader to wait on the publisher")
+	}
+	if err = guard.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if sent, code, replaced := <-published, <-read, <-login; sent != nil || code != 200 || replaced != nil {
+		t.Fatal("publication, poll read, login:", sent, code, replaced)
+	}
+	if f.count(`SELECT count(*) FROM wasm_action_receipts r JOIN messages m ON r.message_id=m.server_message_id
+		JOIN outbox_events o ON o.message_id=r.message_id WHERE r.event_id=$1 AND m.sender_id=$2
+		AND m.kind='PLUGIN' AND o.event_type='message.created'`, b.event, b.actor) != 1 {
+		t.Fatal("expected one committed poll, receipt and Outbox event")
+	}
 }
