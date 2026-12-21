@@ -1,4 +1,5 @@
 """Real Chat, one disposable API 37 emulator and one isolated backend per run."""
+import argparse
 import base64
 import json
 import platform
@@ -52,6 +53,7 @@ def exercise(chat, source, run, dev, sh):
     try:
         assert 'tcp:8443 tcp:'+str(chat.port) in run(*dev, 'reverse', '--list')
         private = dict(A=chat.accounts['A'], conversationId=chat.group, packages=chat.packages,
+                       damageReceipt=chat.damage_receipt,
                        caDer=base64.b64encode(der).decode(), caSha256=qa.digest(der))
         send('surface.json', json.dumps(private).encode())
         step = 'start'
@@ -81,6 +83,8 @@ def exercise(chat, source, run, dev, sh):
                 outcomes = chat.sql(f"""SELECT plugin_id, version, outcome, count(*) FROM wasm_execution_results
                                         WHERE {chat.scope} GROUP BY 1,2,3 ORDER BY 1,2,3""")
                 device.record.update(steps=chat.records, waitingFor=step, outcomes=outcomes.splitlines())
+                if step == 'selected':
+                    device.record['atSelection'] = qa.fixtures.counts(chat.sql, chat.group, chat.samples)
                 if task.done():
                     result = task.result()
                     device.record['locations'] = re.findall(r'SurfaceRuntimeInstrumentation.kt:[0-9]+', result)
@@ -99,13 +103,22 @@ def exercise(chat, source, run, dev, sh):
         assert not run(*dev, 'reverse', '--list')
 
 
-def verify(out, summary):
+def verify(out, summary, damage_receipt):
     manifest = json.loads((out/'captures/manifest.json').read_bytes())
     assert manifest['sourceSHA'] == summary['source'] and manifest['task'] == summary['task']
     assert manifest['api'] == 37 and manifest['trustRestored'] and manifest['webView']
     assert [t['control'] for t in manifest['touches']] == ['面条', 'Confirm vote']
     frames = manifest['screenshots']
-    assert [int(f['path'][:2]) for f in frames] == [*range(1, 13), 12, *range(13, 18), 17]
+    expected = [f'{n:02}' for n in (*range(1, 13), 12, *range(13, 18), 17)]
+    fault = summary['observer'].get('receiptFault')
+    if damage_receipt:
+        expected.insert(10, '10b')
+        assert fault['group'] == summary['group'] and fault['method'] == 'POST'
+        assert fault['upstreamStatus'] == 200 and fault['body'] == '{}'
+        assert summary['observer']['vote'] == dict(outcomes=['accepted'], counts=[0, 1], observerVote='NONE')
+    else:
+        assert fault is None
+    assert [f['path'].split('-', 1)[0] for f in frames] == expected
     assert len(list((out/'captures').glob('*.png'))) == len(frames)
     for f in frames:
         assert f['sha256'] == qa.digest((out/'captures'/f['path']).read_bytes())
@@ -114,6 +127,13 @@ def verify(out, summary):
         if i >= 9:
             assert f['message'] == summary['message'] and f['originalVersion'] == '1.0.0'
             assert f['renderer'] == summary['packages']['poll']['rendererHash']
+            if f['path'].startswith('10b-'):
+                assert f['path'] == '10b-unconfirmed.png' and f['history'] == 'plugin'
+                assert damage_receipt and f['touches'] == 2 and f['awaitingVote'] is True
+                assert f['pollFailure'] == 'schema' and 'ownVote' not in f and 'counts' not in f
+                assert f['slot'] == 'conversation_surface' and f['revision'] == 3
+                assert f['packageHash'] == summary['packages']['echo']['packageHash']
+                continue
             assert f['touches'] == min(i-9, 2)
             if i in (12, 17):
                 assert f['pollFailure'] == 'poll HTTP 403' and f['packageHash'] == summary['packages']['echo']['packageHash']
@@ -124,9 +144,14 @@ def verify(out, summary):
 
 
 def main():
-    profile, build_path, out_path = sys.argv[1:]
-    build, out = Path(build_path).resolve(), Path(out_path).resolve()
-    assert profile in ('go', 'java') and ROOT != out and ROOT not in out.parents
+    parser = argparse.ArgumentParser()
+    parser.add_argument('profile', choices=('go', 'java'))
+    parser.add_argument('build', type=Path)
+    parser.add_argument('out', type=Path)
+    parser.add_argument('--damage-receipt', action='store_true')
+    args = parser.parse_args()
+    profile, build, out = args.profile, args.build.resolve(), args.out.resolve()
+    assert ROOT != out and ROOT not in out.parents
     spec = json.loads((build/'build.json').read_bytes())
     source = sp.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
 
@@ -158,12 +183,13 @@ def main():
                 assert data == file.read_bytes()
             assert device.RUNNER in sh('pm list instrumentation')
             device.note('Installed and verified both APKs, starting', profile)
-            summary = qa.run(profile, lambda chat: exercise(chat, source, run, dev, sh))
+            summary = qa.run(profile, lambda chat: exercise(chat, source, run, dev, sh),
+                             damage_receipt=args.damage_receipt)
             assert summary['source'] == source
         assert device.record['preInstallCrashProcesses'] == device.record['crashProcesses']
         assert not any(device.APP_ID in p or 'webview' in p for p in device.record['crashProcesses'])
         clean()
-        summary.update(device.record, manifestSha256=verify(out, summary), released=True,
+        summary.update(device.record, manifestSha256=verify(out, summary, args.damage_receipt), released=True,
                        seconds=round(time.monotonic()-start, 3))
         assert summary['profile'] == profile
         save(out/'verified.json', summary)
@@ -172,7 +198,7 @@ def main():
         save(out/'failure.json', dict(device.record, backend=profile, screenshots=images, failure=type(exc).__name__,
                                       seconds=round(time.monotonic()-start, 3)))
         raise
-    device.note('PASS Android Chat', profile, '19 frames')
+    device.note('PASS Android Chat', profile, '20 frames' if args.damage_receipt else '19 frames')
 
 
 if __name__ == '__main__':

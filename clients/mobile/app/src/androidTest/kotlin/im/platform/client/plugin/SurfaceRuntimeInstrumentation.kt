@@ -221,7 +221,8 @@ class SurfaceRuntimeInstrumentation : Instrumentation() {
                 .put("slot", if (data == null) "conversation_surface" else "message_renderer")
                 .put("message", detail?.message?.id).put("originalVersion", detail?.plugin?.version)
                 .put("renderer", detail?.plugin?.renderer).put("history", detail?.status)
-                .put("pollFailure", poll?.failure).put("ownVote", data?.ownVote)
+                .put("pollFailure", poll?.failure).put("awaitingVote", poll?.awaitingVote)
+                .put("ownVote", data?.ownVote)
                 .put("canVote", data?.canVote).put("counts", data?.counts?.let { JSONArray(it) })
                 .put("voteState", poll?.view?.state).put("touches", taps.length()))
             if (fix) File(output, "frames.json").writeText(shots.toString(2) + "\n")
@@ -397,13 +398,33 @@ class SurfaceRuntimeInstrumentation : Instrumentation() {
         reveal(labels("poll.confirm"))
         step("selected")
         pollFrame("10-selected")
+        val selectedGuest = checkNotNull(vm.poll.value?.guest)
+        val selectedDetail = checkNotNull(vm.detail.value)
         touch(labels("poll.confirm"))
-        await("counted") {
-            val view = vm.poll.value?.view
-            check(vm.poll.value?.failure == null) { "Vote: ${vm.poll.value?.failure}" }
-            view?.data?.ownVote == "COUNTED" && view.data.counts == listOf(0L, 1L) && !view.data.canVote
+        if (input.has("damageReceipt") && input.getBoolean("damageReceipt")) {
+            await("incomplete vote receipt") {
+                vm.poll.value?.failure == "schema" && vm.panel.value.status == "custom" &&
+                    control("Vote unconfirmed") != null
+            }
+            val failed = checkNotNull(vm.poll.value)
+            check(failed.awaitingVote && !failed.loaded && failed.guest == null && failed.view == null)
+            check(!selectedGuest.active && selectedGuest.release == null && vm.detail.value == selectedDetail)
+            val ref = checkNotNull(selectedDetail.plugin)
+            check(control(selectedDetail.message.text) != null && control(ref.version) != null && control(ref.renderer) != null)
+            check(listOf("米饭", "面条", "✓ 面条", labels("poll.confirm"), labels("poll.retry")).none { control(it) != null })
+            region("10b-unconfirmed", "custom", 3, "echo")
+            step("counted")
+            click(labels("window.close"))
+            await("dismiss unconfirmed") { vm.detail.value == null && vm.panel.value.status == "custom" }
+            openPoll(mid, input, true)
+        } else {
+            await("counted") {
+                val view = vm.poll.value?.view
+                check(vm.poll.value?.failure == null) { "Vote: ${vm.poll.value?.failure}" }
+                view?.data?.ownVote == "COUNTED" && view.data.counts == listOf(0L, 1L) && !view.data.canVote
+            }
+            step("counted")
         }
-        step("counted")
         check(control(labels("poll.confirm")) == null)
         pollFrame("11-counted")
         fun revoke(stepName: String, name: String) {
