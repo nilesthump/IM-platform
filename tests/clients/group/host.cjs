@@ -206,6 +206,9 @@ async function adapters() {
 
 async function polls(client) {
   const {Polls,pollPath,pollStatus}=compiled('poll');
+  const {translate}=require(join(process.argv[2],client.toLowerCase(),'src/ui/i18n/resources.js'));
+  const {timers}=require('node:test').mock;
+  const unconfirmed='投票结果未确认', loadFailed='互动视图加载失败', unavailable='互动视图不可用，已保留原文。';
   const {before,sync}=require('../../../contracts/fixtures/group/poll.json');
   const {request}=require('../../../contracts/fixtures/registry/poll-v2.2.json');
   const {conversationId:group,messageId}=before;
@@ -213,7 +216,7 @@ async function polls(client) {
     fallbackText:sync.content.text,rendererRef:before.rendererHash}};
   const path=pollPath(group,messageId);
   const votes=[],views=[],mounts=[],failures=[];
-  let patch={},revoked=false,post,registry=0,reads=0;
+  let patch={},revoked=false,post,registry=0,reads=0,readDeadline=0;
   const get=async (actor,url,limit,signal)=>{
     assert.equal(actor,actorId);
     assert.equal(signal.aborted,false);
@@ -225,6 +228,10 @@ async function polls(client) {
     }
     if(pathname===path){
       reads++;
+      if(readDeadline) {
+        timers.tick(readDeadline);
+        signal.throwIfAborted();
+      }
       assert.deepEqual([...searchParams.keys()],['requestId']);
       if(revoked)throw new SurfaceFailure('http-403');
       return encode({...before,requestId,...patch});
@@ -263,9 +270,17 @@ async function polls(client) {
   const initialReads=reads;
   await host.preferDefault(group,true);
   const current=()=>views.at(-1).poll;
+  const failed=(reason,text)=>{
+    const failure=failures.pop();
+    assert.equal(failure.reason,reason);
+    assert.equal(translate('zh-CN',failure.status),text);
+    assert.equal(current(),undefined);
+    assert.equal(target.reference.fallbackText,sync.content.text);
+    assert(mounts.every(view=>view.signal.aborted));
+  };
   const open=async()=>{
     const details=new AbortController();
-    await host.inspect(target,details.signal,reason=>failures.push(reason));
+    await host.inspect(target,details.signal,failure=>failures.push(failure));
     assert.equal(current(),undefined);
     const view=mounts.at(-1);
     assert.equal(view.signal.aborted,false);
@@ -286,7 +301,7 @@ async function polls(client) {
   await Promise.all([host.confirm(chosen),host.confirm(chosen)]);
   assert.equal(current(),undefined);
   assert(mounts.at(-1).signal.aborted);
-  assert.equal(failures.pop(),'vote-unconfirmed');
+  failed('http-503',unconfirmed);
   assert.equal(votes.length,1);
   details.abort();
   assert(mounts.at(-1).signal.aborted);
@@ -314,7 +329,7 @@ async function polls(client) {
   await host.notify(group);
   assert.equal(current(),undefined);
   assert(mounts.at(-1).signal.aborted);
-  assert.deepEqual(failures,['http-403']);
+  failed('http-403',unavailable);
   mounts.at(-1).loaded();
   assert.equal(current(),undefined);
   assert(surface.isDefault(group));
@@ -328,21 +343,54 @@ async function polls(client) {
   assert.equal(pollStatus(current()),'poll.readOnly');
   patch={revision:2};
   await host.refresh();
-  assert.equal(failures.at(-1),'authorization-changed');
+  failed('authorization-changed',loadFailed);
   assert.equal(current(),undefined);
   patch={};
   await open();
   host.choose(current(),0);
   post=()=>encode({requestId:group,conversationId:group,messageId,status:'ACCEPTED'});
   await host.confirm(current());
-  assert.equal(failures.at(-1),'vote-receipt');
+  failed('vote-receipt',unconfirmed);
   assert(mounts.at(-1).signal.aborted);
   assert.equal(current(),undefined);
   await open();
   assert.equal(current().state,'unconfirmed');
+
+  // A retained request is not evidence that a new POST has started.
+  timers.enable({apis:['setTimeout']});
+  try {
+    readDeadline=20000;
+    await host.confirm(current());
+    failed('timeout',loadFailed);
+    readDeadline=15000;
+    await host.inspect(target,signal,failure=>failures.push(failure));
+    failed('timeout',loadFailed);
+    assert.equal(votes.length,3);
+    readDeadline=0;
+    await open();
+    post=()=>timers.tick(20000);
+    await host.confirm(current());
+    failed('timeout',unconfirmed);
+  } finally { timers.reset(); }
+
+  for(const [reason,text,reply] of [
+    ['wire',unconfirmed,()=>encode({})],
+    ['transport',unconfirmed,()=>{throw new SurfaceFailure('transport');}],
+    ['vote-progress',unconfirmed,({requestId})=>encode({requestId,conversationId:group,messageId,status:'ACCEPTED'})],
+    ['http-400',loadFailed,()=>{throw new SurfaceFailure('http-400');}],
+    ['http-403',unavailable,()=>{throw new SurfaceFailure('http-403');}]
+  ]){
+    await open();
+    assert.equal(current().state,'unconfirmed');
+    post=reply;
+    await host.confirm(current());
+    failed(reason,text);
+  }
+  await open();
   const bug=new Error('unexpected control failure');
   post=()=>{throw bug;};
   await assert.rejects(host.confirm(current()),error=>error===bug);
+  failed('failed',loadFailed);
   assert.equal(current(),undefined);
   assert(mounts.at(-1).signal.aborted);
   await open();
@@ -351,8 +399,10 @@ async function polls(client) {
   await host.refresh();
   assert.equal(pollStatus(current()),'poll.conflict');
   await host.confirm(current());
-  assert.equal(votes.length,5);
-  assert.deepEqual(votes[2],votes[4]);
+  assert.equal(translate('zh-CN',pollStatus(current())),'投票与先前的请求冲突');
+  assert.equal(votes.length,11);
+  for (const vote of votes.slice(3)) assert.deepEqual(vote,votes[2]);
+  assert.equal(failures.length,0);
   host.retire();
 }
 

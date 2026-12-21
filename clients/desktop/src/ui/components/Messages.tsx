@@ -2,6 +2,7 @@ import type {DesktopSurface} from '../../application/ui/surface.js';
 import {LanguageContext,useText} from "../i18n/context.js";
 import React from "react";
 import type {Workspace,WorkspaceState} from "../../application/ui/workspace.js";
+import type {PollFailure} from "../../../../shared/plugin-sdk/src/poll.js";
 import type {PluginReference} from "../../../../shared/plugin-sdk/src/history.js";
 import {SurfaceFailure} from "../../../../shared/plugin-sdk/src/preflight.js";
 import type {Appearance} from "../../application/ui/native.js";
@@ -11,7 +12,7 @@ function stateKey(state:string|null):string {switch(state){case "SENT":return "c
 function Details({chat,read,conversation,id}:{chat?:DesktopSurface;read:Workspace['details'];conversation:string;id:string}) {
   const t=useText();
   const [ref,setRef]=React.useState<PluginReference|null|'loading'|'failed'>('loading');
-  const [failure,setFailure]=React.useState<string>();
+  const [failure,setFailure]=React.useState<PollFailure>();
   React.useLayoutEffect(()=>{
     setFailure(undefined);
     const request=new AbortController();
@@ -32,8 +33,8 @@ function Details({chat,read,conversation,id}:{chat?:DesktopSurface;read:Workspac
   if(ref===null)return <small>{t('history.text')}</small>;
   if(typeof ref==='string')return <small role="status">{t(ref==='loading'?'group.loading':'history.failed')}</small>;
   return <>
-    {failure&&<div role="status" className="poll-fallback" data-reason={failure}>
-      {t(failure==='vote-unconfirmed'?'poll.unconfirmed':failure==='http-403'?'poll.unavailable':'poll.loadFailed')}
+    {failure&&<div role="status" className="poll-fallback" data-reason={failure.reason}>
+      {t(failure.status)}
     </div>}
     <dl className="history-reference">
     <dt>{t('history.plugin')}</dt><dd><bdi>{ref.pluginId}</bdi></dd>

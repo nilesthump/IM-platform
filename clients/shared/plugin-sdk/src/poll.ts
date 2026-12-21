@@ -33,6 +33,15 @@ export function pollStatus({state,data,choice}:PollView) {
   if (!data.canVote) return 'poll.readOnly';
   return choice===undefined?'poll.choose':'poll.selected';
 }
+export interface PollFailure {reason:string; status:string}
+export function pollFailure(reason:string, awaitingVote:boolean):PollFailure {
+  if (reason==='http-403') return {reason,status:'poll.unavailable'};
+  // Only the active submission can turn transport, receipt, or progress
+  // failures into an uncertain vote. Keep the precise cause for diagnostics.
+  const uncertain=awaitingVote && ['transport','http-503','timeout','wire','utf8','cache','response',
+    'size','redirect','vote-receipt','vote-progress'].includes(reason);
+  return {reason,status:uncertain?'poll.unconfirmed':'poll.loadFailed'};
+}
 type Post = (path:string, body:string, signal:AbortSignal)=>Promise<Uint8Array>;
 
 export function pollPath(group:string, messageId:string) {
@@ -103,7 +112,7 @@ export class Polls {
 
   // Only the host's explicit confirmation reaches this call. Keep the original
   // request through an interrupted POST, navigation, or a subsequent NONE read.
-  async vote(poll:Poll, choice:Choice, signal:AbortSignal):Promise<PollView> {
+  async vote(poll:Poll, choice:Choice, signal:AbortSignal, attempt:{awaitingVote:boolean}):Promise<PollView> {
     const path=pollPath(poll.group,poll.messageId);
     const data=await this.revalidate(poll,signal);
     if (!data.canVote) return this.view(data);
@@ -111,19 +120,17 @@ export class Polls {
     check(!request.conflict && request.choice===choice && (choice===0||choice===1),'choice');
     signal.throwIfAborted();
     this.pending.set(path,request);
+    attempt.awaitingVote=true;
     let raw;
     try { raw=await this.post(path,JSON.stringify(request),signal); }
     catch (error) {
       if (signal.aborted || !(error instanceof SurfaceFailure)) throw error;
       // A conflict never permits a replacement vote, even after a NONE read.
       if (error.reason==='http-409') {
+        attempt.awaitingVote=false;
         request.conflict=true;
         return this.view(await this.revalidate(data,signal));
       }
-      // Retire failed views. Keep the original identity until an authoritative
-      // GET resolves the result or the user confirms the very same retry.
-      if (error.reason==='transport' || error.reason==='http-503')
-        throw new SurfaceFailure('vote-unconfirmed',{cause:error});
       throw error;
     }
     signal.throwIfAborted();

@@ -21,7 +21,7 @@ internal data class ChatPanel(
 
 internal data class PollPanel(
     val view: PollView? = null, val guest: GuestLease? = null,
-    val loaded: Boolean = false, val failure: String? = null
+    val loaded: Boolean = false, val failure: String? = null, val awaitingVote: Boolean = false
 )
 
 // The reader checks this flag off the main thread for every resource. All
@@ -207,10 +207,11 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
 
     private fun stopPoll(reason: String? = null) {
         val prior = currentPoll.value
+        val awaitingVote = polls?.awaitingVote == true
         polls = null
         pollCheck?.cancel()
         pollDeadline?.cancel()
-        currentPoll.value = reason?.let { PollPanel(failure = it) }
+        currentPoll.value = reason?.let { PollPanel(failure = it, awaitingVote = awaitingVote) }
         prior?.guest?.revoke()
     }
 

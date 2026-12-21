@@ -1,4 +1,4 @@
-import {Polls,type PollTarget,pollPath} from '../../../shared/plugin-sdk/src/poll.js';
+import {Polls,type PollFailure,type PollTarget,pollPath} from '../../../shared/plugin-sdk/src/poll.js';
 import {SurfaceHost, type CustomBinding, type SurfaceView} from '../../../shared/plugin-sdk/src/host.js';
 import {ConversationSurface, type Get} from '../../../shared/plugin-sdk/src/surface.js';
 import {readHistory, type VisibleMessage} from '../../../shared/plugin-sdk/src/history.js';
@@ -68,7 +68,7 @@ export class ChatSurface {
   poll() { if (this.region) return this.host.refresh(); }
   notify(group:string) { if (group === this.region?.group) return this.host.notify(group); }
 
-  inspect(target:PollTarget, signal:AbortSignal, failed:(reason:string)=>void) {
+  inspect(target:PollTarget, signal:AbortSignal, failed:(failure:PollFailure)=>void) {
     if (target.group===this.region?.group) return this.host.inspect(target,signal,failed);
   }
   get controls():Pick<SurfaceHost,'choose'|'confirm'|'dismissPoll'> { return this.host; }

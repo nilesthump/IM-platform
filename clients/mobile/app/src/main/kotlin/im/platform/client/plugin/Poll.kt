@@ -37,6 +37,11 @@ internal class Polls(
     init { require(uuid.matches(row.conversation) && uuid.matches(row.id)) }
     private val path = "/v1/groups/${row.conversation}/messages/${row.id}/poll"
 
+    // Only this binding's current POST and progress check count. A retained
+    // ballot from a previous attempt does not mean the new request was sent.
+    var awaitingVote = false
+        private set
+
     private suspend fun read(previous: Poll? = null): Poll {
         val request = UUID.randomUUID().toString()
         val reply = get("$path?requestId=$request")
@@ -87,13 +92,16 @@ internal class Polls(
     // Keep the original choice even if cancellation, a lost reply or a malformed
     // receipt leaves intake uncertain. NONE does not prove the write rolled back.
     suspend fun vote(previous: Poll, choice: Int): PollView {
+        awaitingVote = false
         val data = read(previous)
         if (!data.canVote) return view(data)
         val ballot = pending[path] ?: Ballot(UUID.randomUUID().toString(), choice)
         ensure(!ballot.conflict && choice in 0..1 && choice == ballot.choice, "poll choice")
         pending[path] = ballot
+        awaitingVote = true
         val reply = post(path, ballot.requestId, choice)
         currentCoroutineContext().ensureActive()
+        if (reply.status != 200 && reply.status != 503) awaitingVote = false
         if (reply.status == 409) {
             pending[path] = ballot.copy(conflict = true)
             return refresh(data)
@@ -104,6 +112,7 @@ internal class Polls(
             receipt["messageId"] == row.id && receipt["status"] == "ACCEPTED", "vote receipt")
         val result = read(data)
         ensure(result.ownVote != "NONE", "vote progress")
+        awaitingVote = false
         return view(result)
     }
 }

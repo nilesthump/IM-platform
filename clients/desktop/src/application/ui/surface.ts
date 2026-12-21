@@ -1,4 +1,4 @@
-import {Polls,type PollTarget,type Votes} from '../../../../shared/plugin-sdk/src/poll.js';
+import {Polls,type PollFailure,type PollTarget,type Votes} from '../../../../shared/plugin-sdk/src/poll.js';
 import {SurfaceHost,type SurfaceView} from "../../../../shared/plugin-sdk/src/host.js";
 import {ConversationSurface,type Get} from "../../../../shared/plugin-sdk/src/surface.js";
 import {readHistory,type VisibleMessage} from "../../../../shared/plugin-sdk/src/history.js";
@@ -76,7 +76,7 @@ export class DesktopSurface {
   }
   retire(){this.close();this.host.retire();this.ballots.pending.clear();}
 
-  inspect(target:PollTarget, signal:AbortSignal, failed:(reason:string)=>void) {
+  inspect(target:PollTarget, signal:AbortSignal, failed:(failure:PollFailure)=>void) {
     if (target.group===this.region?.group) return this.host.inspect(target,signal,failed);
   }
   get controls():Pick<SurfaceHost,'choose'|'confirm'|'dismissPoll'> { return this.host; }

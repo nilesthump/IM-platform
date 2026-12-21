@@ -24,16 +24,20 @@ private fun status(view: PollView) = when {
     else -> "poll.selected"
 }
 
+internal fun pollFailureLabel(reason: String, awaitingVote: Boolean) = when (reason) {
+    "poll HTTP 403", "registry HTTP 403", "vote HTTP 403", "authorization changed",
+    "group unavailable" -> "poll.unavailable"
+    "vote HTTP 503", "vote receipt", "vote progress" -> "poll.unconfirmed"
+    "timeout", "connection_unavailable", "invalid_server_response", "schema", "json", "utf8" ->
+        if (awaitingVote) "poll.unconfirmed" else "poll.loadFailed"
+    else -> "poll.loadFailed"
+}
+
 @Composable
 internal fun MessagePoll(panel: PollPanel, vm: WorkspaceViewModel) {
     val t = useText()
     if (panel.failure != null) {
-        val label = when (panel.failure) {
-            "poll HTTP 403", "registry HTTP 403", "vote HTTP 403", "authorization changed",
-            "group unavailable" -> "poll.unavailable"
-            "vote HTTP 503", "vote receipt", "vote progress" -> "poll.unconfirmed"
-            else -> "poll.loadFailed"
-        }
+        val label = pollFailureLabel(panel.failure, panel.awaitingVote)
         Text(t(label), color = MaterialTheme.colorScheme.error)
         return
     }

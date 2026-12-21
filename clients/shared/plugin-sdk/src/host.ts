@@ -1,4 +1,4 @@
-import {type Choice, type PollTarget, type PollView, type Polls} from './poll.js';
+import {pollFailure, type PollFailure, type Choice, type PollTarget, type PollView, type Polls} from './poll.js';
 import {WireFailure} from '../../protocol-sdk/src/send/wire.js';
 import {SurfaceFailure, type Checked, type Bundle, type Selection} from './preflight.js';
 import type {ConversationSurface} from './surface.js';
@@ -29,7 +29,7 @@ export class SurfaceHost {
   private group?: string;
   private deadline?: ReturnType<typeof setTimeout>;
   private verifying = false;
-  private message?: {target:PollTarget; failed:(reason:string)=>void; view?:PollView; loaded:boolean};
+  private message?: {target:PollTarget; failed:(failure:PollFailure)=>void; view?:PollView; loaded:boolean; awaitingVote:boolean};
 
   constructor(private readonly surface:ConversationSurface,
               private readonly publish:(value:SurfaceView)=>void,
@@ -56,7 +56,7 @@ export class SurfaceHost {
     const group = this.group!, message = this.message, {revision, selection} = this.surface.current ?? {};
     this.stop();
     if (message) {
-      message.failed(reason);
+      message.failed(pollFailure(reason,message.awaitingVote));
       if (reason !== 'http-401') {
         void this.open(group);
         return;
@@ -107,11 +107,11 @@ export class SurfaceHost {
 
   // The fixed region alternates between the group and one explicitly expanded
   // message. Stop the old view before any new I/O. Never change user preferences.
-  async inspect(target:PollTarget, signal:AbortSignal, failed:(reason:string)=>void) {
+  async inspect(target:PollTarget, signal:AbortSignal, failed:(failure:PollFailure)=>void) {
     if (!this.polls || signal.aborted || this.group!==target.group) return;
     this.stop();
     const binding=this.active=new AbortController();
-    const message:NonNullable<SurfaceHost['message']>={target,failed,loaded:false};
+    const message:NonNullable<SurfaceHost['message']>={target,failed,loaded:false,awaitingVote:false};
     this.message=message;
     const {group,messageId}=target;
     signal.addEventListener('abort',()=>{ if (this.active===binding) void this.open(group); },
@@ -175,7 +175,8 @@ export class SurfaceHost {
     this.publishPoll();
     const timer=setTimeout(()=>this.fail(binding,'timeout'),20000);
     try {
-      const next=await this.polls!.vote(poll.data,poll.choice,binding.signal);
+      const next=await this.polls!.vote(poll.data,poll.choice,binding.signal,message);
+      message.awaitingVote=false;
       if (binding.signal.aborted) return;
       message.view=next;
     } catch (error) { return this.rejected(binding,error); }
