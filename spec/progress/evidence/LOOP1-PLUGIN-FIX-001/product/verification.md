@@ -164,6 +164,40 @@ Android 仪器命令见 `C-2721c2d1-f21e-4816-a7ce-937c5b0ee47d`，沿用 UI 的
 
 研究记录限制另列。R2 初次修复准备被平台中断，`R-SENDER-01a29629` 按 BLOCKED 关闭并校验 43 个事件，未改仓库。副本记录完整契约文本的请求被自动审批拒绝后，前次常规审查改为本地查阅并记录结构与摘要。旧候选的审查结论仍保留。
 
+## E2 · 网关没有交回投票结果
+
+`a51b04229117beba13dc6ff5cc6b7ed6b667846b` 由 /root/regular_a51b0422 常规独立审查 PASS，随后 /root/error_a51b0422 错误处理专项 FAIL。该候选未推送。下方外部目录按完整提交号保存两份原件，regular SHA-256 为 `2e59008bfb68e0b6328deab0b43397420448bd80dde6a77eb5aede0d359b2a79`，error SHA-256 为 `5a0785676541863762b35dcc840b61c23b17852fad6cf3acc21f36f0dd224658`。
+
+独立修复人 /root/fix_gateway_result 在本页所列工作树和分支，从干净的上述候选提交 `d83db345b7c3f17e1dd6716b1b1e60a9cb150354`。只改 Web 与 Desktop 共用的投票逻辑、Android Polls 及展示键选择和两端测试。未增加依赖、捕获、重试或传输能力。契约、ACK、权限及后台不变。
+
+### 故障与恢复
+
+- Go 的 `gateway/http.go` 和 Java 的 `gateway/auth/Gateway.java` 在等待 Core 回包时断线可返回带 no-store 的空 502，Java 还对这条路由设 10 秒上限。Caddy 透传网关响应，自己的代理失败沿用其错误状态。客户端不能据此认定 Core 回滚。依据 `contracts/http/poll.openapi.json` 的 `x-poll-binding.vote` 与 `host`，提交后保留原票直到有权核实。Web 与 Desktop 保留 `http-502`，Android 保留 `vote HTTP 502` 或进度读取的 `poll HTTP 502`。
+- 仅已发起 POST 且仍待核实时，将意外 HTTP 回复、损坏回执或无法检查的进度映射到 `poll.unconfirmed`。初次读取和提交前复核仍为加载失败。POST 的 400、401、403、409、500 保持原有明确失败处理。403 不可用，409 按原票查进度且不允许换票。500 沿用原有服务端失败处理，客户端没有新增错误体解析，不能细分制品损坏与一般内部错误。未知程序异常仍由原调用链抛出。
+- 原宿主撤销视图并保留原文。重开后 NONE 只允许用户以同一请求号和选项重试，COUNTED 清除待查身份且不重投。过期或切换账号仍沿用现有隔离规则。
+
+### 本地复测
+
+计时来自 `R-FIX-E2-01a29629`，父运行 `R-FIX-01a29629`。PowerShell 使用 PYTHONDONTWRITEBYTECODE=1 与 PYTHONUTF8=1。最初查询 Recorder 帮助时将 research-root 放在子命令前，退出 2，纠正顺序后注册成功。启动恢复、部分源码与审查原件查阅采用本地只读检查。另一次查询事件时对结束事件读取空 argv 报错，随后单独按 command_finished 读取退出码和耗时。未修改研究数据。
+
+| 命令 | 秒 | 退出与结果 |
+| --- | ---: | --- |
+| `python -Xutf8 -B tools/verify_frozen_architecture.py` 与 `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance` | 0.12 / 27.18 | 0，正文与历史 PDF 哈希、分支、干净起点、唯一 review |
+| `python -Xutf8 -B tests/clients/group/verify.py` | 5.09 / 5.51 | 原代码加测试退出 1，Web 在空 502 误报“互动视图加载失败”。修复后退出 0。真实 Http.resource 与 presentationReader 分别配受控 Fetch、Tauri 返回值，核对宿主文案、撤销、原文、提交前 502、发出后 502/504/204、进度 502 与非法计数、原身份重试和已计票不重投。既有 400/403/409、503、超时、未知异常等回归仍执行，补测 POST 500 |
+| `python -Xutf8 -B tests/clients/i18n/verify.py` 与 `python -Xutf8 -B tests/clients/web/verify.py` | 1.99 / 15.29 | 0，三语、Web 锁定依赖构建及行为测试通过 |
+| `python -Xutf8 -B tests/clients/gui/native.py gradle -PimSendInstrumentation=im.platform.client.plugin.SurfaceRuntimeInstrumentation assembleDebug assembleDebugAndroidTest --offline` | 54.60 | 0，沿用 [Android 隔离构建方法](clients.md)，执行 63 个任务，校验三份测试资产。保留既有打包和 Kotlin 警告 |
+| `am instrument -w -e mode verifier -e samples fix im.platform.client.test/im.platform.client.plugin.SurfaceRuntimeInstrumentation` | 122.64 | 0，专用 API 37 模拟器，WebView 145.0.7632.218。安装 APK 字节一致，五个签名样包通过，仪器 PASS、ed25519=verified、结果码 -1。受控响应测试投票及进度，另覆盖 302、无效响应码 -1。安装前存在 surfaceflinger 与 nexuslauncher 崩溃记录，验证窗口无新增且系统进程号稳定，已关闭设备和专属 ADB |
+| `python -Xutf8 -B ci/check_architecture.py --scope all --json` 和 `python -Xutf8 -B -m unittest discover -s tests/architecture` | 2.02 / 29.32 | 0，零违规，104 项中 Windows 跳过 1 项，保留 maxsplit 弃用警告 |
+| `git diff --check`、`git diff --cached --check`、恢复脚本 Development 与产品提交后 Acceptance | 0.12 / 0.04 / 32.98 / 23.87 | 0，干净提交保持 review |
+
+研究命令 `C-7c5525e4-e7b9-431e-8692-2d9cdfefb993` 和 `C-fd3c2c37-0dfc-4d23-9977-9df9cb0fc7fc` 对应修复前后群宿主回归，`C-117a3e2b-1616-40a3-b352-f96b71c38200` 和 `C-f08da6b0-3482-4d77-a8ff-d183b3b20d26` 对应 Android 构建和模拟器。外部 product 同级 `android-build-e2/inputs.txt` 哈希 `5a093a6ea52eadd8c46cc79bce801b0b3a1d9fdddca927eabbfb2a269a0a2274`，输入逐项与提交相符。应用及测试 APK SHA-256 为 `1e2131d95e127c5a2e55b51dff6727794643eddecdb2abe2caef13a314eed93c` 和 `caf58e0c99667fc4d7869282f19f9a6d42b4257b1ed5a3b7dbedb1671beb0df9`。`verifier/result.json` SHA-256 为 `d706036a310f2b6de35702f129ace5aa02610503155098955a9b65ee79cc7f50`。
+
+### 界面证据范围
+
+E1 真实代理交回空对象时，Web、Desktop 的原因仍是 wire，Android 仍是 schema。它们仍使用原确认阶段、原错误文本 `poll.unconfirmed` 和原详情的回退布局。三端组件布局、样式、翻译、来宾撤销及重新打开均未改变。E2 让网关错误进入同一显示状态。逐张复算 [Web](../gui/architect-web-e1.md)、[Desktop](../gui/architect-desktop-e1.md) 和 [Android](../gui/architect-mobile-e1.md) 两种后端的 `10b-unconfirmed.png` 与 `11-counted.png` 共 12 个 SHA-256，均与链接所列原始审批一致，命令 `C-2d168d0b-8bdc-424a-b132-e6d1f08c2cf9`。其余 100 张 E1 正式原图未触及本次输入分支。原审批仅用于这些未变的显示状态。本次是可执行受控故障验证，未注入真实网关断线或实拍 502。
+
+修复后交回 /root 执行双后端 parity 并重做最终两项审查。未推送或同步，S4 OPEN，已验收主线保持 PR138。
+
 ## 独立验收恢复
 
 外部收据目录为 `C:/Users/21441/.codex/visualizations/2026/12/21/01a29629-dc0a-78e0-a43a-40d967360b84/product/`，按完整候选 SHA 读取 `scope-<sha>.json`、`regular-<sha>.json`、`error-<sha>.json`、`integration-<sha>.json`。先由全新常规审查人检查候选，再由不同的全新专项人检查同一提交。任何修复后重做两审。通过后核对推送、PR 与受保护合入后的实际主线，验证同步与主目录原有工作未受影响后再收尾。研究记录单列，不替代上述过程。
