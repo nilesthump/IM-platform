@@ -17,7 +17,20 @@ ROOT = Path.cwd()
 HERE = Path(__file__).resolve().parent
 OLD = ROOT/'spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/driver'
 sys.path.insert(0, str(ROOT/'tests/clients/group'))
-from poll_runtime import digest, run
+from poll_runtime import digest, run, tls
+
+# A new Caddy container exposes the CA before the first localhost leaf.
+# Delay only the initial probe as in UI-001. Every handshake must still pass.
+probe = tls.wait_for_startup
+
+
+def wait_for_tls(check, transient, label):
+    if label == 'verified TLS Gateway':
+        time.sleep(4)
+    return probe(check, transient, label)
+
+
+tls.wait_for_startup = wait_for_tls
 
 
 @contextmanager
