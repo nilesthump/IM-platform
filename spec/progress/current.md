@@ -75,7 +75,7 @@ Coordinator: /root
 
 ## Next Exact Action
 
-提交三端原始截图、清单和失败记录供独立 Architect 审阅，在最终代码上重跑 `python -Xutf8 -B tests/e2e/parity.py`。产品最终同提交常规独立审查、错误专项、托管 CI、受保护合入与同步均待办，两项审查通过前禁止推送。
+核对三端独立视觉决定、最终双后端实测、架构和来源哈希，完成证据归档后移入 review。产品常规独立审查及错误专项均待新提交。
 
 ## Last Known Good Commit
 

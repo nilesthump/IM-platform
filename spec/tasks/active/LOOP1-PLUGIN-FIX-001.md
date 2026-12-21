@@ -149,6 +149,8 @@ Java 采用 §2.3、§3、§10、§11 中已批准的现有技术和职责，保
 - tests/clients/web/poll_tls.py
 - tests/clients/web/poll_browser.mjs
 - spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md
+- spec/tasks/review/LOOP1-PLUGIN-FIX-001.md
+- spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md
 
 本轮从 PR138 已接受的实际主线开始。以上 allowed_paths 覆盖 Go 参考链路和 Echo、Poll、两种纯 UI 共用实测输入。mailbox.wat 只供两个样包处理受限邮箱。声明式与自定义样包各保留一个三端共用入口。启动页面由隔离宿主提供。Gateway 只路由，Core 负责同版授权、投递、汇总、状态、审计和恢复。Plugin Host 仅检查和传送受限邮箱。部署限现有认证路由、Registry 新版写入开关和制品卷验证。夹具使用现有签名工具与 WABT。CI 分类仅允许为新测试补足触发，禁止改变判定、放宽 TLS 或跳过旧断言。禁止改冻结正文与公共契约。
 
@@ -157,6 +159,8 @@ Java 采用 §2.3、§3、§10、§11 中已批准的现有技术和职责，保
 Java 接入限既有受信入口和角色。Gateway 只核对并代理已定义路由，CoreAuth 复核会话并派发给 Core 对应职责。Registry 与群生命周期管理已验证清单和原版本，IM 域完成消息、投票、派发及收据。Plugin Host 只传递已核实的受限事件，不持有投票权威。使用既有 JDK、JDBC、JSON 和 Wasm worker，复用同一签名样包与公共测试，不添加平台特例。
 
 真实验收运行器只在隔离项目创建临时账号、装载本任务样包并记录授权和计数。共用测试只分阶段安装，保留原协议回归的完整行为。Windows 和模拟器脚本及真实图片、清单、批准与失败迭代限本轮 gui/ 对应子目录。不得修改前次证据、用 SQL 伪造消息、安装或投票，不得向仓库写入登录信息、临时密钥或私有日志。每次采集关联产品源提交、运行版本、步骤、主题、字号间距、群与实例修订、签名包摘要、执行结果和截图哈希。
+
+三端截图已采集。只追加本任务视觉决定、历史图索引和产品核验记录。复核最终实现后将本卡从 active 移至 review，保留两端路径以核对真实差异。产品通过双审、精确候选 CI、受保护合入、实际主线验收及安全同步前不得收尾。
 
 # Error Handling Review
 
@@ -209,4 +213,4 @@ Java 产品提交 `a6d2feccde42564e0fe6a7a846a09423c6741df6` 在两个真实 pro
 
 # Next Action
 
-提交三端原始截图、清单和失败记录供独立 Architect 审阅，在最终代码上重跑 `python -Xutf8 -B tests/e2e/parity.py`。产品最终同提交常规独立审查、错误专项、托管 CI、受保护合入与同步均待办，两项审查通过前禁止推送。
+核对三端独立视觉决定、最终双后端实测、架构和来源哈希，完成证据归档后移入 review。产品常规独立审查及错误专项均待新提交。
