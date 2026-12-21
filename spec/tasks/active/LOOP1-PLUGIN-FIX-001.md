@@ -193,6 +193,8 @@ Go 产品代码 `1fba3655f375b27762d13a6c11f8bd1f611f194a` 已由 /root/go_refer
 
 Android 业务配对验签、原消息授权、受限视图、宿主确认和原请求重试已提交到 `843698fd6b1ab41eb3c13ac09edf9815ed2770e4`。[客户端记录](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/clients.md)含 APK 哈希与命令。Gradle assembleDebug、assembleDebugAndroidTest，API 37 的 verifier 与 samples fix、宿主及 i18n、群契约与架构、干净恢复均退出 0。Windows 跳过 1 项架构测试。首轮临时日志清理失败已归档并复测。五份真实样包预检通过，受控投票响应不能替代正式双后端真实 GUI。/root/android_mapping 提交后写权归 /root。最后同步主线仍为 PR138，产品双审、托管验证和同步待办。
 
+Java 产品提交 `a6d2feccde42564e0fe6a7a846a09423c6741df6` 在两个真实 profile 运行 `python -Xutf8 -B tests/e2e/parity.py` 的同一构建与样包，重试后退出 0。Maven verify 共 12 项，群 55 项、隔离 PostgreSQL 23 项、Registry、HTTP、Go 测试与架构、干净恢复通过。Windows 跳过 1 项 POSIX 测试。首次 SRC-04 和 Maven 依赖 TLS 握手失败已保留，见[Java 与双后端记录](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/java.md)。/root/java_mapping 本地提交后写权归 /root。最后同步主线仍为 PR138，产品最终常规与错误专项均待新候选，未推送、未同步。
+
 # Next Action
 
-在既有 Java profile 实现与 Go 相同的四个真实样包行为。以相同输入验证 Registry 与逐项授权、安装和升级、真实 Wasm、WSS、投票、失权和连续 Sync。验证完整 parity 后在两个 profile 实测各端并提交原始截图供独立 Architect 审阅。产品双审、托管与同步未完成。
+在 Go 和 Java 两个 profile 分别实测同一组签名样包。按本任务 GUI Matrix 运行 Edge、Windows Tauri、Android Studio 模拟器 Chat，记录各端加载与版本、群修订、实际调用及失权恢复，归档原始截图、哈希与复现步骤供独立 Architect 审阅。产品最终同提交常规、错误专项、托管和同步均未完成。
