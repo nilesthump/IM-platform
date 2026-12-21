@@ -107,7 +107,7 @@ def manage(call, group, owner, req, operation, revision, *, permissions=None):
                               progress="SUCCEEDED")), f"sample {operation} failed: {reply}")
 
 
-def install(call, sql, group, users, tokens, change_core):
+def install(call, sql, group, users, tokens, change_core, *, pure_only=False):
     """Use a new group. The first three users are owner, publisher and independent approver."""
     owner, publisher = tokens[:2]
     samples = packages()
@@ -138,9 +138,15 @@ def install(call, sql, group, users, tokens, change_core):
                 FROM conversation_members WHERE conversation_id='{group}' AND left_at IS NULL""")
     finally:
         change_core(False)
-    for name, req in samples.items():
-        if name == "upgrade":
-            continue
+    install_instances(call, sql, group, owner, samples, ("declarative", "custom"))
+    if not pure_only:
+        install_instances(call, sql, group, owner, samples, ("echo", "poll"))
+    return samples
+
+
+def install_instances(call, sql, group, owner, samples, names):
+    for name in names:
+        req = samples[name]
         if name == "poll":
             # Both purposes are eligible after consent. PUBLIC alone must
             # never authorize this TEST installation, including on retries.
@@ -159,7 +165,6 @@ def install(call, sql, group, users, tokens, change_core):
         ref = identity(req)
         path = read_path(group, ref["pluginId"], ref["version"], rid, purpose(req), req["packageHash"])
         check(call("GET", path, owner) == (200, dict(req, requestId=rid)), f"{name} signed content")
-    return samples
 
 
 def counts(sql, group, samples):
