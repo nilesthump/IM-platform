@@ -1,0 +1,668 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Group poll projection, voting and message load",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://api.example.invalid"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/groups/{conversationId}/messages/{messageId}/poll": {
+      "get": {
+        "operationId": "readPoll",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Poll"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_FAILED"
+            ]
+          },
+          "401": {
+            "description": "Authentication failed",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_REQUIRED",
+              "AUTH_TOKEN_INVALID",
+              "AUTH_TOKEN_EXPIRED",
+              "AUTH_SESSION_REVOKED",
+              "AUTH_SESSION_EPOCH_STALE",
+              "AUTH_CLIENT_TYPE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Target unavailable to caller",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTHORIZATION_DENIED"
+            ]
+          },
+          "500": {
+            "$ref": "./registry.openapi.json#/components/responses/RegistryFailure"
+          },
+          "default": {
+            "description": "Unexpected failure without invented result or canonical code.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "votePoll",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_FAILED"
+            ]
+          },
+          "401": {
+            "description": "Authentication failed",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_REQUIRED",
+              "AUTH_TOKEN_INVALID",
+              "AUTH_TOKEN_EXPIRED",
+              "AUTH_SESSION_REVOKED",
+              "AUTH_SESSION_EPOCH_STALE",
+              "AUTH_CLIENT_TYPE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Target unavailable to caller",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTHORIZATION_DENIED"
+            ]
+          },
+          "500": {
+            "$ref": "./registry.openapi.json#/components/responses/RegistryFailure"
+          },
+          "default": {
+            "description": "Unexpected failure without invented result or canonical code.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Changed input or another request for this ballot",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "POLL_CONFLICT"
+            ]
+          },
+          "503": {
+            "description": "Unconfirmed commit. Retry identical input only.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "POLL_UNCONFIRMED"
+            ]
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vote"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/groups/{conversationId}/messages/{messageId}/poll/loads": {
+      "post": {
+        "operationId": "bindMessageLoad",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./render.openapi.json#/components/schemas/Bound"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_FAILED"
+            ]
+          },
+          "401": {
+            "description": "Authentication failed",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_REQUIRED",
+              "AUTH_TOKEN_INVALID",
+              "AUTH_TOKEN_EXPIRED",
+              "AUTH_SESSION_REVOKED",
+              "AUTH_SESSION_EPOCH_STALE",
+              "AUTH_CLIENT_TYPE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Target unavailable to caller",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTHORIZATION_DENIED"
+            ]
+          },
+          "500": {
+            "$ref": "./registry.openapi.json#/components/responses/RegistryFailure"
+          },
+          "default": {
+            "description": "Unexpected failure without invented result or canonical code.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Bind"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "$ref": "./auth-user-friend.openapi.json#/components/securitySchemes/bearerAuth"
+      }
+    },
+    "schemas": {
+      "Poll": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "conversationId",
+          "messageId",
+          "pluginId",
+          "version",
+          "rendererHash",
+          "packageHash",
+          "purpose",
+          "revision",
+          "question",
+          "options",
+          "counts",
+          "ownVote",
+          "canVote"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "conversationId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "messageId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "pluginId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "version": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Version"
+          },
+          "rendererHash": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Digest"
+          },
+          "packageHash": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Digest"
+          },
+          "purpose": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Purpose"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "options": {
+            "$ref": "../plugin-api/wasm-guest-v1.1.schema.json#/$defs/Options"
+          },
+          "counts": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "ownVote": {
+            "enum": [
+              "NONE",
+              "ACCEPTED",
+              "COUNTED",
+              "FAILED"
+            ]
+          },
+          "canVote": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Vote": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "choice"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "choice": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      },
+      "Receipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "conversationId",
+          "messageId",
+          "status"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "conversationId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "messageId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "status": {
+            "const": "ACCEPTED"
+          }
+        }
+      },
+      "Bind": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "loadId",
+          "pluginId",
+          "version",
+          "rendererHash",
+          "packageHash",
+          "purpose",
+          "revision"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "loadId": {
+            "$ref": "./render.openapi.json#/components/schemas/LoadId"
+          },
+          "pluginId": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Uuid"
+          },
+          "version": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Version"
+          },
+          "rendererHash": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Digest"
+          },
+          "packageHash": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Digest"
+          },
+          "purpose": {
+            "$ref": "../plugin-api/registry-v2.schema.json#/$defs/Purpose"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    }
+  },
+  "x-poll-binding": {
+    "identity": [
+      "actorId",
+      "conversationId",
+      "requestId"
+    ],
+    "uniqueVote": [
+      "messageId",
+      "actorId"
+    ],
+    "request": "HTTPS only. Match the exact path and parameters. One UTF-8 object for POST, at most 4096 bytes, no duplicate keys, trailing data or extra parameters. GET takes only requestId and no body. No query credentials. Current Bearer Session and epoch on every request. Bind replies to requestId or issue a fresh canonical UUID for invalid identity. No caching, credentials in results or sensitive logging.",
+    "authorization": "Check current GROUP membership, exact committed PLUGIN message and matching send_plugin_message receipt, originating plugin, immutable version, digest, verified bytes, purpose, consent, signing key, enabled managed 2.2 BUSINESS instance, signed message_renderer and actual ui.message_renderer grant including on replay. Enforce registry-policy-v2.2.json. No inferred rights from history, fetch or surface. Hide absent, foreign, inactive or unauthorized targets with the same 403. Confirmed damaged content after authorization is REGISTRY_CONTENT_DAMAGED. Unknown internal failures are non-success and never misclassified.",
+    "read": "Return original question and ordered options from creation. Counts by option include only matching committed record_vote receipts. Expose no actor IDs, event IDs, individual choices or other private state. ownVote is for the authenticated caller only. NONE means no accepted vote. COUNTED requires its receipt. FAILED requires a terminal execution without a receipt or definitive closure of that subscription with no outstanding claim or receipt. Otherwise ACCEPTED. canVote requires NONE, an unpaused instance and actual current event.poll.vote and action.record_vote grants. This snapshot grants no future right. No chat history backfill on Web.",
+    "vote": "Only after explicit user confirmation in the trusted host. Revalidate at commit under group and instance locks. Require an unpaused instance and both current vote grants. A same-key same-message same-choice replay returns the original ACCEPTED even if already counted. Check replay before uniqueness. Different input or a second request for that member and message returns 409. No replacement. Commit immutable acceptance, attributed private poll.vote source, one Outbox and audit together. Audit each authenticated well-formed denial, replay and conflict separately. Audit failure aborts that transaction. Return 503 for an identifiable uncertain commit. Never infer noncommit from missing response or NONE. Retry the exact original identity and choice.",
+    "execution": "ACCEPTED acknowledges durable intake only. Dispatch under the original continuous subscription to the original same-version instance only. Core supplies the private ballot to its Wasm. Reauthorize before the restricted record_vote and atomically write quota-checked private state, receipt and audit. No success inferred from acceptance, timeout or host error. Confirm progress by authorized GET. See ../plugin-api/wasm-guest-v1.1.schema.json and 0008_plugin_polls.",
+    "bind": "WEB only. Use the original render.openapi.json challenge, proof, lifetime, isolated frame, one-shot resource validation and retirement. Match all Bind fields to the current Poll, account, Session, group, message, active instance revision and original renderer. Reauthorize at bind and each file release even with unchanged revision. No group presentation required. Reject stale or mismatched loads uniformly with 403. Retire by existing group DELETE. A message load never authorizes another message, group surface, Wasm access or voting.",
+    "host": "Cross-check the original reference and fallback text with the visible message. Keep all trusted controls and data outside the guest. Only an explicitly confirmed host action may vote. Never expose the ballot, credentials or native APIs to guest code. Use the signed paired UI resources only. Retire on navigation, authority loss, changed identity, incompatible host, changed revision or failure. Keep fallback TEXT and report the actual failure."
+  }
+}

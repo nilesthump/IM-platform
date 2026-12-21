@@ -1,0 +1,208 @@
+{
+  "source": {
+    "eventId": "00000000-0000-4000-8000-000000000003",
+    "actorId": "00000000-0000-4000-8000-000000000004",
+    "pluginId": "72000000-0000-4000-8000-000000000001",
+    "version": "2.0.0",
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "event": "message.created",
+    "payload": {
+      "conversationId": "00000000-0000-4000-8000-000000000002",
+      "seq": 1,
+      "messageId": "00000000-0000-4000-8000-000000000007",
+      "senderId": "00000000-0000-4000-8000-000000000004",
+      "requestId": "00000000-0000-4000-8000-000000000005",
+      "createdAt": "2026-12-02T01:00:00Z",
+      "content": {
+        "kind": "TEXT",
+        "text": "/poll 午餐"
+      }
+    }
+  },
+  "create": {
+    "call": {
+      "apiVersion": "1.1",
+      "type": "action",
+      "pluginId": "72000000-0000-4000-8000-000000000001",
+      "version": "2.0.0",
+      "conversationId": "00000000-0000-4000-8000-000000000002",
+      "action": "send_plugin_message",
+      "requestId": "00000000-0000-4000-8000-000000000003"
+    },
+    "args": {
+      "question": "午餐",
+      "options": [
+        "米饭",
+        "面条"
+      ],
+      "fallbackText": "午餐 · 米饭 / 面条"
+    }
+  },
+  "created": {
+    "type": "action.committed",
+    "requestId": "00000000-0000-4000-8000-000000000003",
+    "messageId": "00000000-0000-4000-8000-000000000015",
+    "seq": 2
+  },
+  "realtime": {
+    "protocolVersion": "1.0",
+    "type": "message.created",
+    "requestId": "00000000-0000-4000-8000-000000000019",
+    "payload": {
+      "conversationId": "00000000-0000-4000-8000-000000000002",
+      "messageId": "00000000-0000-4000-8000-000000000015",
+      "senderId": "00000000-0000-4000-8000-000000000004",
+      "seq": 2,
+      "createdAt": "2026-12-21T01:00:00Z",
+      "content": {
+        "kind": "TEXT",
+        "text": "午餐 · 米饭 / 面条"
+      }
+    }
+  },
+  "sync": {
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "messageId": "00000000-0000-4000-8000-000000000015",
+    "senderId": "00000000-0000-4000-8000-000000000004",
+    "seq": 2,
+    "createdAt": "2026-12-21T01:00:00Z",
+    "content": {
+      "kind": "TEXT",
+      "text": "午餐 · 米饭 / 面条"
+    },
+    "requestId": "00000000-0000-4000-8000-000000000019"
+  },
+  "before": {
+    "pluginId": "72000000-0000-4000-8000-000000000001",
+    "version": "2.0.0",
+    "rendererHash": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c",
+    "packageHash": "a6f8ea061b5931c90ea572f8233f5b3a4121e0158a879fba78cb331feb089772",
+    "purpose": "PUBLIC",
+    "revision": 1,
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "messageId": "00000000-0000-4000-8000-000000000015",
+    "question": "午餐",
+    "options": [
+      "米饭",
+      "面条"
+    ],
+    "requestId": "00000000-0000-4000-8000-000000000016",
+    "counts": [
+      0,
+      0
+    ],
+    "ownVote": "NONE",
+    "canVote": true
+  },
+  "bind": {
+    "pluginId": "72000000-0000-4000-8000-000000000001",
+    "version": "2.0.0",
+    "rendererHash": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c",
+    "packageHash": "a6f8ea061b5931c90ea572f8233f5b3a4121e0158a879fba78cb331feb089772",
+    "purpose": "PUBLIC",
+    "revision": 1,
+    "loadId": "abababababababababababababababababababababababababababababababab",
+    "requestId": "00000000-0000-4000-8000-000000000017"
+  },
+  "vote": {
+    "requestId": "00000000-0000-4000-8000-000000000013",
+    "choice": 1
+  },
+  "receipt": {
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "messageId": "00000000-0000-4000-8000-000000000015",
+    "requestId": "00000000-0000-4000-8000-000000000013",
+    "status": "ACCEPTED"
+  },
+  "voteEvent": {
+    "eventId": "00000000-0000-4000-8000-000000000014",
+    "actorId": "00000000-0000-4000-8000-000000000012",
+    "pluginId": "72000000-0000-4000-8000-000000000001",
+    "version": "2.0.0",
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "event": "poll.vote",
+    "payload": {
+      "messageId": "00000000-0000-4000-8000-000000000015",
+      "choice": 1
+    }
+  },
+  "count": {
+    "call": {
+      "apiVersion": "1.1",
+      "type": "action",
+      "pluginId": "72000000-0000-4000-8000-000000000001",
+      "version": "2.0.0",
+      "conversationId": "00000000-0000-4000-8000-000000000002",
+      "action": "record_vote",
+      "requestId": "00000000-0000-4000-8000-000000000014"
+    },
+    "args": {
+      "messageId": "00000000-0000-4000-8000-000000000015",
+      "choice": 1
+    }
+  },
+  "counted": {
+    "type": "action.committed",
+    "requestId": "00000000-0000-4000-8000-000000000014"
+  },
+  "after": {
+    "pluginId": "72000000-0000-4000-8000-000000000001",
+    "version": "2.0.0",
+    "rendererHash": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c",
+    "packageHash": "a6f8ea061b5931c90ea572f8233f5b3a4121e0158a879fba78cb331feb089772",
+    "purpose": "PUBLIC",
+    "revision": 1,
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "messageId": "00000000-0000-4000-8000-000000000015",
+    "question": "午餐",
+    "options": [
+      "米饭",
+      "面条"
+    ],
+    "requestId": "00000000-0000-4000-8000-000000000018",
+    "counts": [
+      0,
+      1
+    ],
+    "ownVote": "COUNTED",
+    "canVote": false
+  },
+  "attempts": [
+    [
+      "original",
+      200,
+      "accepted"
+    ],
+    [
+      "retry",
+      200,
+      "replayed"
+    ],
+    [
+      "changed-choice",
+      409,
+      "conflict"
+    ],
+    [
+      "new-id",
+      409,
+      "conflict"
+    ],
+    [
+      "revoked",
+      403,
+      "denied"
+    ]
+  ],
+  "denied": [
+    "wrong-member",
+    "other-group",
+    "other-version",
+    "old-grant",
+    "surface-only",
+    "wrong-message",
+    "disabled",
+    "consent-ended",
+    "key-revoked"
+  ]
+}

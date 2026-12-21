@@ -2,10 +2,10 @@
 
 - baseline_title: 面向十万级在线连接的可扩展分布式即时通信平台
 - version: `v1.1`
-- status: ADR-0021 已获 Human 批准，待独立冻结验收；S4 Gate OPEN
+- status: ADR-0022 已获 Human 批准，待独立冻结验收；S4 Gate OPEN
 - canonical_format: `markdown`
 - repository_path: `spec/architecture/frozen-architecture.md`
-- sha256: `418c8ceda7164b8fc6d9ea223f5f5c86a92bfd4b2576ba3faf2a20d358e4d5ff`
+- sha256: `ab409ef0dfea181a6dc6600cae0245ae661ba829049eeb400640ba1418165eb9`
 - previous_canonical_format: `pdf`
 - previous_repository_path: `scalable-distributed-im-architecture.pdf`
 - previous_sha256: `546915f639f30cd294f11390da3ade2ce6a85b620bf55727c2a90ca6017d7510`
@@ -242,3 +242,13 @@ APPROVED_PENDING_FREEZE; previous acceptance/PDF unchanged. New dual Review/exac
 - life_previous_sha256: `d269e5b2bf33ca3dd4869284080e50732fa3c45c6d4f04c7bd2b13adf0b5aef3`
 
 正文 §9.1–9.3 与 ADR-0021 共同记录本次语义修订。原提案保留决定前的措辞，批准范围以批准原文为准。
+
+## FIX 业务消息与受限投票
+
+- fix_revision_task_id: `LOOP1-PLUGIN-FIX-001`
+- fix_revision_adr: `spec/architecture/decisions/ADR-0022-plugin-messages-and-polls.md`
+- fix_approval_source: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/freeze/human-approval.md`
+- fix_approval_sha256: `f996574773b8dd44cf6298a9d364ab79f93deea8d889ebd3dc0116482bdd6109`
+- fix_previous_sha256: `418c8ceda7164b8fc6d9ea223f5f5c86a92bfd4b2576ba3faf2a20d358e4d5ff`
+
+正文 §8.1、§8.2、§8.3 和 §9.4 记录三项批准。保留原有签名、会话和历史读取边界。生效状态按任务卡和独立验收证据核对。

@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://im.example/contracts/plugin-api/wasm-guest-v1.1.schema.json",
+  "title": "Registry 2.2 restricted poll mailbox over ABI v1",
+  "$defs": {
+    "Options": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "uniqueItems": true
+    },
+    "Ballot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageId",
+        "choice"
+      ],
+      "properties": {
+        "messageId": {
+          "$ref": "registry-v2.schema.json#/$defs/Uuid"
+        },
+        "choice": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "Vote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "eventId",
+        "conversationId",
+        "actorId",
+        "pluginId",
+        "version",
+        "payload"
+      ],
+      "properties": {
+        "event": {
+          "const": "poll.vote"
+        },
+        "eventId": {
+          "$ref": "registry-v2.schema.json#/$defs/Uuid"
+        },
+        "conversationId": {
+          "$ref": "registry-v2.schema.json#/$defs/Uuid"
+        },
+        "actorId": {
+          "$ref": "registry-v2.schema.json#/$defs/Uuid"
+        },
+        "pluginId": {
+          "$ref": "registry-v2.schema.json#/$defs/Uuid"
+        },
+        "version": {
+          "$ref": "registry-v2.schema.json#/$defs/Version"
+        },
+        "payload": {
+          "$ref": "#/$defs/Ballot"
+        }
+      }
+    },
+    "Create": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "call",
+        "args"
+      ],
+      "properties": {
+        "call": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "apiVersion",
+            "type",
+            "pluginId",
+            "version",
+            "action",
+            "conversationId",
+            "requestId"
+          ],
+          "properties": {
+            "apiVersion": {
+              "const": "1.1"
+            },
+            "type": {
+              "const": "action"
+            },
+            "pluginId": {
+              "$ref": "registry-v2.schema.json#/$defs/Uuid"
+            },
+            "version": {
+              "$ref": "registry-v2.schema.json#/$defs/Version"
+            },
+            "action": {
+              "const": "send_plugin_message"
+            },
+            "conversationId": {
+              "$ref": "registry-v2.schema.json#/$defs/Uuid"
+            },
+            "requestId": {
+              "$ref": "registry-v2.schema.json#/$defs/Uuid"
+            }
+          }
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "question",
+            "options",
+            "fallbackText"
+          ],
+          "properties": {
+            "question": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "options": {
+              "$ref": "#/$defs/Options"
+            },
+            "fallbackText": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          }
+        }
+      }
+    },
+    "Count": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "call",
+        "args"
+      ],
+      "properties": {
+        "call": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "apiVersion",
+            "type",
+            "pluginId",
+            "version",
+            "action",
+            "conversationId",
+            "requestId"
+          ],
+          "properties": {
+            "apiVersion": {
+              "const": "1.1"
+            },
+            "type": {
+              "const": "action"
+            },
+            "pluginId": {
+              "$ref": "registry-v2.schema.json#/$defs/Uuid"
+            },
+            "version": {
+              "$ref": "registry-v2.schema.json#/$defs/Version"
+            },
+            "action": {
+              "const": "record_vote"
+            },
+            "conversationId": {
+              "$ref": "registry-v2.schema.json#/$defs/Uuid"
+            },
+            "requestId": {
+              "$ref": "registry-v2.schema.json#/$defs/Uuid"
+            }
+          }
+        },
+        "args": {
+          "$ref": "#/$defs/Ballot"
+        }
+      }
+    },
+    "Event": {
+      "oneOf": [
+        {
+          "$ref": "wasm-guest-v1.schema.json#/$defs/MessageCreated"
+        },
+        {
+          "$ref": "#/$defs/Vote"
+        }
+      ]
+    },
+    "Request": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Create"
+        },
+        {
+          "$ref": "#/$defs/Count"
+        }
+      ]
+    },
+    "Result": {
+      "oneOf": [
+        {
+          "$ref": "wasm-guest-v1.schema.json#/$defs/MessageCommitted"
+        },
+        {
+          "$ref": "wasm-guest-v1.schema.json#/$defs/ActionCommitted"
+        },
+        {
+          "$ref": "wasm-guest-v1.schema.json#/$defs/Rejected"
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Event"
+    },
+    {
+      "$ref": "#/$defs/Request"
+    },
+    {
+      "$ref": "#/$defs/Result"
+    }
+  ]
+}
