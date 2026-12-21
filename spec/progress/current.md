@@ -5,7 +5,7 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-FIX-001`
-Batch Status: E1 Web 与 Windows 双后端已复测，待 Android 复测、独立视觉审批、双审和托管验收
+Batch Status: E1 三端双后端已复测，待核查 Java 交付异常、独立视觉审批、双审和托管验收
 Current Task: `LOOP1-PLUGIN-FIX-001`
 Current Task State: `review`
 Execution Status: `IN_REVIEW`
@@ -17,7 +17,7 @@ Coordinator: /root
 
 [任务卡](../tasks/review/LOOP1-PLUGIN-FIX-001.md) · [产品验证及三端独立审批](evidence/LOOP1-PLUGIN-FIX-001/product/verification.md) · [冻结验收](evidence/LOOP1-PLUGIN-FIX-001/product/freeze-integration.md)
 
-PR138 已验收并同步。分支 `task/LOOP1-PLUGIN-FIX-001` 已交付 Echo、Poll 和两类纯 UI 样包。真实 Web、Tauri 和 Android 各对 Go 与 Java 完成相同 11 步，三端 106 张正式原图获分别批准。原审批未覆盖 E1。Web 和 Windows 各补拍 36 张原图，待独立审批。产品未推送、未同步。
+PR138 已验收并同步。分支 `task/LOOP1-PLUGIN-FIX-001` 已交付 Echo、Poll 和两类纯 UI 样包。真实 Web、Tauri 和 Android 各对 Go 与 Java 完成相同 11 步，三端 106 张正式原图获分别批准。原审批未覆盖 E1。Web 和 Windows 各补拍 36 张原图，Android 补拍 40 张，待独立审批。产品未推送、未同步。
 
 ## Current Blockers
 
@@ -40,17 +40,21 @@ PR138 已验收并同步。分支 `task/LOOP1-PLUGIN-FIX-001` 已交付 Echo、P
   - Result: 干净提交 `ea62dc21f8955efb6ecf60054ceaeb38729d817f`。两端各 11 步、18 帧，最终退出 0。回执损坏后显示未确认，重开仍为唯一一票。Java 前两轮执行数未收敛，保留失败及采样。架构零违规，104 项中 Windows 跳过 1 项。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md`
 
+- Command: `python -Xutf8 -B spec/progress/evidence/LOOP1-PLUGIN-FIX-001/gui/mobile/driver/mobile_capture.py <go 或 java> <构建目录> <新输出目录> --damage-receipt`
+  - Result: 干净提交 `43d3702480e95b4160353700c197e66bc482eefc`。API 37 两端最终各 11 步、20 帧，退出 0。受理后损坏回执，重开只计一票。已保留启动错误与 Java 确认前执行数不足的两轮记录。架构零违规，104 项中 Windows 跳过 1 项。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md`
+
 ## Changed Files or Migrations
 
 冻结阶段已接受 ADR-0022、Registry 2.2、授权格式 3、受限操作、Poll 和增量迁移 0008。产品阶段涉及 Go、Java、三端宿主、签名样包、测试和证据。
 
 ## Known Failures, Risks, and Assumptions
 
-早前 TLS EOF 和 Windows 的 Java 首轮执行计数超时原因未确认，同版复跑通过。本轮 Windows 的 Java 前两轮在确认投票前未达 5 次成功执行。第二轮 Echo 有动作但领取未清，Core 报投递未确认，具体原因待查。大字号需滚动查看历史或引用，Web、Windows 已单独拍摄损坏回执，网络超时未实拍。Windows 跳过 1 项架构和 4 项符号链接检查，ADR-0004 延后项未计通过。研究记录的限制见冻结及产品核验。
+早前 TLS EOF 和 Windows 的 Java 首轮执行计数超时原因未确认，同版复跑通过。本轮 Windows 的 Java 前两轮在确认投票前未达 5 次成功执行。第二轮 Echo 有动作但领取未清，Core 报投递未确认，具体原因待查。Android 同样在 Java 前两轮观察到 Echo 一条动作、未清领取和零次执行，第 2 轮 Core 的 WasmDispatch.java 第 282 行报告 Corrupt Plugin Host response，根因待查。大字号需滚动查看历史或引用，三端已单独拍摄损坏回执，网络超时未实拍。Windows 跳过 1 项架构和 4 项符号链接检查，ADR-0004 延后项未计通过。研究记录的限制见冻结及产品核验。
 
 ## Next Exact Action
 
-由 /root 安排 Android 用共用运行器重拍双后端 E1，核对 Java 交付未确认的风险，随后复跑最终双后端 parity，取得三端独立 Architect 决定。对 review 的最终提交先执行全新独立常规审查，再由不同的全新审查人执行错误处理专项。两项均待核验，见产品核验记录中的带完整 SHA 收据。任一失败交全新修复人，修复后重新双审。两项通过前禁止推送。随后核实精确候选的推送与 PR 作业、受保护合入、实际主线、主目录与任务分支安全同步及独立集成核对，再收尾。
+由 /root 核对 Java Core 与 Plugin Host 交付未确认的风险，结合 Android 第 2 轮 WasmDispatch.java 第 282 行及两次只读采样定位。随后复跑最终双后端 parity，取得三端 E1 独立 Architect 决定。对 review 的最终提交先执行全新独立常规审查，再由不同的全新审查人执行错误处理专项。两项均待核验，见产品核验记录中的带完整 SHA 收据。任一失败交全新修复人，修复后重新双审。两项通过前禁止推送。随后核实精确候选的推送与 PR 作业、受保护合入、实际主线、主目录与任务分支安全同步及独立集成核对，再收尾。
 
 ## Last Known Good Commit
 
@@ -62,7 +66,7 @@ PR138 已验收并同步。分支 `task/LOOP1-PLUGIN-FIX-001` 已交付 Echo、P
 
 ## Uncommitted Changes / Ownership
 
-/root/desktop_driver 提交 Windows E1 驱动及证据后交回 /root，已分配工作树应干净。H:/IM-platform 中原分支、索引和 783 条已有路径归原所有者。
+/root/android_mapping 提交 Android E1 驱动及证据后交回 /root，已分配工作树应干净。H:/IM-platform 中原分支、索引和 783 条已有路径归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

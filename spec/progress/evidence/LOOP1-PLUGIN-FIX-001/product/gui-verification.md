@@ -204,3 +204,42 @@ python -Xutf8 -B "$New/poll_desktop.py" java "$W/build-1" "$W/java-1" --damage-r
 本次复测未变更产品，独立 Architect 对新画面的结论和最终候选双审均待办。Android、最终双后端 parity、托管、受保护集成和主线同步仍待完成。
 
 首次暂存检查因新增只读采样摘要使用 CRLF 退出 1。仅将第 3 轮 observations.json 以 LF 归档，逐项比对 JSON 值一致。未改正式清单和图片。
+
+## Android 补测 E1 投票回执损坏
+
+2026-12-21 UTC，/root/android_mapping 从 `task/LOOP1-PLUGIN-FIX-001` 的干净提交 `43d3702480e95b4160353700c197e66bc482eefc` 构建、安装和采集，含 E1 产品修复 `a11717377e131d82e8052943eb7d92eb22b4233f`。测试驱动仅在收到 `--damage-receipt` 时启用补测。提交前以默认验证逻辑回读原正式 Go、Java 清单，均通过 19 帧和 SHA-256 核对，原图与清单未变。补测使用共用运行器的受控 Caddy 规则，仅在本临时群投票 POST 的上游已返回 200 后将回执替为 `{}`。未在客户端拦截请求或读取原始回包，未模拟网络超时。
+
+### 复现与记录
+
+沿用上文 Android 隔离构建及设备参数，$D 为同一会话目录。本次在 Windows 11 26200 使用 Python 3.13.14、Pixel 5 模拟器 API 37、480 × 800 px、213 dpi 和 Android System WebView 145.0.7632.218。隔离构建执行 `python -Xutf8 -B tests/clients/gui/native.py gradle -PimSendInstrumentation=im.platform.client.plugin.SurfaceRuntimeInstrumentation assembleDebug assembleDebugAndroidTest --offline`。研究运行 `R-FIX-AndroidE1Capture-01a29629` 的事件 13 退出 0，50.068 秒，63 项 Gradle 任务成功。按上文约定在 $M/build-1 保存两份 APK 和 build.json。应用与仪器 SHA-256 分别为 `c9e4d8460e16dd1737b0a7478c1ba4fe66a9054167604ed472e6eb73f9e9bb66` 和 `da956cb79946089ea4e4a1d2418647179222ce363be287159b36391453cb7457`。已核对安装字节，所有重跑使用同一构建，未改变时限、样包或断言。
+
+```powershell
+$M="$D/mobile-e1"
+$env:PATH="$D/wabt/node_modules/.bin;$env:PATH"
+$driver='spec/progress/evidence/LOOP1-PLUGIN-FIX-001/gui/mobile/driver/mobile_capture.py'
+python -Xutf8 -B $driver go "$M/build-1" "$M/go-3" --damage-receipt
+python -Xutf8 -B $driver java "$M/build-1" "$M/java-3" --damage-receipt
+```
+
+每轮独立使用新的设备和临时项目。表中秒数来自命令结束事件。成功收据含 11 步的签名包及实例、群修订、执行计数和清单摘要，清单逐张记录尺寸与哈希。
+
+| 轮次 | 事件 | 秒 | 退出 | 记录 |
+| --- | ---: | ---: | ---: | --- |
+| go-1 | 15 | 91.238 | 1 | [失败](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/failed/go-1/failure.json)，导航配置退出 224，未安装 APK |
+| go-2 | 17 | 69.638 | 1 | [失败](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/failed/go-2/failure.json)，导航配置退出 20，未安装 APK |
+| go-3 | 27 | 301.120 | 0 | [收据](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/go/verified.json) SHA-256 `ae6b3facad0507abe7fc48a113390823982e6ac3ee3665b6a636851e5b9f3723` · [清单](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/go/captures/manifest.json) · [未确认](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/go/captures/10b-unconfirmed.png) · [重开](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/go/captures/11-counted.png) |
+| java-1 | 33 | 343.679 | 1 | [9 帧与分实例计数](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/failed/java-1/failure.json)，确认前执行数未收敛 |
+| java-2 | 41 | 346.247 | 1 | [9 帧与分实例计数](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/failed/java-2/failure.json) · [首次采样](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/failed/java-2/observations-1.json) · [再次采样](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/failed/java-2/observations-2.json) |
+| java-3 | 46 | 344.198 | 0 | [收据](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/java/verified.json) SHA-256 `e5a11af1cbe06a9267a02476237f01439d54fa72355fa260727115764dcbcc3a` · [清单](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/java/captures/manifest.json) · [未确认](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/java/captures/10b-unconfirmed.png) · [重开](../gui/mobile/43d3702480e95b4160353700c197e66bc482eefc/java/captures/11-counted.png) |
+
+go-1、go-2 分别以 `H:/Android/Chat37FixE1-01a29629-go1/go-1`、`H:/Android/Chat37FixE1-01a29629-go2/go-2` 为输出目录。两次均在冷启动配置三键导航时退出，未触发业务。核对 C 盘可用空间后把后续设备临时位置改到会话目录，专属设备和 H 盘临时目录已释放。设备在安装前观察到系统组件冷启动退出，安装后缓冲区无新增进程，未见应用及 WebView 崩溃。一次另行读取进度时 Recorder 报事件流被锁，退出 2。后续读取已恢复，原采集的起止事件和失败记录均保留。
+
+java-1 和 java-2 均在第 9 帧后点选“面条”，等待 `selected` 的 5 次成功执行超过 20 秒，此时尚未按确认。项目释放前仅 Poll 有 2 次成功和 1 项动作，Echo 有 1 次领取、1 项动作、0 次执行。该现象与 Windows 对应采样一致，未清除领取。java-2 起由 Python 子进程按相同参数执行原驱动。若 `selected` 在 5 秒后仍未完成，则按本次子进程 PID 和 Compose 项目、服务标签限定本轮 Java Core 与 Plugin Host。各读取末尾 600 行，仅保存白名单类别计数与文件行号。再过 7 秒仍未完成时复查一次。java-2 两次均见 Core 的 `Wasm delivery unconfirmed`、`IOException`、`Corrupt Plugin Host response`、`ERROR` 各 1 次，`WasmDispatch.java` 第 201、223、282 行，Plugin Host 对应计数均为 0。第 282 行位于 Core 接到 Host HTTP 200 后对执行结果对象的结构校验。此处尚未发起用户投票，未触发 E1 回执替换。无法由这些统计确定具体不合规字段或根因，未保存原始日志、请求、响应正文、令牌或登录信息。java-3 正常完成 selected，未触发上述辅助采样。同版通过未排除前两轮观察到的间歇故障。
+
+### 两组 E1 画面核验
+
+1. 01–10 沿用 Android 原流程，点选“面条”后，服务端仍无投票尝试和选票。10 的宿主确认按钮仅触控一次。10b 显示 `Vote unconfirmed`，仪器记录 `schema` 和 `awaitingVote=true`。原文“午餐 · 米饭 / 面条”、1.0.0 和旧渲染引用可见。已检查 Poll 来宾释放，投票选项、确认与重试按钮均已移除，群 Echo 恢复到修订 3。
+2. 保存 10b 后查得唯一 accepted，与同一票的 record_vote 和私有记录一致。群主读到 [0,1]，自身 NONE。关闭弹窗并从同一第 5 条消息打开详情，11 显示 `Your vote was counted`，米饭 0、面条 1，不可再次投票。完成撤权、恢复和升级后仍只有一次尝试。
+3. 每轮正式记录 20 张原图，主题、语言、字号与间距沿用 Android 一节，10b 为 Cold AI 16/1 英语。两轮的 packages 和 11 个 steps 均与同后端的 Web、Windows E1 和原正式 Android 逐项一致。纯 UI 后端计数保持零。最终 Echo 3 次执行、1 项动作，Poll 3 次执行、2 项动作和 1 份私有记录。原图尺寸、SHA-256 与归档字节均已核对。`python -Xutf8 -B ci/check_architecture.py --scope all --json` 和 `python -Xutf8 -B -m unittest discover -s tests/architecture` 均退出 0，架构零违规。104 项中 103 项通过，Windows 跳过 1 项，保留 maxsplit 弃用提示。
+
+本次仅更新 Android 仪器、驱动、证据和交接。独立 Architect 对 E1 画面的决定、最终双后端 parity、候选双审、托管、受保护集成与主线同步仍待完成。
