@@ -21,7 +21,7 @@ Coordinator: /root
 
 ## Current Blockers
 
-无待定架构问题。三端真实 GUI、Architect、产品双审、托管与集成同步均未完成。
+无待定架构问题。Windows 和 Android 实测、三端 Architect 审批、产品双审、托管与集成同步均未完成。
 
 ## Verification
 
@@ -53,9 +53,13 @@ Coordinator: /root
   - Result: 最终运行退出 0，真实验签覆盖五份样包，投票状态机使用受控响应。首轮日志清理文件占用已恢复。正式双后端 Chat 仍待实测。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/clients.md`
 
+- Command: `python -Xutf8 -B tests/clients/web/poll_tls.py <新目录>`
+  - Result: 首轮 Java WSS 端口配置不一致，修正测试临时配置后，干净 `e96265406030888003de08a3f263d436c2278ed2` 退出 0。两端各 17 帧，纯 UI 零后端、真实投票与撤权换版通过。4 项 parity 故障测试通过，架构零违规，104 项中 Windows 跳过 1 项。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md`
+
 ## Changed Files or Migrations
 
-已接受 ADR-0022、Registry 2.2、授权格式 3、受限邮箱、Poll 契约和迁移 0008。Go 产品提交 `1fba3655f375b27762d13a6c11f8bd1f611f194a` 已接入 Registry、生命周期、群呈现、受限邮箱及 Poll。样包及测试提交 `824b8b950502b1097255d5939158ba22faf6172f` 已本地验证。共享 TypeScript、Web、Windows Desktop 和三端九份文案已提交到 `c3e502b1e337deb83db1fb2ce138b7512dc5ff1b`。Android 业务配对验签、原消息授权、受限视图、宿主确认和原请求重试已提交到 `843698fd6b1ab41eb3c13ac09edf9815ed2770e4`。Java 等价产品 `a6d2feccde42564e0fe6a7a846a09423c6741df6` 已验证。三端实测、产品最终同提交常规与错误专项双审、托管验证和同步待办。
+已接受 ADR-0022、Registry 2.2、授权格式 3、受限邮箱、Poll 契约和迁移 0008。Go 产品提交 `1fba3655f375b27762d13a6c11f8bd1f611f194a` 已接入 Registry、生命周期、群呈现、受限邮箱及 Poll。样包及测试提交 `824b8b950502b1097255d5939158ba22faf6172f` 已本地验证。共享 TypeScript、Web、Windows Desktop 和三端九份文案已提交到 `c3e502b1e337deb83db1fb2ce138b7512dc5ff1b`。Android 业务配对验签、原消息授权、受限视图、宿主确认和原请求重试已提交到 `843698fd6b1ab41eb3c13ac09edf9815ed2770e4`。Java 等价产品 `a6d2feccde42564e0fe6a7a846a09423c6741df6` 已验证。已补充三端测试驱动及 Web 原图。Windows、Android 实测、产品最终同提交常规与错误专项双审、托管验证和同步待办。
 
 ## Known Failures, Risks, and Assumptions
 
@@ -63,7 +67,7 @@ Coordinator: /root
 
 ## Next Exact Action
 
-在 Go 与 Java 各执行相同的真实安装、三端群消息、呈现与投票，核实纯 UI 零后端、授权、升级、隔离、失败和恢复。归档原图和场景清单并由独立 Architect 审阅。产品未经最终同提交常规和错误处理两项独立审查，禁止推送。
+在 Windows Tauri 和 Android API 37 模拟器分别经 Go、Java 执行共用的真实安装及投票步骤，归档原图、失败迭代和计数。三端由独立 Architect 审阅。完成原生后在最终代码重跑 `python -Xutf8 -B tests/e2e/parity.py`。产品最终同提交常规独立审查、错误专项、托管 CI、受保护合入与同步均待办，两项审查通过前禁止推送。
 
 ## Last Known Good Commit
 
@@ -75,7 +79,7 @@ Coordinator: /root
 
 ## Uncommitted Changes / Ownership
 
-/root/java_mapping 负责 Java 产品、测试和本次交接，本地提交后写权归 /root。主目录已有工作归原所有者。
+/root/host_readiness 负责共用运行器、Web 实测与本次归档，本地提交后写权归 /root。主目录已有工作归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 

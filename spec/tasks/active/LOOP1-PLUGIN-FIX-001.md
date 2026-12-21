@@ -201,6 +201,8 @@ Android 业务配对验签、原消息授权、受限视图、宿主确认和原
 
 Java 产品提交 `a6d2feccde42564e0fe6a7a846a09423c6741df6` 在两个真实 profile 运行 `python -Xutf8 -B tests/e2e/parity.py` 的同一构建与样包，重试后退出 0。Maven verify 共 12 项，群 55 项、隔离 PostgreSQL 23 项、Registry、HTTP、Go 测试与架构、干净恢复通过。Windows 跳过 1 项 POSIX 测试。首次 SRC-04 和 Maven 依赖 TLS 握手失败已保留，见[Java 与双后端记录](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/java.md)。/root/java_mapping 本地提交后写权归 /root。最后同步主线仍为 PR138，产品最终常规与错误专项均待新候选，未推送、未同步。
 
+[Web 与三端共用运行器](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md) 由 /root/host_readiness 提交至 `8d4033ba2c68f3086aeabec230823dd3071280bc`，第一轮 Go 17 帧通过，Java 在 WSS 来源端口不一致时断开。仅修正测试临时配置后，干净提交 `e96265406030888003de08a3f263d436c2278ed2` 上 `python -Xutf8 -B tests/clients/web/poll_tls.py <新目录>` 退出 0，Go 与 Java 各 17 帧，验证实际投票、撤权、升级和纯 UI 零后端。4 项 parity 故障测试通过，架构零违规，Windows 跳过 1 项。证据提交后写权归 /root。主线仍为 PR138，产品尚未推送、同步或完成独立接受。
+
 # Next Action
 
-在 Go 与 Java 各执行相同的真实安装、三端群消息、呈现与投票，核实纯 UI 零后端、授权、升级、隔离、失败和恢复。归档原图和场景清单并由独立 Architect 审阅。产品未经最终同提交常规和错误处理两项独立审查，禁止推送。
+在 Windows Tauri 和 Android API 37 模拟器分别经 Go、Java 执行共用的真实安装及投票步骤，归档原图、失败迭代和计数。三端由独立 Architect 审阅。完成原生后在最终代码重跑 `python -Xutf8 -B tests/e2e/parity.py`。产品最终同提交常规独立审查、错误专项、托管 CI、受保护合入与同步均待办，两项审查通过前禁止推送。
