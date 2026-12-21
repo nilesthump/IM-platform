@@ -165,3 +165,42 @@ python -Xutf8 -B tests/clients/web/poll_tls.py "$D/web-e1-01" --damage-receipt
 2. 10 先由宿主按钮选择面条，确认前后台均为零尝试、零票。实际点击确认后，Edge 校验唯一投票响应的完整路径、状态、类型、缓存头和响应体，消息号与第 5 条 PLUGIN 一致。10b 显示 `Vote unconfirmed` 且故障码为 `wire`，投票控件已移除，群 Echo 恢复，原文“午餐 · 米饭 / 面条”、1.0.0 和原渲染引用仍可见。11 由同一消息关闭再打开详情，显示 `Your vote was counted`，米饭 0、面条 1，不能再投。两轮均验证同一用户、群、消息和请求的唯一 accepted 尝试与选票、record_vote 动作及私有记录一致，独立群主 GET 得到 [0, 1]、本人未投。完成全部场景后仍只有一次尝试。
 3. 两组签名输入和 11 步的群修订、实例及执行计数分别与 `e96265406030888003de08a3f263d436c2278ed2` 的正式 Web 记录一致。纯 UI 阶段 Plugin Host 收发段均保持 10/10，业务正对照 Go 为 34/38，Java 为 53/55。群修订最终为 3，Echo 执行 3 次、1 项动作，Poll 执行 3 次、2 项动作和 1 项私有记录。12–17 继续覆盖撤权、恢复、冷色中文 14px 紧凑、暖色日文 20px 宽松、暖色英文 16px 及升级至 1.0.1 修订 2。撤权和升级后仍单独校验 HTTP 403。最大字号下查看较早消息需要滚动。
 4. `python -Xutf8 -B ci/check_architecture.py --scope all --json` 由 Python 子进程执行并解析，退出 0、零违规，含解析 2.231 秒。`python -Xutf8 -B -m unittest discover -s tests/architecture` 退出 0、23.512 秒，104 项通过 103、Windows 跳过 1 项，保留 maxsplit 弃用警告。此次实拍仅覆盖已提交后的回执字段损坏，未模拟网络超时。原生两端复测、最终双后端 parity、独立视觉审批、两项独立审查与托管验收待办。
+
+## Windows 补测 E1 投票回执损坏
+
+2026-12-21 UTC，/root/desktop_driver 在已分配的 `task/LOOP1-PLUGIN-FIX-001` 上，从干净提交 `ea62dc21f8955efb6ecf60054ceaeb38729d817f` 构建并采集。包含 E1 产品修复 `a11717377e131d82e8052943eb7d92eb22b4233f`。沿用上文 Windows Tauri 的 $D、$Old、$New、工具链和隔离步骤。Windows 11 26200、WebView2 159.0.4402.72、Python 3.13.14，窗口 1942 × 1273。构建退出 0，63.746 秒。Release EXE 的 SHA-256 为 `9255ead06dafbee6278040d988158a223355ec147354aaff7ea7e848f20984f8`。临时应用标识与 localhost 端口见各轮记录的 build 字段。构建后逐文件核验并移出 468 个本轮生成文件。
+
+```powershell
+$W="$D/windows-e1"
+npm.cmd --prefix clients/desktop ci --ignore-scripts --no-audit --no-fund
+python -Xutf8 -B "$Old/package_desktop.py" "$W/build-1"
+python -Xutf8 -B "$New/poll_desktop.py" go "$W/build-1" "$W/go-1" --damage-receipt
+python -Xutf8 -B "$New/poll_desktop.py" java "$W/build-1" "$W/java-1" --damage-receipt
+```
+
+每次均在登录前由共用运行器配置本群投票 POST 的成功回执替换，规则与 Web E1 相同。受控窗口通过 Windows UI Automation 操作，未在客户端注入脚本或拦截原生 HTTPS 响应。故障证据来自 Caddy 的配置回读、真实 UI、数据库和另一个账号的 GET。未模拟网络超时。原始 17 帧默认流程保留，只有传入开关时多拍 10b。每次退出后核对专用凭据槽、来宾目录、临时项目容器和卷，仅清理本轮两个受控应用目录。复跑只更换已使用的输出子目录和一次性项目，保持同一 EXE、断言、等待时限与原生传输。
+
+研究运行 `R-FIX-Desktop-E1-01a29629`，表内序号是命令结束事件。
+
+| 轮次 | 事件 | 秒 | 退出 | 原始记录 |
+| --- | ---: | ---: | ---: | --- |
+| go-1 | 23 | 207.030 | 0 | [18 帧与清单](../gui/desktop/ea62dc21f8955efb6ecf60054ceaeb38729d817f/go/verified.json) SHA-256 `46d8adae6109cc8457df98ae191576bba841434824bcc03a800c7948a8eb1de1` · [未确认](../gui/desktop/ea62dc21f8955efb6ecf60054ceaeb38729d817f/go/10b-unconfirmed.png) · [重开](../gui/desktop/ea62dc21f8955efb6ecf60054ceaeb38729d817f/go/11-counted.png) |
+| java-1 | 27 | 167.197 | 1 | [9 帧与停止位置](../gui/desktop/ea62dc21f8955efb6ecf60054ceaeb38729d817f/failed/java-1/failure.json)。20 秒内未核实 5 次成功执行，项目释放前没有逐实例采样。 |
+| java-2 | 39 | 154.146 | 1 | [9 帧及两次只读采样](../gui/desktop/ea62dc21f8955efb6ecf60054ceaeb38729d817f/failed/java-2/failure.json)。同一断言失败。 |
+| java-3 | 51 | 219.779 | 0 | [18 帧与清单](../gui/desktop/ea62dc21f8955efb6ecf60054ceaeb38729d817f/java/verified.json) SHA-256 `9e60f99bd76c807d552e748c0f60570999d1e68edfc343450166a7d339b9c9ad` · [未确认](../gui/desktop/ea62dc21f8955efb6ecf60054ceaeb38729d817f/java/10b-unconfirmed.png) · [重开](../gui/desktop/ea62dc21f8955efb6ecf60054ceaeb38729d817f/java/11-counted.png) |
+
+### Java 两次未完成执行
+
+两次均在第 9 帧、已选择面条且尚未按确认时，`chat.action('selected')` 对 `effects(5, 0)` 的 20 秒断言失败。均未发起投票。第二和第三轮的外部观察命令启动原驱动，并按子进程号和 Compose 项目名限定本轮 PostgreSQL。第 9 帧出现约 2 秒后，只读核对含第 5 条 PLUGIN 的群。若再等 7 秒仍未出第 10 帧，再查一次并统计 Core 与 Plugin Host 各自最后 600 行中的固定错误类别。未保存原始日志。查询按实例关联 plugin_lifecycle、wasm_action_receipts 和 wasm_execution_results，执行结果按 outbox_events 的消息身份对应 messages.seq。采样记录的列为插件 ID、启用状态、有无领取、动作总数、按顺序列出的消息序号及执行结果。
+
+第二轮两次均见 Echo 一条动作、领取未清、执行结果零条。Poll 的第 2 和第 4 条消息成功执行，无领取。Core 日志中 `Wasm delivery unconfirmed`、`IOException` 和 `ERROR` 各出现一次，Plugin Host 对应计数均为零。可定位到 Java Core 的 WasmDispatch.scan 中记录投递未确认的分支，具体抛错位置、异常详情及根因未核实。保留不确定领取，未人工清除或跳过检查。[第三轮样本](../gui/desktop/ea62dc21f8955efb6ecf60054ceaeb38729d817f/java/observations.json) 中，Echo 已成功执行第 2、3、4 条消息，Poll 成功执行第 2、4 条消息，均无在途领取。第三轮正常进到第 10 帧，未再触发失败时的异常类型和堆栈采集。两次失败仍是待核实的间歇性风险。
+
+### 两组 E1 画面核验
+
+1. 沿用 Windows Tauri 一节的 01–10 操作。实际选择面条，确认前两项均为零票，数据库无投票尝试。仅按一次 Confirm vote。10b 显示 Vote unconfirmed，宿主选项、确认和重试按钮均已移除，原文、1.0.0 与原始 renderer 哈希仍在。第 10、10b 和 11 帧各只有一个可见来宾，目录均不同，依次为 Poll、Echo、Poll。
+2. 拍下 10b 后，查询唯一 accepted、选票、record_vote 收据和私有记录，另一个账号 GET 得到 [0,1] 和自身 NONE。关闭后从第 5 条原消息重开详情，11 显示 Your vote was counted，米饭 0、面条 1，两个选项都不可再投。完成 12–17 的撤权、恢复、两主题与字号间距极值、换版后仍仅一次尝试。各帧语言 en，Cold AI 16/1、14/0.8 和 Warm Creative 22/1.2、16/1 对应原 Windows 序号。大字号下查看历史需要滚动。
+3. 两份正式记录的 packages 和 11 个 steps 与相应 E1 Web 及旧版正式 Windows 清单逐项一致。两纯 UI 的后端计数仍为零，最终 Echo 3 次执行与 1 项动作，Poll 3 次执行、2 项动作和 1 份私有记录。核对 36 张正式及 18 张失败原图的尺寸和 SHA-256，签名包和规则摘要保留于清单，旧记录未改。架构检查 `python -Xutf8 -B ci/check_architecture.py --scope all --json` 由 Python 子进程执行解析，退出 0、零违规。`python -Xutf8 -B -m unittest discover -s tests/architecture` 26.515 秒退出 0，104 项中 103 项通过，Windows 跳过 1 项，保留 maxsplit 弃用提示。
+
+本次复测未变更产品，独立 Architect 对新画面的结论和最终候选双审均待办。Android、最终双后端 parity、托管、受保护集成和主线同步仍待完成。
+
+首次暂存检查因新增只读采样摘要使用 CRLF 退出 1。仅将第 3 轮 observations.json 以 LF 归档，逐项比对 JSON 值一致。未改正式清单和图片。

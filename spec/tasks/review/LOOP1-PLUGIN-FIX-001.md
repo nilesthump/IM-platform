@@ -209,6 +209,8 @@ Java 接入限既有受信入口和角色。Gateway 只核对并代理已定义�
 
 /root/host_readiness 从干净提交 `78b648d5d4360a316613c8f9f1580f1f7ca1cd25` 执行 `python -Xutf8 -B tests/clients/web/poll_tls.py "$D/web-e1-01" --damage-receipt`，258.140 秒退出 0。Go、Java 各 18 张 Edge 原图，真实计票后损坏回执显示 Vote unconfirmed，重开显示已计一票。两端均仅一次 accepted，签名样包和 11 步与原记录一致。架构零违规，104 项测试通过 103、Windows 跳过 1 项。实拍未模拟超时，原审批仍不覆盖 E1。见[Web E1 命令及收据](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md#web-补测-e1-投票回执损坏)。提交后工作树应干净，写权交回 /root。主线仍为 PR138，产品未推送或同步。
 
+/root/desktop_driver 从干净提交 `ea62dc21f8955efb6ecf60054ceaeb38729d817f` 构建 Windows Tauri，执行 `python -Xutf8 -B "$New/poll_desktop.py" <go 或 java> "$W/build-1" <新目录> --damage-receipt`。Go、Java 最终各 18 帧退出 0，一次真实确认后显示未确认，重开原详情仍计面条一票。Java 前两轮在确认前执行数未收敛，第二轮 Echo 已有一条动作，领取未清，Core 报投递未确认。未清除领取，根因待核，保留失败 18 帧。架构零违规，Windows 跳过 1 项。见[Windows E1 复现与证据](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md#windows-补测-e1-投票回执损坏)。实拍仅覆盖回执损坏，独立 Architect 决定与最终双审待办。提交后写权归 /root。已同步主线仍为 PR138，产品未推送、未同步。
+
 # Next Action
 
-由 /root 依次安排 Windows Tauri 和 Android 用共用运行器重拍双后端 E1，随后复跑最终双后端 parity，取得三端独立 Architect 决定。对 review 的最终提交先执行全新独立常规审查，再由不同的全新审查人执行错误处理专项。两项均待核验，见产品核验记录中的带完整 SHA 收据。任一失败交全新修复人，修复后重新双审。两项通过前禁止推送。随后核实精确候选的推送与 PR 作业、受保护合入、实际主线、主目录与任务分支安全同步及独立集成核对，再收尾。
+由 /root 安排 Android 用共用运行器重拍双后端 E1，核对 Java 交付未确认的风险，随后复跑最终双后端 parity，取得三端独立 Architect 决定。对 review 的最终提交先执行全新独立常规审查，再由不同的全新审查人执行错误处理专项。两项均待核验，见产品核验记录中的带完整 SHA 收据。任一失败交全新修复人，修复后重新双审。两项通过前禁止推送。随后核实精确候选的推送与 PR 作业、受保护合入、实际主线、主目录与任务分支安全同步及独立集成核对，再收尾。
