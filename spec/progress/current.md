@@ -5,7 +5,7 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-FIX-001`
-Batch Status: 双后端签名样包验证通过，三端实机与截图验收待完成
+Batch Status: 四个样包与双后端本地验证完成，三端真实 GUI 及独立验收中
 Current Task: `LOOP1-PLUGIN-FIX-001`
 Current Task State: `active`
 Execution Status: `IN_PROGRESS`
@@ -63,7 +63,7 @@ Coordinator: /root
 
 ## Next Exact Action
 
-在 Go 和 Java 两个 profile 分别实测同一组签名样包。按本任务 GUI Matrix 运行 Edge、Windows Tauri、Android Studio 模拟器 Chat，记录各端加载与版本、群修订、实际调用及失权恢复，归档原始截图、哈希与复现步骤供独立 Architect 审阅。产品最终同提交常规、错误专项、托管和同步均未完成。
+在 Go 与 Java 各执行相同的真实安装、三端群消息、呈现与投票，核实纯 UI 零后端、授权、升级、隔离、失败和恢复。归档原图和场景清单并由独立 Architect 审阅。产品未经最终同提交常规和错误处理两项独立审查，禁止推送。
 
 ## Last Known Good Commit
 

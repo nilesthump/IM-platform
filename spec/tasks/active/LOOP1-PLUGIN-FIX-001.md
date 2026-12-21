@@ -145,12 +145,18 @@ Java 采用 §2.3、§3、§10、§11 中已批准的现有技术和职责，保
 - backend/java/tests/im/PollTest.java
 - backend/java/tests/im/PollWorkerTest.java
 - spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/java.md
+- tests/clients/group/poll_runtime.py
+- tests/clients/web/poll_tls.py
+- tests/clients/web/poll_browser.mjs
+- spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md
 
 本轮从 PR138 已接受的实际主线开始。以上 allowed_paths 覆盖 Go 参考链路和 Echo、Poll、两种纯 UI 共用实测输入。mailbox.wat 只供两个样包处理受限邮箱。声明式与自定义样包各保留一个三端共用入口。启动页面由隔离宿主提供。Gateway 只路由，Core 负责同版授权、投递、汇总、状态、审计和恢复。Plugin Host 仅检查和传送受限邮箱。部署限现有认证路由、Registry 新版写入开关和制品卷验证。夹具使用现有签名工具与 WABT。CI 分类仅允许为新测试补足触发，禁止改变判定、放宽 TLS 或跳过旧断言。禁止改冻结正文与公共契约。
 
 客户端限于既有 Chat 在线群聊的会话内容区与已提交消息详情。共享层提供 TypeScript 验签、授权绑定、投票和宿主状态逻辑，不导入具体客户端。Web 与 Desktop 的组件、受信传输及三语言文案各在自身模块。Android 自行以 Kotlin 实现同等行为，Wire 仅增加 Poll 文档必需的解析，Gradle 仅纳入测试资产。Desktop workspace.ts 仅在同端点、用户、Session 与 epoch 的令牌刷新时传递内存中待核实的投票身份。只用已批准的隔离、资源释放和逐次授权，不把 UI 授权转为投票授权，不给来宾任何宿主数据通道。仅更新与新版本有关的宿主测试，旧授权、伪造业务包和缺少配对均继续拒绝。
 
 Java 接入限既有受信入口和角色。Gateway 只核对并代理已定义路由，CoreAuth 复核会话并派发给 Core 对应职责。Registry 与群生命周期管理已验证清单和原版本，IM 域完成消息、投票、派发及收据。Plugin Host 只传递已核实的受限事件，不持有投票权威。使用既有 JDK、JDBC、JSON 和 Wasm worker，复用同一签名样包与公共测试，不添加平台特例。
+
+真实验收运行器只在隔离项目创建临时账号、装载本任务样包并记录授权和计数。共用测试只分阶段安装，保留原协议回归的完整行为。Windows 和模拟器脚本及真实图片、清单、批准与失败迭代限本轮 gui/ 对应子目录。不得修改前次证据、用 SQL 伪造消息、安装或投票，不得向仓库写入登录信息、临时密钥或私有日志。每次采集关联产品源提交、运行版本、步骤、主题、字号间距、群与实例修订、签名包摘要、执行结果和截图哈希。
 
 # Error Handling Review
 
@@ -197,4 +203,4 @@ Java 产品提交 `a6d2feccde42564e0fe6a7a846a09423c6741df6` 在两个真实 pro
 
 # Next Action
 
-在 Go 和 Java 两个 profile 分别实测同一组签名样包。按本任务 GUI Matrix 运行 Edge、Windows Tauri、Android Studio 模拟器 Chat，记录各端加载与版本、群修订、实际调用及失权恢复，归档原始截图、哈希与复现步骤供独立 Architect 审阅。产品最终同提交常规、错误专项、托管和同步均未完成。
+在 Go 与 Java 各执行相同的真实安装、三端群消息、呈现与投票，核实纯 UI 零后端、授权、升级、隔离、失败和恢复。归档原图和场景清单并由独立 Architect 审阅。产品未经最终同提交常规和错误处理两项独立审查，禁止推送。
