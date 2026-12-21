@@ -322,6 +322,8 @@ private suspend fun checkPolls(row: VisibleMessage, business: JSONObject, fixtur
     val sent = mutableListOf<Ballot>()
     var getStatus = 200
     var postStatus = 503
+    var progressStatus = 200
+    var badCount = false
     var corrupt = false
     var transport: Exception? = null
     var emptyReceipt = false
@@ -342,10 +344,13 @@ private suspend fun checkPolls(row: VisibleMessage, business: JSONObject, fixtur
         sent.add(Ballot(id, choice))
         check(failureText("timeout") == "投票结果未确认")
         transport?.let { throw it }
+        if (postStatus == 502) return@Polls SurfaceReply(502, byteArrayOf())
         if (emptyReceipt) return@Polls SurfaceReply(200, "{}".encodeToByteArray())
         val reply = JSONObject().put("conversationId", row.conversation).put("messageId", row.id)
             .put("requestId", if (corrupt) row.id else id).put("status", "ACCEPTED")
         if (postStatus == 200 && !corrupt && !noProgress) snapshot.put("canVote", false).put("ownVote", "ACCEPTED")
+        getStatus = progressStatus
+        if (badCount) snapshot.put("counts", org.json.JSONArray(listOf(0L, 9007199254740992L)))
         SurfaceReply(postStatus, reply.toString().encodeToByteArray())
     })
     check(failureText("timeout") == "互动视图加载失败")
@@ -365,7 +370,16 @@ private suspend fun checkPolls(row: VisibleMessage, business: JSONObject, fixtur
     reject("poll HTTP 403") { polls.vote(original, 1) }
     check(sent.size == 1 && failureText("timeout") == "互动视图加载失败")
     check(failureText("poll HTTP 403") == "互动视图不可用，已保留原文。")
+    getStatus = 502
+    reject("poll HTTP 502") { polls.vote(original, 1) }
+    check(sent.size == 1 && failureText("poll HTTP 502") == "互动视图加载失败")
     getStatus = 200
+    for (status in listOf(502, 504, 204, 302, -1)) {
+        postStatus = status
+        reject("vote HTTP $status") { polls.vote(original, 1) }
+        check(failureText("vote HTTP $status") == "投票结果未确认")
+        check(polls.load().first == PollView(original, "unconfirmed", 1))
+    }
     reject("poll choice") { polls.vote(original, 0) }
     val lost = java.io.IOException("dropped response")
     transport = lost
@@ -395,6 +409,9 @@ private suspend fun checkPolls(row: VisibleMessage, business: JSONObject, fixtur
     postStatus = 400
     reject("vote HTTP 400") { polls.vote(original, 1) }
     check(!polls.awaitingVote && failureText("vote HTTP 400") == "互动视图加载失败")
+    postStatus = 500
+    reject("vote HTTP 500") { polls.vote(original, 1) }
+    check(!polls.awaitingVote && failureText("vote HTTP 500") == "互动视图加载失败")
     postStatus = 200
     emptyReceipt = true
     reject("schema") { polls.vote(original, 1) }
@@ -403,6 +420,16 @@ private suspend fun checkPolls(row: VisibleMessage, business: JSONObject, fixtur
     noProgress = true
     reject("vote progress") { polls.vote(original, 1) }
     check(failureText("vote progress") == "投票结果未确认")
+    progressStatus = 502
+    reject("poll HTTP 502") { polls.vote(original, 1) }
+    check(failureText("poll HTTP 502") == "投票结果未确认")
+    getStatus = 200
+    progressStatus = 200
+    badCount = true
+    reject("poll count") { polls.vote(original, 1) }
+    check(failureText("poll count") == "投票结果未确认")
+    badCount = false
+    snapshot.put("counts", org.json.JSONArray(listOf(0, 0)))
     noProgress = false
     corrupt = true
     reject("vote receipt") { polls.vote(original, 1) }
@@ -410,7 +437,7 @@ private suspend fun checkPolls(row: VisibleMessage, business: JSONObject, fixtur
     check(polls.refresh(original).state == "unconfirmed")
     corrupt = false
     check(polls.vote(original, 1).data.ownVote == "ACCEPTED")
-    check(sent.size == 10 && sent.distinct().size == 1 && pending.isEmpty())
+    check(sent.size == 18 && sent.distinct().size == 1 && pending.isEmpty())
     check(failureText("timeout") == "互动视图加载失败")
     snapshot.put("ownVote", "COUNTED").put("counts", org.json.JSONArray(listOf(0, 1)))
     check(polls.refresh(original).data.counts == listOf(0L, 1L))
@@ -422,5 +449,17 @@ private suspend fun checkPolls(row: VisibleMessage, business: JSONObject, fixtur
     check(polls.vote(original, 0).state == "conflict")
     check(polls.refresh(original).state == "conflict")
     reject("poll choice") { polls.vote(original, 1) }
-    check(sent.size == 11 && !polls.awaitingVote)
+    check(sent.size == 19 && !polls.awaitingVote)
+
+    // A counted vote on reopen clears the uncertain request without resending.
+    snapshot.put("ownVote", "COUNTED").put("canVote", false)
+    check(polls.load().first.data.ownVote == "COUNTED" && pending.isEmpty())
+    snapshot.put("ownVote", "NONE").put("canVote", true).put("counts", org.json.JSONArray(listOf(0, 0)))
+    postStatus = 502
+    reject("vote HTTP 502") { polls.vote(original, 1) }
+    check(pending[path] == sent.last() && failureText("vote HTTP 502") == "投票结果未确认")
+    snapshot.put("ownVote", "COUNTED").put("canVote", false).put("counts", org.json.JSONArray(listOf(0, 1)))
+    val counted = polls.load().first.data
+    check(counted.ownVote == "COUNTED" && counted.counts == listOf(0L, 1L))
+    check(sent.size == 20 && pending.isEmpty())
 }

@@ -24,12 +24,14 @@ private fun status(view: PollView) = when {
     else -> "poll.selected"
 }
 
-internal fun pollFailureLabel(reason: String, awaitingVote: Boolean) = when (reason) {
-    "poll HTTP 403", "registry HTTP 403", "vote HTTP 403", "authorization changed",
-    "group unavailable" -> "poll.unavailable"
-    "vote HTTP 503", "vote receipt", "vote progress" -> "poll.unconfirmed"
-    "timeout", "connection_unavailable", "invalid_server_response", "schema", "json", "utf8" ->
-        if (awaitingVote) "poll.unconfirmed" else "poll.loadFailed"
+internal fun pollFailureLabel(reason: String, awaitingVote: Boolean) = when {
+    reason in listOf("poll HTTP 403", "registry HTTP 403", "vote HTTP 403", "authorization changed",
+        "group unavailable") -> "poll.unavailable"
+    !awaitingVote -> "poll.loadFailed"
+    reason.startsWith("vote HTTP ") || reason.startsWith("poll HTTP ") ||
+        reason in listOf("timeout", "connection_unavailable", "invalid_server_response", "schema", "json",
+            "utf8", "body size", "vote receipt", "vote progress", "poll identity", "selection", "revision",
+            "poll options", "poll counts", "poll status", "poll text", "poll count") -> "poll.unconfirmed"
     else -> "poll.loadFailed"
 }
 

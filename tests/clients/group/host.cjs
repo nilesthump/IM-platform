@@ -204,6 +204,21 @@ async function adapters() {
   } finally { delete globalThis.window; }
 }
 
+// Both gateways return an empty, no-store 502 when the upstream reply is lost.
+async function gatewayFailure(client,path,body,signal) {
+  const endpoint='https://fixture.invalid',headers={'cache-control':'no-store'};
+  if(client==='WEB') {
+    const {Http}=require(join(process.argv[2],'web/src/application/http.js'));
+    const http=new Http(endpoint,async()=>new Response(null,{status:502,headers}));
+    return http.resource(path,'token',16384,signal,'POST',body);
+  }
+  const {presentationReader}=require(join(process.argv[2],'desktop/src/application/ui/native.js'));
+  const send=presentationReader(endpoint,{userId:actorId,accessToken:'token'});
+  globalThis.window={__TAURI_INTERNALS__:{invoke:async()=>[502,headers,[]]}};
+  try { return await send(actorId,path,16384,signal,body); }
+  finally { delete globalThis.window; }
+}
+
 async function polls(client) {
   const {Polls,pollPath,pollStatus}=compiled('poll');
   const {translate}=require(join(process.argv[2],client.toLowerCase(),'src/ui/i18n/resources.js'));
@@ -216,7 +231,7 @@ async function polls(client) {
     fallbackText:sync.content.text,rendererRef:before.rendererHash}};
   const path=pollPath(group,messageId);
   const votes=[],views=[],mounts=[],failures=[];
-  let patch={},revoked=false,post,registry=0,reads=0,readDeadline=0;
+  let patch={},revoked=false,post,registry=0,reads=0,readDeadline=0,readFailure;
   const get=async (actor,url,limit,signal)=>{
     assert.equal(actor,actorId);
     assert.equal(signal.aborted,false);
@@ -234,6 +249,7 @@ async function polls(client) {
       }
       assert.deepEqual([...searchParams.keys()],['requestId']);
       if(revoked)throw new SurfaceFailure('http-403');
+      if(readFailure)throw new SurfaceFailure(readFailure);
       return encode({...before,requestId,...patch});
     }
     registry++;
@@ -242,12 +258,12 @@ async function polls(client) {
     assert.equal(searchParams.get('expectedHash'),before.packageHash);
     return encode({...request,requestId});
   };
-  const api=new Polls(client,actorId,get,async (endpoint,body)=>{
+  const api=new Polls(client,actorId,get,async (endpoint,body,scope)=>{
     assert.equal(endpoint,path);
     const vote=JSON.parse(body);
     assert.deepEqual(Object.keys(vote).sort(),['choice','requestId']);
     votes.push(vote);
-    return post(vote);
+    return post(vote,scope);
   });
   const surface=new ConversationSurface(client,actorId,get);
   const host=new SurfaceHost(surface,v=>views.push(v),(binding,signal,loaded,failed)=>{
@@ -297,6 +313,7 @@ async function polls(client) {
   assert.equal(votes.length,0);
   assert.equal(pollStatus(current()),'poll.selected');
   const chosen=current();
+  const lost=(vote,scope)=>gatewayFailure(client,path,JSON.stringify(vote),scope);
   post=()=>{throw new SurfaceFailure('http-503');};
   await Promise.all([host.confirm(chosen),host.confirm(chosen)]);
   assert.equal(current(),undefined);
@@ -357,6 +374,12 @@ async function polls(client) {
   assert.equal(current().state,'unconfirmed');
 
   // A retained request is not evidence that a new POST has started.
+  readFailure='http-502';
+  await host.confirm(current());
+  failed('http-502',loadFailed);
+  assert.equal(votes.length,3);
+  readFailure=undefined;
+  await open();
   timers.enable({apis:['setTimeout']});
   try {
     readDeadline=20000;
@@ -374,6 +397,18 @@ async function polls(client) {
   } finally { timers.reset(); }
 
   for(const [reason,text,reply] of [
+    ['http-502',unconfirmed,lost],
+    ['http-504',unconfirmed,()=>{throw new SurfaceFailure('http-504');}],
+    ['http-204',unconfirmed,()=>{throw new SurfaceFailure('http-204');}],
+    ['http-502',unconfirmed,({requestId})=>{
+      readFailure='http-502';
+      return encode({requestId,conversationId:group,messageId,status:'ACCEPTED'});
+    }],
+    ['poll-count',unconfirmed,({requestId})=>{
+      patch={counts:[0,9007199254740992]};
+      return encode({requestId,conversationId:group,messageId,status:'ACCEPTED'});
+    }],
+    ['http-500',loadFailed,()=>{throw new SurfaceFailure('http-500');}],
     ['wire',unconfirmed,()=>encode({})],
     ['transport',unconfirmed,()=>{throw new SurfaceFailure('transport');}],
     ['vote-progress',unconfirmed,({requestId})=>encode({requestId,conversationId:group,messageId,status:'ACCEPTED'})],
@@ -385,6 +420,8 @@ async function polls(client) {
     post=reply;
     await host.confirm(current());
     failed(reason,text);
+    readFailure=undefined;
+    patch={};
   }
   await open();
   const bug=new Error('unexpected control failure');
@@ -400,8 +437,25 @@ async function polls(client) {
   assert.equal(pollStatus(current()),'poll.conflict');
   await host.confirm(current());
   assert.equal(translate('zh-CN',pollStatus(current())),'投票与先前的请求冲突');
-  assert.equal(votes.length,11);
+  assert.equal(votes.length,17);
   for (const vote of votes.slice(3)) assert.deepEqual(vote,votes[2]);
+  // An authorized read can settle the ballot without any further POST.
+  patch={ownVote:'COUNTED',canVote:false,counts:[1,0]};
+  await open();
+  assert.equal(api.pending.size,0);
+  patch={};
+  await open();
+  host.choose(current(),1);
+  post=lost;
+  await host.confirm(current());
+  failed('http-502',unconfirmed);
+  assert.equal(api.pending.size,1);
+  patch={ownVote:'COUNTED',canVote:false,counts:[0,1]};
+  await open();
+  assert.equal(pollStatus(current()),'poll.counted');
+  assert.equal(api.pending.size,0);
+  await host.confirm(current());
+  assert.equal(votes.length,18);
   assert.equal(failures.length,0);
   host.retire();
 }

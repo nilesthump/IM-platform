@@ -101,7 +101,9 @@ internal class Polls(
         awaitingVote = true
         val reply = post(path, ballot.requestId, choice)
         currentCoroutineContext().ensureActive()
-        if (reply.status != 200 && reply.status != 503) awaitingVote = false
+        // Only explicit POST failures resolve this attempt. An empty gateway
+        // error, like a lost receipt, cannot establish whether Core committed.
+        if (reply.status in listOf(400, 401, 403, 409, 500)) awaitingVote = false
         if (reply.status == 409) {
             pending[path] = ballot.copy(conflict = true)
             return refresh(data)

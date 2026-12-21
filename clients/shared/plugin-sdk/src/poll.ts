@@ -36,10 +36,11 @@ export function pollStatus({state,data,choice}:PollView) {
 export interface PollFailure {reason:string; status:string}
 export function pollFailure(reason:string, awaitingVote:boolean):PollFailure {
   if (reason==='http-403') return {reason,status:'poll.unavailable'};
-  // Only the active submission can turn transport, receipt, or progress
-  // failures into an uncertain vote. Keep the precise cause for diagnostics.
-  const uncertain=awaitingVote && ['transport','http-503','timeout','wire','utf8','cache','response',
-    'size','redirect','vote-receipt','vote-progress'].includes(reason);
+  // After POST, an unexpected HTTP status (including the gateways' empty
+  // 502) or a malformed receipt/progress reply cannot establish rollback.
+  const uncertain=awaitingVote && reason!=='http-401' && (reason.startsWith('http-') ||
+    ['transport','timeout','wire','utf8','cache','response','size','redirect','vote-receipt','vote-progress',
+      'binding','selection','revision','poll-options','poll-status','poll-text','poll-count'].includes(reason));
   return {reason,status:uncertain?'poll.unconfirmed':'poll.loadFailed'};
 }
 type Post = (path:string, body:string, signal:AbortSignal)=>Promise<Uint8Array>;
@@ -125,9 +126,11 @@ export class Polls {
     try { raw=await this.post(path,JSON.stringify(request),signal); }
     catch (error) {
       if (signal.aborted || !(error instanceof SurfaceFailure)) throw error;
+      // Keep the contract's explicit POST failures separate from missing results.
+      if (['http-400','http-401','http-403','http-409','http-500'].includes(error.reason))
+        attempt.awaitingVote=false;
       // A conflict never permits a replacement vote, even after a NONE read.
       if (error.reason==='http-409') {
-        attempt.awaitingVote=false;
         request.conflict=true;
         return this.view(await this.revalidate(data,signal));
       }
