@@ -109,6 +109,35 @@ Go 真实数据库用例均在 `backend/go` 设 `GOOS=linux GOARCH=amd64 CGO_ENA
 
 保持 review，最终提交须重新进行常规独立审查和不同审查人的错误处理专项。产品未推送、未集成或同步。已验收主线仍为 PR138，S4 Gate 开放。
 
+## E1 · 已提交投票结果不明时的三端提示
+
+候选 `2d82ac4cca7dacd35e22a9dcf0135174ed1efb77` 常规独立审查 PASS（/root/regular_2d82ac4c），随后独立错误处理专项 FAIL（/root/error_2d82ac4c）。唯一阻断 E1 指出，投票已经发出时遇到损坏回执、连接中断或超时，部分路径显示“互动视图加载失败”。下文外部目录按完整候选 SHA 命名的两份原件，regular SHA-256 为 `82395d2986ba34f9c95f52fb1cc1063cc2b35cc52abcd6ec9a28d340a17524cd`，error SHA-256 为 `5ad19d04ffd690640374c1f93c9f2b3a1f38969bcd3bfc555d9b52ff983f519b`。旧候选未推送。
+
+/root/fix_receipt 在已附加工作树 `H:/.codex/worktrees/u/IM-platform`、分支 `task/LOOP1-PLUGIN-FIX-001` 从该干净候选提交 `a11717377e131d82e8052943eb7d92eb22b4233f`。依据 `contracts/http/poll.openapi.json` 的 `x-poll-binding.vote` 和 `host`，以发前授权复核通过并发起 POST 为界，到进度已核实或发现 409 为止。仅依赖已有待核实请求会把重开加载或原票重试前的超时误标为已发，因此增加本次提交的阶段标志。没有增加依赖或改变契约、消息、ACK、重试身份及授权规则。
+
+- Web 与 Desktop 的共享 Poll 和 SurfaceHost 保留原始失败码，独立返回显示键。两端各自的适配器传递该结果，消息详情继续展示原引用和回退文本。发出投票请求后的受控断线、确认超时、503、损坏回执、回执不匹配或受理后进度仍为 NONE 使用已有的 `poll.unconfirmed`。例如 200 空对象保留 `data-reason="wire"`。
+- Android 的 Polls 在投票前清除上一尝试的阶段标记，发起 POST 时标记，明确拒绝或成功核实后清除。WorkspaceViewModel 在销毁绑定前保存故障和阶段，MessagePoll 根据两者选择原有语言资源。200 空对象保留 `schema`。设备网络适配器与异常传播边界未改。
+- 三端重开后仍按原身份和选择核对，NONE 不证明写入已回滚。初始及发前复核失败保持加载错误，403 保留不可用提示，409 仍查原进度并阻止换票。未知程序错误继续原样传播。沿用撤销绑定、关闭来宾和保留原文的处置，未加捕获或自动重试。
+
+以下为本轮本地命令。计时取自研究运行 `R-FIX-E1-01a29629`，父运行 `R-FIX-01a29629`。Windows 设置 PYTHONDONTWRITEBYTECODE=1、PYTHONUTF8=1。首次注册把 research-root 放在子命令之前，解析失败，调整为先传子命令后注册成功。工作树沙箱进程创建返回 CreateProcessWithLogonW 3，使用已分配根执行获准命令。读取正文、审查原件和输入核对等另在控制台执行，研究记录只用于追溯。
+
+| 命令 | 秒 | 退出与结果 |
+| --- | ---: | --- |
+| `python -Xutf8 -B tools/verify_frozen_architecture.py` 与 `pwsh -NoProfile -File tools/verify-loop1-ctrl-002.ps1 -Mode Acceptance` | 0.14 / 27.99 | 0，冻结及历史 PDF 摘要、干净起点和 review 唯一队列正确 |
+| `python -Xutf8 -B tests/clients/group/verify.py` | 9.38 | 0，编译 Web、Desktop、共享层。真实宿主逻辑配受控传输与时钟，核对三类超时、503、断线、空对象、错误身份、NONE、400、403、409、未知错误、中文文案、撤销与原票重试 |
+| `python -Xutf8 -B tests/clients/web/verify.py` | 15.83 | 0，锁定依赖构建、客户端职责和行为回归 |
+| `python -Xutf8 -B tests/clients/i18n/verify.py` | 1.56 | 0，三端键、占位符、回退负例与适配器验证 |
+| `python -Xutf8 -B tests/clients/gui/native.py gradle -PimSendInstrumentation=im.platform.client.plugin.SurfaceRuntimeInstrumentation assembleDebug assembleDebugAndroidTest --offline` | 51.69 | 0，63 个任务，沿用 [Android 隔离构建](clients.md) 和三份契约资产比对。保留既有 StorageInstrumentation 与 ReadOriginChecks 警告 |
+| `am instrument -w -e mode verifier -e samples fix im.platform.client.test/im.platform.client.plugin.SurfaceRuntimeInstrumentation` | 124.87 | 0，含启动、安装、取回 APK 核对、五份签名样包、仪器及关闭设备。API 37，WebView 145.0.7632.218，result=PASS、ed25519=verified、仪器码 -1 |
+| `python -Xutf8 -B ci/check_architecture.py --scope all --json` 和 `python -Xutf8 -B -m unittest discover -s tests/architecture` | 2.05 / 24.37 | 0，零违规，104 项中 Windows 跳过 1 项，保留既有 maxsplit 弃用警告 |
+| `git diff --check`、`git diff --cached --check`、恢复脚本 Development 与产品提交后 Acceptance | 0.08 / 0.05 / 23.72 / 23.43 | 0，产品提交检出干净，任务仍在 review |
+
+Android 仪器命令见 `C-2721c2d1-f21e-4816-a7ce-937c5b0ee47d`，沿用 UI 的临时设备驱动和 fixture_tls.packages()。在上述外部 product 目录的同级 `android-build-e1/` 保存 `inputs.txt`（SHA-256 `d29b454c510eee1d5b0a39aabc7b60cedbc4b9f0d7b41d994aa1624e49ef7ec0`）及 `verifier/result.json`（`1bca1ec407fe71e6d7f6a9880a524e18f82031aabc208a0cfe8e7807f70c5a60`）。复核各输入与产品提交相同。应用及测试 APK SHA-256 分别为 `c9e4d8460e16dd1737b0a7478c1ba4fe66a9054167604ed472e6eb73f9e9bb66` 和 `8a0f1279b125199c9cf7d6d2e5c0007d06f6c9d0670faa213a5f521128f699cc`。安装前有 surfaceflinger 和 nexuslauncher 崩溃记录，实测期间无新增记录且相关进程号稳定。Android 验证用受控响应检查状态、异常原对象、中文资源与原请求重试，超时用提交前后阶段及相应文案断言，未在此仪器中等待真实网络超时。
+
+交接文档首次 Development 检查退出 1，因 current.md 把多条命令合并到同一行。按恢复脚本要求独立列出完整命令并复测。
+
+原 106 张正式截图未覆盖该故障。/root 接续重跑双后端 parity、三端真实故障采集及独立 Architect 审批，然后对最终提交重做两项独立审查。尚未推送、验收或同步。最新已验收主线仍为 PR138 的 `9bf6e7b2302c030b6bb7c77d72ac22abba92525e`，S4 OPEN。
+
 ## 独立验收恢复
 
 外部收据目录为 `C:/Users/21441/.codex/visualizations/2026/12/21/01a29629-dc0a-78e0-a43a-40d967360b84/product/`，按完整候选 SHA 读取 `scope-<sha>.json`、`regular-<sha>.json`、`error-<sha>.json`、`integration-<sha>.json`。先由全新常规审查人检查候选，再由不同的全新专项人检查同一提交。任何修复后重做两审。通过后核对推送、PR 与受保护合入后的实际主线，验证同步与主目录原有工作未受影响后再收尾。研究记录单列，不替代上述过程。
