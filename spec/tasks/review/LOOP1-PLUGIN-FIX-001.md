@@ -195,24 +195,10 @@ Java 接入限既有受信入口和角色。Gateway 只核对并代理已定义�
 
 # Handoff
 
-分支 `task/LOOP1-PLUGIN-FIX-001`，已附加工作树 `H:/.codex/worktrees/u/IM-platform`。[PR138](https://github.com/nilesthump/IM-platform/pull/138) 已验收且安全同步至 `9bf6e7b2302c030b6bb7c77d72ac22abba92525e`，这是最近已知良好主线。产品尚未推送或同步。主目录 783 条原有路径归原所有者。/root 负责本轮证据和移交，提交后任务分支应干净。
+任务分支 `task/LOOP1-PLUGIN-FIX-001`，已附加工作树 `H:/.codex/worktrees/u/IM-platform`。PR138 已验收并同步至 `9bf6e7b2302c030b6bb7c77d72ac22abba92525e`，是最近已知良好主线。产品尚未推送或同步。主目录原有 783 条本地路径归原所有者。/root 本地提交本次核验后已分配工作树应干净。
 
-[Go](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/go.md)、[样包](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/fixtures.md)、[三端](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/clients.md) 与 [Java](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/java.md) 均已提交。原采集核验提交 `4af9abf4cabc3554b1269d4a5f6a95dad5f636f7` 的六份正式运行收据各 11 步及样包一致，106 张正式原图分端获独立 Architect PASS。瞬态或故障重试未单独拍摄的范围见各决定。Windows 的 Java 首轮执行计数超时原因未明，同版重跑通过。原始失败迭代均保留。
-
-`python -Xutf8 -B tests/e2e/parity.py` 首次 TLS 健康检查 EOF 退出 1，原样复跑 893.18 秒退出 0。架构零违规、群契约 55 项、真实 PostgreSQL 23 项、Go、Java 和客户端验证、冻结及干净恢复均通过。Windows 跳过 1 项架构和 4 项符号链接检查，ADR-0004 既有延期未计通过。详见[产品记录和审查收据定位](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md)。产品最终 SHA 的常规独立审查、错误专项和托管验收仍须核实，S4 OPEN。
-
-`b6a5cf683fad9c60f3080d0bad2d29edb92c7762` 常规独立审查 R1 FAIL，未送错误专项。/root/fix_vote_order 仅修改 Go Core 投票的用户与 Session 取锁顺序并添加并发回归，已提交 `55001d64258d8cdc98ca9eb8b12c797701cef567`。PostgreSQL 16.14 旧版实测 `40P01`，修复后同测五次、Go 测试与 vet、数据库 23 项、群契约 55 项、架构与干净恢复通过。完整双后端 parity 首轮 884.73 秒退出 0，验证两票、纯 UI 后台零活动、相同 Web 产物与 16 个版本恢复。未改变客户端或既有 11 步的可见状态，逐张复算 106 份原图摘要后仍引用原审批。命令、时长、跳过项与收据见[修复复测](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md)。提交后移交 /root，分支应干净，产品未推送或同步。最终候选的两项新审查均待执行。
-
-`38e2d2317ea8e8619d841db7143ccba893b80f47` 常规独立审查 R2 FAIL，未送错误专项。/root/publication_fix 提交 `eda330a6941df90724550a78aaae1584dcac0e3b`，在 Go 和 Java Core 的两类 Wasm 消息操作中先锁事件绑定的发送者，再锁群和实例。旧版发布、读取旧投票与替换登录并发复现 `40P01` 和 GET 500。修复后 Go 三事务回归连续五次通过，核实锁顺序、发布、读取和登录结果。Go 和 vet、Maven 12 项、真实数据库 23 项、群契约 55 项、架构与干净恢复通过。`python -Xutf8 -B tests/e2e/parity.py` 首轮 Java 启动健康检查 TLS EOF，原样复跑 872.68 秒退出 0。未改客户端与呈现行为，六套清单和 106 份原图仍匹配。详见[命令、范围、风险及收据](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md)。提交后工作树应干净，写权交回 /root。产品未推送、未同步，已验收主线仍为 PR138。最终提交须另行双审。
-
-`2d82ac4cca7dacd35e22a9dcf0135174ed1efb77` 常规独立审查 PASS，随后错误处理专项 E1 FAIL。/root/fix_receipt 提交 `a11717377e131d82e8052943eb7d92eb22b4233f`，三端在本次 POST 发出后将丢失响应、超时或损坏回执显示为“投票结果未确认”，保留故障码与原投票身份。Web、Desktop 与共享宿主、三语、Android 调试与仪器构建、API 37 模拟器 verifier、架构及干净恢复通过。Windows 架构测试跳过 1 项，Android 仅验证受控故障及阶段对应文案，未实拍。原审批不覆盖 E1。详见[修复命令与证据](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md)。提交后工作树应干净，写权交回 /root。尚未推送或同步，已验收主线仍为 PR138。
-
-/root/host_readiness 从干净提交 `78b648d5d4360a316613c8f9f1580f1f7ca1cd25` 执行 `python -Xutf8 -B tests/clients/web/poll_tls.py "$D/web-e1-01" --damage-receipt`，258.140 秒退出 0。Go、Java 各 18 张 Edge 原图，真实计票后损坏回执显示 Vote unconfirmed，重开显示已计一票。两端均仅一次 accepted，签名样包和 11 步与原记录一致。架构零违规，104 项测试通过 103、Windows 跳过 1 项。实拍未模拟超时，原审批仍不覆盖 E1。见[Web E1 命令及收据](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md#web-补测-e1-投票回执损坏)。提交后工作树应干净，写权交回 /root。主线仍为 PR138，产品未推送或同步。
-
-/root/desktop_driver 从干净提交 `ea62dc21f8955efb6ecf60054ceaeb38729d817f` 构建 Windows Tauri，执行 `python -Xutf8 -B "$New/poll_desktop.py" <go 或 java> "$W/build-1" <新目录> --damage-receipt`。Go、Java 最终各 18 帧退出 0，一次真实确认后显示未确认，重开原详情仍计面条一票。Java 前两轮在确认前执行数未收敛，第二轮 Echo 已有一条动作，领取未清，Core 报投递未确认。未清除领取，根因待核，保留失败 18 帧。架构零违规，Windows 跳过 1 项。见[Windows E1 复现与证据](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md#windows-补测-e1-投票回执损坏)。实拍仅覆盖回执损坏，独立 Architect 决定与最终双审待办。提交后写权归 /root。已同步主线仍为 PR138，产品未推送、未同步。
-
-/root/android_mapping 从干净提交 `43d3702480e95b4160353700c197e66bc482eefc` 构建 Android APK，执行 `python -Xutf8 -B $driver <go 或 java> "$M/build-1" <新目录> --damage-receipt`。API 37 两端最终各 11 步、20 帧退出 0，实际点击确认后提示未确认，重开同一条消息仅计面条一票。保留两次模拟器冷启动错误及 Java 前两次确认前超时的 18 帧原图。Java 第 2 轮 Core 在 WasmDispatch.java 第 282 行报告 Corrupt Plugin Host response。根因待查，未清除在途领取。见[Android E1 记录及采样](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md#android-补测-e1-投票回执损坏)。架构零违规，Windows 跳过 1 项。未实拍网络超时，三端独立 Architect 审批和最终双审均待办。提交后写权交回 /root，已同步主线仍为 PR138，产品未推送、未同步。
+[实现与复测](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/verification.md) 和 [GUI 运行](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md) 记录 R1、R2 的锁顺序修正和 E1 的投票提示修正。旧候选均未推送。`855a6ad674aa5c818b1ae085d7dd37e59d5dc972` 的六份 E1 正式收据各 11 步一致，新 112 张原图分端获独立 Architect PASS。此前 106 张正常模式原图按旧决定单独保留，未实拍超时。`python -Xutf8 -B tests/e2e/parity.py` 最终退出 0。架构零违规，群契约 55 项、数据库 23 项、Go、Java、Registry、HTTP、客户端验证及恢复通过。Windows 未运行 1 项架构和 4 项符号链接测试，ADR-0004 延期未计入。曾出现 TLS 握手失败及 Java 原生实测中 Echo 动作已提交但结果未确认，后者定位到 Core 回包形状检查，具体原因未知。原始失败和同版复测均保留。S4 OPEN，最新提交仍须双审和托管验收。
 
 # Next Action
 
-由 /root 核对 Java Core 与 Plugin Host 交付未确认的风险，结合 Android 第 2 轮 WasmDispatch.java 第 282 行及两次只读采样定位。随后复跑最终双后端 parity，取得三端 E1 独立 Architect 决定。对 review 的最终提交先执行全新独立常规审查，再由不同的全新审查人执行错误处理专项。两项均待核验，见产品核验记录中的带完整 SHA 收据。任一失败交全新修复人，修复后重新双审。两项通过前禁止推送。随后核实精确候选的推送与 PR 作业、受保护合入、实际主线、主目录与任务分支安全同步及独立集成核对，再收尾。
+对 review 的最终提交重新执行全新独立常规审查，再由不同的全新审查人执行错误处理专项。两项均待核验，收据以完整 SHA 命名，定位见产品核验记录。任一失败交新修复人，修复后重做双审。两审通过前禁止推送。随后核对精确候选的推送及 PR、受保护合入、实际主线、两处安全同步及独立集成结果，完成后另行收尾。
