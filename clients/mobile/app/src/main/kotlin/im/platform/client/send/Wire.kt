@@ -40,10 +40,11 @@ object Wire {
     // Projection revisions use up to 16 digits. History matches the full
     // persisted Long sequence. WSS and Sync keep their own parsing rules.
     object JsonNull
+    internal fun parsePoll(raw: String) = Parser(raw, surface = true, poll = true).parse(16384)
     fun parseSurface(raw: String) = Parser(raw, surface = true).parse(8388608)
     fun parseHistory(raw: String) = Parser(raw, maxIntegerDigits = 19, surface = true).parse(6291456)
 
-    private class Parser(val raw: String,val maxIntegerDigits:Int?=null, val surface: Boolean = false) {
+    private class Parser(val raw: String,val maxIntegerDigits:Int?=null, val surface: Boolean = false, val poll: Boolean = false) {
         private var nodes = 0
         var at=0
         fun space() { while(at<raw.length && raw[at] in " \t\r\n") at++ }
@@ -73,7 +74,7 @@ object Wire {
         fun value(depth: Int=0): Any {
             // Even the largest Registry inventory has 32 files and 32 payloads,
             // under 512 values including the manifest. Bound hostile tiny objects.
-            if (surface && ++nodes > 512) invalid()
+            if (surface && ++nodes > (if (poll) 32 else 512)) invalid()
             if(depth>32) invalid(); space(); if(at>=raw.length) invalid()
             if(raw[at]=='"') return string()
             if(raw[at]=='{') {
@@ -91,6 +92,8 @@ object Wire {
                 if(at>=raw.length || raw[at++]!=']') invalid(); return out
             }
             if (surface) {
+                if (poll && raw.startsWith("true", at)) { at += 4; return true }
+                if (poll && raw.startsWith("false", at)) { at += 5; return false }
                 if (raw.startsWith("null", at)) { at += 4; return JsonNull }
                 val start = at
                 while (at < raw.length && raw[at] in '0'..'9') at++

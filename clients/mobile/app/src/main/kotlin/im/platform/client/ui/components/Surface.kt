@@ -81,10 +81,12 @@ private fun DeclarativeView(value: CheckedContent) {
 }
 
 @Composable
-internal fun HistoryDialog(detail: Detail, dismiss: () -> Unit) {
+internal fun HistoryDialog(detail: Detail, vm: WorkspaceViewModel) {
     val t = useText()
-    AlertDialog(onDismissRequest = dismiss,
-        title = { Text(t("history.details")) },
+    val poll by vm.poll.collectAsStateWithLifecycle()
+    val active = poll?.loaded == true
+    AlertDialog(onDismissRequest = vm::dismissDetail,
+        title = { Text(t(if (active) "poll.title" else "history.details")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(detail.message.text, fontWeight = FontWeight.Medium)
@@ -92,6 +94,7 @@ internal fun HistoryDialog(detail: Detail, dismiss: () -> Unit) {
                     "loading" -> Text(t("surface.loading"))
                     "text" -> Text(t("history.text"))
                     "plugin" -> {
+                        poll?.let { MessagePoll(it, vm) }
                         val ref = checkNotNull(detail.plugin)
                         for ((label, value) in listOf("history.plugin" to ref.id, "history.version" to ref.version, "history.renderer" to ref.renderer)) {
                             Text(t(label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -102,5 +105,7 @@ internal fun HistoryDialog(detail: Detail, dismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = dismiss) { Text(t("window.close")) } })
+        confirmButton = {
+            TextButton(onClick = vm::dismissDetail) { Text(t(if (active) "poll.close" else "window.close")) }
+        })
 }

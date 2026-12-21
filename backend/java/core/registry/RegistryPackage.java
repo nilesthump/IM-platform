@@ -23,7 +23,7 @@ public final class RegistryPackage {
                             DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY);
     static final int BODY_LIMIT = 8 << 20;
     static final Pattern ID = Pattern.compile("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
-    private final JsonNode schema, surfaceSchema, legacy;
+    private final JsonNode schema, surfaceSchema, pollSchema, legacy;
 
     public RegistryPackage() throws IOException {
         Path dir =
@@ -32,6 +32,7 @@ public final class RegistryPackage {
                                 .getOrDefault("IM_REGISTRY_SCHEMAS", "/run/im-registry-schema"));
         schema = JSON.readTree(Files.readAllBytes(dir.resolve("registry-v2.schema.json")));
         surfaceSchema = JSON.readTree(Files.readAllBytes(dir.resolve("registry-v2.1.schema.json")));
+        pollSchema = JSON.readTree(Files.readAllBytes(dir.resolve("registry-v2.2.schema.json")));
         legacy = JSON.readTree(Files.readAllBytes(dir.resolve("v1.schema.json")));
     }
 
@@ -81,8 +82,11 @@ public final class RegistryPackage {
     }
 
     private JsonNode registrationSchema(JsonNode req) {
-        return "2.1".equals(req.path("package").path("manifest").path("apiVersion").textValue())
-                ? surfaceSchema : schema;
+        return switch (req.path("package").path("manifest").path("apiVersion").asText("")) {
+            case "2.1" -> surfaceSchema;
+            case "2.2" -> pollSchema;
+            default -> schema;
+        };
     }
 
     boolean matchesRegistration(JsonNode req) {
@@ -355,6 +359,10 @@ public final class RegistryPackage {
                 caps.contains("ui")
                         && caps.equals(set(m.get("capabilities")))
                         && slots.equals(set(m.get("slots"))));
+        if ("2.2".equals(m.get("apiVersion").textValue()))
+            require(set(m.get("permissions")).containsAll(Set.of(
+                    "ui.message_renderer", "event.message.created", "event.poll.vote",
+                    "action.send_plugin_message", "action.record_vote")));
         require(files.size() == payloads.size());
         int total = 0;
         String previous = "", renderer = null, backend = null;

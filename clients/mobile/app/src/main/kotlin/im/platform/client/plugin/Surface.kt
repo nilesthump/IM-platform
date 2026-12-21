@@ -15,17 +15,24 @@ internal data class SurfaceState(
 
 internal val uuid = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 private val version = Regex("[0-9]+[.][0-9]+[.][0-9]+(?:-[a-z0-9-]+)?")
-private val digest = Regex("[0-9a-f]{64}")
+internal val digest = Regex("[0-9a-f]{64}")
 
 private fun selection(value: Any?): Selection? {
     if (value === Wire.JsonNull) return null
     val p = fields(value, "pluginId", "version", "purpose", "packageHash", "permissions")
     ensure(p["permissions"] == listOf("ui.conversation_surface"), "grant")
+    return selectionFor(p)
+}
+
+internal fun selectionFor(p: Map<*, *>): Selection {
     val s = Selection(p.string("pluginId"), p.string("version"), p.string("purpose"), p.string("packageHash"))
     ensure(uuid.matches(s.pluginId) && s.version.length <= 64 && version.matches(s.version) &&
         digest.matches(s.packageHash) && s.purpose in listOf("PREVIEW", "TEST", "PUBLIC"), "selection")
     return s
 }
+
+internal fun Selection.path(group: String, id: String) =
+    "/v1/conversations/$group/registry/$pluginId/$version?requestId=$id&purpose=$purpose&expectedHash=$packageHash"
 
 // One per authenticated account and group. The trusted GET adapter must use
 // the given account's live session, HTTPS and no cache. Retire on logout/exit.
@@ -110,9 +117,7 @@ internal class GroupSurface(
             val first = snapshot(ticket)
             val s = first.selection ?: return
             val id = UUID.randomUUID().toString()
-            val path = "/v1/conversations/$group/registry/${s.pluginId}/${s.version}" +
-                "?requestId=$id&purpose=${s.purpose}&expectedHash=${s.packageHash}"
-            val body = read(ticket, path, "registry")
+            val body = read(ticket, s.path(group, id), "registry")
             val checked = withContext(Dispatchers.Default) { preflight(s, id, body) }
             val latest = snapshot(ticket)
             ensure(first == latest, "selection changed")

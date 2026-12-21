@@ -82,7 +82,11 @@ public final class Presentation {
     }
 
     static Update read(HttpServletRequest request, String revisionField) throws IOException {
-        byte[] bytes = request.getInputStream().readNBytes(16385);
+        return read(request, revisionField, 16384);
+    }
+
+    static Update read(HttpServletRequest request, String revisionField, int limit) throws IOException {
+        byte[] bytes = request.getInputStream().readNBytes(limit + 1);
         var body = JSON.createObjectNode();
         String revision = null;
         var factory = revisionField == null ? LIFE : JSON.getFactory();
@@ -113,7 +117,7 @@ public final class Presentation {
         }
         String id = body.path("requestId").textValue();
         if (Groups.validId(id)) request.setAttribute("im.correlation", id);
-        if (bytes.length > 16384 || request.getQueryString() != null
+        if (bytes.length > limit || request.getQueryString() != null
                 || Collections.list(request.getHeaders("Content-Type")).size() != 1)
             throw Groups.invalid();
         try {
@@ -158,7 +162,8 @@ public final class Presentation {
         return ResponseEntity.ok().header("Cache-Control", "no-store").body(result);
     }
 
-    private record Access(String purpose, String hash, Map<String, Object> artifact, JsonNode manifest) {}
+    record Access(String purpose, String hash, Map<String, Object> artifact, JsonNode manifest,
+                  Set<String> permissions) {}
 
     private static JsonNode stored(String json) {
         try {
@@ -175,36 +180,48 @@ public final class Presentation {
     }
 
     private Access resolve(UUID actor, UUID group, Selection target, String pinnedPurpose) {
-        if (target.plugin == null) return null;
+        return resolve(db, registry, actor, group, target.plugin, target.version, pinnedPurpose, "conversation_surface");
+    }
+
+    static Access resolve(JdbcTemplate db, Registry registry, UUID actor, UUID group, String plugin,
+                          String version, String pinnedPurpose, String slot) {
+        if (plugin == null) return null;
         var rows = db.queryForList("""
             SELECT grants::text FROM plugin_instances
             WHERE conversation_id=? AND plugin_id=? AND active_version=? AND status='ENABLED' FOR SHARE
-            """, String.class, group, target.plugin, target.version);
+            """, String.class, group, plugin, version);
         if (rows.isEmpty()) return null;
         var grant = stored(rows.getFirst());
         String purpose = grant.path("purpose").asText("");
-        if (grant.size() != 4 || !"2".equals(grant.path("grantFormat").textValue())
-                || !target.version.equals(grant.path("pluginVersion").textValue())
+        if (grant.size() != 4 || !version.equals(grant.path("pluginVersion").textValue())
                 || !Set.of("PUBLIC", "PREVIEW", "TEST").contains(purpose)
                 || (pinnedPurpose != null && !pinnedPurpose.equals(purpose))
-                || !contains(grant.path("permissions"), PERMISSION)) return null;
+                || !contains(grant.path("permissions"), "ui." + slot)) return null;
 
-        var artifact = registry.eligible(actor, group, target.plugin, target.version, purpose);
-        if (artifact == null || !"2.1".equals(artifact.get("registry_format"))) return null;
+        var artifact = registry.eligible(actor, group, plugin, version, purpose);
+        if (artifact == null) return null;
+        var format = (String) artifact.get("registry_format");
+        String grantFormat = grant.path("grantFormat").textValue();
+        if ("2.2".equals(format)) {
+            if (!"3".equals(grantFormat) || !"BUSINESS".equals(artifact.get("execution_type"))
+                    || db.queryForList("SELECT 1 FROM plugin_lifecycle WHERE conversation_id=? AND plugin_id=?",
+                            group, plugin).isEmpty()) return null;
+        } else if (!"2.1".equals(format) || !"2".equals(grantFormat) || !slot.equals("conversation_surface"))
+            return null;
         var manifest = stored((String) artifact.get("manifest"));
         String hash = (String) artifact.get("package_hash");
-        if (!"2.1".equals(manifest.path("apiVersion").textValue())
-                || !target.plugin.equals(manifest.path("pluginId").textValue())
-                || !target.version.equals(manifest.path("version").textValue()) || !hash.matches("[0-9a-f]{64}"))
+        if (!format.equals(manifest.path("apiVersion").textValue())
+                || !plugin.equals(manifest.path("pluginId").textValue())
+                || !version.equals(manifest.path("version").textValue()) || !hash.matches("[0-9a-f]{64}"))
             throw new IllegalStateException("Invalid verified Registry identity");
-        if (!contains(manifest.path("slots"), "conversation_surface")
+        if (!contains(manifest.path("slots"), slot)
                 || !contains(manifest.path("capabilities"), "ui")) return null;
         var actual = new HashSet<String>();
         for (var permission : grant.get("permissions")) {
             String name = permission.textValue();
             if (name == null || !actual.add(name) || !contains(manifest.path("permissions"), name)) return null;
         }
-        return new Access(purpose, hash, artifact, manifest);
+        return new Access(purpose, hash, artifact, manifest, actual);
     }
 
     private record Configuration(long revision, Selection selection, String purpose) {}
@@ -228,18 +245,29 @@ public final class Presentation {
     }
 
     // Called under the Session lock on both bind and consumption. Never probe the volume first.
-    JsonNode webPackage(UUID actor, UUID group, String requestId, long revision, JsonNode selection, String renderer) {
-        requireMember(actor, group);
-        var state = current(group);
-        if (state.revision != revision || !selection.get("pluginId").textValue().equals(state.selection.plugin)
-                || !selection.get("version").textValue().equals(state.selection.version)
-                || !selection.get("purpose").textValue().equals(state.purpose)) throw Groups.denied();
-        var access = resolve(actor, group, state.selection, state.purpose);
+    JsonNode webPackage(UUID actor, UUID group, UUID message, String requestId, long revision,
+                        JsonNode selection, String renderer) {
+        var plugin = selection.get("pluginId").textValue();
+        var version = selection.get("version").textValue();
+        var purpose = selection.get("purpose").textValue();
+        Access access;
+        if (message != null) {
+            var poll = Poll.current(db, registry, actor, group, message, false);
+            if (poll.revision() != revision || !poll.plugin().equals(plugin) || !poll.version().equals(version)
+                    || !poll.access().purpose().equals(purpose)) throw Groups.denied();
+            access = poll.access();
+        } else {
+            requireMember(actor, group);
+            var state = current(group);
+            if (state.revision != revision || !plugin.equals(state.selection.plugin)
+                    || !version.equals(state.selection.version) || !purpose.equals(state.purpose)) throw Groups.denied();
+            access = resolve(actor, group, state.selection, state.purpose);
+        }
         if (access == null || !access.hash.equals(selection.get("packageHash").textValue())
                 || !renderer.equals(access.artifact.get("renderer_hash"))
-                || !"CUSTOM_UI".equals(access.artifact.get("execution_type"))
+                || !Set.of("CUSTOM_UI", "BUSINESS").contains(access.artifact.get("execution_type"))
                 || !contains(access.manifest.path("platforms"), "WEB")) throw Groups.denied();
-        return registry.verifiedSurface(access.artifact, access.manifest, requestId);
+        return registry.verifiedPackage(access.artifact, UUID.fromString(requestId), plugin, version);
     }
 
     private Map<String, Object> snapshot(Registry.Caller who, UUID group, UUID request) {

@@ -19,6 +19,11 @@ internal data class ChatPanel(
     val content: CheckedContent? = null, val guest: GuestLease? = null
 )
 
+internal data class PollPanel(
+    val view: PollView? = null, val guest: GuestLease? = null,
+    val loaded: Boolean = false, val failure: String? = null, val awaitingVote: Boolean = false
+)
+
 // The reader checks this flag off the main thread for every resource. All
 // mutation and view cleanup happens on the main thread, before a new mount.
 internal class GuestLease(val script: CheckedContent.Script) {
@@ -49,6 +54,12 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
     private var verification: Job? = null
     private var deadline: Job? = null
     private var lookup: Job? = null
+    private var pollCheck: Job? = null
+    private var pollDeadline: Job? = null
+    private var polls: Polls? = null
+    private val pendingVotes = mutableMapOf<String, Ballot>()
+    private val currentPoll = MutableStateFlow<PollPanel?>(null)
+    internal val poll = currentPoll.asStateFlow()
     private val currentPanel = MutableStateFlow(ChatPanel())
     private val currentDetail = MutableStateFlow<Detail?>(null)
     internal val panel = currentPanel.asStateFlow()
@@ -62,7 +73,7 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
 
     internal fun hideChat() {
         visible = ""
-        dismissDetail()
+        retireDetail()
         stopPanel()
     }
 
@@ -70,6 +81,7 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
         hideChat()
         surfaces.values.forEach { it.retire() }
         surfaces.clear()
+        pendingVotes.clear()
     }
 
     private val socketChange = Mutex()
@@ -82,12 +94,14 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
         val s = state.value
         val live = online(s)
         val message = detail.value?.message
-        if (message != null && (!live || !isVisible(message))) dismissDetail()
+        if (message != null && (!live || !isVisible(message))) retireDetail()
         val group = live && s.groups.any { it.conversationId == visible && it.user.userId == s.session!!.userId }
         if (!group) {
+            if (polls != null) stopPoll("group unavailable")
             if (host != null) stopPanel()
             return
         }
+        if (polls != null) return
         val target = surfaces.getOrPut(visible) {
             newSurface(visible, checkNotNull(s.session), checkNotNull(auth))
         }
@@ -191,9 +205,117 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
     private fun isVisible(row: VisibleMessage): Boolean = row.conversation == visible &&
         state.value.messages.any { it[3] == "SENT" && it[4] == row.id && it[5] == row.seq.toString() && it[2] == row.text }
 
-    internal fun dismissDetail() {
+    private fun stopPoll(reason: String? = null) {
+        val prior = currentPoll.value
+        val awaitingVote = polls?.awaitingVote == true
+        polls = null
+        pollCheck?.cancel()
+        pollDeadline?.cancel()
+        currentPoll.value = reason?.let { PollPanel(failure = it, awaitingVote = awaitingVote) }
+        prior?.guest?.revoke()
+    }
+
+    private fun failPoll(reason: String) {
+        stopPoll(reason)
+        reconcileChat()
+    }
+
+    internal fun pollGuestResult(guest: GuestLease, reason: String?) {
+        val current = currentPoll.value ?: return
+        if (current.guest !== guest || !guest.active) return
+        if (!online(state.value)) { retireDetail(); return }
+        if (reason != null) { failPoll(reason); return }
+        currentPoll.value = current.copy(loaded = true)
+    }
+
+    private fun startPoll(owner: Auth, session: SendSession, row: VisibleMessage, ref: PluginReference) {
+        stopPanel()
+        currentPoll.value = PollPanel()
+        val api = Polls(row, ref, pendingVotes,
+            { path -> owner.chatRead(session, path) },
+            { path, request, choice -> owner.chatVote(session, path, request, choice) })
+        polls = api
+        watchPoll(api) {
+            val (view, script) = api.load()
+            currentPoll.value = PollPanel(view, GuestLease(script))
+            poll.first { it?.loaded == true }
+        }
+    }
+
+    // Refresh until the dialog closes. A new check supersedes the old one. A
+    // late reply cannot revive a retired view or borrow another account's vote.
+    private fun watchPoll(api: Polls, initial: (suspend () -> Unit)? = null) {
+        pollCheck?.cancel()
+        pollDeadline?.cancel()
+        pollCheck = scope.launch {
+            try {
+                if (initial != null) {
+                    pollDeadline = scope.launch { delay(15000); failPoll("timeout") }
+                    initial()
+                    pollDeadline?.cancel()
+                    delay(10000)
+                }
+                while (isActive) {
+                    pollDeadline = scope.launch { delay(10000); failPoll("timeout") }
+                    val previous = checkNotNull(poll.value?.view)
+                    val fresh = api.refresh(previous.data)
+                    ensureActive()
+                    pollDeadline?.cancel()
+                    val current = checkNotNull(poll.value)
+                    val choice = if (fresh.data.canVote && fresh.state == "ready") current.view?.choice else fresh.choice
+                    currentPoll.value = current.copy(view = fresh.copy(choice = choice))
+                    delay(10000)
+                }
+            } catch (error: Rejected) {
+                // A failed binding or ambiguous ballot leaves the original text readable.
+                if (isActive) failPoll(error.reason)
+            } catch (error: ApiFailure) {
+                // Retire on network or protocol loss. Only expire the affected session.
+                if (isActive) {
+                    val expired = error.kind == "session_expired" && state.value.session === auth?.session
+                    failPoll(error.kind)
+                    if (expired) expire()
+                }
+            }
+        }
+    }
+
+    private fun chatChanged() {
+        val api = polls
+        if (api == null) host?.let(::startPanel)
+        else if (pollDeadline?.isActive == true) failPoll("authorization changed")
+        else watchPoll(api)
+    }
+
+    internal fun chooseVote(view: PollView, choice: Int) {
+        val current = poll.value ?: return
+        if (!current.loaded || current.view !== view || !online(state.value) || choice !in 0..1 ||
+            view.state != "ready" || !view.data.canVote) return
+        currentPoll.value = current.copy(view = view.copy(choice = choice))
+    }
+
+    internal fun confirmVote(view: PollView) {
+        val api = polls ?: return
+        val current = poll.value ?: return
+        val choice = view.choice ?: return
+        if (!current.loaded || current.view !== view || !online(state.value) || !view.data.canVote ||
+            view.state !in listOf("ready", "unconfirmed")) return
+        currentPoll.value = current.copy(view = view.copy(state = "sending"))
+        watchPoll(api) {
+            val result = api.vote(view.data, choice)
+            currentPoll.value = current.copy(view = result)
+        }
+    }
+
+    private fun retireDetail() {
         lookup?.cancel()
+        stopPoll()
         currentDetail.value = null
+    }
+
+    internal fun dismissDetail() {
+        retireDetail()
+        reconcileChat()
     }
 
     internal fun inspect(session: SendSession, row: VisibleMessage) {
@@ -212,6 +334,7 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
                     return@launch
                 }
                 currentDetail.value = Detail(row, if (ref == null) "text" else "plugin", ref)
+                if (ref != null && host != null) startPoll(owner, session, row, ref)
             } catch (error: Rejected) {
                 // Keep the committed TEXT and report the failed read separately.
                 if (isActive) currentDetail.value = Detail(row, error.reason)
@@ -241,17 +364,19 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
     private suspend fun bind(session:SendSession,op:Long){
         if (op != operation) return
         val prior = state.value.session
-        // Carry only the group IDs the user opted out of. The old readers and
-        // guests must retire even if only the access credential changed.
-        val defaults = if (prior?.userId == session.userId && prior.sessionId == session.sessionId &&
-            prior.sessionEpoch == session.sessionEpoch && state.value.endpoint == auth?.endpoint)
-            surfaces.filterValues { it.localDefault }.keys else emptySet()
+        // Only unchanged sessions keep explicit defaults and unresolved vote identities.
+        // Readers and guests always retire, including during token rotation.
+        val unchanged = prior?.userId == session.userId && prior.sessionId == session.sessionId &&
+            prior.sessionEpoch == session.sessionEpoch && state.value.endpoint == auth?.endpoint
+        val defaults = if (unchanged) surfaces.filterValues { it.localDefault }.keys else emptySet()
+        val votes = if (unchanged) pendingVotes.toMap() else emptyMap()
         stop(prior?.userId == session.userId)
         if (op != operation) return
         val g = generation
         val authOwner = checkNotNull(auth)
         val repo=withContext(Dispatchers.IO){accountRepository(session.userId)}
         if(g!=generation || op!=operation){repo.close();return}
+        pendingVotes.putAll(votes)
         for (group in defaults) {
             surfaces[group] = newSurface(group, session, authOwner).apply { chooseDefault(true) }
         }
@@ -261,7 +386,7 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
         },end)},ownsRepository=true)
         repository=repo;val owner=SyncViewModel(send,repo,SyncHttps(state.value.endpoint,session)) { group ->
             scope.launch {
-                if (g == generation && visible == group && online(state.value)) host?.let(::startPanel)
+                if (g == generation && visible == group && online(state.value)) chatChanged()
             }
         };sync=owner
         val ids=withContext(Dispatchers.IO){repositoryRead {repo.conversationIds()}};if(g!=generation || op!=operation)return;publish{it.copy(session=session,conversations=ids,selected="",error=null)}
@@ -315,7 +440,7 @@ class WorkspaceViewModel(application:Application):AndroidViewModel(application) 
     private fun changeConnection(connect: Boolean) {
         val owner = sync ?: return
         stopPanel()
-        dismissDetail()
+        retireDetail()
         scope.launch {
             try {
                 // Both operations can close a live TLS socket, which writes on

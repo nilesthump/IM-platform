@@ -1,3 +1,4 @@
+import {Polls,type PollFailure,type PollTarget,type Votes} from '../../../../shared/plugin-sdk/src/poll.js';
 import {SurfaceHost,type SurfaceView} from "../../../../shared/plugin-sdk/src/host.js";
 import {ConversationSurface,type Get} from "../../../../shared/plugin-sdk/src/surface.js";
 import {readHistory,type VisibleMessage} from "../../../../shared/plugin-sdk/src/history.js";
@@ -10,29 +11,33 @@ import type {Session} from "../send.js";
 // receive content. Local default choices survive navigation within the session.
 export class DesktopSurface {
   private readonly surface:ConversationSurface;
+  private readonly ballots:Polls;
   private readonly host:SurfaceHost;
   private readonly get:Get;
   private region?:{group:string;slot:HTMLElement;update:(view:SurfaceView)=>void};
   private lifetime=new AbortController();
 
   constructor(private readonly endpoint:string,private readonly session:Session,
-              private readonly expired:()=>void,defaults:readonly string[]=[]) {
-    this.get=presentationReader(endpoint,session);
+              private readonly expired:()=>void,defaults:readonly string[]=[],pending?:Votes) {
+    const request=presentationReader(endpoint,session);
+    this.get=request;
+    this.ballots=new Polls('DESKTOP',session.userId,this.get,
+      (path,body,signal)=>request(session.userId,path,16384,signal,body),pending);
     this.surface=new ConversationSurface('DESKTOP',session.userId,this.get);
     for(const group of defaults)this.surface.preferDefault(group,true);
     this.host=new SurfaceHost(this.surface,view=>{
       if(view.group===this.region?.group)this.region.update(view);
       if(view.reason==='http-401')this.expired();
     },({bundle},signal,loaded,failed)=>{
-      mountGuest(this.region!.slot,bundle,signal,()=>this.surface.revalidate(),loaded,failed);
-    });
+      mountGuest(this.region!.slot,bundle,signal,()=>this.host.authorize(signal),loaded,failed);
+    },this.ballots);
   }
 
-  // Token rotation transfers only the local opt-outs, never a live binding.
-  defaultsFor(endpoint:string,next:Session) {
-    return this.endpoint===endpoint && this.session.userId===next.userId &&
-      this.session.sessionId===next.sessionId && this.session.sessionEpoch===next.sessionEpoch
-      ? this.surface.defaultGroups : [];
+  // Never transfer a live binding or an unconfirmed choice to a new account or Session.
+  resumeFor(endpoint:string,next:Session) {
+    if(this.endpoint===endpoint && this.session.userId===next.userId &&
+       this.session.sessionId===next.sessionId && this.session.sessionEpoch===next.sessionEpoch)
+      return {defaults:this.surface.defaultGroups,pending:new Map(this.ballots.pending)};
   }
 
   attach(group:string,slot:HTMLElement,update:(view:SurfaceView)=>void) {
@@ -58,7 +63,7 @@ export class DesktopSurface {
     };
   }
   notify(group:string){
-    if(group===this.region?.group&&!document.hidden)return this.host.open(group);
+    if(group===this.region?.group&&!document.hidden)return this.host.notify(group);
   }
   preferDefault(enabled:boolean){
     if(this.region&&!document.hidden)return this.host.preferDefault(this.region.group,enabled);
@@ -69,7 +74,12 @@ export class DesktopSurface {
     this.lifetime.abort();
     this.lifetime=new AbortController();
   }
-  retire(){this.close();this.host.retire();}
+  retire(){this.close();this.host.retire();this.ballots.pending.clear();}
+
+  inspect(target:PollTarget, signal:AbortSignal, failed:(failure:PollFailure)=>void) {
+    if (target.group===this.region?.group) return this.host.inspect(target,signal,failed);
+  }
+  get controls():Pick<SurfaceHost,'choose'|'confirm'|'dismissPoll'> { return this.host; }
 
   async history(row:VisibleMessage,signal:AbortSignal){
     const current=AbortSignal.any([this.lifetime.signal,signal,AbortSignal.timeout(10000)]);

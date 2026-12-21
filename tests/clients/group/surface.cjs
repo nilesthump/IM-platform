@@ -193,7 +193,31 @@ async function checks() {
   await refused(declarative, 'hash', {input: {...declarative, packageHash: '0'.repeat(64)}});
   await refused(declarative, 'size', {fetch: () => new Uint8Array(8388609)});
   await refused(declarative, 'utf8', {fetch: () => Uint8Array.of(0xff)});
-  await refused(business, 'wire');
+  // ADR-0022 admits signed BUSINESS pairs under their exact authority.
+  // Pure UI with a forged type and unpaired packages remain rejected.
+  const poll = require('../../../contracts/fixtures/registry/poll-v2.2.json');
+  for (const platform of ['WEB','DESKTOP']) {
+    for (const input of [business,poll.withSurface]) {
+      const {host} = session(platform,input);
+      await host.open(group);
+      const {checked,bundle} = host.current;
+      assert.equal(checked.kind,'custom');
+      assert.deepEqual(bundle.files.map(f=>f.path),input.package.files
+        .filter(f=>f.role!=='BACKEND'&&!f.path.endsWith('.txt')).map(f=>f.path));
+    }
+  }
+  await refused(poll.request,'permissions');
+  await refused(resign(custom,p=>{p.manifest.executionType='BUSINESS';}),'wire');
+  await refused(resign(business,p=>{p.files.shift();p.payloads.shift();}),'backend');
+  await refused(resign(business,p=>{p.files[0].role='RESOURCE';}),'role');
+  for (const malformed of ['','0000000001000000','0061736d010000000101','0061736d0100000001000100',
+      '0061736d010000000d00','0061736d0100000001ffffffff10','0061736d0100000001000c000b000a00']) {
+    await refused(resign(business,(_,put)=>put('backend/plugin.wasm',Buffer.from(malformed,'hex'))),'backend');
+  }
+  await refused(resign(business,p=>{p.manifest.permissions.push('event.poll.vote');}),'manifest');
+  await refused(resign(poll.withSurface,p=>{p.manifest.permissions.splice(2,1);}), 'permissions');
+  await refused(resign(poll.withSurface,p=>{p.manifest.minimumHostApi='1.1';}), 'compatibility');
+  await refused(resign(poll.withSurface,p=>{p.manifest.slots.splice(0,1);}), 'permissions');
   for (const [edit, reason] of [
     [p => {p.signature = Buffer.alloc(64).toString('base64');}, 'signature'],
     [p => {p.payloads[0].base64 = 'AA==';}, 'file-hash'],

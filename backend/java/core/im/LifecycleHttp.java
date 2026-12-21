@@ -17,9 +17,10 @@ import java.util.function.Supplier;
 public final class LifecycleHttp {
     private LifecycleHttp() {}
 
-    // Registry 2.1 BusinessPermission is the wire vocabulary, not a grant.
+    // Accept the wire vocabulary here. Lifecycle checks the signed subset for this version.
     private static final Set<String> PERMISSIONS = Set.of(
             "event.message.created", "event.member.joined", "event.plugin.lifecycle",
+            "event.poll.vote", "action.send_plugin_message", "action.record_vote",
             "query.conversation", "query.members", "query.messages", "query.friendship",
             "action.send_message", "action.plugin_state", "action.ui", "ui.page", "ui.modal",
             "ui.panel", "ui.menu", "ui.form", "ui.toolbar", "ui.message_renderer", Presentation.PERMISSION);

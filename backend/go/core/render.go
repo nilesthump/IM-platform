@@ -8,11 +8,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -42,9 +42,9 @@ type surfaceLoad struct {
 }
 
 type surfaceBinding struct {
-	actor                                                    claims
-	request, group, plugin, version, purpose, hash, renderer string
-	revision                                                 uint64
+	actor                                                             claims
+	request, group, message, plugin, version, purpose, hash, renderer string
+	revision                                                          uint64
 }
 
 type surfaceFile struct {
@@ -163,7 +163,7 @@ func (d *surfaceDelivery) host(r *http.Request, id *string) (regObject, error) {
 		}
 		return nil, nil
 	}
-	b := &surfaceBinding{actor: c, group: group}
+	b := &surfaceBinding{actor: c, group: group, message: r.PathValue("messageId")}
 	key, err := b.parse(obj)
 	if err != nil {
 		return nil, err
@@ -197,6 +197,9 @@ func (b *surfaceBinding) parse(obj regObject) (string, error) {
 	key, _ := obj["loadId"].(string)
 	b.request, _ = obj["requestId"].(string)
 	b.renderer, _ = obj["rendererHash"].(string)
+	if b.message != "" {
+		return b.parsePollBind(key, obj, schemas)
+	}
 	number, _ := obj["revision"].(json.Number)
 	b.revision, err = strconv.ParseUint(number.String(), 10, 53)
 	p, _ := obj["presentation"].(regObject)
@@ -243,29 +246,7 @@ func (d *surfaceDelivery) check(ctx context.Context, b *surfaceBinding, token st
 			return nil, conversationDenied()
 		}
 	}
-	var manifest regObject
-	var key []byte
-	err = tx.QueryRow(ctx, `SELECT a.manifest,a.signer_key FROM conversations c
-		JOIN group_presentations p USING(conversation_id)
-		JOIN plugin_artifacts a ON (a.plugin_id,a.version)=(p.plugin_id,p.version)
-		WHERE c.conversation_id=$1 AND c.kind='GROUP' AND p.revision=$2
-		AND p.plugin_id=$3 AND p.version=$4 AND p.purpose=$5 AND a.renderer_hash=$6
-		AND a.execution_type='CUSTOM_UI' AND a.manifest->'platforms' ? 'WEB'
-		FOR SHARE OF c,p`, b.group, b.revision, b.plugin, b.version, b.purpose, b.renderer).Scan(&manifest, &key)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, conversationDenied()
-	}
-	if err != nil {
-		return nil, err
-	}
-	a, err := readInstanceAccess(ctx, tx, c.UserID, b.group, b.plugin, b.version, "2", "2.1", true)
-	if err != nil {
-		return nil, err
-	}
-	if a == nil || a.hash != b.hash || a.purpose != b.purpose || !a.permitsSlot("conversation_surface") {
-		return nil, conversationDenied()
-	}
-	pkg, err := b.verifiedPackage(manifest, key)
+	pkg, err := b.authorize(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
@@ -286,32 +267,35 @@ func (d *surfaceDelivery) check(ctx context.Context, b *surfaceBinding, token st
 	return data, tx.Commit(ctx)
 }
 
-func (b *surfaceBinding) verifiedPackage(manifest regObject, key []byte) (regObject, error) {
-	raw, err := registryRead(b.hash)
+func (b *surfaceBinding) authorize(ctx context.Context, tx pgx.Tx) (regObject, error) {
+	if b.message != "" {
+		return b.authorizePoll(ctx, tx)
+	}
+	var selected bool
+	err := tx.QueryRow(ctx, `SELECT true FROM conversations c JOIN group_presentations p USING(conversation_id)
+		WHERE c.conversation_id=$1 AND c.kind='GROUP' AND p.revision=$2
+		AND p.plugin_id=$3 AND p.version=$4 AND p.purpose=$5 FOR SHARE OF c,p`,
+		b.group, b.revision, b.plugin, b.version, b.purpose).Scan(&selected)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, conversationDenied()
+	}
 	if err != nil {
 		return nil, err
 	}
-	decoded, err := registryJSON(raw)
-	if err != nil {
-		return nil, fmt.Errorf("stored renderer JSON: %w", err)
-	}
-	schemas, err := registrySchemas()
+	a, err := readInstanceAccess(ctx, tx, b.actor.UserID, b.group, b.plugin, b.version, true)
 	if err != nil {
 		return nil, err
 	}
-	req := regObject{"requestId": b.request, "packageHash": b.hash, "package": decoded}
-	if !schemas.validIn("2.1/", "Register", req) {
-		return nil, regDamaged()
+	if a == nil || a.hash != b.hash || a.renderer != b.renderer || a.purpose != b.purpose ||
+		!a.permitsSlot("conversation_surface") || !a.webRenderer() {
+		return nil, conversationDenied()
 	}
-	v, err := verifyRegistry(req, schemas)
-	if err != nil {
-		return nil, fmt.Errorf("stored renderer verification: %w", err)
-	}
-	if v.plugin != b.plugin || v.version != b.version || v.kind != "CUSTOM_UI" || v.renderer != b.renderer ||
-		!bytes.Equal(v.key, key) || !bytes.Equal(regCanonical(manifest), regCanonical(v.m)) {
-		return nil, regDamaged()
-	}
-	return decoded.(regObject), nil
+	return a.verifiedPackage(b.plugin, b.version, b.request)
+}
+
+func (a *instanceAccess) webRenderer() bool {
+	platforms, _ := a.rawManifest["platforms"].([]any)
+	return (a.manifest.ExecutionType == "CUSTOM_UI" || a.manifest.ExecutionType == "BUSINESS") && slices.Contains(platforms, any("WEB"))
 }
 
 func (f surfaceFile) read(pkg regObject) ([]byte, error) {

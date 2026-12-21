@@ -173,7 +173,7 @@ func (h *workerHost) run(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(502)
 		return
 	}
-	module, rawEvent, binding, err := decodeClaim(data)
+	module, rawEvent, binding, poll, err := decodeClaim(data)
 	if err != nil {
 		log.Printf("Wasm claim failed validation: %v", err)
 		w.WriteHeader(502)
@@ -196,7 +196,7 @@ func (h *workerHost) run(w http.ResponseWriter, r *http.Request) {
 	}
 	p := h.processes[slot]
 	outcome, err := supervise(ctx, p.interrupt, func() (string, error) {
-		return h.execute(ctx, p, command.Token, module, rawEvent)
+		return h.execute(ctx, p, command.Token, module, rawEvent, poll)
 	})
 	if err != nil {
 		waitErr := h.reap(slot, key, 2*time.Second)
@@ -263,7 +263,7 @@ func (h *workerHost) reap(slot int, key string, timeout time.Duration) error {
 		return errors.New("Wasm worker termination not confirmed before deadline")
 	}
 }
-func (h *workerHost) execute(ctx context.Context, p *workerProcess, token string, module, event []byte) (string, error) {
+func (h *workerHost) execute(ctx context.Context, p *workerProcess, token string, module, event []byte, poll bool) (string, error) {
 	if err := p.send('M', module); err != nil {
 		return "", err
 	}
@@ -316,7 +316,7 @@ func (h *workerHost) execute(ctx context.Context, p *workerProcess, token string
 				b = nil
 			case 200:
 				violation := hdr.Get("X-Wasm-Violation") == "1"
-				if err = validBridgeReply(q, b, event, violation); err != nil {
+				if err = validBridgeReply(q, b, event, violation, poll); err != nil {
 					return "", err
 				}
 				if violation {
@@ -434,59 +434,60 @@ func wireObject(raw []byte) (map[string]any, error) {
 // Keep the exact event bytes for the mailbox. Read the outer fields once so
 // duplicate or case-folded names cannot select a different module or binding.
 // Only a validated preflight has a nil event and may send an empty H frame.
-func decodeClaim(raw []byte) ([]byte, json.RawMessage, map[string]any, error) {
+func decodeClaim(raw []byte) ([]byte, json.RawMessage, map[string]any, bool, error) {
 	bad := errors.New("invalid Wasm claim")
 	d := json.NewDecoder(bytes.NewReader(raw))
 	if token, err := d.Token(); err != nil || token != json.Delim('{') {
-		return nil, nil, nil, bad
+		return nil, nil, nil, false, bad
 	}
 	var rawBinding json.RawMessage
-	var preflight bool
+	var preflight, poll bool
 	var module []byte
 	for d.More() {
 		name, err := d.Token()
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, false, err
 		}
 		switch name {
-		case "event", "preflight":
+		case "event", "preflight", "pollEvent":
+			poll = name == "pollEvent"
 			preflight = name == "preflight"
 			if rawBinding != nil || d.Decode(&rawBinding) != nil || len(rawBinding) > mailboxSize {
-				return nil, nil, nil, bad
+				return nil, nil, nil, false, bad
 			}
 		case "module":
 			var encoded string
 			if module != nil || d.Decode(&encoded) != nil {
-				return nil, nil, nil, bad
+				return nil, nil, nil, false, bad
 			}
 			module, err = base64.StdEncoding.DecodeString(encoded)
 			if err != nil || len(module) == 0 || len(module) > moduleLimit {
-				return nil, nil, nil, bad
+				return nil, nil, nil, false, bad
 			}
 		default:
-			return nil, nil, nil, bad
+			return nil, nil, nil, false, bad
 		}
 	}
 	if token, err := d.Token(); err != nil || token != json.Delim('}') || module == nil {
-		return nil, nil, nil, bad
+		return nil, nil, nil, false, bad
 	}
 	if _, err := d.Token(); err != io.EOF {
-		return nil, nil, nil, bad
+		return nil, nil, nil, false, bad
 	}
 	binding, err := wireObject(rawBinding)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, false, err
 	}
 	if preflight {
 		if !validPreflight(binding) {
-			return nil, nil, nil, bad
+			return nil, nil, nil, false, bad
 		}
-		return module, nil, binding, nil
+		return module, nil, binding, false, nil
 	}
-	if !validEvent(binding) {
-		return nil, nil, nil, bad
+	if !validEvent(binding, poll) {
+		return nil, nil, nil, false, bad
 	}
-	return module, rawBinding, binding, nil
+	return module, rawBinding, binding, poll, nil
 }
 
 var registryVersion = regexp.MustCompile("^[0-9]+[.][0-9]+[.][0-9]+(-[a-z0-9-]+)?$")
@@ -502,7 +503,7 @@ func validPreflight(binding map[string]any) bool {
 	return len(binding) == 4 && len(version) <= 64 && registryVersion.MatchString(version)
 }
 
-func validEvent(event map[string]any) bool {
+func validEvent(event map[string]any, poll bool) bool {
 	id := func(obj map[string]any, name string) bool { return wireID.MatchString(resultString(obj, name)) }
 	if len(event) != 7 || !id(event, "eventId") || !id(event, "conversationId") ||
 		!id(event, "actorId") || !id(event, "pluginId") || resultString(event, "version") == "" {
@@ -511,6 +512,25 @@ func validEvent(event map[string]any) bool {
 	p, ok := event["payload"].(map[string]any)
 	if !ok {
 		return false
+	}
+	if poll {
+		v := resultString(event, "version")
+		if len(v) > 64 || !registryVersion.MatchString(v) {
+			return false
+		}
+		for _, field := range []string{"eventId", "conversationId", "actorId", "pluginId"} {
+			if s := resultString(event, field); s != strings.ToLower(s) {
+				return false
+			}
+		}
+		if event["event"] == "poll.vote" {
+			id := resultString(p, "messageId")
+			return len(p) == 2 && wireID.MatchString(id) && id == strings.ToLower(id) &&
+				(p["choice"] == json.Number("0") || p["choice"] == json.Number("1"))
+		}
+		if event["event"] != "message.created" {
+			return false
+		}
 	}
 	switch event["event"] {
 	case "message.created":
@@ -690,7 +710,101 @@ func storableNumber(number string) bool {
 	return integerDigits <= 131072 && significantDigits-integerDigits <= 16383
 }
 
-func validBridgeReply(q, b, event []byte, violation bool) error {
+// Compare ballot integers exactly. Different JSON spellings of 0 or 1 are
+// permitted, but a rounded decimal cannot stand in for the bound choice.
+func sameChoice(raw any, want any) bool {
+	n, ok := raw.(json.Number)
+	if !ok {
+		return false
+	}
+	mantissa, exp, hasExp := strings.Cut(strings.ToLower(n.String()), "e")
+	whole, fraction, _ := strings.Cut(strings.TrimPrefix(mantissa, "-"), ".")
+	digits := strings.TrimLeft(whole+fraction, "0")
+	if digits == "" {
+		return want == json.Number("0")
+	}
+	if want != json.Number("1") || strings.HasPrefix(mantissa, "-") || strings.TrimRight(digits, "0") != "1" {
+		return false
+	}
+	var power int64
+	if hasExp {
+		var err error
+		power, err = strconv.ParseInt(exp, 10, 32)
+		if err != nil {
+			return false
+		}
+	}
+	return int64(len(digits)-1-len(fraction))+power == 0
+}
+
+func validPollReply(q, event []byte, result map[string]any) error {
+	bad := errors.New("invalid poll bridge reply")
+	e, err := wireObject(event)
+	if err != nil {
+		return err
+	}
+	obj, err := wireObject(q)
+	if err != nil {
+		return err
+	}
+	call, _ := obj["call"].(map[string]any)
+	args, _ := obj["args"].(map[string]any)
+	if len(obj) != 2 || len(call) != 7 || call["apiVersion"] != "1.1" || call["type"] != "action" || args == nil {
+		return bad
+	}
+	if result["type"] == "rejected" && result["reason"] == "denied" {
+		return nil
+	}
+	if call["pluginId"] != e["pluginId"] || call["version"] != e["version"] || call["conversationId"] != e["conversationId"] || call["requestId"] != e["eventId"] {
+		return bad
+	}
+	committed := result["type"] == "action.committed" && result["requestId"] == e["eventId"]
+	refused := result["type"] == "rejected"
+	if e["event"] == "poll.vote" && call["action"] == "record_vote" {
+		ballot, _ := e["payload"].(map[string]any)
+		if refused && result["reason"] == "conflict" {
+			return nil
+		}
+		if len(args) != 2 || args["messageId"] != ballot["messageId"] || !sameChoice(args["choice"], ballot["choice"]) {
+			return bad
+		}
+		if committed && len(result) == 2 || refused && result["reason"] == "limit" {
+			return nil
+		}
+	}
+	if e["event"] == "message.created" && call["action"] == "send_plugin_message" {
+		options, _ := args["options"].([]any)
+		if len(args) != 3 || len(options) != 2 || utf8.RuneCountInString(resultString(args, "question")) > 256 ||
+			utf8.RuneCountInString(resultString(args, "fallbackText")) > 4096 {
+			return bad
+		}
+		storable := true
+		for _, v := range []any{options[0], options[1], args["question"], args["fallbackText"]} {
+			s, ok := v.(string)
+			if !ok || s == "" {
+				return bad
+			}
+			if strings.IndexByte(s, 0) >= 0 {
+				storable = false
+			}
+		}
+		if options[0] == options[1] || utf8.RuneCountInString(options[0].(string)) > 128 || utf8.RuneCountInString(options[1].(string)) > 128 {
+			return bad
+		}
+		if !storable {
+			if refused && result["reason"] == "invalid" {
+				return nil
+			}
+			return bad
+		}
+		if refused && result["reason"] == "conflict" || committed && len(result) == 4 && wireID.MatchString(resultString(result, "messageId")) && resultSeq(result["seq"]) {
+			return nil
+		}
+	}
+	return bad
+}
+
+func validBridgeReply(q, b, event []byte, violation, poll bool) error {
 	bad := errors.New("invalid Core bridge reply")
 	result, err := wireObject(b)
 	if err != nil {
@@ -702,6 +816,9 @@ func validBridgeReply(q, b, event []byte, violation bool) error {
 	rejected := result["type"] == "rejected"
 	if rejected && len(result) != 2 {
 		return bad
+	}
+	if poll {
+		return validPollReply(q, event, result)
 	}
 	var args replyArgs
 	envelope, err := bridgeRequestFields(q, &args)

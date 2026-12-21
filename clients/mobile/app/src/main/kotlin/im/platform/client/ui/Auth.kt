@@ -42,6 +42,11 @@ class Auth(val endpoint:String,private val preferences:Preferences) {
     internal suspend fun chatRead(owner: SendSession, path: String): SurfaceReply =
         exchange(path, "GET", null, true, owner.accessToken, null, null, owner) as SurfaceReply
 
+    internal suspend fun chatVote(owner: SendSession, path: String, request: String, choice: Int): SurfaceReply {
+        val body = JSONObject().put("requestId", request).put("choice", choice)
+        return exchange(path, "POST", body, true, owner.accessToken, null, null, owner) as SurfaceReply
+    }
+
     private suspend fun exchange(path:String,method:String,body:JSONObject?,authenticated:Boolean,accessToken:String?,
                                  groupExpected:Int?,groupRequest:String?,reader:SendSession?):Any=withContext(Dispatchers.IO){
         if (reader != null && reader !== session) throw ApiFailure("session_expired")

@@ -133,7 +133,7 @@ var registrySchemas = sync.OnceValues(func() (regSchemas, error) {
 	if dir == "" {
 		dir = "/run/im-registry-schema"
 	}
-	for _, entry := range []struct{ name, prefix string }{{"registry-v2.schema.json", ""}, {"registry-v2.1.schema.json", "2.1/"}, {"v1.schema.json", "v1/"}} {
+	for _, entry := range []struct{ name, prefix string }{{"registry-v2.schema.json", ""}, {"registry-v2.1.schema.json", "2.1/"}, {"registry-v2.2.schema.json", "2.2/"}, {"v1.schema.json", "v1/"}} {
 		raw, err := os.ReadFile(filepath.Join(dir, entry.name))
 		if err != nil {
 			return nil, err
@@ -262,6 +262,9 @@ func (schemas regSchemas) validIn(prefix, name string, v any) bool {
 }
 
 func registrationPrefix(m regObject) string {
+	if m["apiVersion"] == "2.2" {
+		return "2.2/"
+	}
 	if m["apiVersion"] == "2.1" {
 		return "2.1/"
 	}
@@ -391,6 +394,13 @@ func verifyRegistry(obj regObject, schemas regSchemas) (regPackage, error) {
 	p.format = m["apiVersion"].(string)
 	p.validator = schemas[registrationPrefix(m)+"Receipt/properties/validatorVersion"].Const.(string)
 	perms := m["permissions"].([]any)
+	if p.format == "2.2" {
+		for _, required := range []string{"ui.message_renderer", "event.message.created", "event.poll.vote", "action.send_plugin_message", "action.record_vote"} {
+			if !slices.Contains(perms, any(required)) {
+				return p, regInvalid()
+			}
+		}
+	}
 	used := map[string]bool{}
 	slots := map[string]bool{}
 	classes := map[string]string{"ui": "ui", "action": "actions", "event": "events", "query": "queries"}

@@ -30,7 +30,7 @@
 https://localhost {
 	tls internal
 	# A Connection token must not remove validation headers in the upstream proxy.
-	@loads path /v1/groups/*/presentation/loads /v1/groups/*/presentation/loads/*
+	@loads path /v1/groups/*/presentation/loads /v1/groups/*/presentation/loads/* /v1/groups/*/messages/*/poll /v1/groups/*/messages/*/poll/loads
 	request_header @loads -Connection
 	# Handle Caddy transport errors only. Gateway responses pass through unchanged.
 	handle_errors {
@@ -52,6 +52,7 @@ https://localhost {
 		expression `{http.request.uri.path}.matches('(?i)/groups[/;].*/loads')`
 		not expression `method('GET') && {http.request.orig_uri}.matches('^/v1/conversations/[^/?]+/registry/[^/?]+/[^/?]+([?].*)?$')`
 		not expression `method('POST') && {http.request.orig_uri}.matches('^/v1/groups/[A-Za-z0-9_-]+/presentation/loads([?].*)?$')`
+		not expression `method('POST') && {http.request.orig_uri}.matches('^/v1/groups/[A-Za-z0-9_-]+/messages/[A-Za-z0-9_-]+/poll/loads([?].*)?$')`
 		not expression `method('DELETE') && {http.request.orig_uri}.matches('^/v1/groups/[A-Za-z0-9_-]+/presentation/loads/[A-Za-z0-9_-]+([?].*)?$')`
 	}
 	handle @loadAlias {

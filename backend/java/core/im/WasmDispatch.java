@@ -66,7 +66,10 @@ public final class WasmDispatch implements AutoCloseable {
             String version,
             String kind,
             Timestamp created,
-            String hash) {}
+            String hash,
+            String format) {
+        boolean poll() { return "2.2".equals(format); }
+    }
 
     record Grant(JsonNode installed, JsonNode manifest, Map<String, Object> artifact) {
         boolean permits(String capability, String permission) {
@@ -146,7 +149,7 @@ public final class WasmDispatch implements AutoCloseable {
         var batch =
                 db.query(
                         """
-                        SELECT s.event_id,s.conversation_id,i.plugin_id,s.actor_id,i.active_version,o.event_type,o.created_at,a.package_hash
+                        SELECT s.event_id,s.conversation_id,i.plugin_id,s.actor_id,i.active_version,o.event_type,o.created_at,a.package_hash,a.registry_format
                         FROM wasm_event_sources s JOIN outbox_events o USING(event_id)
                         JOIN plugin_instances i ON i.conversation_id=s.conversation_id AND i.status='ENABLED'
                         JOIN plugin_artifacts a ON (a.plugin_id,a.version)=(i.plugin_id,i.active_version)
@@ -156,7 +159,12 @@ public final class WasmDispatch implements AutoCloseable {
                           AND (l.revision IS NULL AND i.grants->>'grantFormat'='1'
                             OR NOT l.pending AND l.claim_event IS NULL AND s.source_order>p.after_order)
                           AND (i.grants->'permissions') @> jsonb_build_array('event.' || o.event_type)
-                          AND o.event_type IN ('message.created','member.joined','plugin.lifecycle')
+                        AND (o.event_type IN ('message.created','member.joined','plugin.lifecycle')
+                          OR (o.event_type='poll.vote' AND a.registry_format='2.2' AND EXISTS
+                            (SELECT FROM poll_votes v WHERE v.event_id=s.event_id AND v.conversation_id=i.conversation_id
+                              AND v.plugin_id=i.plugin_id AND v.version=i.active_version AND v.actor_id=s.actor_id)))
+                        AND (a.registry_format<>'2.2' OR NOT EXISTS
+                          (SELECT FROM wasm_action_receipts r WHERE r.message_id=o.message_id))
                           AND (o.created_at,s.event_id,i.plugin_id)>(?,?,?)
                           AND NOT EXISTS (SELECT 1 FROM wasm_execution_results r WHERE (r.event_id,r.conversation_id,r.plugin_id)=(s.event_id,s.conversation_id,i.plugin_id))
                         ORDER BY o.created_at,s.event_id,i.plugin_id LIMIT 32
@@ -169,7 +177,7 @@ public final class WasmDispatch implements AutoCloseable {
                                         r.getString(5),
                                         r.getString(6),
                                         r.getTimestamp(7),
-                                        r.getString(8)),
+                                        r.getString(8), r.getString(9)),
                         afterTime,
                         afterEvent,
                         afterPlugin);
@@ -366,7 +374,7 @@ public final class WasmDispatch implements AutoCloseable {
                                             UPDATE plugin_lifecycle SET claim_event=?,claim_version=?,claim_revision=revision
                                             WHERE conversation_id=? AND plugin_id=?
                                             """, source.event, source.version, source.instance.conversation, source.instance.plugin);
-                                    return Map.of("module", Base64.getEncoder().encodeToString(module), "event", event);
+                                    return Map.of("module", Base64.getEncoder().encodeToString(module), source.poll() ? "pollEvent" : "event", event);
                                 } catch (IOException io) {
                                     throw new UncheckedIOException(io);
                                 }
@@ -415,6 +423,12 @@ public final class WasmDispatch implements AutoCloseable {
                             s.event,
                             s.instance.conversation,
                             s.actor);
+        } else if (s.kind.equals("poll.vote")) {
+            payload = db.queryForObject("""
+                    SELECT message_id,choice FROM poll_votes
+                    WHERE event_id=? AND conversation_id=? AND plugin_id=? AND version=? AND actor_id=?
+                    """, (r, n) -> JSON.createObjectNode().put("messageId", r.getString(1)).put("choice", r.getInt(2)),
+                    s.event, s.instance.conversation, s.instance.plugin, s.version, s.actor);
         } else {
             payload =
                     JSON.readTree(
@@ -451,7 +465,7 @@ public final class WasmDispatch implements AutoCloseable {
         synchronized (d) {
             if (d.preflight != null || !d.claimed || d.closed) return ResponseEntity.status(403).build();
             var raw = request.getInputStream().readNBytes(65537);
-            var parsed = WasmBridge.parse(raw);
+            var parsed = WasmBridge.parse(raw, d.source.poll());
             if (parsed == null) return ResponseEntity.badRequest().build();
             var result = d.transactions.execute(s -> d.bridge.call(d.source, parsed));
             var response = ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON);

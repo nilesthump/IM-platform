@@ -1,7 +1,17 @@
 package im.platform.core.auth;
 
 import im.platform.shared.authsupport.*;
-import im.platform.core.im.*;
+import im.platform.core.im.Groups;
+import im.platform.core.im.LifecycleHttp;
+import im.platform.core.im.LifecycleRecovery;
+import im.platform.core.im.Messages;
+import im.platform.core.im.PluginHistory;
+import im.platform.core.im.PollHttp;
+import im.platform.core.im.Presentation;
+import im.platform.core.im.Social;
+import im.platform.core.im.SurfaceDelivery;
+import im.platform.core.im.Sync;
+import im.platform.core.im.WasmDispatch;
 import im.platform.core.registry.Registry;
 import im.platform.shared.transport.EncodedSlashSegment;
 import com.fasterxml.jackson.databind.*;
@@ -248,13 +258,15 @@ public class CoreAuth {
     public ResponseEntity<?> request(HttpServletRequest request)throws java.io.IOException {
         String route=request.getMethod()+" "+request.getRequestURI();
         boolean presentation=route.matches("(GET|PUT) /v1/groups/[^/]+/presentation");
+        boolean poll=route.matches("(GET|POST) /v1/groups/[^/]+/messages/[^/]+/poll");
         boolean surface=route.matches("POST /v1/groups/[^/]+/presentation/loads")
+                || route.matches("POST /v1/groups/[^/]+/messages/[^/]+/poll/loads")
                 || route.matches("DELETE /v1/groups/[^/]+/presentation/loads/[^/]+");
         boolean history=route.matches("GET /v1/conversations/[^/]+/messages/[^/]+/plugin-history");
         boolean page=route.equals("POST /v1/sync/conversation");
         boolean lifecycle=route.matches("POST /v1/groups/[^/]+/plugin-operations")
                 || route.matches("GET /v1/groups/[^/]+/(plugin-operations|plugins)/[^/]+");
-        if(lifecycle || history || page || presentation || surface || route.equals("POST /v1/registry/artifacts") || route.matches("GET "+REGISTRY_READ)){
+        if(poll || lifecycle || history || page || presentation || surface || route.equals("POST /v1/registry/artifacts") || route.matches("GET "+REGISTRY_READ)){
             try{
                 if(surface) return delivery().host(request, () -> authenticate(bearer(request)));
                 if(history) return pluginHistory(request);
@@ -265,13 +277,14 @@ public class CoreAuth {
                     return new Registry.Caller(uuid(claims.userId()),sessionCheck(token,claims));
                 };
                 if(lifecycle) return LifecycleHttp.handle(request,caller,db,tx,registry(),wasm);
+                if(poll) return PollHttp.handle(request,caller,db,tx,registry());
                 if(presentation) return new Presentation(db,tx,registry()).handle(request,caller);
                 return registry().handle(request,caller);
             }catch(ApiFailure rejection){throw rejection;}
             catch(java.io.IOException|RuntimeException failure){
                 org.slf4j.LoggerFactory.getLogger(CoreAuth.class).error(
                     lifecycle ? "Plugin operation failed" : history || page ? "Conversation history request failed" :
-                    presentation || surface ? "Group presentation request failed":"Registry request failed",failure);
+                    poll ? "Group poll request failed" : presentation || surface ? "Group presentation request failed":"Registry request failed",failure);
                 return ResponseEntity.internalServerError().header("Cache-Control","no-store")
                     .contentType(org.springframework.http.MediaType.TEXT_PLAIN).body("Internal Server Error");
             }

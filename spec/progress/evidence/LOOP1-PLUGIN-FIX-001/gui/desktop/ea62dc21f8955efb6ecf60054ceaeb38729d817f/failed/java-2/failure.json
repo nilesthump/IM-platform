@@ -1,0 +1,110 @@
+{
+  "task": "LOOP1-PLUGIN-FIX-001",
+  "status": "FAIL",
+  "exit": 1,
+  "source": "ea62dc21f8955efb6ecf60054ceaeb38729d817f",
+  "profile": "java",
+  "recorder": "R-FIX-Desktop-E1-01a29629",
+  "event": 39,
+  "build": {
+    "candidate": "ea62dc21f8955efb6ecf60054ceaeb38729d817f",
+    "sha256": "9255ead06dafbee6278040d988158a223355ec147354aaff7ea7e848f20984f8",
+    "platform": "x86_64-pc-windows-msvc",
+    "identifier": "im.platform.chatqa1fbd020f03d3",
+    "port": 65057,
+    "endpointAsset": "desktop/src/application/ui/workspace.js",
+    "original": "79df3423d826b237655487759dadea9acf9b37b306fa61198ce03849a5648639",
+    "isolated": "74390489de629c753c4ce5f369ac59dc7efdaf8d9f185f894e1fe35e77ccc88f"
+  },
+  "error": "选择后确认前，20 秒内未读到 5 次成功执行。两次采样中 Echo 已领取、有一条动作，执行结果仍为零。Core 报告一次交付未确认。",
+  "captures": [
+    {
+      "file": "01-empty.png",
+      "sha256": "af2a1c33a6deceec6433040a4b9a8747a53af41526dea9d11b5e16b07132454c"
+    },
+    {
+      "file": "02-declarative.png",
+      "sha256": "f285a1f6a6dc5e0bda0a328fec337848535fa1cf87da157d2717ddfbe6310adc"
+    },
+    {
+      "file": "03-custom.png",
+      "sha256": "e0819d235028a6821353fc0e934e1dd03988cc94009fa618e229063db3eb5214"
+    },
+    {
+      "file": "04-default.png",
+      "sha256": "71ecb3da07f9260dbadb694a7c19d92f806468081492ee9b0bea7587204c8566"
+    },
+    {
+      "file": "05-revoked.png",
+      "sha256": "6ff171cc952cd373c57da7b4ebc901e8d1cafd044b539866b5889e63b482ee1d"
+    },
+    {
+      "file": "06-restored.png",
+      "sha256": "447f98c65df5c7849e9e2143e88f72becf47102484a57f74e31294c43a339f32"
+    },
+    {
+      "file": "07-echo.png",
+      "sha256": "2101960968f2f2c7d523333d2afe53fc89d4207b36912ef540b0d24cac21ef38"
+    },
+    {
+      "file": "08-fallback.png",
+      "sha256": "e8c4d1afaeba776d5c9c1f7bef0ff9c48da0dc4c6ec07f1e17cb1c7e84c58230"
+    },
+    {
+      "file": "09-poll.png",
+      "sha256": "8fe56958d638ef7b1df1d09d174d613f7ef078459306ab1896ec6db64137f19e"
+    }
+  ],
+  "observations": [
+    {
+      "rows": [
+        "26c1debb-c3a7-5883-9c74-f14f1bf15743|ENABLED|f|0|",
+        "722d2d05-b2eb-50bf-9d7d-f8dcbdbec0b8|ENABLED|f|1|2:success,4:success",
+        "87555d5b-3496-51c5-a275-790270e9fae0|ENABLED|f|0|",
+        "94803312-2227-5c9a-b2c9-c53bad38f3c1|ENABLED|t|1|"
+      ],
+      "logCounts": {}
+    },
+    {
+      "rows": [
+        "26c1debb-c3a7-5883-9c74-f14f1bf15743|ENABLED|f|0|",
+        "722d2d05-b2eb-50bf-9d7d-f8dcbdbec0b8|ENABLED|f|1|2:success,4:success",
+        "87555d5b-3496-51c5-a275-790270e9fae0|ENABLED|f|0|",
+        "94803312-2227-5c9a-b2c9-c53bad38f3c1|ENABLED|t|1|"
+      ],
+      "logCounts": {
+        "core-java": {
+          "Wasm delivery unconfirmed": 1,
+          "Wasm source scan failed": 0,
+          "Wasm guest": 0,
+          "TimeoutException": 0,
+          "IOException": 1,
+          "PSQLException": 0,
+          "Deadlock": 0,
+          "deadlock": 0,
+          "ERROR": 1,
+          "WARN": 0
+        },
+        "plugin-host-java": {
+          "Wasm delivery unconfirmed": 0,
+          "Wasm source scan failed": 0,
+          "Wasm guest": 0,
+          "TimeoutException": 0,
+          "IOException": 0,
+          "PSQLException": 0,
+          "Deadlock": 0,
+          "deadlock": 0,
+          "ERROR": 0,
+          "WARN": 0
+        }
+      }
+    }
+  ],
+  "columns": [
+    "pluginId",
+    "status",
+    "claimed",
+    "actions",
+    "seq:outcome"
+  ]
+}

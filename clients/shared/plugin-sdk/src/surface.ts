@@ -26,12 +26,28 @@ function snapshot(bytes: Uint8Array, request: string, group: string) {
   if (s.presentation === null) return {revision, selection: undefined};
   const {pluginId, version, purpose, packageHash, permissions} =
     object(s.presentation, ['pluginId', 'version', 'purpose', 'packageHash', 'permissions']);
-  check(revision > 0n && typeof version === 'string' && version.length <= 64 &&
+  check(Array.isArray(permissions) && permissions.length === 1 && permissions[0] === 'ui.conversation_surface', 'grant');
+  check(revision > 0n, 'revision');
+  return {revision, selection: selectionFor(pluginId, version, purpose, packageHash)};
+}
+
+export function selectionFor(pluginId: unknown, version: unknown, purpose: unknown, packageHash: unknown): Selection {
+  check(typeof version === 'string' && version.length <= 64 &&
     /^[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z0-9-]+)?$/.test(version) &&
     (purpose === 'PREVIEW' || purpose === 'TEST' || purpose === 'PUBLIC') &&
     typeof packageHash === 'string' && /^[0-9a-f]{64}$/.test(packageHash), 'selection');
-  check(Array.isArray(permissions) && permissions.length === 1 && permissions[0] === 'ui.conversation_surface', 'grant');
-  return {revision, selection: {pluginId: id(pluginId), version, purpose, packageHash}};
+  return {pluginId:id(pluginId), version, purpose, packageHash};
+}
+
+export async function loadPackage(get:Get, actor:string, client:'WEB'|'DESKTOP', group:string,
+                                  selection:Selection, signal:AbortSignal, slot:'conversation_surface'|'message_renderer') {
+  const rid = crypto.randomUUID();
+  const {pluginId, version, purpose, packageHash} = selection;
+  const query = new URLSearchParams({requestId: rid, purpose, expectedHash: packageHash});
+  const path = '/v1/conversations/' + group + '/registry/' + pluginId + '/' + version + '?' + query;
+  const bytes = await get(actor, path, 8388608, signal);
+  signal.throwIfAborted();
+  return preflight(bytes, rid, selection, client, slot);
 }
 
 export class ConversationSurface {
@@ -122,13 +138,8 @@ export class ConversationSurface {
         return;
       }
 
-      const rid = crypto.randomUUID();
       const {pluginId, version, purpose, packageHash} = selection;
-      const query = new URLSearchParams({requestId: rid, purpose, expectedHash: packageHash});
-      const path = '/v1/conversations/' + group + '/registry/' + pluginId + '/' + version + '?' + query;
-      const bytes = await this.get(this.actor, path, 8388608, signal);
-      if (this.pending !== request) return;
-      const {checked, bundle} = await preflight(bytes, rid, selection, this.client);
+      const {checked, bundle} = await loadPackage(this.get,this.actor,this.client,group,selection,signal,'conversation_surface');
       if (this.pending !== request) return;
 
       // Registry retrieval remains possible after revocation of the instance

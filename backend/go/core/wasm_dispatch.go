@@ -66,7 +66,7 @@ func (d *wasmDispatcher) scan(ctx context.Context, cursorEvent, cursorPlugin str
 	if full {
 		return cursorEvent, cursorPlugin
 	}
-	rows, err := d.core.db.Query(ctx, `SELECT s.event_id,s.conversation_id,s.actor_id,i.plugin_id,i.active_version,o.event_type,a.package_hash
+	rows, err := d.core.db.Query(ctx, `SELECT s.event_id,s.conversation_id,s.actor_id,i.plugin_id,i.active_version,o.event_type,a.package_hash,a.registry_format
    FROM wasm_event_sources s JOIN outbox_events o USING(event_id)
    JOIN plugin_instances i ON i.conversation_id=s.conversation_id AND i.status='ENABLED'
    JOIN plugin_artifacts a ON a.plugin_id=i.plugin_id AND a.version=i.active_version AND a.execution_type='BUSINESS'
@@ -74,7 +74,11 @@ func (d *wasmDispatcher) scan(ctx context.Context, cursorEvent, cursorPlugin str
    LEFT JOIN plugin_subscriptions p ON (p.conversation_id,p.plugin_id,p.event_type)=(i.conversation_id,i.plugin_id,o.event_type)
    WHERE (s.event_id::text,i.plugin_id)>($1,$2)
    AND (l.revision IS NULL OR (NOT l.pending AND l.claim_event IS NULL AND s.source_order>p.after_order))
-   AND o.event_type IN ('message.created','member.joined','plugin.lifecycle')
+   AND (o.event_type IN ('message.created','member.joined','plugin.lifecycle')
+		OR (o.event_type='poll.vote' AND a.registry_format='2.2' AND EXISTS
+		 (SELECT FROM poll_votes v WHERE v.event_id=s.event_id AND v.conversation_id=i.conversation_id
+		 AND v.plugin_id=i.plugin_id AND v.version=i.active_version AND v.actor_id=s.actor_id)))
+   AND (a.registry_format<>'2.2' OR NOT EXISTS (SELECT FROM wasm_action_receipts r WHERE r.message_id=o.message_id))
    AND i.grants->>'pluginVersion'=i.active_version AND i.grants->'permissions' ? ('event.'||o.event_type)
    AND NOT EXISTS (SELECT 1 FROM wasm_execution_results r WHERE (r.event_id,r.conversation_id,r.plugin_id)=(s.event_id,s.conversation_id,i.plugin_id))
    ORDER BY s.event_id::text,i.plugin_id LIMIT 16`, cursorEvent, cursorPlugin)
@@ -86,7 +90,7 @@ func (d *wasmDispatcher) scan(ctx context.Context, cursorEvent, cursorPlugin str
 	var candidates []wasmBinding
 	for rows.Next() {
 		var b wasmBinding
-		if err = rows.Scan(&b.event, &b.conversation, &b.actor, &b.plugin, &b.version, &b.kind, &b.hash); err != nil {
+		if err = rows.Scan(&b.event, &b.conversation, &b.actor, &b.plugin, &b.version, &b.kind, &b.hash, &b.format); err != nil {
 			break
 		}
 		candidates = append(candidates, b)
@@ -133,11 +137,11 @@ func (s *authService) canDispatch(ctx context.Context, b wasmBinding) (allowed b
 		return false, err
 	}
 	defer groupRollback(ctx, tx, &err)
-	_, allowed, err = wasmGrant(ctx, tx, b, "events", "event."+b.kind, "")
+	access, err := wasmGrant(ctx, tx, b, "events", "event."+b.kind, "")
 	if err != nil {
 		return false, err
 	}
-	return allowed, tx.Commit(ctx)
+	return access != nil, tx.Commit(ctx)
 }
 
 func (d *wasmDispatcher) deliver(ctx context.Context, b wasmBinding) error {
@@ -315,7 +319,13 @@ func (d *wasmDispatcher) endpoint(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(503)
 		return
 	}
-	call, valid := parseGuestCall(data, schemas)
+	var call guestCall
+	var valid bool
+	if inv.binding.format == "2.2" {
+		call, valid = parsePollCall(data, schemas)
+	} else {
+		call, valid = parseGuestCall(data, schemas)
+	}
 	if !valid {
 		w.WriteHeader(400)
 		return
@@ -341,8 +351,8 @@ func (s *authService) wasmClaim(ctx context.Context, b wasmBinding) (reply regOb
 		return nil, false, err
 	}
 	defer groupRollback(ctx, tx, &err)
-	hash, ok, err := wasmGrant(ctx, tx, b, "events", "event."+b.kind, "")
-	if err != nil || !ok {
+	access, err := wasmGrant(ctx, tx, b, "events", "event."+b.kind, "")
+	if err != nil || access == nil {
 		return nil, false, err
 	}
 	// The scan can see an eligible event just before another delivery records
@@ -364,6 +374,13 @@ func (s *authService) wasmClaim(ctx context.Context, b wasmBinding) (reply regOb
 		}
 		m.Content.Kind = "TEXT"
 		payload = regCanonical(m)
+	} else if b.kind == "poll.vote" {
+		err = tx.QueryRow(ctx, `SELECT jsonb_build_object('messageId',message_id,'choice',choice) FROM poll_votes
+			WHERE event_id=$1 AND conversation_id=$2 AND plugin_id=$3 AND version=$4 AND actor_id=$5`,
+			b.event, b.conversation, b.plugin, b.version, b.actor).Scan(&payload)
+		if err != nil {
+			return nil, false, err
+		}
 	} else {
 		err = tx.QueryRow(ctx, `SELECT payload FROM outbox_events WHERE event_id=$1 AND event_type=$2`, b.event, b.kind).Scan(&payload)
 		if err != nil {
@@ -387,7 +404,11 @@ func (s *authService) wasmClaim(ctx context.Context, b wasmBinding) (reply regOb
 			}
 		}
 	}
-	module, err := wasmModule(hash, b)
+	pkg, err := access.verifiedPackage(b.plugin, b.version, b.event)
+	if err != nil {
+		return nil, false, err
+	}
+	module, err := backendModule(pkg, *access.backend, access.rawManifest["backendEntry"])
 	if err != nil {
 		return nil, false, err
 	}
@@ -404,6 +425,11 @@ func (s *authService) wasmClaim(ctx context.Context, b wasmBinding) (reply regOb
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return nil, false, err
+	}
+	if b.format == "2.2" {
+		// Only Core can select the restricted mailbox. The event sent to
+		// Wasm remains the unmodified canonical document.
+		return regObject{"pollEvent": event, "module": module}, true, nil
 	}
 	return regObject{"event": event, "module": module}, true, nil
 }

@@ -1,3 +1,4 @@
+import {Poll} from './Poll.js';
 import React,{useRef,useState} from 'react';
 import type {SurfaceView} from '../../../../shared/plugin-sdk/src/host.js';
 import type {Checked} from '../../../../shared/plugin-sdk/src/preflight.js';
@@ -24,13 +25,16 @@ export function Surface({chat,group,online}:{chat:ChatSurface;group:string;onlin
     reason==='no-selection'||reason==='authorization-changed'?'empty':
     ['declarative','custom','loading','checking','offline'].includes(reason)?reason:'failed';
   const following=!state?.explicitDefault;
-  return <section className="group-surface" aria-label={t('surface.title')} data-reason={reason}
+  const message=online&&state?.messageId;
+  const title=t(message?'poll.title':'surface.title');
+  return <section className="group-surface" aria-label={title} data-reason={reason} data-slot={message?'message_renderer':'conversation_surface'}
                   data-revision={state?.revision?.toString()} data-version={state?.selection?.version}>
     <div className="surface-bar">
-      <strong>{t('surface.title')}</strong>
+      <strong>{title}</strong>
       <span role="status" className={label==='failed'?'surface-error':'muted'}>{t('surface.'+label)}</span>
       {state?.revision!==undefined&&<small>{t('surface.revision')} {state.revision.toString()}</small>}
-      {online&&<button onClick={()=>void chat.preferDefault(following)}>
+      {message&&<button onClick={()=>void chat.controls.dismissPoll()}>{t('poll.close')}</button>}
+      {online&&!message&&<button onClick={()=>void chat.preferDefault(following)}>
         {t(following?'surface.default':'surface.follow')}
       </button>}
       {label==='failed'&&<button onClick={()=>void chat.notify(group)}>{t('chat.retry')}</button>}
@@ -38,6 +42,7 @@ export function Surface({chat,group,online}:{chat:ChatSurface;group:string;onlin
     {online&&state?.checked?.kind==='declarative'&&<div className="surface-copy">
       <Content view={state.checked.view}/>
     </div>}
-    <div ref={region} className="surface-region" aria-label={t('surface.custom')} hidden={reason!=='custom'}/>
+    <div ref={region} className="surface-region" aria-label={t(message?'poll.preview':'surface.custom')} hidden={reason!=='custom'}/>
+    {message&&state.poll&&<Poll view={state.poll} controls={chat.controls}/>}
   </section>;
 }

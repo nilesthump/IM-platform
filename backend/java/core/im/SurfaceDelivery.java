@@ -44,7 +44,7 @@ public final class SurfaceDelivery {
     }
 
     // Keep only the authenticated facts. A binding never retains a reusable account credential.
-    private record Binding(Tokens.Claims session, UUID group, String requestId, long revision,
+    private record Binding(Tokens.Claims session, UUID group, UUID message, String requestId, long revision,
                            JsonNode selection, String renderer) {}
 
     private static byte[] randomBytes() {
@@ -91,15 +91,18 @@ public final class SurfaceDelivery {
 
     public ResponseEntity<?> host(HttpServletRequest request, Supplier<Tokens.Claims> authenticate) throws IOException {
         if (!allow()) return empty(503);
-        var bind = request.getMethod().equals("POST") ? Presentation.read(request, "revision") : null;
+        String[] parts = request.getRequestURI().split("/");
+        boolean poll = parts[4].equals("messages");
+        var bind = request.getMethod().equals("POST")
+                ? Presentation.read(request, poll ? null : "revision", poll ? 4096 : 16384) : null;
         String id = bind == null ? Presentation.query(request) : bind.body().path("requestId").textValue();
         if (request.getHeader("Cookie") != null || request.getHeader("Range") != null
                 || Collections.list(request.getHeaders("Authorization")).size() > 1) throw Groups.invalid();
         var session = authenticate.get();
         if (!session.clientType().equals("WEB"))
             throw new ApiFailure(401, "AUTH_CLIENT_TYPE_MISMATCH", "A Web session is required.");
-        String[] parts = request.getRequestURI().split("/");
-        if (!Groups.validId(parts[3]) || !Groups.validId(id)) throw Groups.invalid();
+        if (!Groups.validId(parts[3]) || !Groups.validId(id) || poll && !Groups.validId(parts[5]))
+            throw Groups.invalid();
         UUID group = UUID.fromString(parts[3]);
         if (bind == null) {
             if (!parts[6].matches(DIGEST)) throw Groups.invalid();
@@ -117,19 +120,21 @@ public final class SurfaceDelivery {
         }
 
         var body = bind.body();
-        var selection = body.path("presentation");
+        var selection = poll ? body : body.path("presentation");
         var permissions = selection.path("permissions");
         String loadId = body.path("loadId").asText("");
         String renderer = body.path("rendererHash").asText("");
-        if (body.size() != 5 || !body.path("loadId").isTextual() || !loadId.matches(DIGEST)
+        if (body.size() != (poll ? 8 : 5) || !body.path("loadId").isTextual() || !loadId.matches(DIGEST)
                 || !body.path("rendererHash").isTextual() || !renderer.matches(DIGEST)
-                || selection.size() != 5 || !Groups.validId(selection.path("pluginId").textValue())
+                || (!poll && selection.size() != 5) || !Groups.validId(selection.path("pluginId").textValue())
                 || !Presentation.validVersion(selection.path("version").textValue())
                 || !Set.of("TEST", "PREVIEW", "PUBLIC").contains(selection.path("purpose").asText(""))
                 || !selection.path("packageHash").isTextual() || !selection.get("packageHash").textValue().matches(DIGEST)
-                || !permissions.isArray() || permissions.size() != 1
-                || !Presentation.PERMISSION.equals(permissions.get(0).textValue())) throw Groups.invalid();
-        var binding = new Binding(session, group, id, bind.checkedRevision(), selection, renderer);
+                || !poll && (!permissions.isArray() || permissions.size() != 1
+                    || !Presentation.PERMISSION.equals(permissions.get(0).textValue()))) throw Groups.invalid();
+        long revision = poll ? PollHttp.revision(body.path("revision")) : bind.checkedRevision();
+        var binding = new Binding(session, group, poll ? UUID.fromString(parts[5]) : null,
+                id, revision, selection, renderer);
         var load = loads.get(loadId);
         if (load == null) throw Groups.denied();
         synchronized (load) {
@@ -149,7 +154,7 @@ public final class SurfaceDelivery {
             var content = tx.execute(status -> {
                 var session = binding.session;
                 checkSession.accept(session);
-                var result = presentation.webPackage(UUID.fromString(session.userId()), binding.group,
+                var result = presentation.webPackage(UUID.fromString(session.userId()), binding.group, binding.message,
                         binding.requestId, binding.revision, binding.selection, binding.renderer);
                 var bytes = digest == null ? null : select(result, dest, digest);
                 checkSession.accept(session);

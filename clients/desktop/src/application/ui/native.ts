@@ -1,17 +1,20 @@
 import {WireFailure} from "../../../../shared/protocol-sdk/src/send/wire.js";
 import {invoke,Channel} from "@tauri-apps/api/core";
 import {check,SurfaceFailure,type Bundle} from "../../../../shared/plugin-sdk/src/preflight.js";
-import type {Get} from "../../../../shared/plugin-sdk/src/surface.js";
 import type {Session} from "../send.js";
 
-export function presentationReader(endpoint:string, session:Session):Get {
-  return async (actor,path,limit,signal) => {
+export function presentationReader(endpoint:string, session:Session) {
+  return async (actor:string,path:string,limit:number,signal:AbortSignal,body?:string) => {
     check(actor===session.userId,'account');
     if(signal.aborted)throw new SurfaceFailure('cancelled',{cause:signal.reason});
     let result:[number,Record<string,string>,number[]];
     try {
-      result=await invoke('native_https',{url:endpoint+path,method:'GET',body:[],
-        headers:{authorization:'Bearer '+session.accessToken},responseLimit:limit});
+      // native_https accepts a custom byte cap only on GET. The vote response
+      // remains bounded by its default cap and by the narrower check below.
+      const request=body===undefined ? {method:'GET',body:[],responseLimit:limit}
+        : {method:'POST',body:Array.from(new TextEncoder().encode(body))};
+      result=await invoke('native_https',{url:endpoint+path,...request,
+        headers:{authorization:'Bearer '+session.accessToken,...(body===undefined?{}:{'content-type':'application/json'})}});
     } catch(error) {
       // Only these documented, sanitized transport failures are recoverable.
       if(error==='HTTPS transport unavailable'||error==='HTTPS redirects forbidden'||error==='HTTPS response too large')
@@ -36,6 +39,7 @@ export function mountGuest(slot:HTMLElement, bundle:Bundle, signal:AbortSignal, 
   let frame=0;
   let lastBounds='';
   const fail=(error:unknown)=>{
+    if(signal.aborted && error===signal.reason)return;
     if(error instanceof SurfaceFailure || error instanceof WireFailure) {
       failed(error instanceof SurfaceFailure?error.reason:'wire');
       return;

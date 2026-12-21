@@ -66,6 +66,7 @@ services:
       IM_RENDER_PARENT: ${IM_RENDER_PARENT:-https://localhost:${IM_HTTPS_PORT:-8443}}
       IM_REGISTRY_WRITES: ${IM_REGISTRY_WRITES:-false}
       IM_REGISTRY_21_WRITES: ${IM_REGISTRY_21_WRITES:-false}
+      IM_REGISTRY_22_WRITES: ${IM_REGISTRY_22_WRITES:-false}
     volumes:
       - registry-content:/var/lib/im/registry
       - ../contracts/plugin-api:/run/im-registry-schema:ro

@@ -29,6 +29,8 @@ func writesEnabled(format string) (bool, error) {
 		key = "IM_REGISTRY_WRITES"
 	case "2.1":
 		key = "IM_REGISTRY_21_WRITES"
+	case "2.2":
+		key = "IM_REGISTRY_22_WRITES"
 	default:
 		return false, fmt.Errorf("unsupported registry format %q", format)
 	}
@@ -239,7 +241,7 @@ const regReadSQL = `SELECT a.registry_format,a.package_hash,a.backend_hash,a.ren
  JOIN registry_grants g ON g.actor_id=m.user_id AND g.conversation_id=m.conversation_id AND (g.plugin_id,g.version)=(a.plugin_id,a.version) AND g.purpose=$5 AND g.granted
  LEFT JOIN registry_version_access v ON (v.plugin_id,v.version)=(a.plugin_id,a.version)
  WHERE a.plugin_id=$3 AND a.version=$4 AND a.status='VERIFIED'
- AND ((a.registry_format='1.0' AND v.publisher_id IS NOT NULL) OR (a.registry_format IN ('2.0','2.1') AND EXISTS
+ AND ((a.registry_format='1.0' AND v.publisher_id IS NOT NULL) OR (a.registry_format IN ('2.0','2.1','2.2') AND EXISTS
  (SELECT 1 FROM registry_publishers p JOIN registry_keys k USING(public_key) WHERE p.plugin_id=a.plugin_id AND p.publisher_id=a.publisher_id AND p.public_key=a.signer_key AND p.active AND NOT k.revoked)))
  AND (($5='TEST' AND g.invited AND g.consented) OR ($5='PREVIEW' AND COALESCE(a.publisher_id,v.publisher_id)=$1
  AND EXISTS (SELECT 1 FROM registry_preview_spaces s WHERE s.conversation_id=$2 AND s.owner_id=$1))
@@ -273,7 +275,7 @@ func (s *authService) regFetch(ctx context.Context, token string, c claims, id, 
 	}
 	var out regObject
 	switch format {
-	case "2.0", "2.1":
+	case "2.0", "2.1", "2.2":
 		out = regObject{"requestId": id, "packageHash": hash, "package": json.RawMessage(b)}
 	case "1.0":
 		var m any
@@ -297,8 +299,10 @@ func (s *authService) regFetch(ctx context.Context, token string, c claims, id, 
 }
 
 type instanceAccess struct {
-	hash, purpose string
-	manifest      struct {
+	hash, purpose, format, renderer string
+	backend                         *string
+	rawManifest                     regObject
+	manifest                        struct {
 		ExecutionType                    string
 		Permissions, Capabilities, Slots []string
 	}
@@ -306,20 +310,20 @@ type instanceAccess struct {
 }
 
 func (a *instanceAccess) permitsSlot(slot string) bool {
-	return a.granted["ui."+slot] && slices.Contains(a.manifest.Slots, slot) && slices.Contains(a.manifest.Capabilities, "ui")
+	return (slot != "conversation_surface" || a.format == "2.1" || a.format == "2.2") && a.granted["ui."+slot] && slices.Contains(a.manifest.Slots, slot) && slices.Contains(a.manifest.Capabilities, "ui")
 }
 
-func wasmGrant(ctx context.Context, tx pgx.Tx, b wasmBinding, capability, permission, slot string) (string, bool, error) {
+func wasmGrant(ctx context.Context, tx pgx.Tx, b wasmBinding, capability, permission, slot string) (*instanceAccess, error) {
 	// Lock before resolving the current gate. Only managed installations may
-	// use format 2 for execution. Legacy retries have no subscription boundary.
+	// use format 2 or 3 for execution. Legacy retries have no subscription boundary.
 	var format string
 	err := tx.QueryRow(ctx, `SELECT coalesce(grants->>'grantFormat','') FROM plugin_instances
 	WHERE conversation_id=$1 AND plugin_id=$2 AND status='ENABLED' AND active_version=$3 FOR UPDATE`, b.conversation, b.plugin, b.version).Scan(&format)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", false, nil
+		return nil, nil
 	}
 	if err != nil {
-		return "", false, err
+		return nil, err
 	}
 	var eligible bool
 	err = tx.QueryRow(ctx, `SELECT EXISTS (
@@ -332,31 +336,43 @@ func wasmGrant(ctx context.Context, tx pgx.Tx, b wasmBinding, capability, permis
 		b.conversation, b.plugin, b.event, b.actor, b.kind, capability, b.version).Scan(&eligible)
 	managed := !errors.Is(err, pgx.ErrNoRows)
 	if managed && err != nil {
-		return "", false, err
+		return nil, err
 	}
 	if managed && !eligible || !managed && format != "1" || registryFormat(format) == "" {
-		return "", false, nil
+		return nil, nil
 	}
-	a, err := readInstanceAccess(ctx, tx, b.actor, b.conversation, b.plugin, b.version, format, registryFormat(format), true)
+	a, err := readInstanceAccess(ctx, tx, b.actor, b.conversation, b.plugin, b.version, true)
 	if err != nil || a == nil {
-		return "", false, err
+		return nil, err
 	}
 	if a.manifest.ExecutionType != "BUSINESS" || !slices.Contains(a.manifest.Capabilities, capability) ||
 		!a.granted[permission] || !a.granted["event."+b.kind] || !slices.Contains(a.manifest.Capabilities, "events") ||
 		(slot != "" && !a.permitsSlot(slot)) {
-		return "", false, nil
+		return nil, nil
 	}
-	if managed && capability != "events" {
-		if _, err = wasmModule(a.hash, b); err != nil {
-			return "", false, err
+	if b.hash != "" && a.hash != b.hash || (a.format == "2.2") != (b.format == "2.2") {
+		return nil, nil
+	}
+	if a.format == "2.2" {
+		if !a.permitsPollEvent(b.kind) || capability == "queries" {
+			return nil, nil
+		}
+		valid, err := validBusinessSource(ctx, tx, b)
+		if err != nil || !valid {
+			return nil, err
 		}
 	}
-	return a.hash, true, nil
+	if managed && capability != "events" {
+		if _, err = a.verifiedPackage(b.plugin, b.version, b.event); err != nil {
+			return nil, err
+		}
+	}
+	return a, nil
 }
 
 // Read-only projections use a repeatable snapshot. Writers also lock the
 // instance, grant, original publisher and purpose-specific authority to commit.
-func readInstanceAccess(ctx context.Context, tx pgx.Tx, actor, conversation, plugin, version, grantFormat, registryFormat string, lock bool) (*instanceAccess, error) {
+func readInstanceAccess(ctx context.Context, tx pgx.Tx, actor, conversation, plugin, version string, lock bool) (*instanceAccess, error) {
 	instanceSQL := `SELECT grants FROM plugin_instances WHERE conversation_id=$1 AND plugin_id=$2 AND active_version=$3 AND status='ENABLED'`
 	readSQL := regReadSQL + " AND a.registry_format=$6"
 	if lock {
@@ -378,7 +394,8 @@ func readInstanceAccess(ctx context.Context, tx pgx.Tx, actor, conversation, plu
 		return nil, err
 	}
 	grant, ok := stored.(regObject)
-	if !ok || len(grant) != 4 || grant["grantFormat"] != grantFormat || grant["pluginVersion"] != version {
+	format := registryFormat(wasmString(grant, "grantFormat"))
+	if !ok || len(grant) != 4 || format == "" || grant["pluginVersion"] != version {
 		return nil, nil
 	}
 	purpose, ok := grant["purpose"].(string)
@@ -390,16 +407,25 @@ func readInstanceAccess(ctx context.Context, tx pgx.Tx, actor, conversation, plu
 		return nil, nil
 	}
 	a := &instanceAccess{purpose: purpose, granted: map[string]bool{}}
-	var manifestBytes []byte
-	err = tx.QueryRow(ctx, readSQL, actor, conversation, plugin, version, purpose, registryFormat).Scan(nil, &a.hash, nil, nil, &manifestBytes)
+	a.format = format
+	err = tx.QueryRow(ctx, readSQL, actor, conversation, plugin, version, purpose, format).Scan(nil, &a.hash, &a.backend, &a.renderer, &a.rawManifest)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	if err = json.Unmarshal(manifestBytes, &a.manifest); err != nil {
+	if err = json.Unmarshal(regCanonical(a.rawManifest), &a.manifest); err != nil {
 		return nil, err
+	}
+	if a.format == "2.2" {
+		var managed bool
+		if err = tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM plugin_lifecycle WHERE conversation_id=$1 AND plugin_id=$2)", conversation, plugin).Scan(&managed); err != nil {
+			return nil, err
+		}
+		if !managed || a.manifest.ExecutionType != "BUSINESS" {
+			return nil, nil
+		}
 	}
 	for _, p := range gp {
 		perm, ok := p.(string)
@@ -416,6 +442,21 @@ func readInstanceAccess(ctx context.Context, tx pgx.Tx, actor, conversation, plu
 		return nil, err
 	}
 	return a, nil
+}
+
+// Check both halves against the same immutable row. Only the UI subset
+// may subsequently be released to the isolated renderer.
+func (a *instanceAccess) verifiedPackage(plugin, version, request string) (regObject, error) {
+	p, pkg, err := loadPackage(a.hash, request)
+	if err != nil {
+		return nil, err
+	}
+	if p.plugin != plugin || p.version != version || p.format != a.format ||
+		p.renderer != a.renderer || (a.backend == nil) != (p.backend == nil) || a.backend != nil && *a.backend != *p.backend ||
+		!bytes.Equal(regCanonical(p.m), regCanonical(a.rawManifest)) {
+		return nil, regDamaged()
+	}
+	return pkg, nil
 }
 
 func lockRegistryAuthority(ctx context.Context, tx pgx.Tx, actor, conversation, plugin, version, purpose string) (bool, error) {
@@ -489,11 +530,15 @@ func wasmModule(hash string, b wasmBinding) ([]byte, error) {
 	if verified.plugin != b.plugin || verified.version != b.version || verified.kind != "BUSINESS" || verified.backend == nil {
 		return nil, regDamaged()
 	}
+	return backendModule(pkg, *verified.backend, verified.m["backendEntry"])
+}
+
+func backendModule(pkg regObject, hash string, entry any) ([]byte, error) {
 	for _, v := range pkg["payloads"].([]any) {
 		file := v.(regObject)
-		if file["path"] == verified.m["backendEntry"] {
+		if file["path"] == entry {
 			data, ok := regBase64(file["base64"])
-			if !ok || digest(data) != *verified.backend {
+			if !ok || digest(data) != hash {
 				return nil, regDamaged()
 			}
 			return data, nil
