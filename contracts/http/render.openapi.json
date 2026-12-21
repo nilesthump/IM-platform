@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Isolated Web surface delivery",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "servers": [
     {
@@ -557,7 +557,8 @@
       "packageHash",
       "rendererHash"
     ],
-    "eligibility": "At bind and at each file decision verify the original current, unexpired, unrevoked WEB Session and epoch, current group membership, exact revision and non-null presentation, enabled instance, actual grants, key, purpose and member-specific eligibility even at unchanged revision. Require VERIFIED Registry 2.1 WEB CUSTOM_UI, exact package hash, signature, manifest, CSP, slot, resource rules and renderer digest. Never allow a second bind. Stale or unauthorized binds return uniform 403. Bind does not mint any account credential.",
+    "eligibility": "At bind and at each file decision verify the original current, unexpired, unrevoked WEB Session and epoch, current group membership, exact revision and non-null presentation, enabled instance, actual grants, key, purpose and member-specific eligibility even at unchanged revision. Require VERIFIED WEB CUSTOM_UI 2.1 or paired BUSINESS 2.1/2.2 with the matching conversation_surface grant, exact package hash, signature, manifest, CSP, slot, resource rules and renderer digest. Never allow a second bind. Stale or unauthorized binds return uniform 403. Bind does not mint any account credential.",
+    "business": "Check the entire signed BUSINESS pair but only release the listed UI bytes to the isolated guest. Never serve BACKEND files, even by digest. A conversation load cannot authorize a message or vote. For a message use the separate bind in poll.openapi.json. Reuse this frame, challenge, lifetime, proof, consumption, group DELETE and isolation unchanged. For that bind replace group presentation and revision checks with current poll authority pinned to the exact message, renderer and instance revision at each decision.",
     "renderer": "Only GET with no query, body, Authorization, extra cookies or path normalization. Require Sec-Fetch-Dest iframe and mode navigate for the document, script for bootstrap, exact destination below for each resource, mode no-cors for all subresources. On file reads reject bad, absent or duplicate proof, noncanonical identifiers, path aliases and unlisted files. Never serve raw archives, text assets, source maps, arbitrary paths or content negotiated by the caller.",
     "files": {
       "script": "text/javascript",

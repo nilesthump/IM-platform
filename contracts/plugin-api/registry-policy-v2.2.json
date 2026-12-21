@@ -1,0 +1,28 @@
+{
+  "version": "2.2",
+  "validatorVersion": "registry-2.2.0",
+  "inherits": "registry-policy-v2.json",
+  "minimumHostApi": "1.2",
+  "registration": "Use the unchanged signing input, byte inventory, CSP, size, role, key, publisher, immutability, eligibility, purpose and hash rules. Require the paired BUSINESS manifest. Exactly match capability classes and slots to declared permissions. No format conversion or implicit grant.",
+  "requiredDeclarations": [
+    "ui.message_renderer",
+    "event.message.created",
+    "event.poll.vote",
+    "action.send_plugin_message",
+    "action.record_vote"
+  ],
+  "permissionForEvent": {
+    "message.created": "event.message.created",
+    "poll.vote": "event.poll.vote"
+  },
+  "permissionForAction": {
+    "send_plugin_message": "action.send_plugin_message",
+    "record_vote": "action.record_vote"
+  },
+  "permissionForSlot": {
+    "message_renderer": "ui.message_renderer",
+    "conversation_surface": "ui.conversation_surface"
+  },
+  "authorization": "Recheck current Session for user requests, eligible actor, GROUP membership, managed enabled instance, immutable exact version and digest, purpose, consent, key, signature and explicit grantFormat 3 subset. Dispatch and each Action including retry require their own grants and originating event authority. Only a lifecycle command with explicit confirmation may assign grants. No historical row, earlier format or other slot authorizes these operations.",
+  "compatibility": "Read 1.0, 2.0 and 2.1 unchanged. Deploy readers before writers. Disable 2.2 writes first on withdrawal, retain authorized reads, immutable artifacts, votes, grants, audit, original fallback TEXT and references. No lossy downgrade."
+}

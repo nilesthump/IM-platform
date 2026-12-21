@@ -9,6 +9,8 @@ const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'ut
 const schema = read('./registry-v2.schema.json');
 const surfaceSchema = read('./registry-v2.1.schema.json');
 const surfacePolicy = read('./registry-policy-v2.1.json');
+const pollSchema = read('./registry-v2.2.schema.json');
+const pollPolicy = read('./registry-policy-v2.2.json');
 const grantSchema = read('./instance-grants-v2.schema.json');
 const legacySchema = read('./v1.schema.json');
 const policy = read('./registry-policy-v2.json');
@@ -72,7 +74,7 @@ function matches(value, shape, root = schema) {
     if (shape.$ref) {
         const [document, pointer] = shape.$ref.split('#/');
         const roots = {'v1.schema.json':legacySchema,'registry-v2.schema.json':schema,
-            'registry-v2.1.schema.json':surfaceSchema};
+            'registry-v2.1.schema.json':surfaceSchema,'registry-v2.2.schema.json':pollSchema};
         if (document) root = roots[document.replace(/^\.\//,'')];
         assert.ok(root && pointer, 'unresolved schema reference '+shape.$ref);
         const target = pointer.split('/').reduce((node,key) => node[key],root);
@@ -174,12 +176,14 @@ function parseRegistration(bytes) {
 
 function checkRegister(request) {
     const surface = request?.package?.manifest?.apiVersion === surfacePolicy.version;
-    const registrationSchema = surface ? surfaceSchema : schema;
-    const validatorVersion = surface ? surfacePolicy.validatorVersion : policy.validatorVersion;
+    const poll = request?.package?.manifest?.apiVersion === pollPolicy.version;
+    const registrationSchema = poll ? pollSchema : surface ? surfaceSchema : schema;
+    const {validatorVersion} = poll ? pollPolicy : surface ? surfacePolicy : policy;
     requireInput(matches(request, registrationSchema.$defs.Register, registrationSchema), 'schema');
     const pkg = request.package;
     const {manifest, files, payloads} = pkg;
     const classes = {ui:'ui', query:'queries', action:'actions', event:'events'};
+    if (poll) requireInput(pollPolicy.requiredDeclarations.every(p => manifest.permissions.includes(p)), 'poll');
     const used = new Set(manifest.permissions.map(p => classes[p.split('.')[0]]));
     requireInput(used.has('ui') && used.size === manifest.capabilities.length
         && manifest.capabilities.every(c => used.has(c)), 'permissions');
@@ -382,7 +386,8 @@ assert.deepEqual(post.requestBody.content['application/json'].schema,registryFor
 function registryFormats(target) {
     return {oneOf:[
         {$ref:'../plugin-api/registry-v2.schema.json#/$defs/'+target},
-        {$ref:'../plugin-api/registry-v2.1.schema.json#/$defs/'+(target === 'Fetch' ? 'GetResult' : target)}
+        {$ref:'../plugin-api/registry-v2.1.schema.json#/$defs/'+(target === 'Fetch' ? 'GetResult' : target)},
+        {$ref:'../plugin-api/registry-v2.2.schema.json#/$defs/'+(target === 'Fetch' ? 'GetResult' : target)}
     ]};
 }
 assert.deepEqual(get.parameters.map(p=>[p.name,p.in,p.required]),[
@@ -565,3 +570,36 @@ for (const [name,expected] of surfaceVectors.surfaceCases) {
 console.log('PASS Registry 2.1 surface contract: '+surfaceVectors.positive.length+' signed packages, '
     +surfaceVectors.negative.length+' package failures, '+surfaceVectors.surfaceCases.length+' grant/host cases, '
     +surfaceVectors.mixedRegistration.length+' mixed-format registration/read transitions.');
+
+const poll = read('../fixtures/registry/poll-v2.2.json');
+assert.equal(pollPolicy.version, '2.2');
+assert.equal(pollPolicy.minimumHostApi, '1.2');
+assert.equal(pollPolicy.validatorVersion, 'registry-2.2.0');
+assert.deepEqual(pollPolicy.requiredDeclarations, ['ui.message_renderer','event.message.created',
+    'event.poll.vote','action.send_plugin_message','action.record_vote']);
+assert.deepEqual(checkRegister(parseRegistration(Buffer.from(JSON.stringify(poll.request)))),
+    {receipt:poll.receipt, signingInput:poll.signingInput});
+const withSurface = checkRegister(parseRegistration(Buffer.from(JSON.stringify(poll.withSurface))));
+assert.equal(withSurface.receipt.validatorVersion, pollPolicy.validatorVersion);
+assert.notEqual(withSurface.receipt.version, poll.receipt.version);
+assert(poll.withSurface.package.manifest.slots.includes('conversation_surface'));
+assert(matches(poll.request, pollSchema.$defs.GetResult, pollSchema));
+assert(matches(poll.receipt, pollSchema.$defs.Receipt, pollSchema));
+assert(!matches(poll.request, surfaceSchema.$defs.Register, surfaceSchema));
+assert(!matches(poll.request, schema.$defs.Register));
+for (const permission of pollPolicy.requiredDeclarations) {
+    const req = structuredClone(poll.request);
+    const m = req.package.manifest;
+    m.permissions = m.permissions.filter(p => p !== permission);
+    assert.throws(() => checkRegister(req), e => e instanceof Invalid && e.message === 'poll');
+}
+for (const [field,value] of Object.entries({minimumHostApi:'1.1',executionType:'CUSTOM_UI',
+        permissions:['action.plugin_state'],slots:['page']})) {
+    const req = structuredClone(poll.request);
+    req.package.manifest[field] = value;
+    assert.throws(() => checkRegister(req), e => e instanceof Invalid && e.message === 'schema');
+}
+const tampered = structuredClone(poll.request);
+tampered.package.manifest.version = '9.8.7';
+assert.throws(() => checkRegister(tampered), e => e instanceof Invalid && e.message === 'signature');
+console.log('PASS Registry 2.2 paired poll registration, restricted permissions and old-format rejection');

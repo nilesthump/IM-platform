@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Group plugin lifecycle",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "The x-lifecycle-binding rules apply to each operation."
   },
   "servers": [
@@ -536,7 +536,10 @@
             "uniqueItems": true,
             "maxItems": 24,
             "items": {
-              "$ref": "../plugin-api/registry-v2.1.schema.json#/$defs/BusinessPermission"
+              "oneOf": [
+                {"$ref": "../plugin-api/registry-v2.1.schema.json#/$defs/BusinessPermission"},
+                {"type": "string", "enum": ["event.poll.vote", "action.send_plugin_message", "action.record_vote"]}
+              ]
             }
           }
         }
@@ -789,7 +792,7 @@
     "scope": "Active GROUP OWNER only, including receipt replay and query. Lock and recheck Session, membership, role and required eligibility through commit. Operation lookup also requires the original actor. A missing or inaccessible operation, or an ineligible requested artifact, is indistinguishable from a denied one. An owner may read ABSENT at revision zero. Instance reads return only local state, null activeVersion unless enabled and currently eligible for the active version under its pinned purpose. Reads confer no capability. An unmanaged existing row cannot be controlled or inspected here. Deny it without projecting credentials or state.",
     "receipt": "operationId is the POST requestId. Receipt revision is the immutable accepted instance revision. progress is the latest observed step of that operation, independent of later operations. A new accepted command advances the instance revision once; an automatic disable also advances it. No wrap. Commands compare the full parsed body ignoring object order and permission set order. Check a matching receipt before revision or target checks, never reapply it. A missing operation does not establish noncommit. If a commit cannot be confirmed, query under the same identity, retry only identical input. A changed input needs a new ID.",
     "conflict": "Return 409 LIFECYCLE_CONFLICT only after authorization. Use one error.violations entry with field=requestId, expectedRevision, expectedPresentationRevision, operation or target and reason respectively DIFFERENT_INPUT, current decimal instance revision, current decimal presentation revision, INVALID_STATE or INCOMPATIBLE. No new effects. Stop concurrent transitions while any operation on the instance is nonterminal, including RECOVERY_REQUIRED.",
-    "authorization": "Use an immutable VERIFIED Registry 2.0 or 2.1 package with matching digest and current eligibility for this owner, group, version and purpose under registry-policy-v2.json and registry-policy-v2.1.json. Verify bytes before use, including health checks. An explicitly confirmed subset of signed, type-valid permissions is the only instance grant. Format 1 for 2.0, format 2 for 2.1. Only a new managed BUSINESS installation enables 2.1 business execution under explicit grants. Neither a surface permission nor a fetch credential grants operations. Keep old instances and legacy v1 semantics unchanged. Do not adopt or overwrite unmanaged rows via these commands.",
+    "authorization": "Use an immutable VERIFIED Registry 2.0, 2.1 or 2.2 package with matching digest and current eligibility for this owner, group, version and purpose under the matching registry-policy-v2.json, registry-policy-v2.1.json or registry-policy-v2.2.json. Verify bytes before use, including health checks. An explicitly confirmed subset of signed, type-valid permissions is the only instance grant. Format 1 for 2.0, format 2 for 2.1, format 3 for 2.2. Reject permissions outside the exact signed format. Require managed installation for 2.2, never reuse an earlier grant. Do not replace a selected surface with a message-only renderer. Only a new managed BUSINESS installation enables 2.1 business execution under explicit grants. Neither a surface permission nor a fetch credential grants operations. Keep old instances and legacy v1 semantics unchanged. Do not adopt or overwrite unmanaged rows via these commands.",
     "from": {
       "INSTALL": [
         "ABSENT",

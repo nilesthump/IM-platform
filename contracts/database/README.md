@@ -1,6 +1,6 @@
 # Canonical PostgreSQL schema
 
-The shared Go and Java schema comprises ordered migrations 0001 through 0007.
+The shared Go and Java schema comprises ordered migrations 0001 through 0008.
 Run the migration before application startup, using a normal PostgreSQL `psql`
 client and libpq connection settings (`PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`,
 and secure credential handling outside the command line):
@@ -164,3 +164,37 @@ For business switches, commit pending and DRAINING before waiting. After confirm
 If the process restarts with a pending transition, reconcile the command and authoritative version first. Use RECOVERY_REQUIRED when unresolved. A trusted operator must verify the audit, original and current references, outstanding claim and Action receipts, data snapshot and eligibility before resuming the original recovery under its lock. Preserve an already committed switch. With a proven noncommit, verify or restore the original healthy pair and append the audited failure before releasing the pause. Never clear a slot or restore the old snapshot just because an attempt timed out. No public override.
 
 Deploy compatible readers before writes. To roll back, stop new commands, reconcile pending work and keep services that enforce managed grants, boundaries and pauses. The locked down migration refuses any accepted command, even after uninstall. Without any commands there are no managed entries, claims or subscription references. Only then can the unused ordering metadata be removed while retaining all original sources.
+
+## 0008 Plugin messages and polls
+
+Install before enabling Registry 2.2 or the [poll operations](../http/poll.openapi.json).
+Only signed BUSINESS packages with minimum host API 1.2 use Registry 2.2 and grant format 3.
+Keep earlier registrations, grants, subscriptions and receipts unchanged. Apply the same
+prospective subscription boundaries, instance locks, claim, pause and recovery rules as in 0007.
+
+Core rechecks the current actor, group, version, eligibility, subscription and grants on each operation.
+Only a member's committed TEXT event can initiate send_plugin_message. Commit the new PLUGIN row,
+its unique message.created Outbox event with fallback TEXT, the creation receipt and audit together.
+Do not give that PLUGIN event a Wasm source. Keep the renderer and original version immutable.
+The receipt arguments retain question, options and fallbackText. Use event_id as the Action request_id.
+Allocate a separate unique messages.request_id and reuse that row via the receipt on replay. Existing reads and ACK behavior are unchanged.
+
+For a confirmed vote, serialize on the group and instance. Look up (actor_id, conversation_id, request_id)
+before enforcing one vote per message and member. Return the original acceptance on identical replay
+under current authority. A changed choice or target or a second request for the same ballot conflicts.
+Commit the immutable private poll_votes row, one poll.vote Outbox event, its attributed Wasm source
+and an accepted poll_vote_attempts row together. Use the group as conversation_id, the original
+message ID as aggregate_id, NULL message_id and an empty JSON object payload. Keep choices and
+voters out of the notification. Audit replayed, denied and conflicting attempts separately without
+recording choices. Audit failure aborts the transaction. Resolve an uncertain commit by the original identity.
+
+Only the original instance and version can receive the vote. Load input from the private row.
+The record_vote Action request ID is the event ID, independent of the member's HTTP request ID.
+In one transaction enforce the instance quota, write plugin_kv, commit the matching immutable receipt
+and audit the Action. Aggregate only accepted rows joined by event_id to a record_vote receipt.
+An accepted vote alone never contributes to a count. Expose no individual choices or generic state reads.
+
+Stop new writes and reconcile all pending claims before rollback. Retain compatible readers, active
+restrictions, old renderers and historical fallback. Under exclusive locks the down migration refuses
+any Registry 2.2 artifact, poll subscription, poll event, poll Action or vote history, including a denied
+attempt without a vote. Otherwise restore the 0007 constraints and remove only the empty additions.

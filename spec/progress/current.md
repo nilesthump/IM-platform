@@ -4,49 +4,48 @@ Current Loop: `Loop 1`
 Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
-Current Batch: `LOOP1-PLUGIN-LIFE-001`
-Batch Status: 产品已接受并同步，管理收尾按最终提交核验
-Current Task: `LOOP1-PLUGIN-LIFE-001`
-Current Task State: `done`
-Execution Status: `COMPLETED`
+Current Batch: `LOOP1-PLUGIN-FIX-001`
+Batch Status: 任务已领取，三项决定已批准，冻结验收待完成
+Current Task: `LOOP1-PLUGIN-FIX-001`
+Current Task State: `active`
+Execution Status: `IN_PROGRESS`
 Assigned Worktree: H:/.codex/worktrees/u/IM-platform
-Task Branch: task/LOOP1-PLUGIN-LIFE-001
+Task Branch: task/LOOP1-PLUGIN-FIX-001
 Coordinator: /root
 
 ## Immediately Relevant Completed Work
 
-[任务卡](../tasks/done/LOOP1-PLUGIN-LIFE-001.md) · [产品验收及同步](evidence/LOOP1-PLUGIN-LIFE-001/product/acceptance.md)
-
-分支 `task/LOOP1-PLUGIN-LIFE-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。[PR136](https://github.com/nilesthump/IM-platform/pull/136) 产品提交 `4f347019b0d5f3046ef45afdc732eedf3031287e` 通过常规独立审查和错误处理专项，受保护合并后实际主线 `515f6088a091295b5eac396633c99aee8eacb508` 已验收并安全同步到 H:/IM-platform，保留原分支、索引和 782 个原有本地路径。
+已核实 [PR137 收尾](evidence/LOOP1-PLUGIN-FIX-001/intake.md)。[FIX 任务卡](../tasks/active/LOOP1-PLUGIN-FIX-001.md) 以已验收的 LIFE 为前置，已取得[三项批准](evidence/LOOP1-PLUGIN-FIX-001/freeze/human-approval.md)。
 
 ## Current Blockers
 
-LIFE 产品无阻断。管理收尾需按以下恢复指引核实。S4 Gate 尚未判定。
+产品接入依赖 ADR-0022、机读契约和迁移的独立验收。正式样包、双后端与三端宿主尚待验收。
 
 ## Verification
 
-- Command: `python -Xutf8 -B tests/e2e/parity.py`
-  - Result: 退出 0。双端 LIFE、原 IM、相同 Web 产物与 16 个版本的恢复通过。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/product/verification.md`
-- Command: `python -Xutf8 -B ci/check_architecture.py --scope all --json`
-  - Result: 零违规。最终产品提交常规独立审查与错误专项均 PASS。推送、PR、实际主线的作业和步骤已核实。
-  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/product/acceptance.md`
+- Command: `python -Xutf8 -B tools/verify_frozen_architecture.py`
+  - Result: PR137 干净基线退出 0，恢复、架构检查通过。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/intake.md`
+
+- Command: `python -Xutf8 -B -m unittest discover -s tests/contract/group -v`
+  - Result: 复测 55 项通过。PostgreSQL 16.14 的 23 项测试通过。架构零违规，架构测试 103 项通过、1 项平台跳过。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/freeze/verification.md`
 
 ## Changed Files or Migrations
 
-PR135 冻结 ADR-0021、公共契约和迁移 0007。PR136 接入 Go、Java 与受限 Wasmtime 宿主。收尾只涉及任务状态、证据及恢复点。
+已写入 ADR-0022、Registry 2.2、格式 3 授权、投票与消息加载契约、迁移 0008 及验证，产品尚未接入。已接受迁移止于 0007。
 
 ## Known Failures, Risks, and Assumptions
 
-已接受的原样迁移仅允许空数据或现行格式且业务模块摘要相同的版本。卸载保留数据。旧调用或提交不明须核对原操作和副作用，保持暂停至受信运维确认。原 ADR-0004 延后项和 Windows 不适用的测试均未计入通过。 两轮审查修复、首轮 CI 失败与同提交重跑均已保留。
+主目录保留原工作，干净检出验收使用已附加工作树。旧端只能显示文本。待核验实际加载、版本和授权，未知提交不得推定失败。首轮冻结 `d9f43c64447fd86ee0ba40cb2188cc5fb325d9bc` 常规独立审查 FAIL，未做错误专项，未推送。/root/fix_d9f43c64 已修复群呈现签名与授权格式配对、投票拒绝及撤权后重放反例。修复提交必须重新依次完成两项独立审查。托管 CI 与同步待执行。
 
 ## Next Exact Action
 
-先核对 [PR136](https://github.com/nilesthump/IM-platform/pull/136) 后的管理收尾提交。外部目录 `C:/Users/21441/.codex/visualizations/2026/12/19/01a28dcd-157d-7123-be97-5095fd26053a/` 按 40 位候选提交号读取 `regular-<sha>.json`、`error-<sha>.json` 和 `integration-<sha>.json`。若收据不全，从同提交常规独立审查、不同审查人的错误专项、推送及 PR 验收、受保护合入、实际主线验收和主目录安全同步中第一项未完成的步骤继续。仅在收尾同步核实后，按冻结 §20 另立并领取 `LOOP1-PLUGIN-FIX-001`。正式样包与 S4 Gate 仍需另行验收。
+以本分支冻结候选的完整 SHA 在会话目录 `C:/Users/21441/.codex/visualizations/2026/12/21/01a29629-dc0a-78e0-a43a-40d967360b84/` 核对 regular-<sha>.json、error-<sha>.json 和 integration-<sha>.json。从首项未完成步骤继续。先由全新独立审查人做常规审查，再由另一位全新审查人做错误专项。两项同提交通过后，核对推送、PR、受保护合入、实际主线托管验收和主目录安全同步。冻结接受后才划定产品路径。
 
 ## Last Known Good Commit
 
-`515f6088a091295b5eac396633c99aee8eacb508`，PR136 实际主线已独立验收并安全同步。
+`1c1ee47f083f7e40ff5dca978a9f15800be193cf`，PR137 已验收并安全同步。
 
 ## Latest Checkpoint
 
@@ -54,8 +53,8 @@ PR135 冻结 ADR-0021、公共契约和迁移 0007。PR136 接入 Go、Java 与�
 
 ## Uncommitted Changes / Ownership
 
-/root 负责收尾，产品提交已同步。原主目录本地工作归原所有者。
+/root 协调本轮 FIX 冻结。两项首轮修复归 /root/fix_d9f43c64，提交后交回写权。主目录原有工作归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
-ADR-0021 已冻结并验收，无待决 LIFE 架构问题。S4 OPEN。
+三项决定已批准，依 §2.1 冻结后生效。不得修改客户端发送、ACK 或旧端读取语义。

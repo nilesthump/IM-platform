@@ -95,6 +95,59 @@ class PresentationContractTests(unittest.TestCase):
                     self.assertEqual(response["content"]["application/json"]["schema"],
                                      {"$ref": "../errors/http-errors.schema.json#/$defs/ErrorResponse"})
 
+    def surface_allowed(self, manifest, grant, purpose):
+        formats = self.document["x-presentation-binding"]["grantFormatBySignedApiVersion"]
+        version = manifest["apiVersion"]
+        if version not in formats or (version == "2.2" and manifest["executionType"] != "BUSINESS"):
+            return False
+        name = f"plugin-api/instance-grants-v{formats[version]}.schema.json"
+        try:
+            validate(grant, load(name), CONTRACTS / name)
+        except GROUP["Invalid"]:
+            # A mismatched or malformed stored grant confers no surface access.
+            return False
+        return (grant["pluginVersion"] == manifest["version"] and grant["purpose"] == purpose
+                and "conversation_surface" in manifest["slots"] and "ui" in manifest["capabilities"]
+                and PERMISSION in grant["permissions"]
+                and set(grant["permissions"]) <= set(manifest["permissions"]))
+
+    def test_signed_surface_selection_and_read(self):
+        formats = self.document["x-presentation-binding"]["grantFormatBySignedApiVersion"]
+        self.assertEqual(formats, {"2.1": "2", "2.2": "3"})
+        old = load("fixtures/registry/surface-v2.1.json")["positive"][2]["request"]
+        poll = load("fixtures/registry/poll-v2.2.json")
+        dual = poll["withSurface"]
+        for case, package, fmt, allowed in (
+            ("existing", old, "2", True), ("new", dual, "3", True),
+            ("wrong-new-format", old, "3", False), ("old-format", dual, "2", False),
+            ("message-only", poll["request"], "3", False), ("revoked", dual, "3", False),
+            ("other-purpose", dual, "3", False), ("non-business", dual, "3", False),
+        ):
+            with self.subTest(case=case):
+                manifest = package["package"]["manifest"]
+                if case == "non-business":
+                    manifest = dict(manifest, executionType="CUSTOM_UI")
+                target = {k: manifest[k] for k in ("pluginId", "version")}
+                request = dict(requestId=package["requestId"], expectedRevision=0, selection=target)
+                validate(request, self.schemas["Update"])
+                grant = dict(grantFormat=fmt, pluginVersion=target["version"],
+                             purpose="TEST" if case == "other-purpose" else "PUBLIC",
+                             permissions=["ui.message_renderer"] if case == "revoked" else [PERMISSION])
+                eligible = self.surface_allowed(manifest, grant, "PUBLIC")
+                status, result = update_result(dict(request=request, eligible=eligible, purpose="PUBLIC"),
+                                               0, None, None)
+                self.assertEqual(status, 200 if allowed else 403)
+                if allowed:
+                    self.assertEqual(result, (1, dict(target, purpose="PUBLIC"), False))
+                else:
+                    self.assertEqual(result, "AUTHORIZATION_DENIED")
+                # Evaluate the same inputs against a previously pinned selection.
+                projection = dict(target, packageHash=package["packageHash"], purpose="PUBLIC",
+                                  permissions=[PERMISSION]) if eligible else None
+                self.assertEqual(projection is not None, allowed)
+                validate(dict(requestId=request["requestId"], conversationId=self.vectors["conversationId"],
+                              revision=1, presentation=projection), self.schemas["Snapshot"])
+
     def test_member_projection(self):
         sample = load("fixtures/registry/surface-v2.1.json")["positive"][0]["request"]
         manifest = sample["package"]["manifest"]
@@ -105,23 +158,13 @@ class PresentationContractTests(unittest.TestCase):
         self.assertIn("conversation_surface", manifest["slots"])
         self.assertIn("ui", manifest["capabilities"])
         self.assertEqual(selected["permissions"], [PERMISSION])
-        grant_path = CONTRACTS / "plugin-api/instance-grants-v2.schema.json"
-        grant_schema = load("plugin-api/instance-grants-v2.schema.json")
         for case in self.vectors["reads"]:
             with self.subTest(case=case["id"]):
                 grant = case.get("grant", self.vectors["grant"])
-                try:
-                    validate(grant, grant_schema, grant_path)
-                except GROUP["Invalid"]:
-                    # Legacy or invalid grants carry no authority under Registry 2.1.
-                    grant = None
                 visible = (case.get("selected", True) and case.get("eligible", True)
                            and case.get("status", "ENABLED") == "ENABLED"
                            and case.get("activeVersion", selected["version"]) == selected["version"]
-                           and grant is not None and grant["pluginVersion"] == selected["version"]
-                           and grant["purpose"] == selected["purpose"]
-                           and PERMISSION in grant["permissions"]
-                           and set(grant["permissions"]) <= set(manifest["permissions"]))
+                           and self.surface_allowed(manifest, grant, selected["purpose"]))
                 self.assertEqual(case["projection"], selected if visible else None)
                 validate({"requestId": sample["requestId"], "conversationId": self.vectors["conversationId"],
                           "revision": case["revision"], "presentation": case["projection"]},

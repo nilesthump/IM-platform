@@ -1,0 +1,408 @@
+{
+  "source": {
+    "eventId": "00000000-0000-4000-8000-000000000003",
+    "actorId": "00000000-0000-4000-8000-000000000004",
+    "pluginId": "72000000-0000-4000-8000-000000000001",
+    "version": "2.0.0",
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "event": "message.created",
+    "payload": {
+      "conversationId": "00000000-0000-4000-8000-000000000002",
+      "seq": 1,
+      "messageId": "00000000-0000-4000-8000-000000000007",
+      "senderId": "00000000-0000-4000-8000-000000000004",
+      "requestId": "00000000-0000-4000-8000-000000000005",
+      "createdAt": "2026-12-02T01:00:00Z",
+      "content": {
+        "kind": "TEXT",
+        "text": "/poll 午餐"
+      }
+    }
+  },
+  "create": {
+    "call": {
+      "apiVersion": "1.1",
+      "type": "action",
+      "pluginId": "72000000-0000-4000-8000-000000000001",
+      "version": "2.0.0",
+      "conversationId": "00000000-0000-4000-8000-000000000002",
+      "action": "send_plugin_message",
+      "requestId": "00000000-0000-4000-8000-000000000003"
+    },
+    "args": {
+      "question": "午餐",
+      "options": [
+        "米饭",
+        "面条"
+      ],
+      "fallbackText": "午餐 · 米饭 / 面条"
+    }
+  },
+  "created": {
+    "type": "action.committed",
+    "requestId": "00000000-0000-4000-8000-000000000003",
+    "messageId": "00000000-0000-4000-8000-000000000015",
+    "seq": 2
+  },
+  "realtime": {
+    "protocolVersion": "1.0",
+    "type": "message.created",
+    "requestId": "00000000-0000-4000-8000-000000000019",
+    "payload": {
+      "conversationId": "00000000-0000-4000-8000-000000000002",
+      "messageId": "00000000-0000-4000-8000-000000000015",
+      "senderId": "00000000-0000-4000-8000-000000000004",
+      "seq": 2,
+      "createdAt": "2026-12-21T01:00:00Z",
+      "content": {
+        "kind": "TEXT",
+        "text": "午餐 · 米饭 / 面条"
+      }
+    }
+  },
+  "sync": {
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "messageId": "00000000-0000-4000-8000-000000000015",
+    "senderId": "00000000-0000-4000-8000-000000000004",
+    "seq": 2,
+    "createdAt": "2026-12-21T01:00:00Z",
+    "content": {
+      "kind": "TEXT",
+      "text": "午餐 · 米饭 / 面条"
+    },
+    "requestId": "00000000-0000-4000-8000-000000000019"
+  },
+  "before": {
+    "pluginId": "72000000-0000-4000-8000-000000000001",
+    "version": "2.0.0",
+    "rendererHash": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c",
+    "packageHash": "a6f8ea061b5931c90ea572f8233f5b3a4121e0158a879fba78cb331feb089772",
+    "purpose": "PUBLIC",
+    "revision": 1,
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "messageId": "00000000-0000-4000-8000-000000000015",
+    "question": "午餐",
+    "options": [
+      "米饭",
+      "面条"
+    ],
+    "requestId": "00000000-0000-4000-8000-000000000016",
+    "counts": [
+      0,
+      0
+    ],
+    "ownVote": "NONE",
+    "canVote": true
+  },
+  "bind": {
+    "pluginId": "72000000-0000-4000-8000-000000000001",
+    "version": "2.0.0",
+    "rendererHash": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c",
+    "packageHash": "a6f8ea061b5931c90ea572f8233f5b3a4121e0158a879fba78cb331feb089772",
+    "purpose": "PUBLIC",
+    "revision": 1,
+    "loadId": "abababababababababababababababababababababababababababababababab",
+    "requestId": "00000000-0000-4000-8000-000000000017"
+  },
+  "vote": {
+    "requestId": "00000000-0000-4000-8000-000000000013",
+    "choice": 1
+  },
+  "receipt": {
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "messageId": "00000000-0000-4000-8000-000000000015",
+    "requestId": "00000000-0000-4000-8000-000000000013",
+    "status": "ACCEPTED"
+  },
+  "voteEvent": {
+    "eventId": "00000000-0000-4000-8000-000000000014",
+    "actorId": "00000000-0000-4000-8000-000000000012",
+    "pluginId": "72000000-0000-4000-8000-000000000001",
+    "version": "2.0.0",
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "event": "poll.vote",
+    "payload": {
+      "messageId": "00000000-0000-4000-8000-000000000015",
+      "choice": 1
+    }
+  },
+  "count": {
+    "call": {
+      "apiVersion": "1.1",
+      "type": "action",
+      "pluginId": "72000000-0000-4000-8000-000000000001",
+      "version": "2.0.0",
+      "conversationId": "00000000-0000-4000-8000-000000000002",
+      "action": "record_vote",
+      "requestId": "00000000-0000-4000-8000-000000000014"
+    },
+    "args": {
+      "messageId": "00000000-0000-4000-8000-000000000015",
+      "choice": 1
+    }
+  },
+  "counted": {
+    "type": "action.committed",
+    "requestId": "00000000-0000-4000-8000-000000000014"
+  },
+  "after": {
+    "pluginId": "72000000-0000-4000-8000-000000000001",
+    "version": "2.0.0",
+    "rendererHash": "3e93a1425824aab213096e124b0d47dfb33c539c5d7708df230e17dc9fc4617c",
+    "packageHash": "a6f8ea061b5931c90ea572f8233f5b3a4121e0158a879fba78cb331feb089772",
+    "purpose": "PUBLIC",
+    "revision": 1,
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "messageId": "00000000-0000-4000-8000-000000000015",
+    "question": "午餐",
+    "options": [
+      "米饭",
+      "面条"
+    ],
+    "requestId": "00000000-0000-4000-8000-000000000018",
+    "counts": [
+      0,
+      1
+    ],
+    "ownVote": "COUNTED",
+    "canVote": false
+  },
+  "authorization": {
+    "actorId": "00000000-0000-4000-8000-000000000012",
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "messageId": "00000000-0000-4000-8000-000000000015",
+    "activeVersion": "2.0.0",
+    "packageHash": "a6f8ea061b5931c90ea572f8233f5b3a4121e0158a879fba78cb331feb089772",
+    "status": "ENABLED",
+    "consent": true,
+    "keyActive": true,
+    "paused": false,
+    "grant": {
+      "grantFormat": "3",
+      "pluginVersion": "2.0.0",
+      "purpose": "PUBLIC",
+      "permissions": [
+        "ui.message_renderer",
+        "event.message.created",
+        "event.poll.vote",
+        "action.send_plugin_message",
+        "action.record_vote"
+      ]
+    }
+  },
+  "denied": {
+    "wrong-member": {
+      "change": {
+        "actorId": "00000000-0000-4000-8000-000000000099"
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "other-group": {
+      "change": {
+        "conversationId": "00000000-0000-4000-8000-000000000088"
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "other-version": {
+      "change": {
+        "activeVersion": "2.0.1"
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "other-package": {
+      "change": {
+        "packageHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "old-grant": {
+      "change": {
+        "grant": {
+          "grantFormat": "2",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "ui.message_renderer"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "surface-only": {
+      "change": {
+        "grant": {
+          "grantFormat": "3",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "ui.conversation_surface"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "wrong-message": {
+      "change": {
+        "messageId": "00000000-0000-4000-8000-000000000007"
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "disabled": {
+      "change": {
+        "status": "DISABLED"
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "consent-ended": {
+      "change": {
+        "consent": false
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "key-revoked": {
+      "change": {
+        "keyActive": false
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "paused": {
+      "change": {
+        "paused": true
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "no-renderer": {
+      "change": {
+        "grant": {
+          "grantFormat": "3",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "event.message.created",
+            "event.poll.vote",
+            "action.send_plugin_message",
+            "action.record_vote"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "no-event": {
+      "change": {
+        "grant": {
+          "grantFormat": "3",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "ui.message_renderer",
+            "event.message.created",
+            "action.send_plugin_message",
+            "action.record_vote"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "no-action": {
+      "change": {
+        "grant": {
+          "grantFormat": "3",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "ui.message_renderer",
+            "event.message.created",
+            "event.poll.vote",
+            "action.send_plugin_message"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    },
+    "mixed-format": {
+      "change": {
+        "grant": {
+          "grantFormat": "2",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "ui.message_renderer",
+            "event.message.created",
+            "event.poll.vote",
+            "action.send_plugin_message",
+            "action.record_vote"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    }
+  },
+  "attempts": [
+    {
+      "input": {},
+      "status": 200,
+      "audit": "accepted"
+    },
+    {
+      "input": {},
+      "status": 200,
+      "audit": "replayed"
+    },
+    {
+      "input": {
+        "choice": 0
+      },
+      "status": 409,
+      "audit": "conflict"
+    },
+    {
+      "input": {
+        "requestId": "00000000-0000-4000-8000-000000000016"
+      },
+      "status": 409,
+      "audit": "conflict"
+    },
+    {
+      "input": {},
+      "change": {
+        "grant": {
+          "grantFormat": "3",
+          "pluginVersion": "2.0.0",
+          "purpose": "PUBLIC",
+          "permissions": [
+            "ui.message_renderer",
+            "event.message.created",
+            "action.send_plugin_message",
+            "action.record_vote"
+          ]
+        }
+      },
+      "status": 403,
+      "audit": "denied"
+    }
+  ],
+  "membersByGroup": {
+    "00000000-0000-4000-8000-000000000002": [
+      "00000000-0000-4000-8000-000000000012",
+      "00000000-0000-4000-8000-000000000004"
+    ],
+    "00000000-0000-4000-8000-000000000088": [
+      "00000000-0000-4000-8000-000000000012"
+    ]
+  }
+}

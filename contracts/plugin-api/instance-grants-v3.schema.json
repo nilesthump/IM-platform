@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://im.example/contracts/plugin-api/instance-grants-v3.schema.json",
+  "title": "Explicit grants for a managed Registry 2.2 BUSINESS instance",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grantFormat",
+    "pluginVersion",
+    "purpose",
+    "permissions"
+  ],
+  "properties": {
+    "grantFormat": {
+      "const": "3"
+    },
+    "pluginVersion": {
+      "$ref": "registry-v2.schema.json#/$defs/Version"
+    },
+    "purpose": {
+      "$ref": "registry-v2.schema.json#/$defs/Purpose"
+    },
+    "permissions": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 6,
+      "items": {
+        "$ref": "registry-v2.2.schema.json#/$defs/Permission"
+      },
+      "uniqueItems": true
+    }
+  }
+}

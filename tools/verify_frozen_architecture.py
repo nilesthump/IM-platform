@@ -83,6 +83,10 @@ def structural_errors(doc):
             ('9-3', ('卸载默认 RETAINED', '不开放清除接口'))):
         current = section(doc, 'section-' + key)
         need(all(item in current for item in ('ADR-0021', *boundaries)), f'ADR-0021 boundary missing in {key}')
+    for key, boundary in (('8-1', '格式 3 明示授权'), ('8-2', '会话区域与消息插槽不能互授权限'),
+                          ('8-3', '每位成员对每条消息最多一票'), ('9-4', 'ACK 语义不变')):
+        current = section(doc, 'section-' + key)
+        need('ADR-0022' in current and boundary in current, f'ADR-0022 boundary missing in {key}')
     c = chapter(doc, 10)
     for n in range(1, 8):
         need(f'**SRC-{n:02}**' in c, f'missing source rule SRC-{n:02}')
@@ -130,6 +134,16 @@ def verify(root, base_commit=''):
     for key, value in expected.items():
         if fields.get(key) != value:
             errors.append(f'manifest {key} mismatch')
+    fix_adr = 'spec/architecture/decisions/ADR-0022-plugin-messages-and-polls.md'
+    fix_approval = 'spec/progress/evidence/LOOP1-PLUGIN-FIX-001/freeze/human-approval.md'
+    if (fields.get('fix_revision_task_id') != 'LOOP1-PLUGIN-FIX-001'
+            or fields.get('fix_previous_sha256') != '418c8ceda7164b8fc6d9ea223f5f5c86a92bfd4b2576ba3faf2a20d358e4d5ff'
+            or fields.get('fix_revision_adr') != fix_adr or fields.get('fix_approval_source') != fix_approval
+            or fields.get('fix_approval_sha256') != 'f996574773b8dd44cf6298a9d364ab79f93deea8d889ebd3dc0116482bdd6109'
+            or not (root / fix_approval).is_file() or not (root / fix_adr).is_file()
+            or hashlib.sha256((root / fix_approval).read_bytes()).hexdigest() != fields['fix_approval_sha256']
+            or hashlib.sha256((root / fix_adr).read_bytes()).hexdigest() != '8fdb5012f8f5f98d9d68e979095f965bd6f85112786f13758c8bcbb4dda7ecff'):
+        errors.append('ADR-0022 decision or approval mismatch')
     life = 'spec/progress/evidence/LOOP1-PLUGIN-LIFE-001/'
     life_files = {
         life + 'freeze/human-approval.md': '1b91e6e5abbe6b9d75e81493df54ca2732990c099b7e8da37aa5b06ec145db90',
