@@ -5,7 +5,7 @@ plugins {
 }
 val surfaceFixtures = tasks.register<Sync>("surfaceFixtures") {
     from("../../../contracts/fixtures") {
-        include("registry/surface-v2.1.json", "group/presentation.json")
+        include("registry/surface-v2.1.json", "registry/poll-v2.2.json", "group/presentation.json")
     }
     into(layout.buildDirectory.dir("generated/surfaceFixtures"))
 }

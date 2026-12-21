@@ -42,10 +42,14 @@ private fun utf8(bytes: ByteArray): String = try {
     throw Rejected("utf8", e)
 }
 
-internal fun json(bytes: ByteArray, history: Boolean = false): Any {
-    ensure(bytes.size <= (if (history) 6291456 else 8388608), "body size")
+internal fun json(bytes: ByteArray, history: Boolean = false, poll: Boolean = false): Any {
+    ensure(bytes.size <= when { poll -> 16384; history -> 6291456; else -> 8388608 }, "body size")
     return try {
-        if (history) Wire.parseHistory(utf8(bytes)) else Wire.parseSurface(utf8(bytes))
+        when {
+            poll -> Wire.parsePoll(utf8(bytes))
+            history -> Wire.parseHistory(utf8(bytes))
+            else -> Wire.parseSurface(utf8(bytes))
+        }
     } catch (e: WireFailure) {
         throw Rejected("json", e)
     }
@@ -156,10 +160,39 @@ private val css = Regex(WS + "(?:\\.[a-z][a-z0-9-]{0,47}" + WS + "\\{" + WS +
     "(?:(?:background-color|color)" + WS + ":" + WS + "#[a-fA-F0-9]{6}" + WS + ";" + WS + ")++\\}" + WS + ")++")
 private val asset = Regex("ui/assets/[a-z0-9-]{1,48}[.](txt|bmp)")
 
-private fun inventory(pkg: Map<*, *>, entry: String, script: Boolean): CheckedContent {
+// Check only the signed pair's binary framing. Wasm is never mounted or executed on Android.
+private fun wasm(bytes: ByteArray) {
+    var at = 0
+    fun read(): Int {
+        ensure(at < bytes.size, "backend")
+        return bytes[at++].toInt() and 255
+    }
+    for (byte in intArrayOf(0, 97, 115, 109, 1, 0, 0, 0)) ensure(read() == byte, "backend")
+    var previous = 0
+    while (at < bytes.size) {
+        val section = read()
+        val order = when (section) { 12 -> 10; 10, 11 -> section + 1; else -> section }
+        ensure(section <= 12 && (section == 0 || order > previous), "backend")
+        if (section != 0) previous = order
+        var length = 0L
+        var shift = 0
+        while (true) {
+            val next = read()
+            ensure(shift < 28 || next < 16, "backend")
+            length += (next.toLong() and 127) shl shift
+            if (next < 128) break
+            shift += 7
+        }
+        ensure(length <= bytes.size - at, "backend")
+        at += length.toInt()
+    }
+}
+
+private fun inventory(pkg: Map<*, *>, entry: String, script: Boolean, business: Boolean, renderer: String?): CheckedContent {
     val files = pkg["files"] as? List<*> ?: throw Rejected("inventory")
     val payloads = pkg["payloads"] as? List<*> ?: throw Rejected("inventory")
     ensure(files.size in 1..32 && files.size == payloads.size, "inventory")
+    var paired = false
     var prior = ""
     var total = 0
     var content: CheckedContent? = null
@@ -170,12 +203,20 @@ private fun inventory(pkg: Map<*, *>, entry: String, script: Boolean): CheckedCo
         val path = file.string("path")
         ensure(prior < path && path == payload["path"], "inventory")
         prior = path
-        ensure(path == entry || script && path == "ui/render.css" || asset.matches(path), "path")
-        ensure(file["role"] == (if (path == entry) "RENDERER" else "RESOURCE"), "role")
+        val backend = business && path == "backend/plugin.wasm"
+        ensure(backend || path == entry || script && path == "ui/render.css" || asset.matches(path), "path")
+        val role = when { backend -> "BACKEND"; path == entry -> "RENDERER"; else -> "RESOURCE" }
+        ensure(file["role"] == role, "role")
         val bytes = base64(payload.string("base64"), 1398104)
         total += bytes.size
         ensure(bytes.size <= 1048576 && total <= 4194304, "size")
         ensure(file["sha256"] == hash(bytes), "file hash")
+        if (backend) {
+            wasm(bytes)
+            paired = true
+            continue
+        }
+        if (path == entry && renderer != null) ensure(file["sha256"] == renderer, "renderer")
         if (path.endsWith(".bmp")) {
             bitmap(bytes)
             if (script) resources[path] = bytes
@@ -195,6 +236,7 @@ private fun inventory(pkg: Map<*, *>, entry: String, script: Boolean): CheckedCo
             }
         }
     }
+    ensure(!business || paired, "backend")
     if (script && entry in resources) return CheckedContent.Script(CSP, resources)
     return content ?: throw Rejected("entry")
 }
@@ -210,29 +252,54 @@ private fun Map<*, *>.names(key: String, max: Int): Set<String> {
     return names
 }
 
-private fun manifest(m: Map<*, *>, selection: Selection): Boolean {
-    val keys = listOf("type", "apiVersion", "executionType", "pluginId", "version", "signerKey", "platforms",
+private val requiredPoll = setOf("ui.message_renderer", "event.message.created", "event.poll.vote",
+    "action.send_plugin_message", "action.record_vote")
+
+private fun manifest(m: Map<*, *>, selection: Selection, message: Boolean): Boolean {
+    val keys = mutableSetOf("type", "apiVersion", "executionType", "pluginId", "version", "signerKey", "platforms",
         "minimumHostApi", "slots", "permissions", "capabilities", "rendererEntry")
+    val business = m["executionType"] == "BUSINESS"
     val script = when (m["executionType"]) {
-        "CUSTOM_UI" -> true
+        "CUSTOM_UI", "BUSINESS" -> true
         "DECLARATIVE_UI" -> false
         else -> throw Rejected("execution type")
     }
-    ensure(m.keys == (if (script) keys + "csp" else keys).toSet() && m["type"] == "manifest", "manifest")
+    if (script) keys.add("csp")
+    if (business) {
+        ensure(m.containsKey("backendEntry"), "execution type")
+        keys.add("backendEntry")
+        ensure(m["backendEntry"] == "backend/plugin.wasm", "entry")
+    }
+    ensure(m.keys == keys && m["type"] == "manifest", "manifest")
     ensure(m["pluginId"] == selection.pluginId && m["version"] == selection.version, "identity")
-    ensure(m["apiVersion"] == "2.1" && m["minimumHostApi"] == "1.1", "api")
+    val poll = business && m["apiVersion"] == "2.2"
+    ensure(if (poll) m["minimumHostApi"] == "1.2" else
+        m["apiVersion"] == "2.1" && m["minimumHostApi"] == "1.1", "api")
     val platforms = m.names("platforms", 3)
     ensure("MOBILE" in platforms && setOf("WEB", "DESKTOP", "MOBILE").containsAll(platforms), "platform")
     val declared = m.names("slots", 8)
-    ensure("conversation_surface" in declared && slots.containsAll(declared), "slots")
+    val slot = if (message) "message_renderer" else "conversation_surface"
+    ensure((!message || poll) && slot in declared && slots.containsAll(declared), "slots")
     val permissions = m.names("permissions", 24)
     val expected = declared.map { "ui." + it }.toSet()
     ensure(permissions.containsAll(expected), "permissions")
+    if (poll) {
+        ensure(permissions.containsAll(requiredPoll) &&
+            (requiredPoll + "ui.conversation_surface").containsAll(permissions), "permissions")
+    }
     val used = mutableSetOf("ui")
     for (permission in permissions - expected) {
         when (permission) {
             "query.conversation", "query.members", "query.messages", "query.friendship" -> used.add("queries")
             "action.send_message", "action.ui" -> used.add("actions")
+            "event.message.created", "event.member.joined", "event.plugin.lifecycle", "action.plugin_state" -> {
+                ensure(business, "permissions")
+                used.add(if (permission == "action.plugin_state") "actions" else "events")
+            }
+            "event.poll.vote", "action.send_plugin_message", "action.record_vote" -> {
+                ensure(poll, "permissions")
+                used.add(if (permission == "event.poll.vote") "events" else "actions")
+            }
             else -> throw Rejected("permissions")
         }
     }
@@ -242,14 +309,14 @@ private fun manifest(m: Map<*, *>, selection: Selection): Boolean {
     return script
 }
 
-internal fun preflight(selection: Selection, requestId: String, response: ByteArray): CheckedContent {
+internal fun preflight(selection: Selection, requestId: String, response: ByteArray, renderer: String? = null): CheckedContent {
     val fetched = fields(json(response), "requestId", "packageHash", "package")
     ensure(fetched["requestId"] == requestId, "request")
     ensure(fetched["packageHash"] == selection.packageHash, "package hash")
     val pkg = fields(fetched["package"], "manifest", "files", "payloads", "signature")
     val m = pkg["manifest"] as? Map<*, *> ?: throw Rejected("manifest")
-    val script = manifest(m, selection)
-    val content = inventory(pkg, m.string("rendererEntry"), script)
+    val script = manifest(m, selection, renderer != null)
+    val content = inventory(pkg, m.string("rendererEntry"), script, m["executionType"] == "BUSINESS", renderer)
     val key = base64(m.string("signerKey"), 44)
     val signature = base64(pkg.string("signature"), 88)
     ensure(key.size == 32 && signature.size == 64, "signature format")

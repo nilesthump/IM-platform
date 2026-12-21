@@ -256,5 +256,125 @@ internal fun checkSurfaces(context: Context): String = runBlocking {
     val count = downloads
     expect("retired")
     check(downloads == count)
+    checkPolls(row, packages.getJSONObject(2).getJSONObject("request"), fixture("registry/poll-v2.2.json"), supported)
     if (supported) "verified" else "unavailable"
+}
+
+// Signed inputs exercise Android's real verifier. Poll responses here are
+// strictly controlled protocol tests, not delivery or user interaction evidence.
+private suspend fun checkPolls(row: VisibleMessage, business: JSONObject, fixture: JSONObject, supported: Boolean) {
+    val request = fixture.getJSONObject("request")
+    val receipt = fixture.getJSONObject("receipt")
+    val ref = PluginReference(receipt.getString("pluginId"), receipt.getString("version"), receipt.getString("rendererHash"))
+    fun checkPair(input: JSONObject, renderer: String? = null): CheckedContent.Script {
+        val m = input.getJSONObject("package").getJSONObject("manifest")
+        val selected = Selection(m.getString("pluginId"), m.getString("version"), "TEST", input.getString("packageHash"))
+        return preflight(selected, input.getString("requestId"), input.toString().encodeToByteArray(), renderer) as CheckedContent.Script
+    }
+    suspend fun reject(reason: String, operation: suspend () -> Unit) {
+        try {
+            operation()
+            error("Expected $reason")
+        } catch (error: Rejected) {
+            check(error.reason == reason) { "Wanted $reason, got ${error.reason}" }
+        }
+    }
+    reject("slots") { checkPair(request) }
+    reject("slots") { checkPair(business, ref.renderer) }
+    reject("renderer") { checkPair(request, "0".repeat(64)) }
+    fun changed(edit: (JSONObject) -> Unit) = JSONObject(request.toString()).also { edit(it.getJSONObject("package")) }
+    reject("backend") { checkPair(changed { it.getJSONArray("files").remove(0); it.getJSONArray("payloads").remove(0) }, ref.renderer) }
+    reject("role") { checkPair(changed { it.getJSONArray("files").getJSONObject(0).put("role", "RESOURCE") }, ref.renderer) }
+    reject("permissions") {
+        checkPair(changed { it.getJSONObject("manifest").getJSONArray("permissions").remove(4) }, ref.renderer)
+    }
+    reject("backend") {
+        checkPair(changed {
+            val bytes = byteArrayOf(0, 97, 115, 109, 1, 0, 0, 0, 1, 2, 0)
+            val hash = BigInteger(1, MessageDigest.getInstance("SHA-256").digest(bytes)).toString(16).padStart(64, '0')
+            it.getJSONArray("files").getJSONObject(0).put("sha256", hash)
+            it.getJSONArray("payloads").getJSONObject(0).put("base64", Base64.getEncoder().encodeToString(bytes))
+        }, ref.renderer)
+    }
+    if (!supported) {
+        reject("Ed25519 unavailable") { checkPair(request, ref.renderer) }
+        return
+    }
+    for (script in listOf(checkPair(business), checkPair(fixture.getJSONObject("withSurface")), checkPair(request, ref.renderer))) {
+        check(script.files.keys.all { it.startsWith("ui/") } && "ui/render.bundle.js" in script.files)
+        val guest = GuestLease(script)
+        val resources = LocalResources(guest)
+        check(resources.read("GET", resources.origin + "/backend/plugin.wasm", false).statusCode == 403)
+        guest.revoke()
+        check(resources.read("GET", resources.origin + "/ui/render.bundle.js", false).statusCode == 403)
+    }
+
+    val path = "/v1/groups/${row.conversation}/messages/${row.id}/poll"
+    val snapshot = JSONObject().put("conversationId", row.conversation).put("messageId", row.id)
+        .put("pluginId", ref.id).put("version", ref.version).put("rendererHash", ref.renderer)
+        .put("packageHash", request.getString("packageHash")).put("purpose", "TEST")
+        .put("revision", 1).put("question", "Lunch?").put("options", org.json.JSONArray(listOf("Rice", "Noodles")))
+        .put("counts", org.json.JSONArray(listOf(0, 0))).put("ownVote", "NONE").put("canVote", true)
+    val pending = mutableMapOf<String, Ballot>()
+    val sent = mutableListOf<Ballot>()
+    var getStatus = 200
+    var postStatus = 503
+    var corrupt = false
+    var transport: Exception? = null
+    val polls = Polls(row, ref, pending, { url ->
+        val id = url.substringAfter("?requestId=").substringBefore('&')
+        check(uuid.matches(id))
+        val data = if (url == "$path?requestId=$id") snapshot else {
+            check(url == "/v1/conversations/${row.conversation}/registry/${ref.id}/${ref.version}" +
+                "?requestId=$id&purpose=TEST&expectedHash=" + request.getString("packageHash"))
+            request
+        }
+        SurfaceReply(getStatus, data.put("requestId", id).toString().encodeToByteArray())
+    }, { url, id, choice ->
+        check(url == path && uuid.matches(id))
+        sent.add(Ballot(id, choice))
+        transport?.let { throw it }
+        val reply = JSONObject().put("conversationId", row.conversation).put("messageId", row.id)
+            .put("requestId", if (corrupt) row.id else id).put("status", "ACCEPTED")
+        if (postStatus == 200 && !corrupt) snapshot.put("canVote", false).put("ownVote", "ACCEPTED")
+        SurfaceReply(postStatus, reply.toString().encodeToByteArray())
+    })
+    val original = polls.load().first.data
+    check(sent.isEmpty() && original.canVote && original.counts == listOf(0L, 0L))
+    snapshot.put("messageId", row.conversation)
+    reject("poll identity") { polls.refresh(original) }
+    snapshot.put("messageId", row.id).put("revision", 2)
+    reject("authorization changed") { polls.refresh(original) }
+    snapshot.put("revision", 1).put("canVote", false)
+    check(!polls.vote(original, 1).data.canVote && sent.isEmpty())
+    snapshot.put("canVote", true)
+    reject("vote HTTP 503") { polls.vote(original, 1) }
+    check(polls.load().first == PollView(original, "unconfirmed", 1))
+    reject("poll choice") { polls.vote(original, 0) }
+    val lost = java.io.IOException("dropped response")
+    transport = lost
+    try {
+        polls.vote(original, 1)
+        error("Lost response treated as success")
+    } catch (error: java.io.IOException) { check(error === lost) }
+    check(polls.refresh(original) == PollView(original, "unconfirmed", 1))
+    transport = null
+    postStatus = 200
+    corrupt = true
+    reject("vote receipt") { polls.vote(original, 1) }
+    check(polls.refresh(original).state == "unconfirmed")
+    corrupt = false
+    check(polls.vote(original, 1).data.ownVote == "ACCEPTED")
+    check(sent.size == 4 && sent.distinct().size == 1 && pending.isEmpty())
+    snapshot.put("ownVote", "COUNTED").put("counts", org.json.JSONArray(listOf(0, 1)))
+    check(polls.refresh(original).data.counts == listOf(0L, 1L))
+    getStatus = 403
+    reject("poll HTTP 403") { polls.refresh(original) }
+    getStatus = 200
+    snapshot.put("ownVote", "NONE").put("canVote", true)
+    postStatus = 409
+    check(polls.vote(original, 0).state == "conflict")
+    check(polls.refresh(original).state == "conflict")
+    reject("poll choice") { polls.vote(original, 1) }
+    check(sent.size == 5)
 }

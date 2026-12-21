@@ -342,6 +342,29 @@ class SurfaceRuntimeInstrumentation : Instrumentation() {
         await("end") { vm.state.value.session == null && !vm.state.value.busy }
     }
 
+    // The disposable verifier can also take fixture_tls.packages() without
+    // running the independent, online Chat scenario or modifying its fixtures.
+    private fun checkSamples(result: Bundle) {
+        val file = File(targetContext.filesDir, "fix-samples.json")
+        val inputs = JSONObject(file.readText())
+        check(file.delete())
+        for (name in listOf("declarative", "custom", "echo", "poll", "upgrade")) {
+            val input = inputs.getJSONObject(name)
+            val pkg = input.getJSONObject("package")
+            val m = pkg.getJSONObject("manifest")
+            val message = name == "poll" || name == "upgrade"
+            val selected = Selection(m.getString("pluginId"), m.getString("version"),
+                if (message) "TEST" else "PUBLIC", input.getString("packageHash"))
+            val files = pkg.getJSONArray("files")
+            val renderer = if (message) (0 until files.length()).map { files.getJSONObject(it) }
+                .single { it.getString("role") == "RENDERER" }.getString("sha256") else null
+            val checked = preflight(selected, input.getString("requestId"), input.toString().encodeToByteArray(), renderer)
+            if (name == "declarative") check(checked is CheckedContent.Stack)
+            else check(checked is CheckedContent.Script && checked.files.keys.all { it.startsWith("ui/") })
+            result.putString(name, selected.packageHash)
+        }
+    }
+
     override fun onStart() {
         val result = Bundle()
         val input = File(targetContext.filesDir, "surface.json")
@@ -352,6 +375,7 @@ class SurfaceRuntimeInstrumentation : Instrumentation() {
         try {
             val signature = checkSurfaces(context)
             result.putString("ed25519", signature)
+            if (verifierOnly && args.getString("samples") == "fix") checkSamples(result)
             if (!verifierOnly) {
                 check(signature == "verified")
                 runId = checkNotNull(args.getString("runId"))
