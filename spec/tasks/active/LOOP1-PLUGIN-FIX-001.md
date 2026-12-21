@@ -169,6 +169,8 @@ Go 产品代码 `1fba3655f375b27762d13a6c11f8bd1f611f194a` 已由 /root/go_refer
 
 共享 TypeScript、Web、Windows Desktop 和三端九份文案已提交到 `c3e502b1e337deb83db1fb2ce138b7512dc5ff1b`。[客户端记录](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/clients.md)列出签名样包、故障重试、宿主边界和 GUI 入口。群宿主、Web、i18n、Desktop 原生构建与受控回归、架构和干净恢复均退出 0，Windows 跳过 1 项 POSIX 架构测试。/root/client_mapping 本地提交后写权归 /root。实际主线仍为上述 PR138 同步点，Android 产品、Java、真实 GUI、独立双审及托管集成与同步待办。
 
+Android 业务配对验签、原消息授权、受限视图、宿主确认和原请求重试已提交到 `843698fd6b1ab41eb3c13ac09edf9815ed2770e4`。[客户端记录](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/clients.md)含 APK 哈希与命令。Gradle assembleDebug、assembleDebugAndroidTest，API 37 的 verifier 与 samples fix、宿主及 i18n、群契约与架构、干净恢复均退出 0。Windows 跳过 1 项架构测试。首轮临时日志清理失败已归档并复测。五份真实样包预检通过，受控投票响应不能替代正式双后端真实 GUI。/root/android_mapping 提交后写权归 /root。最后同步主线仍为 PR138，产品双审、托管验证和同步待办。
+
 # Next Action
 
-在 Android 依照 ADR-0022 和 Poll 契约接入业务验签、当前消息授权、隔离呈现、宿主确认及原请求重试，复用已提交的三语资源。随后实现 Java 等价行为，执行双后端与三端真实 GUI 矩阵、独立 Architect 验收和产品双审。未满足双审前不推送。
+先按已有职责登记 Java 对应路径，再实现 Java 等价行为，运行 `python -Xutf8 -B tests/e2e/go_tls_messaging.py --profile java` 与 `python -Xutf8 -B tests/e2e/parity.py`。随后执行双后端三端真实 GUI 矩阵、独立 Architect 验收和产品双审。未满足双审前不推送。
