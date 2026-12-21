@@ -47,3 +47,51 @@ python -Xutf8 -B tests/clients/web/poll_tls.py "$D/web-02"
 `node --check tests/clients/web/poll_browser.mjs`、`python -Xutf8 -B tests/e2e/test_parity_failures.py`（4 项）、`python -Xutf8 -B ci/check_architecture.py --scope all --json` 和 `python -Xutf8 -B -m unittest discover -s tests/architecture` 均退出 0。架构零违规，104 项测试中 103 项通过，Windows 平台跳过 1 项。已核对 52 张原图的大小、字节哈希，以及三份成功记录的各阶段配置和样包一致性。旧证据未改。
 
 尚待两端原生实测、三端独立 Architect 审批、最终提交常规独立审查和错误专项、托管 CI、受保护合入及实际主线安全同步。当前 S4 OPEN。
+
+## Windows Tauri
+
+2026-12-21，/root/desktop_driver 在分支 `task/LOOP1-PLUGIN-FIX-001` 的指定工作树 `H:/.codex/worktrees/u/IM-platform` 采集。干净提交 `0921af560126631e0d2a2b1c108fa45365c21b64` 构建，两个 profile 的最终采集均在干净提交 `37491d112e48659b942cd435b4dbeeca0dbd418a`。两者之间仅修正本轮取证驱动，已核对 clients/desktop、clients/shared、后端及共用运行器无差异。产品来源同前述 Web 记录。未改产品或公共契约。
+
+Windows 11 26200，x86_64-pc-windows-msvc，Tauri release、WebView2 159.0.4402.72、Python 3.13.14。使用 UI-001 的 [打包脚本](../../LOOP1-PLUGIN-UI-001/host/gui/desktop/driver/package_desktop.py)、[窗口驱动](../../LOOP1-PLUGIN-UI-001/host/gui/desktop/driver/desktop_window.ps1) 与 [TLS 转发器](../../LOOP1-PLUGIN-UI-001/host/gui/desktop/driver/devhost.ps1)。包仅替换隔离应用标识和编译资产中的 localhost 测试端口。原资产和隔离资产哈希在每份清单 build 中，EXE SHA-256 均为 `e16ebfe4245631569fb74a0be012c0be47f8b3a69f74c53ab6935ba713561abb`。未安装证书，localhost 已有系统开发证书的私钥留在提供程序中。每轮验证临时 Caddy CA、主机名和对应 Gateway 身份，错误域名和不可信链均拒绝。真实 WSS 使用原生 Tauri 来源。
+
+### 复现与边界
+
+用上文会话目录 $D 和已有工具链，在干净的 37491d11 仓库根运行。首次打包时 clients/desktop 的 node_modules、dist 和 src-tauri/gen 均不存在。下列指令按单个 profile 复现，采集目录必须新建。打包步骤对应本轮 Recorder 的事件 21，退出 0，64.852 秒，保留已有 STATIC_VCRUNTIME 弃用提示。
+
+```powershell
+$env:PYTHONDONTWRITEBYTECODE='1'
+$env:PYTHONUTF8='1'
+$env:CARGO_NET_OFFLINE='true'
+$env:PATH="$D/wabt/node_modules/.bin;$env:PATH"
+$W="$D/windows"
+$Old='spec/progress/evidence/LOOP1-PLUGIN-UI-001/host/gui/desktop/driver'
+$New='spec/progress/evidence/LOOP1-PLUGIN-FIX-001/gui/desktop/driver'
+npm.cmd --prefix clients/desktop ci --ignore-scripts --no-audit --no-fund
+python -Xutf8 -B "$Old/package_desktop.py" "$W/build-1"
+python -Xutf8 -B "$New/poll_desktop.py" go "$W/build-1" "$W/go-3"
+```
+
+[本轮驱动](../gui/desktop/driver/poll_desktop.py) 以 [UI Automation](../gui/desktop/driver/poll_controls.ps1) 操作受控窗口。只从验证过的专用 EXE 的进程和标题匹配的句柄采集原生 PrintWindow 图像，实测外框 1942 × 1273。语言 en。登录数据通过标准输入交付。画面中的 Rowan 和 Alice 及公开标识只属于各轮临时群。每轮专用项目退出时核验容器及卷已释放。已退出登录、核验测试凭据槽未占用，等待来宾数据目录归零。复用同一 EXE 前只清理本轮创建的两个随机专属目录，目录名见 build.identifier，分别位于 APPDATA 与 LOCALAPPDATA 下。确认路径、创建时间和归属，拒绝重解析点和既有目录。Java 的采集命令为 `python -Xutf8 -B "$New/poll_desktop.py" java "$W/build-1" "$W/java-2"`。临时构建文件已逐一核验并移出工作树。
+
+### 运行结果与失败迭代
+
+研究运行 `R-FIX-Desktop-01a29629`。表内序号是结束事件。每次均按相同参数形式运行，最后的输出子目录对应轮次。失败时驱动立即停止，已采集的 14 帧保留原图和 SHA-256。
+
+| 轮次 | 事件 | 秒 | 退出 | 记录 |
+| --- | --- | ---: | ---: | --- |
+| go-1 | 27 | 100.232 | 1 | [5 帧](../gui/desktop/failed/go-1/failure.json)。0921af56 写入后立即读草稿不匹配。453cbde4 改成 5 秒内等待读回同一内容，之后才调用 Send。 |
+| go-2 | 37 | 16.166 | 1 | [未启动客户端](../gui/desktop/failed/go-2/failure.json)。453cbde4 首次 Gateway 健康探测收到 TLSV1_ALERT_INTERNAL_ERROR。37491d11 沿用 UI-001 首探测前等 4 秒，不吞握手失败。 |
+| go-3 | 49 | 186.736 | 0 | [17 帧与清单](../gui/desktop/37491d112e48659b942cd435b4dbeeca0dbd418a/go/verified.json) SHA-256 `c35e0d670070b44f87be9a06d0f9f24543324d2e5d04f293c9d764f893bdb92a` |
+| java-1 | 58 | 151.067 | 1 | [9 帧](../gui/desktop/failed/java-1/failure.json)。已选择、尚未确认，20 秒内未核实预期的 5 次成功执行。临时项目释放前未记录逐实例结果，原因未确认。 |
+| java-2 | 69 | 224.177 | 0 | [17 帧与清单](../gui/desktop/37491d112e48659b942cd435b4dbeeca0dbd418a/java/verified.json) SHA-256 `77b53316262ad1c6badd1e29c764a4a1cab01308b7d4837eb683c87fc930d722`。沿用原 SHA、EXE、超时、全部断言，换新临时项目重跑。 |
+
+另一次查看研究事件时把 JSONL 当作单个 JSON 文档解析，事件 42 退出 1。改为逐行只读解析后恢复。未修改原始记录。
+
+### 按帧核对
+
+1. 01–06 打开 Chat，进入受控群。先看无选择和声明式 Field notes，再看自定义 Trail journal，切换 Default view 后 Follow group，撤回并恢复自定义 PUBLIC 资格。恢复后发 `Morning walk.`。空状态、声明式、默认和无权状态均无来宾。自定义包先检查未暴露宿主桥接、可见私有存储和 Cookie，再校验签名样式与图片。每端在 17 帧中观察到 10 个不同的来宾目录，每次至多一个可见独立控件。转到 Settings 或登出后检查目录清空。
+2. 07–08 安装业务样包，群修订至 3。发送 `/echo Hello`，只收一条 `Echo: Hello`。发送 `/poll 午餐` 后，第 5 行为 PLUGIN 文本投影 `午餐 · 米饭 / 面条`。09–11 点击第 5 行 Message details，核对原版和 renderer 哈希，消息面板为 Poll 实例修订 1。点击“面条”后观察到勾选与 Confirm vote，确认前选票和尝试均为 0。单独点击确认后两项不可再次操作，画面显示本人已计票与 [0,1]，受控群主读到相同汇总且本人未投票。只出现一次 accepted，私有记录和 Action 收据对应同一票。
+3. 12–13 撤回 Poll 1.0.0 的 TEST 同意，消息面板还原群 Echo，原文与原版引用仍可读。恢复后收起再打开详情，仍计一票。14–16 进入设置调整字号和间距，每次返回 Chat 再开详情。01–13 为 Cold AI 16/1，14 为 Cold AI 14/0.8，15 为 Warm Creative 22/1.2，16–17 为 Warm Creative 16/1。历史列表滚至底部，最大字号时需要向上滚动查看消息气泡。17 升级至 1.0.1，实例修订 2，群修订仍为 3，已移除互动控件，旧引用仍指向 1.0.0。
+4. 两份收据的 packages、steps 每步群及实例修订、执行计数与 Web 成功记录逐项一致。两次独立源扫描后纯 UI 可调度数、订阅、加载与执行均为 0。两端 Plugin Host 的纯 UI 窗口收发段数保持 10/10，业务正对照分别为 34/38 与 51/55。Echo 各执行 3 次、1 项 Action，Poll 各执行 3 次、2 项 Action 和 1 份私有记录。已核对 48 帧原图的尺寸和文件哈希。
+
+清理构建文件后 `python -Xutf8 -B ci/check_architecture.py --scope all --json` 和 `python -Xutf8 -B -m unittest discover -s tests/architecture` 退出 0，架构无违规，104 项中 103 项通过，Windows 跳过 1 项，保留 maxsplit 弃用提示。以上仅为本地实测。Android 双后端、三端独立 Architect 决定、最终候选双审、托管、集成与主线同步待办。

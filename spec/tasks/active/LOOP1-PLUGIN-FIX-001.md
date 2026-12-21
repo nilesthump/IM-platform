@@ -203,6 +203,8 @@ Java 产品提交 `a6d2feccde42564e0fe6a7a846a09423c6741df6` 在两个真实 pro
 
 [Web 与三端共用运行器](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md) 由 /root/host_readiness 提交至 `8d4033ba2c68f3086aeabec230823dd3071280bc`，第一轮 Go 17 帧通过，Java 在 WSS 来源端口不一致时断开。仅修正测试临时配置后，干净提交 `e96265406030888003de08a3f263d436c2278ed2` 上 `python -Xutf8 -B tests/clients/web/poll_tls.py <新目录>` 退出 0，Go 与 Java 各 17 帧，验证实际投票、撤权、升级和纯 UI 零后端。4 项 parity 故障测试通过，架构零违规，Windows 跳过 1 项。证据提交后写权归 /root。主线仍为 PR138，产品尚未推送、同步或完成独立接受。
 
+[Windows Tauri 实测](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/gui-verification.md) 由 /root/desktop_driver 负责。干净 `0921af560126631e0d2a2b1c108fa45365c21b64` 构建同一 EXE，`37491d112e48659b942cd435b4dbeeca0dbd418a` 执行 `python -Xutf8 -B spec/progress/evidence/LOOP1-PLUGIN-FIX-001/gui/desktop/driver/poll_desktop.py <go 或 java> <构建目录> <新输出目录>`，两端各 17 帧退出 0。保留草稿读取、首次 TLS 探测和 Java 计数超时三轮失败。Java 在相同条件复跑通过，首轮逐实例结果缺失，原因未确认。架构无违规，Windows 跳过 1 项。提交后写权归 /root。最后同步主线仍为 PR138，Android、独立 Architect 审批及最终双审、托管与集成同步未完成。
+
 # Next Action
 
-在 Windows Tauri 和 Android API 37 模拟器分别经 Go、Java 执行共用的真实安装及投票步骤，归档原图、失败迭代和计数。三端由独立 Architect 审阅。完成原生后在最终代码重跑 `python -Xutf8 -B tests/e2e/parity.py`。产品最终同提交常规独立审查、错误专项、托管 CI、受保护合入与同步均待办，两项审查通过前禁止推送。
+在 Android API 37 模拟器分别经 Go、Java 执行共用的真实安装及投票步骤，归档原图、失败迭代和计数。三端由独立 Architect 审阅。完成原生后在最终代码重跑 `python -Xutf8 -B tests/e2e/parity.py`。产品最终同提交常规独立审查、错误专项、托管 CI、受保护合入与同步均待办，两项审查通过前禁止推送。
