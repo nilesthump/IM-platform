@@ -5,7 +5,7 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-FIX-001`
-Batch Status: Go 与真实样包已本地验证，待三端接入
+Batch Status: Go 与四个样包已本地验证，三端产品接入中
 Current Task: `LOOP1-PLUGIN-FIX-001`
 Current Task State: `active`
 Execution Status: `IN_PROGRESS`
@@ -51,7 +51,7 @@ Coordinator: /root
 
 ## Next Exact Action
 
-先在任务卡登记三端 Chat 切片的路径、真实运行矩阵与 GUI 证据。复用 tests/e2e/fixture_tls.py 的 packages、install、select 和 counts。客户端对同版业务包验签，单独授权消息呈现，在可信宿主确认投票与原身份重试，失权恢复原文。随后接入 Java 并执行双后端与三端验证。最终提交未经两项全新独立审查禁止推送。
+依次在共享 TypeScript、Web、Windows Desktop 和 Android 接入 Echo 和 Poll 的已批准功能，执行宿主、签名和三语回归。保留原文，在详情核对原引用并逐次授权，宿主单独确认选择，重试沿用原身份。再实现 Java 等价行为，完成双后端和三端真实截图验收。产品尚未经双审或托管验收，不推送。
 
 ## Last Known Good Commit
 

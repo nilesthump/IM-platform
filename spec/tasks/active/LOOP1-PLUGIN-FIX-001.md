@@ -22,6 +22,12 @@ gate: S4
 
 沿用 §3、§6.1、§8、ADR-0017 至 ADR-0022 的 Go、现有 PostgreSQL 16、消息与受限 Wasm 宿主。真实测试沿用 Python、Node 与既有 CI 的 WABT。签名仅用已有测试键。无新增运行时、通用桥接或产品依赖。
 
+同时沿用 §6.5–6.6、§8、ADR-0005、0006、0009、0011、0012、0015、0016、0019、0020、0022 约束的 TypeScript 和 React、Tauri WebView2、Android Kotlin 和 Jetpack Compose、Android WebView。无新技术选型。读取既有三端宿主、客户端补充验收、三语配置、历史引用和受限制加载契约。
+
+# GUI Matrix
+
+在 Go 和 Java 两个 profile 分别用相同四个签名样包和可复现实验账号，入口为 Chat 群聊会话区和已提交消息的详情。使用实际 Edge 浏览器、Windows Tauri 独立 WebView2、Android Studio 模拟器 API 37 的真实 APK。按 client-gui.md 记录界面、信息层次、主题、字体、间距、语言、视口、运行版本、构建来源、修订、摘要、加载及计数。覆盖 Echo、Poll 接收与投票确认及汇总、纯声明式与纯自定义加载、失权、失败、切换与文本恢复。覆盖 Cold AI 与 Warm Creative、布局受影响处支持的字体与间距极值。未变页面仅引用已批准原图、哈希及理由。留存原始截图、清单、复现步骤及独立 Architect 结论于 spec/progress/evidence/LOOP1-PLUGIN-FIX-001/gui/，保留失败迭代。
+
 # Dependencies
 
 [LOOP1-PLUGIN-LIFE-001](../done/LOOP1-PLUGIN-LIFE-001.md) 已完成且 PR137 收尾已同步。WASM、UI 和 Registry 已验收。三项决策和机读契约均已独立验收，详情见[冻结集成](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/freeze-integration.md)。
@@ -74,8 +80,54 @@ gate: S4
 - tests/e2e/README.md
 - ci/classify.py
 - tests/ci/test_classify.py
+- clients/desktop/src/application/ui/native.ts
+- clients/desktop/src/application/ui/surface.ts
+- clients/desktop/src/ui/components/Messages.tsx
+- clients/desktop/src/ui/components/Poll.tsx
+- clients/desktop/src/ui/components/Shell.tsx
+- clients/desktop/src/ui/components/Surface.tsx
+- clients/desktop/src/ui/i18n/en.ts
+- clients/desktop/src/ui/i18n/ja-JP.ts
+- clients/desktop/src/ui/i18n/zh-CN.ts
+- clients/desktop/src/ui/style.css
+- clients/mobile/app/build.gradle.kts
+- clients/mobile/app/src/androidTest/kotlin/im/platform/client/plugin/SurfaceChecks.kt
+- clients/mobile/app/src/androidTest/kotlin/im/platform/client/plugin/SurfaceRuntimeInstrumentation.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/plugin/Poll.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/plugin/Preflight.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/plugin/Surface.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/send/Wire.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/ui/Auth.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/ui/WorkspaceViewModel.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/ui/components/Messages.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/ui/components/Poll.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/ui/components/Shell.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/ui/components/Surface.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/ui/i18n/en.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/ui/i18n/jaJP.kt
+- clients/mobile/app/src/main/kotlin/im/platform/client/ui/i18n/zhCN.kt
+- clients/shared/plugin-sdk/src/host.ts
+- clients/shared/plugin-sdk/src/poll.ts
+- clients/shared/plugin-sdk/src/preflight.ts
+- clients/shared/plugin-sdk/src/surface.ts
+- clients/web/src/application/http.ts
+- clients/web/src/application/surface.ts
+- clients/web/src/ui/components/Messages.tsx
+- clients/web/src/ui/components/Poll.tsx
+- clients/web/src/ui/components/Shell.tsx
+- clients/web/src/ui/components/Surface.tsx
+- clients/web/src/ui/i18n/en.ts
+- clients/web/src/ui/i18n/ja-JP.ts
+- clients/web/src/ui/i18n/zh-CN.ts
+- clients/web/src/ui/style.css
+- spec/progress/evidence/LOOP1-PLUGIN-FIX-001/gui/**
+- spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/clients.md
+- tests/clients/group/host.cjs
+- tests/clients/group/surface.cjs
 
-本轮从 PR138 已接受的实际主线开始。以上 allowed_paths 限 Go 参考链路和 Echo、Poll、两种纯 UI 共用实测输入。mailbox.wat 只供两个样包处理受限邮箱。声明式与自定义样包各保留一个三端共用入口。启动页面由隔离宿主提供。Gateway 只路由，Core 负责同版授权、投递、汇总、状态、审计和恢复。Plugin Host 仅检查和传送受限邮箱。部署限现有认证路由、Registry 新版写入开关和制品卷验证。夹具使用现有签名工具与 WABT。CI 分类仅允许为新测试补足触发，禁止改变判定、放宽 TLS 或跳过旧断言。客户端、Java 和截图路径在对应步骤开始前按已有职责登记。禁止改冻结正文与公共契约。
+本轮从 PR138 已接受的实际主线开始。以上 allowed_paths 覆盖 Go 参考链路和 Echo、Poll、两种纯 UI 共用实测输入。mailbox.wat 只供两个样包处理受限邮箱。声明式与自定义样包各保留一个三端共用入口。启动页面由隔离宿主提供。Gateway 只路由，Core 负责同版授权、投递、汇总、状态、审计和恢复。Plugin Host 仅检查和传送受限邮箱。部署限现有认证路由、Registry 新版写入开关和制品卷验证。夹具使用现有签名工具与 WABT。CI 分类仅允许为新测试补足触发，禁止改变判定、放宽 TLS 或跳过旧断言。禁止改冻结正文与公共契约。
+
+客户端限于既有 Chat 在线群聊的会话内容区与已提交消息详情。共享层提供 TypeScript 验签、授权绑定、投票和宿主状态逻辑，不导入具体客户端。Web 与 Desktop 的组件、受信传输及三语言文案各在自身模块。Android 自行以 Kotlin 实现同等行为，Wire 仅增加 Poll 文档必需的解析，Gradle 仅纳入测试资产。只用已批准的隔离、资源释放和逐次授权，不把 UI 授权转为投票授权，不给来宾任何宿主数据通道。仅更新与新版本有关的宿主测试，旧授权、伪造业务包和缺少配对均继续拒绝。
 
 # Error Handling Review
 
@@ -116,4 +168,4 @@ Go 产品代码 `1fba3655f375b27762d13a6c11f8bd1f611f194a` 已由 /root/go_refer
 
 # Next Action
 
-先在任务卡登记三端 Chat 切片的路径、真实运行矩阵与 GUI 证据。复用 tests/e2e/fixture_tls.py 的 packages、install、select 和 counts。客户端对同版业务包验签，单独授权消息呈现，在可信宿主确认投票与原身份重试，失权恢复原文。随后接入 Java 并执行双后端与三端验证。最终提交未经两项全新独立审查禁止推送。
+依次在共享 TypeScript、Web、Windows Desktop 和 Android 接入 Echo 和 Poll 的已批准功能，执行宿主、签名和三语回归。保留原文，在详情核对原引用并逐次授权，宿主单独确认选择，重试沿用原身份。再实现 Java 等价行为，完成双后端和三端真实截图验收。产品尚未经双审或托管验收，不推送。
