@@ -24,6 +24,8 @@ gate: S4
 
 同时沿用 §6.5–6.6、§8、ADR-0005、0006、0009、0011、0012、0015、0016、0019、0020、0022 约束的 TypeScript 和 React、Tauri WebView2、Android Kotlin 和 Jetpack Compose、Android WebView。无新技术选型。读取既有三端宿主、客户端补充验收、三语配置、历史引用和受限制加载契约。
 
+Java 采用 §2.3、§3、§10、§11 中已批准的现有技术和职责，保持同一冻结契约和 fixture，既有 Go 布局不作为 Java 授权依据。新增测试沿用本模块 JUnit。Java 需验证 `mvn -B -f backend/java/pom.xml verify`（构建目录在工作树外）和 `python -Xutf8 -B tests/e2e/parity.py`。
+
 # GUI Matrix
 
 在 Go 和 Java 两个 profile 分别用相同四个签名样包和可复现实验账号，入口为 Chat 群聊会话区和已提交消息的详情。使用实际 Edge 浏览器、Windows Tauri 独立 WebView2、Android Studio 模拟器 API 37 的真实 APK。按 client-gui.md 记录界面、信息层次、主题、字体、间距、语言、视口、运行版本、构建来源、修订、摘要、加载及计数。覆盖 Echo、Poll 接收与投票确认及汇总、纯声明式与纯自定义加载、失权、失败、切换与文本恢复。覆盖 Cold AI 与 Warm Creative、布局受影响处支持的字体与间距极值。未变页面仅引用已批准原图、哈希及理由。留存原始截图、清单、复现步骤及独立 Architect 结论于 spec/progress/evidence/LOOP1-PLUGIN-FIX-001/gui/，保留失败迭代。
@@ -125,10 +127,30 @@ gate: S4
 - spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/clients.md
 - tests/clients/group/host.cjs
 - tests/clients/group/surface.cjs
+- backend/java/gateway/auth/Gateway.java
+- backend/java/core/auth/CoreAuth.java
+- backend/java/core/registry/Registry.java
+- backend/java/core/registry/RegistryPackage.java
+- backend/java/core/im/Lifecycle.java
+- backend/java/core/im/LifecycleHttp.java
+- backend/java/core/im/Presentation.java
+- backend/java/core/im/SurfaceDelivery.java
+- backend/java/core/im/Messages.java
+- backend/java/core/im/WasmBridge.java
+- backend/java/core/im/WasmDispatch.java
+- backend/java/core/im/WasmResult.java
+- backend/java/core/im/Poll.java
+- backend/java/core/im/PollHttp.java
+- backend/java/plugin-host/WasmWorker.java
+- backend/java/tests/im/PollTest.java
+- backend/java/tests/im/PollWorkerTest.java
+- spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/java.md
 
 本轮从 PR138 已接受的实际主线开始。以上 allowed_paths 覆盖 Go 参考链路和 Echo、Poll、两种纯 UI 共用实测输入。mailbox.wat 只供两个样包处理受限邮箱。声明式与自定义样包各保留一个三端共用入口。启动页面由隔离宿主提供。Gateway 只路由，Core 负责同版授权、投递、汇总、状态、审计和恢复。Plugin Host 仅检查和传送受限邮箱。部署限现有认证路由、Registry 新版写入开关和制品卷验证。夹具使用现有签名工具与 WABT。CI 分类仅允许为新测试补足触发，禁止改变判定、放宽 TLS 或跳过旧断言。禁止改冻结正文与公共契约。
 
 客户端限于既有 Chat 在线群聊的会话内容区与已提交消息详情。共享层提供 TypeScript 验签、授权绑定、投票和宿主状态逻辑，不导入具体客户端。Web 与 Desktop 的组件、受信传输及三语言文案各在自身模块。Android 自行以 Kotlin 实现同等行为，Wire 仅增加 Poll 文档必需的解析，Gradle 仅纳入测试资产。Desktop workspace.ts 仅在同端点、用户、Session 与 epoch 的令牌刷新时传递内存中待核实的投票身份。只用已批准的隔离、资源释放和逐次授权，不把 UI 授权转为投票授权，不给来宾任何宿主数据通道。仅更新与新版本有关的宿主测试，旧授权、伪造业务包和缺少配对均继续拒绝。
+
+Java 接入限既有受信入口和角色。Gateway 只核对并代理已定义路由，CoreAuth 复核会话并派发给 Core 对应职责。Registry 与群生命周期管理已验证清单和原版本，IM 域完成消息、投票、派发及收据。Plugin Host 只传递已核实的受限事件，不持有投票权威。使用既有 JDK、JDBC、JSON 和 Wasm worker，复用同一签名样包与公共测试，不添加平台特例。
 
 # Error Handling Review
 
@@ -173,4 +195,4 @@ Android 业务配对验签、原消息授权、受限视图、宿主确认和原
 
 # Next Action
 
-先按已有职责登记 Java 对应路径，再实现 Java 等价行为，运行 `python -Xutf8 -B tests/e2e/go_tls_messaging.py --profile java` 与 `python -Xutf8 -B tests/e2e/parity.py`。随后执行双后端三端真实 GUI 矩阵、独立 Architect 验收和产品双审。未满足双审前不推送。
+在既有 Java profile 实现与 Go 相同的四个真实样包行为。以相同输入验证 Registry 与逐项授权、安装和升级、真实 Wasm、WSS、投票、失权和连续 Sync。验证完整 parity 后在两个 profile 实测各端并提交原始截图供独立 Architect 审阅。产品双审、托管与同步未完成。

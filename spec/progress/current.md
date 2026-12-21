@@ -5,7 +5,7 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-FIX-001`
-Batch Status: Go、样包和三端产品已本地提交，Java 等价行为待办
+Batch Status: Go 与三端代码已接入，Java 等价行为及实机验收待完成
 Current Task: `LOOP1-PLUGIN-FIX-001`
 Current Task State: `active`
 Execution Status: `IN_PROGRESS`
@@ -59,7 +59,7 @@ Coordinator: /root
 
 ## Next Exact Action
 
-先按已有职责登记 Java 对应路径，再实现 Java 等价行为，运行 `python -Xutf8 -B tests/e2e/go_tls_messaging.py --profile java` 与 `python -Xutf8 -B tests/e2e/parity.py`。随后执行双后端三端真实 GUI 矩阵、独立 Architect 验收和产品双审。未满足双审前不推送。
+在既有 Java profile 实现与 Go 相同的四个真实样包行为。以相同输入验证 Registry 与逐项授权、安装和升级、真实 Wasm、WSS、投票、失权和连续 Sync。验证完整 parity 后在两个 profile 实测各端并提交原始截图供独立 Architect 审阅。产品双审、托管与同步未完成。
 
 ## Last Known Good Commit
 
