@@ -50,6 +50,13 @@ func (s *authService) pollRequest(r *http.Request, id *string) (_ regObject, err
 		return nil, err
 	}
 	defer groupRollback(ctx, tx, &err)
+	if vote {
+		// The audit FK needs the actor even on denial. Match newSession's lock order.
+		var actor string
+		if err = tx.QueryRow(ctx, `SELECT user_id FROM users WHERE user_id=$1 FOR KEY SHARE`, c.UserID).Scan(&actor); err != nil {
+			return nil, err
+		}
+	}
 	if err = s.groupSession(ctx, tx, token, c); err != nil {
 		return nil, err
 	}

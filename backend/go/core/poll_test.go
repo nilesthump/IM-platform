@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func pollFixture(t *testing.T, file string) regObject {
@@ -95,6 +96,65 @@ func pollCommitCut(t *testing.T, f *groupFixture) *authService {
 	cut.arm()
 	cut.unblock()
 	return &s
+}
+
+func TestPollDeniedVoteAndSessionReplacement(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	f := newGroupFixture(t, 1)
+	actor := f.claims[0]
+	group, message, request := groupUUID(t), groupUUID(t), groupUUID(t)
+	path := "/v1/groups/" + group + "/messages/" + message + "/poll"
+	body := groupBody(t, regObject{"requestId": request, "choice": 0})
+	vote := func() *httptest.ResponseRecorder {
+		return f.request("POST", path, body, f.tokens[0], "application/json")
+	}
+
+	// Pause a missing-poll denial immediately before the audit FK check.
+	guard, err := f.db.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		var cleanup error
+		groupRollback(ctx, guard, &cleanup)
+		if cleanup != nil {
+			t.Error(cleanup)
+		}
+	}()
+	if _, err = guard.Exec(ctx, `LOCK TABLE poll_vote_attempts IN SHARE MODE`); err != nil {
+		t.Fatal(err)
+	}
+	response := make(chan *httptest.ResponseRecorder, 1)
+	go func() { response <- vote() }()
+	voter := f.waitBlocked(guard.Conn().PgConn().PID())
+
+	// Login must wait on the actor before it can lock the same Session.
+	login := make(chan error, 1)
+	go func() {
+		_, _, _, _, err := f.s.newSession(ctx, actor.UserID, clientInput{ClientType: actor.ClientType, DeviceID: "replacement"})
+		login <- err
+	}()
+	f.waitBlocked(voter)
+	if err = guard.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err = <-login; err != nil {
+		t.Fatal(err)
+	}
+	groupCode(t, <-response, 403, "AUTHORIZATION_DENIED")
+	if f.count(`SELECT count(*) FROM sessions WHERE user_id=$1 AND client_type=$2 AND status='ACTIVE'
+		AND session_id<>$3 AND session_epoch=$4`, actor.UserID, actor.ClientType, actor.SessionID, actor.SessionEpoch+1) != 1 {
+		t.Fatal("replacement did not rotate the active slot exactly once")
+	}
+	groupCode(t, vote(), 401, "AUTH_SESSION_EPOCH_STALE")
+	if f.count("SELECT count(*) FROM poll_vote_attempts") != 1 ||
+		f.count(`SELECT count(*) FROM poll_vote_attempts WHERE actor_id=$1 AND conversation_id=$2 AND message_id=$3
+			AND request_id=$4 AND outcome='denied'`, actor.UserID, group, message, request) != 1 ||
+		f.count("SELECT count(*) FROM poll_votes") != 0 ||
+		f.count("SELECT count(*) FROM outbox_events WHERE event_type='poll.vote'") != 0 {
+		t.Fatal("only the original authenticated denial should be audited, without a ballot or vote event")
+	}
 }
 
 func TestPollLifecycleAndVotes(t *testing.T) {
