@@ -108,6 +108,8 @@ gate: S4
 
 分支 `task/LOOP1-PLUGIN-FIX-001`，已附加工作树 `H:/.codex/worktrees/u/IM-platform`。冻结提交 `62724cba192590756f1b72f896ee5af4947edb93` 同提交常规与错误处理专项均 PASS。PR138 合入后实际主线 `9bf6e7b2302c030b6bb7c77d72ac22abba92525e` 已验收并同步到 H:/IM-platform，保留原分支和 783 个本地路径。 /root 协调本轮产品，主目录既有改动属于原所有者。当前任务 active，S4 OPEN。
 
+Go 产品代码 `1fba3655f375b27762d13a6c11f8bd1f611f194a` 已由 /root/go_reference 本地提交，写权交回 /root。详见 [Go 证据](../../progress/evidence/LOOP1-PLUGIN-FIX-001/product/go.md)。在 backend/go 执行 `go test ./...` 与 `go vet ./...` 退出 0。另在 PostgreSQL 16 验证真实事务及丢失回包，架构检查与恢复退出 0，Windows 有 1 个 POSIX 跳过。尚未实跑真实签名样包和三端，常规审查及独立错误专项均待最终 SHA，产品未推送或同步。
+
 # Next Action
 
-由单一实现人依据已接受的 Registry 2.2、实例授权格式 3、受限邮箱 v1.1、迁移 0008 和 Poll 契约接入 Go，使用真实签名样包走生命周期、消息、投票和会话呈现。复测撤权、提交失败、重试和隔离。产品未经两项全新独立审查与托管验收，禁止推送。
+接入真实 Echo、Poll 签名样包并扩展 TLS 回归，在 Go profile 运行 `python -Xutf8 -B tests/e2e/go_tls_messaging.py --profile go`。测试服务启用 `IM_REGISTRY_22_WRITES=true`，旧开关独立。随后做三端实测、Java 等价验证和双后端回归。产品未经两项全新独立审查与托管验收，禁止推送。

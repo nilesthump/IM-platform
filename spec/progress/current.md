@@ -5,7 +5,7 @@ Current Stage: `S4`
 Current Gate: `S4`
 Gate Status: `OPEN`
 Current Batch: `LOOP1-PLUGIN-FIX-001`
-Batch Status: 冻结已验收并同步，Go 产品接入中
+Batch Status: Go 已本地提交，待真实样包验证
 Current Task: `LOOP1-PLUGIN-FIX-001`
 Current Task State: `active`
 Execution Status: `IN_PROGRESS`
@@ -33,9 +33,13 @@ Coordinator: /root
   - Result: 冻结候选的现有协议回归退出 0，Go 与 Java 的 Web 摘要相同。
   - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/freeze-integration.md`
 
+- Command: `go test ./...` 及 `go vet ./...`，在 backend/go 执行。
+  - Result: 退出 0。另在 PostgreSQL 16 实测投票与计票事务，验证回包丢失与原身份核对。架构检查、干净恢复、55 项群测试和 23 项数据库测试退出 0。Windows 跳过 1 项 POSIX 架构测试。
+  - Evidence: `spec/progress/evidence/LOOP1-PLUGIN-FIX-001/product/go.md`
+
 ## Changed Files or Migrations
 
-已接受 ADR-0022、Registry 2.2、授权格式 3、受限邮箱、Poll 契约和迁移 0008。产品新增路径限当前任务卡。
+已接受 ADR-0022、Registry 2.2、授权格式 3、受限邮箱、Poll 契约和迁移 0008。Go 产品提交 `1fba3655f375b27762d13a6c11f8bd1f611f194a` 已接入 Registry、生命周期、群呈现、受限邮箱及 Poll。尚未执行真实样包和三端验收，产品双审、托管验证和同步待办。
 
 ## Known Failures, Risks, and Assumptions
 
@@ -43,7 +47,7 @@ Coordinator: /root
 
 ## Next Exact Action
 
-由单一实现人依据已接受的 Registry 2.2、实例授权格式 3、受限邮箱 v1.1、迁移 0008 和 Poll 契约接入 Go，使用真实签名样包走生命周期、消息、投票和会话呈现。复测撤权、提交失败、重试和隔离。产品未经两项全新独立审查与托管验收，禁止推送。
+接入真实 Echo、Poll 签名样包并扩展 TLS 回归，在 Go profile 运行 `python -Xutf8 -B tests/e2e/go_tls_messaging.py --profile go`。测试服务启用 `IM_REGISTRY_22_WRITES=true`，旧开关独立。随后做三端实测、Java 等价验证和双后端回归。产品未经两项全新独立审查与托管验收，禁止推送。
 
 ## Last Known Good Commit
 
@@ -55,7 +59,7 @@ Coordinator: /root
 
 ## Uncommitted Changes / Ownership
 
-/root 协调本次产品工作并负责恢复记录。主目录已有工作归原所有者。
+/root/go_reference 负责 Go 本地提交及本次恢复记录，交接后写权归 /root。主目录已有工作归原所有者。
 
 ## Architecture Conflicts / ACP / ADR
 
