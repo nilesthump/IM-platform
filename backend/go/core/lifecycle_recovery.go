@@ -329,7 +329,7 @@ func (o *lifeOperation) restore(ctx context.Context, reason string) (string, err
 			stage = "RECOVERY_REQUIRED"
 			return o.step(ctx, tx, stage, reason+"+OLD_STATE_UNVERIFIED")
 		}
-		a, err := readInstanceAccess(ctx, tx, o.actor.UserID, o.group, o.plugin, s.active, s.format, registryFormat(s.format), true)
+		a, err := readInstanceAccess(ctx, tx, o.actor.UserID, o.group, o.plugin, s.active, true)
 		if err != nil {
 			return err
 		}

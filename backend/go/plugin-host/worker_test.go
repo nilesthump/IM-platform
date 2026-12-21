@@ -21,6 +21,59 @@ import (
 const fid = "00000000-0000-4000-8000-000000000001"
 const actor = "00000000-0000-4000-8000-000000000002"
 
+func TestPollMailboxBinding(t *testing.T) {
+	raw, err := os.ReadFile("../../../contracts/fixtures/group/poll.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f struct{ Source, Create, Created, VoteEvent, Count, Counted json.RawMessage }
+	if err = json.Unmarshal(raw, &f); err != nil {
+		t.Fatal(err)
+	}
+	claim := func(name string, event json.RawMessage, want bool) {
+		t.Helper()
+		frame := []byte(fmt.Sprintf(`{"module":"AGFzbQEAAAA=",%q:%s}`, name, event))
+		_, body, _, poll, e := decodeClaim(frame)
+		if (e == nil) != want || want && (!bytes.Equal(body, event) || !poll) {
+			t.Fatalf("claim %s %v", name, e)
+		}
+	}
+	claim("pollEvent", f.Source, true)
+	claim("pollEvent", f.VoteEvent, true)
+	claim("event", f.VoteEvent, false)
+	tampered := func(buf []byte, key string, v any) []byte {
+		t.Helper()
+		var o map[string]any
+		if err := json.Unmarshal(buf, &o); err != nil {
+			t.Fatal(err)
+		}
+		o[key] = v
+		b, e := json.Marshal(o)
+		if e != nil {
+			t.Fatal(e)
+		}
+		return b
+	}
+	claim("pollEvent", tampered(f.VoteEvent, "payload", map[string]any{"messageId": fid, "choice": 2}), false)
+	if err := validBridgeReply(f.Create, f.Created, f.Source, false, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := validBridgeReply(f.Count, f.Counted, f.VoteEvent, false, true); err != nil {
+		t.Fatal(err)
+	}
+	forged := tampered(f.Count, "args", map[string]any{"messageId": fid, "choice": 1})
+	if validBridgeReply(f.Count, f.Counted, f.VoteEvent, false, false) == nil ||
+		validBridgeReply(f.Count, f.Counted, f.Source, false, true) == nil ||
+		validBridgeReply(forged, f.Counted, f.VoteEvent, false, true) == nil ||
+		validBridgeReply(f.Create, f.Created, f.VoteEvent, false, true) == nil ||
+		validBridgeReply(f.Create, tampered(f.Created, "extra", true), f.Source, false, true) == nil {
+		t.Fatal("accepted a forged bridge reply")
+	}
+	if !sameChoice(json.Number("1.000e0"), json.Number("1")) || sameChoice(json.Number("1.0000000000000000001"), json.Number("1")) {
+		t.Fatal("rounded vote")
+	}
+}
+
 func TestWasmHostValidatesClaimBeforeStartingWorker(t *testing.T) {
 	// On a valid claim the attempted launch must fail with 503. Every rejected
 	// claim must return 502 before reaching that same launch.
@@ -161,7 +214,7 @@ func TestWasmPreflightFrames(t *testing.T) {
 			reply.Write([]byte{tc.tag, 0, 0, 0, 0})
 		}
 		p := &workerProcess{in: &sent, out: &reply}
-		got, err := host.execute(context.Background(), p, fid, []byte{'m'}, nil)
+		got, err := host.execute(context.Background(), p, fid, []byte{'m'}, nil, false)
 		if got != tc.want || (err != nil) != (tc.want == "") || !bytes.Equal(sent.Bytes(), wantFrames) {
 			t.Fatalf("%c: outcome %q, error %v, sent %v", tc.tag, got, err, sent.Bytes())
 		}
@@ -172,11 +225,11 @@ func TestWasmBridgeReplyAndFrame(t *testing.T) {
 	source := []byte(fmt.Sprintf(`{"actorId":%q,"pluginId":%q,"version":"1","conversationId":%q}`, actor, fid, fid))
 	q := []byte(fmt.Sprintf(`{"type":"query","apiVersion":"1.0","pluginId":%q,"version":"1","conversationId":%q,"query":"members","pageSize":1,"pageToken":""}`, fid, fid))
 	page := fmt.Sprintf(`{"type":"query.page","apiVersion":"1.0","pluginId":%q,"version":"1","conversationId":%q,"query":"members","requestPageToken":"","items":[{"userId":%q}],"hasMore":false,"nextPageToken":"","sideEffects":0}`, fid, fid, actor)
-	if err := validBridgeReply(q, []byte(page), source, false); err != nil {
+	if err := validBridgeReply(q, []byte(page), source, false, false); err != nil {
 		t.Fatal(err)
 	}
 	for _, bad := range []string{strings.Replace(page, actor, "invalid", 1), strings.Replace(page, `"hasMore":false`, `"hasMore":null`, 1), strings.Replace(page, `"userId":`, `"userId":null,"userId":`, 1), strings.Replace(page, `"hasMore":false`, `"hasMore":true`, 1), `{"type":"rejected","reason":"bad\uD800"}`} {
-		if validBridgeReply(q, []byte(bad), source, false) == nil {
+		if validBridgeReply(q, []byte(bad), source, false, false) == nil {
 			t.Fatal("accepted malformed Core reply")
 		}
 	}
@@ -234,7 +287,7 @@ func TestWasmBridgeReplyAndFrame(t *testing.T) {
 		}
 		done <- err
 	}()
-	result, err := host.execute(context.Background(), p, "local", []byte("module"), source)
+	result, err := host.execute(context.Background(), p, "local", []byte("module"), source, false)
 	if err != nil || result != "limit" {
 		t.Fatal(result, err)
 	}
@@ -260,7 +313,7 @@ func TestWasmBridgeTrustedResults(t *testing.T) {
 	}
 	check := func(name string, q, b, source json.RawMessage, flag, want bool) {
 		t.Helper()
-		if err := validBridgeReply(q, b, source, flag); (err == nil) != want {
+		if err := validBridgeReply(q, b, source, flag, false); (err == nil) != want {
 			t.Fatalf("%s: flag=%t, want valid=%t, got %v", name, flag, want, err)
 		}
 	}

@@ -120,7 +120,7 @@ func (o *lifeOperation) parse(obj regObject) error {
 	}
 	perms := make([]string, len(p))
 	for i, k := range p {
-		if !s.validIn("2.1/", "BusinessPermission", k) {
+		if !s.validIn("2.1/", "BusinessPermission", k) && !s.validIn("2.2/", "Permission", k) {
 			return groupInvalid()
 		}
 		perms[i] = k.(string)
@@ -214,7 +214,7 @@ func (o *lifeOperation) lookup(ctx context.Context, request string) (_ any, err 
 		}
 		var version, progress any
 		if st.status == "ENABLED" {
-			a, err := readInstanceAccess(ctx, tx, o.actor.UserID, o.group, o.plugin, st.active, st.format, registryFormat(st.format), true)
+			a, err := readInstanceAccess(ctx, tx, o.actor.UserID, o.group, o.plugin, st.active, true)
 			if err != nil {
 				return nil, err
 			}

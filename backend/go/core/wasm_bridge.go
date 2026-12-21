@@ -282,7 +282,7 @@ func (s *authService) wasmCall(ctx context.Context, b wasmBinding, c guestCall) 
 	defer groupRollback(ctx, tx, &err)
 	// Match lifecycle and presentation lock order. A send also allocates
 	// the event source order under this conversation lock.
-	if c.action == "send_message" {
+	if c.action == "send_message" || c.action == "send_plugin_message" {
 		if _, err = tx.Exec(ctx, `SELECT 1 FROM conversations WHERE conversation_id=$1 FOR UPDATE`, b.conversation); err != nil {
 			return nil, false, err
 		}
@@ -291,11 +291,14 @@ func (s *authService) wasmCall(ctx context.Context, b wasmBinding, c guestCall) 
 	if c.query != "" {
 		capability, perm = "queries", "query."+c.query
 	}
-	_, authorized, err := wasmGrant(ctx, tx, b, capability, perm, c.slot)
+	access, err := wasmGrant(ctx, tx, b, capability, perm, c.slot)
 	if err != nil {
 		return nil, false, err
 	}
-	authorized = authorized && c.doc["pluginId"] == b.plugin && c.doc["conversationId"] == b.conversation && c.doc["version"] == b.version
+	authorized := access != nil && c.doc["pluginId"] == b.plugin && c.doc["conversationId"] == b.conversation && c.doc["version"] == b.version
+	if b.format == "2.2" {
+		authorized = authorized && c.id == b.event && (b.kind == "message.created" && c.action == "send_plugin_message" || b.kind == "poll.vote" && c.action == "record_vote")
+	}
 	result = rejected("denied")
 	if c.query != "" {
 		if authorized {
@@ -316,7 +319,10 @@ func (s *authService) wasmCall(ctx context.Context, b wasmBinding, c guestCall) 
 		return nil, false, err
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return nil, false, fmt.Errorf("Wasm bridge commit unconfirmed: %w", err)
+		if uncertainCommit(err) {
+			return nil, false, fmt.Errorf("Wasm bridge commit unconfirmed: %w", err)
+		}
+		return nil, false, err
 	}
 	return result, violation, nil
 }
@@ -423,10 +429,10 @@ func wasmAction(ctx context.Context, tx pgx.Tx, b wasmBinding, c guestCall) (reg
 	var matches bool
 	var messageID *string
 	var seq *int64
-	err := tx.QueryRow(ctx, `SELECT (s.actor_id=$4 AND r.action=$5 AND r.arguments=$6::jsonb),r.message_id,m.seq
+	err := tx.QueryRow(ctx, `SELECT (s.actor_id=$4 AND r.action=$5 AND r.arguments=$6::jsonb AND ($7::boolean=false OR (r.event_id=$3 AND r.version=$8))),r.message_id,m.seq
  FROM wasm_action_receipts r JOIN wasm_event_sources s USING(event_id,conversation_id)
  LEFT JOIN messages m ON m.server_message_id=r.message_id
- WHERE r.conversation_id=$1 AND r.plugin_id=$2 AND r.request_id=$3`, b.conversation, b.plugin, c.id, b.actor, c.action, args).Scan(&matches, &messageID, &seq)
+ WHERE r.conversation_id=$1 AND r.plugin_id=$2 AND r.request_id=$3`, b.conversation, b.plugin, c.id, b.actor, c.action, args, b.format == "2.2", b.version).Scan(&matches, &messageID, &seq)
 	if err == nil {
 		if !matches {
 			return rejected("conflict"), "conflict", nil
@@ -440,7 +446,7 @@ func wasmAction(ctx context.Context, tx pgx.Tx, b wasmBinding, c guestCall) (reg
 		return nil, "", err
 	}
 	switch c.action {
-	case "send_message":
+	case "send_message", "send_plugin_message":
 		request, err := uuid()
 		if err != nil {
 			return nil, "", err
@@ -449,12 +455,24 @@ func wasmAction(ctx context.Context, tx pgx.Tx, b wasmBinding, c guestCall) (reg
 		if err = tx.QueryRow(ctx, `SELECT next_seq FROM conversations WHERE conversation_id=$1 FOR UPDATE`, b.conversation).Scan(&next); err != nil {
 			return nil, "", err
 		}
-		m, err := insertTextMessage(ctx, tx, b.conversation, b.actor, request, next, textContent{Kind: "TEXT", Text: wasmString(c.args, "text")})
+		text := wasmString(c.args, "text")
+		if c.action == "send_plugin_message" {
+			text = wasmString(c.args, "fallbackText")
+		}
+		m, err := insertMessage(ctx, tx, b.conversation, b.actor, request, next, text, &b)
 		if err != nil {
 			return nil, "", err
 		}
 		messageID = &m.MessageID
 		committed["messageId"], committed["seq"] = m.MessageID, m.Seq
+	case "record_vote":
+		reason, err := recordVote(ctx, tx, b, args, c.args)
+		if err != nil {
+			return nil, "", err
+		}
+		if reason != "" {
+			return rejected(reason), reason, nil
+		}
 	case "plugin_state":
 		key := wasmString(c.args, "key")
 		if c.args["op"] == "delete" {

@@ -54,7 +54,11 @@ func presentationInput(r *http.Request, id *string) (regObject, error) {
 			return nil, groupInvalid()
 		}
 	case "PUT", "POST":
-		body, err := io.ReadAll(io.LimitReader(r.Body, 16385))
+		limit := 16384
+		if r.PathValue("messageId") != "" {
+			limit = 4096
+		}
+		body, err := io.ReadAll(io.LimitReader(r.Body, int64(limit+1)))
 		if err != nil {
 			return nil, err
 		}
@@ -68,7 +72,7 @@ func presentationInput(r *http.Request, id *string) (regObject, error) {
 		}
 		media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 		if err != nil || media != "application/json" || len(r.Header.Values("Content-Type")) != 1 ||
-			len(body) > 16384 || r.URL.RawQuery != "" || r.URL.ForceQuery {
+			len(body) > limit || r.URL.RawQuery != "" || r.URL.ForceQuery {
 			return nil, groupInvalid()
 		}
 	default:
@@ -171,7 +175,7 @@ func (s *authService) presentationSnapshot(ctx context.Context, token string, c 
 	}
 	result := regObject{"requestId": id, "conversationId": conversation, "revision": revision, "presentation": nil}
 	if plugin != nil {
-		a, err := readInstanceAccess(ctx, tx, c.UserID, conversation, *plugin, *version, "2", "2.1", false)
+		a, err := readInstanceAccess(ctx, tx, c.UserID, conversation, *plugin, *version, false)
 		if err != nil {
 			return nil, err
 		}
@@ -297,7 +301,7 @@ func applyPresentation(ctx context.Context, tx pgx.Tx, conversation, actor, id s
 	}
 	var pin *string
 	if input.plugin != nil {
-		a, err := readInstanceAccess(ctx, tx, actor, conversation, *input.plugin, *input.version, "2", "2.1", true)
+		a, err := readInstanceAccess(ctx, tx, actor, conversation, *input.plugin, *input.version, true)
 		if err != nil {
 			return 0, err
 		}

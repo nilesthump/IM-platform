@@ -14,12 +14,12 @@ import (
 )
 
 type lifeState struct {
-	status, active, previous, purpose, format, retained string
-	rev, operation                                      int64
-	pending, claimed, snapshot                          bool
-	progress                                            string
-	selected                                            bool
-	presentation                                        int64
+	status, active, previous, purpose, retained string
+	rev, operation                              int64
+	pending, claimed, snapshot                  bool
+	progress                                    string
+	selected                                    bool
+	presentation                                int64
 }
 
 func registryFormat(grant string) string {
@@ -28,6 +28,8 @@ func registryFormat(grant string) string {
 		return "2.0"
 	case "2":
 		return "2.1"
+	case "3":
+		return "2.2"
 	}
 	return ""
 }
@@ -53,8 +55,8 @@ func (o *lifeOperation) authorize(ctx context.Context, tx pgx.Tx) error {
 // inspecting lifecycle state in a fresh READ COMMITTED statement.
 func (o *lifeOperation) state(ctx context.Context, tx pgx.Tx) (s lifeState, err error) {
 	err = tx.QueryRow(ctx, `SELECT status,coalesce(active_version,''),coalesce(previous_version,''),
- coalesce(grants->>'purpose',''),coalesce(grants->>'grantFormat','') FROM plugin_instances
- WHERE conversation_id=$1 AND plugin_id=$2 FOR UPDATE`, o.group, o.plugin).Scan(&s.status, &s.active, &s.previous, &s.purpose, &s.format)
+ coalesce(grants->>'purpose','') FROM plugin_instances
+ WHERE conversation_id=$1 AND plugin_id=$2 FOR UPDATE`, o.group, o.plugin).Scan(&s.status, &s.active, &s.previous, &s.purpose)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return lifeState{status: "ABSENT"}, nil
 	}
@@ -120,11 +122,15 @@ func (o *lifeOperation) attempt(ctx context.Context, fn func(pgx.Tx, []string) e
 	err = tx.Commit(ctx)
 	// Deferred constraint errors are definite failures, even though they surface
 	// from Commit. Only a lost transport can hide the server's actual decision.
-	var server *pgconn.PgError
-	if err != nil && !errors.As(err, &server) && !errors.Is(err, pgx.ErrTxCommitRollback) && (outboxTransportFailure(err) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)) {
+	if uncertainCommit(err) {
 		return unconfirmedCommit{err}
 	}
 	return err
+}
+
+func uncertainCommit(err error) bool {
+	var server *pgconn.PgError
+	return err != nil && !errors.As(err, &server) && !errors.Is(err, pgx.ErrTxCommitRollback) && (outboxTransportFailure(err) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF))
 }
 
 // This is the same exact-actor, scope and purpose test as Registry fetch.
@@ -134,7 +140,7 @@ func (o *lifeOperation) artifact(ctx context.Context, tx pgx.Tx, t lifeTarget) (
 	var backend *string
 	var manifest regObject
 	var empty regPackage
-	err := tx.QueryRow(ctx, regReadSQL+` AND a.registry_format IN ('2.0','2.1') FOR SHARE OF a,m,g`,
+	err := tx.QueryRow(ctx, regReadSQL+` AND a.registry_format IN ('2.0','2.1','2.2') FOR SHARE OF a,m,g`,
 		o.actor.UserID, o.group, o.plugin, t.Version, t.Purpose).Scan(&format, &hash, &backend, &renderer, &manifest)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return empty, regDenied()
@@ -181,7 +187,7 @@ func (o *lifeOperation) validate(ctx context.Context, tx pgx.Tx, s lifeState, p 
 		if s.selected != (o.selection != nil) || o.selection != nil && *o.selection != s.presentation {
 			return revisionConflict("expectedPresentationRevision", s.presentation)
 		}
-		if s.selected && (p.format != "2.1" || !slices.Contains(o.target.Permissions, "ui.conversation_surface")) {
+		if s.selected && (p.format != "2.1" && p.format != "2.2" || !slices.Contains(o.target.Permissions, "ui.conversation_surface")) {
 			return incompatibleTarget
 		}
 		if s.selected && s.presentation == 1<<53-1 {
@@ -234,6 +240,8 @@ func (o *lifeOperation) grants(p regPackage) string {
 	format := "1"
 	if p.format == "2.1" {
 		format = "2"
+	} else if p.format == "2.2" {
+		format = "3"
 	}
 	return string(regCanonical(regObject{"grantFormat": format, "pluginVersion": p.version, "purpose": o.target.Purpose, "permissions": o.target.Permissions}))
 }
@@ -434,7 +442,8 @@ func (o *lifeOperation) apply(ctx context.Context, tx pgx.Tx, members []string, 
 		return err
 	}
 	// A new subscription starts after the change which enabled it. Continuous
-	// subscriptions keep their original boundary even across a version change.
+	// subscriptions keep their original boundary across a version change,
+	// except poll.vote which is pinned to its original version and interval.
 	if p.kind == "BUSINESS" || status != "ENABLED" {
 		events := []string{}
 		for _, permission := range o.target.Permissions {
@@ -442,7 +451,7 @@ func (o *lifeOperation) apply(ctx context.Context, tx pgx.Tx, members []string, 
 				events = append(events, e)
 			}
 		}
-		if _, err = tx.Exec(ctx, `DELETE FROM plugin_subscriptions WHERE conversation_id=$1 AND plugin_id=$2 AND NOT(event_type=ANY($3::text[]))`, o.group, o.plugin, events); err != nil {
+		if _, err = tx.Exec(ctx, `DELETE FROM plugin_subscriptions WHERE conversation_id=$1 AND plugin_id=$2 AND (NOT(event_type=ANY($3::text[])) OR (event_type='poll.vote' AND $4))`, o.group, o.plugin, events, o.switching()); err != nil {
 			return err
 		}
 		for _, event := range events {

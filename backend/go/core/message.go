@@ -151,10 +151,9 @@ func (s *authService) commitMessage(ctx context.Context, c claims, v sendFrame) 
 	}
 	m.ConversationID = conversation
 	m.RequestID = request
-	m.Content.Kind = "TEXT"
-	err = tx.QueryRow(ctx, `SELECT server_message_id,sender_id,seq,created_at,text_body FROM messages WHERE conversation_id=$1 AND request_id=$2`, conversation, request).Scan(&m.MessageID, &m.SenderID, &m.Seq, &m.CreatedAt, &m.Content.Text)
+	err = tx.QueryRow(ctx, `SELECT server_message_id,sender_id,seq,created_at,kind,COALESCE(text_body,'') FROM messages WHERE conversation_id=$1 AND request_id=$2`, conversation, request).Scan(&m.MessageID, &m.SenderID, &m.Seq, &m.CreatedAt, &m.Content.Kind, &m.Content.Text)
 	if err == nil {
-		if m.SenderID != c.UserID || m.Content.Text != v.Payload.Content.Text {
+		if m.Content.Kind != "TEXT" || m.SenderID != c.UserID || m.Content.Text != v.Payload.Content.Text {
 			return m, fail(409, "MESSAGE_REQUEST_CONFLICT", "Request rejected")
 		}
 		if err = tx.Commit(ctx); err != nil {
@@ -165,7 +164,7 @@ func (s *authService) commitMessage(ctx context.Context, c claims, v sendFrame) 
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return m, err
 	}
-	m, err = insertTextMessage(ctx, tx, conversation, c.UserID, request, next, v.Payload.Content)
+	m, err = insertMessage(ctx, tx, conversation, c.UserID, request, next, v.Payload.Content.Text, nil)
 	if err != nil {
 		return m, err
 	}
@@ -176,7 +175,9 @@ func (s *authService) commitMessage(ctx context.Context, c claims, v sendFrame) 
 }
 
 // The caller owns the conversation lock, authorization and commit.
-func insertTextMessage(ctx context.Context, tx pgx.Tx, conversation, sender, request string, next int64, content textContent) (m storedMessage, err error) {
+// For a plugin Action the internal request ID is fresh. The returned TEXT
+// projection is identical to scanHistory, including PLUGIN fallback.
+func insertMessage(ctx context.Context, tx pgx.Tx, conversation, sender, request string, next int64, text string, origin *wasmBinding) (m storedMessage, err error) {
 	m.ConversationID = conversation
 	m.RequestID = request
 	m.MessageID, err = uuid()
@@ -185,12 +186,18 @@ func insertTextMessage(ctx context.Context, tx pgx.Tx, conversation, sender, req
 	}
 	m.SenderID = sender
 	m.Seq = next
-	m.Content = content
+	m.Content = textContent{Kind: "TEXT", Text: text}
 	_, err = tx.Exec(ctx, `UPDATE conversations SET next_seq=next_seq+1 WHERE conversation_id=$1`, conversation)
 	if err != nil {
 		return m, err
 	}
-	err = tx.QueryRow(ctx, `INSERT INTO messages(server_message_id,conversation_id,sender_id,request_id,seq,kind,text_body) VALUES($1,$2,$3,$4,$5,'TEXT',$6) RETURNING created_at`, m.MessageID, conversation, sender, request, next, m.Content.Text).Scan(&m.CreatedAt)
+	poll := origin != nil && origin.format == "2.2"
+	if poll {
+		err = tx.QueryRow(ctx, `INSERT INTO messages(server_message_id,conversation_id,sender_id,request_id,seq,kind,plugin_id,plugin_version,fallback_text)
+			VALUES($1,$2,$3,$4,$5,'PLUGIN',$6,$7,$8) RETURNING created_at`, m.MessageID, conversation, sender, request, next, origin.plugin, origin.version, text).Scan(&m.CreatedAt)
+	} else {
+		err = tx.QueryRow(ctx, `INSERT INTO messages(server_message_id,conversation_id,sender_id,request_id,seq,kind,text_body) VALUES($1,$2,$3,$4,$5,'TEXT',$6) RETURNING created_at`, m.MessageID, conversation, sender, request, next, m.Content.Text).Scan(&m.CreatedAt)
+	}
 	if err != nil {
 		return m, err
 	}
@@ -206,6 +213,10 @@ func insertTextMessage(ctx context.Context, tx pgx.Tx, conversation, sender, req
 	if err != nil {
 		return m, err
 	}
-	err = bindWasmSource(ctx, tx, event, conversation, sender)
+	// Preserve v1 send_message attribution. A plugin-originated TEXT
+	// cannot be used to create a poll. PLUGIN never gets a Wasm source.
+	if !poll {
+		err = bindWasmSource(ctx, tx, event, conversation, sender)
+	}
 	return m, err
 }
