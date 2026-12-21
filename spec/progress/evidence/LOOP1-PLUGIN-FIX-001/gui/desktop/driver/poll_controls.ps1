@@ -22,7 +22,11 @@ if($Action -eq 'send'){
     $field=[ValuePattern]$edits[0].GetCurrentPattern([ValuePattern]::Pattern)
     if($field.Current.Value){throw 'Unexpected draft'}
     $field.SetValue($Value)
-    if($field.Current.Value -cne $Value){throw 'Draft mismatch'}
+    $deadline=[datetime]::UtcNow.AddSeconds(5)
+    while($field.Current.Value -cne $Value){
+        if([datetime]::UtcNow -ge $deadline){throw 'Draft mismatch'}
+        Start-Sleep -Milliseconds 75
+    }
     return
 }
 $buttons=@(Get-Controls Button)
