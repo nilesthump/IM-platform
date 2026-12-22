@@ -1,7 +1,7 @@
 ---
 task_id: LOOP1-S4-GATE-001
 title: S4 插件平台阶段验收
-status: review
+status: done
 owner: /root
 stage: S4
 gate: S4
@@ -67,14 +67,16 @@ gate: S4
 
 # Evidence
 
-spec/progress/evidence/LOOP1-S4-GATE-001/evaluation.md
+[阶段核验](../../progress/evidence/LOOP1-S4-GATE-001/evaluation.md) · [双审、托管、同步与独立判定](../../progress/evidence/LOOP1-S4-GATE-001/acceptance.md) · [恢复点](../../progress/checkpoints/2026-12-22-s4-gate.md)
 
 # Handoff
 
-PR140 已独立验收并同步至 `cf157ad91443a87775efda743c150562ef638c46`。S4 OPEN，本轮只写卡片、进度和阶段证据。干净基线四个命令均退出 0，架构测试 104 项中 Windows 跳过 1 项。首轮 Development 缺少可发现的恢复入口，补齐后复核。Poll 为固定午餐选项、真实计票。断网、超时和空 502 仅做受控验证。Java 曾出现 Echo 已提交、执行结果未确认，保留在途领取以防重复。早期异常回包及 TLS 错误根因未确定，同版复跑通过。ADR-0004 的好友授权拒绝仍延期。
+[PR141](https://github.com/nilesthump/IM-platform/pull/141) 候选 `15491b1b6632f1e6cd2acce9fdf8feafaca58387` 由 /root/regular1549 与 /root/error1549 依次独立审查通过。实际主线 `f2b71811f3cfd7f67cc844bd4abdcd57cf2c3155` 已验收并安全同步至 H:/IM-platform。/root/gate141 在同步后独立判定 S4 PASS。
 
-/root 持有分支 `task/LOOP1-S4-GATE-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。主目录原有改动归原所有者。最近恢复点为 2026-12-21-fix-product.md。无新增架构决定。本轮常规与专项均待同提交独立审查。
+分支 `task/LOOP1-S4-GATE-001`，工作树 `H:/.codex/worktrees/u/IM-platform`。上面的实际主线是最近已验收的恢复提交。冻结、架构和恢复 Acceptance 在干净工作树退出 0。架构测试 103 通过，Windows 跳过 1 项。首次推送的 Java 存储超限检查读到 timeout，同提交完整复跑通过，首轮中断原因未确定。Poll 为固定午餐选项、真实计票。断网、超时和空 502 仅做受控验证。Java 曾出现 Echo 已提交、执行结果未确认，保留在途领取以防重复。早期异常回包及 TLS 错误根因未确定，同版复跑通过。ADR-0004 的好友授权拒绝仍延期。
+
+本次只发布状态、验收记录与恢复点，归 /root。原有 783 条本地路径仍归原所有者。无新增架构决定。收尾候选的常规审查与专项均待按自身提交核实。
 
 # Next Action
 
-先核对 `C:/Users/21441/.codex/visualizations/2026/12/22/01a29b56-e935-7d10-9fdf-f25366f58de0/` 下以本轮候选完整 SHA 命名的 `regular-<sha>.json` 和 `error-<sha>.json`。依次完成同提交的常规独立审查、不同审查人的错误处理专项、推送和 PR 托管核验、受保护合入、实际主线核验与安全同步，再由独立审查人判定 S4。任一缺失从该步继续，审查失败交新修复人，修复后重新双审。
+先核对 PR141 之后的收尾提交。在 `C:/Users/21441/.codex/visualizations/2026/12/22/01a29b56-e935-7d10-9fdf-f25366f58de0/` 按收尾候选完整 SHA 读取 `regular-<sha>.json`、`error-<sha>.json`、`integration-<sha>.json`，按合入提交核对同步收据。缺项则从常规审查、不同审查人的错误专项、托管推送与 PR、受保护合入、实际主线、同步和独立复核中首个未完成步骤恢复。核实收尾后，§20 的下一项是 S5 的 `LOOP1-COMPAT-001`，须先按模板建卡并核实输入。本轮未激活 S5。
